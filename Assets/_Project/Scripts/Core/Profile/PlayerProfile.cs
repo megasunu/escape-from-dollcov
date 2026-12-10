@@ -22,7 +22,7 @@ namespace Dollcov.Core.Profile
         public readonly ItemInstance[] Slots = new ItemInstance[5];
         public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
         /// <summary>보안 상자: 죽어도 잃지 않는 작은 칸.</summary>
-        public readonly GridInventory Secure = new GridInventory(2, 2, "보안 상자");
+        public readonly GridInventory Secure = new GridInventory(2, 2, "보안 상자") { Accept = it => it.Contents == null };
 
         public ItemInstance Get(EquipSlot s) => Slots[(int)s];
 

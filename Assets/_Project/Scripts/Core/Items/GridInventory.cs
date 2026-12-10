@@ -37,8 +37,12 @@ namespace Dollcov.Core.Items
             return null;
         }
 
+        /// <summary>이 격자에 넣을 수 있는 물건인지 (없으면 모두 허용).</summary>
+        public Predicate<ItemInstance> Accept;
+
         public bool CanPlace(ItemInstance item, int x, int y, bool rotated, ItemInstance ignore = null)
         {
+            if (Accept != null && !Accept(item)) return false;
             int w = rotated ? item.Def.Height : item.Def.Width;
             int h = rotated ? item.Def.Width : item.Def.Height;
             if (!InBounds(x, y, w, h)) return false;

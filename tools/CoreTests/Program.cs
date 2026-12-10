@@ -346,6 +346,7 @@ static class Program
         var p = PlayerProfile.CreateNew();
         var gold = ItemDatabase.Create("val_gold_chain");
         Check(p.Loadout.Secure.TryAdd(gold), "보안 상자에 넣기");
+        Check(!p.Loadout.Secure.TryAdd(ItemDatabase.Create("bag_small")), "보안 상자에 가방 금지");
         p.Loadout.LoseOnDeath();
         Check(gold.Owner == p.Loadout.Secure && p.Loadout.Get(EquipSlot.Secondary) == null, "죽어도 보안 상자는 남음");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
