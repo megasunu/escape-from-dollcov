@@ -28,6 +28,11 @@ namespace Dollcov.Game
             inv.DrawSlot(EquipSlot.Armor, new Rect(x + 130, y, 150, 120), "방탄조끼");
             inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 290, y, 150, 120), "배낭");
             y += 158;
+            float kg = lo.TotalWeight();
+            string col = kg > Loadout.HeavyLimit ? "f66" : kg > Loadout.LightLimit ? "fc6" : "aaa";
+            GUI.Label(new Rect(x + 240, y - 30, 300, 24),
+                $"<color=#{col}>무게 {kg:0.0} / {Loadout.LightLimit:0}kg</color>" + (kg > Loadout.HeavyLimit ? " <color=#f66>(달리기 불가)</color>" : kg > Loadout.LightLimit ? " <color=#fc6>(느려짐)</color>" : ""),
+                UiStyle.Tiny);
             inv.DrawGrid(lo.Pockets, new Vector2(x, y), "주머니");
             y += InventoryUI.Cell + 40;
             if (lo.BackpackGrid != null)

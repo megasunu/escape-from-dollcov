@@ -91,6 +91,27 @@ namespace Dollcov.Core.Profile
             return it;
         }
 
+        /// <summary>들고 있는 무게. 이 무게를 넘으면 느려진다.</summary>
+        public const float LightLimit = 22f;
+        /// <summary>이 무게를 넘으면 달릴 수 없고 아주 느려진다.</summary>
+        public const float HeavyLimit = 40f;
+
+        public float TotalWeight()
+        {
+            float w = 0f;
+            foreach (var it in Pockets.Items) w += it.Weight;
+            foreach (var s in Slots) if (s != null) w += s.Weight;
+            return w;
+        }
+
+        /// <summary>무게에 따른 이동 속도 배율 (1 = 정상).</summary>
+        public static float WeightSpeedFactor(float kg)
+        {
+            if (kg <= LightLimit) return 1f;
+            if (kg <= HeavyLimit) return 1f - 0.25f * (kg - LightLimit) / (HeavyLimit - LightLimit);
+            return Math.Max(0.45f, 0.75f - 0.02f * (kg - HeavyLimit));
+        }
+
         public int TotalValue()
         {
             int v = Pockets.TotalValue();

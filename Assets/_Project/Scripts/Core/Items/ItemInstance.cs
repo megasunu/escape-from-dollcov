@@ -158,6 +158,20 @@ namespace Dollcov.Core.Items
             }
         }
 
+        /// <summary>내용물·부착물까지 합친 무게(킬로그램).</summary>
+        public float Weight
+        {
+            get
+            {
+                float w = Def.Weight * Count;
+                if (Attachments != null)
+                    foreach (var a in Attachments) if (a != null) w += a.Weight;
+                if (Contents != null)
+                    foreach (var it in Contents.Items) w += it.Weight;
+                return w;
+            }
+        }
+
         /// <summary>이 물건 안에 다른 물건이 (중첩 포함) 들어 있는지.</summary>
         public bool ContainsGrid(GridInventory grid)
         {

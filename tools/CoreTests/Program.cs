@@ -29,6 +29,7 @@ static class Program
         OperatorTests();
         FoodTests();
         BossTests();
+        WeightTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -298,6 +299,20 @@ static class Program
         Check(QuestLogic.StateOf(p, "q_boss").Status == QuestStatus.ReadyToClaim, "우두머리 처치 진행");
         Check(ItemDatabase.Get("val_crown").LootWeight == 0, "왕관은 상자에서 안 나옴");
         foreach (var m in MapDatabase.All) Check(m.BossChance > 0 && m.BossChance <= 1, "우두머리 확률 " + m.Id);
+    }
+
+    static void WeightTests()
+    {
+        var gun = ItemDatabase.Create("wpn_ar");
+        float w0 = gun.Weight;
+        gun.Attach(ItemDatabase.Create("att_suppressor"));
+        Check(gun.Weight > w0, "부착물 무게");
+        var ammo = ItemDatabase.Create("ammo_9", 50);
+        Check(Math.Abs(ammo.Weight - 50 * ammo.Def.Weight) < 0.001f, "묶음 무게");
+        foreach (var d in ItemDatabase.All) if (d.Weight <= 0) Check(false, "무게 없음 " + d.Id);
+        var p = PlayerProfile.CreateNew();
+        Check(p.Loadout.TotalWeight() < Loadout.LightLimit, "시작 장비는 가벼움");
+        Check(Loadout.WeightSpeedFactor(10) == 1f && Loadout.WeightSpeedFactor(30) < 1f && Loadout.WeightSpeedFactor(60) >= 0.45f, "무게 감속");
     }
 
     static void LootTests()

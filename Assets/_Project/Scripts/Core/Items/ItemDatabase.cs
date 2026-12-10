@@ -30,7 +30,30 @@ namespace Dollcov.Core.Items
             return it;
         }
 
-        static void Add(ItemDefinition d) => s_Items[d.Id] = d;
+        static void Add(ItemDefinition d)
+        {
+            if (d.Weight <= 0f) d.Weight = DefaultWeight(d);
+            s_Items[d.Id] = d;
+        }
+
+        /// <summary>무게를 따로 적지 않은 물건의 기본 무게.</summary>
+        static float DefaultWeight(ItemDefinition d)
+        {
+            int cells = d.Width * d.Height;
+            switch (d.Category)
+            {
+                case ItemCategory.Ammo: return d.Id == "ammo_12g" ? 0.045f : d.Id == "ammo_762" ? 0.025f : 0.012f;
+                case ItemCategory.Weapon: return 0.7f + cells * 0.45f;
+                case ItemCategory.Armor: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 9f : 4.5f;
+                case ItemCategory.Helmet: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 2.4f : 1.3f;
+                case ItemCategory.Backpack: return 0.6f + cells * 0.1f;
+                case ItemCategory.Throwable: return 0.4f;
+                case ItemCategory.Attachment: return 0.25f * cells;
+                case ItemCategory.Food: return 0.3f * cells;
+                case ItemCategory.Medical: return 0.15f * cells;
+                default: return 0.3f * cells;
+            }
+        }
 
         static void EnsureBuilt()
         {

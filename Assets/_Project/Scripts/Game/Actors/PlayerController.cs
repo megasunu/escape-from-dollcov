@@ -25,6 +25,10 @@ namespace Dollcov.Game
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
         int m_GunLook;
+        float m_Weight, m_NextWeigh;
+        /// <summary>들고 있는 무게(킬로그램). 0.5초마다 다시 잰다.</summary>
+        public float CarriedWeight => m_Weight;
+        public bool Overloaded => m_Weight > Loadout.HeavyLimit;
         public bool IsSprinting { get; private set; }
         public const float MaxStamina = 100f;
         /// <summary>달리기 체력. 다 쓰면 25까지 회복될 때까지 달릴 수 없다.</summary>
@@ -204,11 +208,17 @@ namespace Dollcov.Game
             Vector3 right = Cam != null ? Cam.FlatRight : Vector3.right;
             Vector3 dir = fwd * input.y + right * input.x;
 
-            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted;
+            if (Time.time >= m_NextWeigh)
+            {
+                m_NextWeigh = Time.time + 0.5f;
+                m_Weight = Loadout.TotalWeight();
+            }
+            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted && !Overloaded;
             if (wantSprint && IsCrouching) SetCrouch(false);
             if (wantSprint)
             {
-                Stamina = Mathf.Max(0f, Stamina - 15f * dt);
+                float heavy = 1f + Mathf.Max(0f, m_Weight - Loadout.LightLimit) / 18f;
+                Stamina = Mathf.Max(0f, Stamina - 15f * heavy * dt);
                 if (Stamina <= 0f) { Exhausted = true; Sfx.Play2D(Sfx.Breath, 0.5f); }
             }
             else
@@ -222,6 +232,7 @@ namespace Dollcov.Game
             bool slow = !InputBlocked && GameInput.Walk;
             float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);
             speed *= Health.MovementMultiplier;
+            speed *= Loadout.WeightSpeedFactor(m_Weight);
             if (UsingItem != null) speed *= 0.5f;
             if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
 

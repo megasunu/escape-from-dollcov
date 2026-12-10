@@ -525,7 +525,8 @@ namespace Dollcov.Game
                 sb.Append("사용 시간 ").Append(m.UseTime.ToString("0.#")).Append("초\n");
             }
             if (d.IsStackable) sb.Append("수량 ").Append(it.Count).Append('/').Append(d.MaxStack).Append('\n');
-            sb.Append("<color=#e8c860>가치 ").Append(UiStyle.Money(it.Value)).Append("</color>");
+            sb.Append("<color=#e8c860>가치 ").Append(UiStyle.Money(it.Value)).Append("</color>")
+              .Append("  <color=#9aa>").Append(it.Weight.ToString("0.##")).Append("kg</color>");
             return sb.ToString();
         }
     }

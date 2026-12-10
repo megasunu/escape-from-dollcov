@@ -130,5 +130,8 @@ namespace Dollcov.Core.Items
         public int Color = 0x808080;
 
         public bool IsStackable => MaxStack > 1;
+
+        /// <summary>한 개(묶음이면 한 발·한 개)의 무게(킬로그램). 0이면 종류와 크기로 정한다.</summary>
+        public float Weight;
     }
 }
