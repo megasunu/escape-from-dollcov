@@ -90,7 +90,11 @@ namespace Dollcov.Core.Loot
             if (d.Category == ItemCategory.Ammo) count = Math.Max(5, rng.Next(d.MaxStack / 3, d.MaxStack + 1));
             else if (d.IsStackable) count = rng.Next(1, d.MaxStack + 1);
             var it = new ItemInstance(d, count);
-            if (d.Weapon != null) it.LoadedAmmo = rng.Next(0, d.Weapon.MagazineSize + 1);
+            if (d.Weapon != null)
+            {
+                it.LoadedAmmo = rng.Next(0, d.Weapon.MagazineSize + 1);
+                it.Durability = Repair.GunMax * (0.45f + 0.5f * (float)rng.NextDouble());
+            }
             if (d.Armor != null) it.Durability = d.Armor.MaxDurability * (0.4f + 0.6f * (float)rng.NextDouble());
             if (d.Medical != null && d.Medical.HealPool > 0)
                 it.Durability = d.Medical.HealPool * (0.5f + 0.5f * (float)rng.NextDouble());

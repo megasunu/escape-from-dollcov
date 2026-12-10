@@ -385,6 +385,10 @@ namespace Dollcov.Game
             string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
             GUI.Label(new Rect(r.x + 200, r.y + 52, 130, 24), slot, UiStyle.Small);
             GUI.Label(new Rect(r.x + 200, r.y + 76, 140, 24), (def.Weapon.Automatic ? "자동 · " : "반자동 · ") + (ItemDatabase.Get(loadedId)?.ShortName ?? ""), UiStyle.Small);
+            float dur = Repair.Ratio(gun.Item);
+            GUI.Label(new Rect(r.x + 200, r.y + 8, 130, 24), $"<color={(dur < 0.7f ? "#fa6" : "#aaa")}>내구도 {Mathf.CeilToInt(gun.Item.Durability)}</color>", UiStyle.RightLabel);
+            if (gun.Jammed)
+                UiStyle.ShadowLabel(new Rect(r.x, r.y - 30, r.width, 28), "고장! R 키로 손보기", UiStyle.Center, UiStyle.Bad);
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));

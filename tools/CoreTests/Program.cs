@@ -37,6 +37,7 @@ static class Program
         SortTests();
         RebuyTests();
         AchievementTests();
+        RepairTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -481,6 +482,27 @@ static class Program
         Check(Achievements.Check(p).Exists(a => a.Id == "all_maps"), "모든 지역 업적");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(r.Achievements.Count == p.Achievements.Count && r.Stats.EscapedMaps.Count == p.Stats.EscapedMaps.Count && r.Stats.BossKills == 1, "업적 저장");
+    }
+
+    static void RepairTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var gun = ItemDatabase.Create("wpn_p9");
+        Check(gun.Durability == Repair.GunMax && !Repair.CanRepair(gun), "새 총은 내구도 가득");
+        for (int i = 0; i < 1000; i++) Repair.Wear(gun);
+        Check(gun.Durability < Repair.JamBelow && Repair.JamChance(gun) > 0f, "닳은 총은 고장 확률");
+        int v = gun.Value;
+        p.Money = 1_000_000;
+        int cost = Repair.CostOf(gun);
+        Check(Repair.Fix(p, gun) && gun.Durability == Repair.GunMax && p.Money == 1_000_000 - cost && gun.Value > v, "총 수리");
+        for (int i = 0; i < 5000; i++) Repair.Wear(gun);
+        Check(gun.Durability >= 1f, "내구도 하한");
+        var s = ProfileSerializer.ToSave(p);
+        foreach (var e in s.items) if (ItemDatabase.Get(e.id).Weapon != null) e.durability = 0;
+        var r = ProfileSerializer.FromSave(s);
+        bool ok = true;
+        foreach (var it in r.Stash.Items) if (it.Def.Weapon != null && it.Durability != Repair.GunMax) ok = false;
+        Check(ok, "예전 저장의 총 내구도 복구");
     }
 
     static void LootTests()

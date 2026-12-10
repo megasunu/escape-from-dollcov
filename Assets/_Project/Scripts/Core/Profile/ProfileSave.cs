@@ -158,6 +158,7 @@ namespace Dollcov.Core.Profile
                     Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses, Insured = e.ins,
                     LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
                 };
+                if (def.Weapon != null && e.durability <= 0f) it.Durability = Repair.GunMax; // 예전 저장 파일
                 ItemInstance.ReserveUid(e.uid);
                 it.Uid = e.uid;
                 byUid[e.uid] = it;

@@ -175,6 +175,15 @@ namespace Dollcov.Game
                     else Notice.Show("돈이 부족합니다", UiStyle.Bad);
                 }));
             }
+            if (Repair.CanRepair(it))
+            {
+                int rc = Repair.CostOf(it);
+                list.Add(new MenuEntry("수리 " + rc.ToString("N0"), () =>
+                {
+                    if (Repair.Fix(P, it)) { Notice.Show(it.Def.Name + " 수리 완료", UiStyle.Good); Flow.SaveNow(); }
+                    else Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                }));
+            }
             var buyer = Flow.BestBuyer(it);
             int price = buyer.SellPriceOf(it);
             string label = it.Contents != null && it.Contents.Items.Count > 0 ? "판매 (내용물 포함) " : "판매 ";

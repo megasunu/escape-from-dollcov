@@ -153,6 +153,7 @@ namespace Dollcov.Game
             if (weaponId != null)
             {
                 m_Weapon = ItemDatabase.Create(weaponId);
+                if (m_Weapon != null) m_Weapon.Durability = Repair.GunMax * Random.Range(0.4f, 0.92f);
                 // 정예와 저격수는 부착물을 단 총을 든다 (쓰러뜨리면 그대로 얻는다)
                 if (kind == EnemyKind.Sniper) m_Weapon.Attach(ItemDatabase.Create("att_scope"));
                 if (kind == EnemyKind.Elite)

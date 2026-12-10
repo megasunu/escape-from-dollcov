@@ -341,7 +341,16 @@ namespace Dollcov.Game
 
             if (InputBlocked) { gun.Trigger(false, false, out _); return; }
 
-            if (GameInput.Reload) TryReload();
+            if (GameInput.Reload)
+            {
+                if (gun.Jammed)
+                {
+                    gun.ClearJam();
+                    Sfx.Play(Sfx.ReloadStart, transform.position, 0.7f);
+                    Notice.Show("고장을 손봤습니다", new Color(0.8f, 0.9f, 1f));
+                }
+                else TryReload();
+            }
             if (GameInput.CycleAmmo && CurrentGun != null && !CurrentGun.IsReloading)
             {
                 string next = AmmoLogic.NextType(CurrentGun.Item, Loadout.CountCarried);
@@ -354,7 +363,8 @@ namespace Dollcov.Game
             if (clicked)
             {
                 Sfx.Play(Sfx.Empty, transform.position, 0.6f);
-                if (!TryReload()) Notice.Show("탄약이 없습니다", new Color(1f, 0.6f, 0.4f));
+                if (gun.Jammed) Notice.Show("총이 고장 났습니다! R로 손보세요", new Color(1f, 0.6f, 0.4f));
+                else if (!TryReload()) Notice.Show("탄약이 없습니다", new Color(1f, 0.6f, 0.4f));
             }
             if (fired)
             {
@@ -368,6 +378,13 @@ namespace Dollcov.Game
                 Noise.Emit(transform.position, s.NoiseRadius, this);
                 Visual.Kick();
                 if (Cam != null) Cam.Shake(s.Pellets > 1 ? 0.25f : Mathf.Clamp(s.Damage / 250f, 0.05f, 0.25f));
+                Repair.Wear(gun.Item);
+                if (gun.Item.LoadedAmmo > 0 && UnityEngine.Random.value < Repair.JamChance(gun.Item))
+                {
+                    gun.Jammed = true;
+                    Sfx.Play(Sfx.Empty, transform.position, 0.9f);
+                    Notice.Show("총이 고장 났습니다! R로 손보세요", new Color(1f, 0.6f, 0.4f));
+                }
             }
         }
 

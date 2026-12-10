@@ -27,6 +27,17 @@ namespace Dollcov.Game
         public bool CanFire => !IsReloading && Time.time >= m_NextShot && Item.LoadedAmmo > 0;
 
         /// <summary>방아쇠 처리. 발사했으면 true. held: 누르고 있음, pressed: 이번 프레임에 눌렀음.</summary>
+        /// <summary>고장 나서 쏠 수 없는 상태.</summary>
+        public bool Jammed;
+
+        /// <summary>고장을 손본다 (잠깐 쏠 수 없다).</summary>
+        public void ClearJam()
+        {
+            if (!Jammed) return;
+            Jammed = false;
+            m_NextShot = Time.time + 1.1f;
+        }
+
         public bool Trigger(bool held, bool pressed, out bool clicked)
         {
             clicked = false;
@@ -34,6 +45,12 @@ namespace Dollcov.Game
             if (!Stats.Automatic && !m_TriggerReleased && !pressed) return false;
             if (IsReloading || Time.time < m_NextShot) return false;
             m_TriggerReleased = false;
+            if (Jammed)
+            {
+                if (pressed) clicked = true;
+                m_NextShot = Time.time + 0.25f;
+                return false;
+            }
             if (Item.LoadedAmmo <= 0)
             {
                 if (pressed) clicked = true;

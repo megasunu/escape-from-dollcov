@@ -490,6 +490,9 @@ namespace Dollcov.Game
                 sb.Append("위력 ").Append(Mathf.RoundToInt(w.Damage)).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
                   .Append(" · 분당 ").Append(Mathf.RoundToInt(60f / w.FireInterval)).Append("발")
                   .Append(w.Automatic ? " · 자동" : " · 반자동").Append('\n');
+                float dr = Repair.Ratio(it);
+                sb.Append(dr < 0.7f ? "<color=#fa6>" : "<color=#aaa>").Append("내구도 ").Append(Mathf.CeilToInt(it.Durability)).Append("/100")
+                  .Append(dr < 0.7f ? " · 고장 날 수 있음" : "").Append("</color>\n");
                 sb.Append("탄창 ").Append(it.LoadedAmmo).Append('/').Append(w.MagazineSize)
                   .Append(" · 관통 ").Append(Mathf.RoundToInt(w.Penetration * 100)).Append('%')
                   .Append(" · 탄: ").Append(ItemDatabase.Get(w.AmmoId)?.Name).Append('\n');

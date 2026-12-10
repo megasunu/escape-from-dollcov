@@ -138,6 +138,7 @@ namespace Dollcov.Core.Items
             Uid = s_NextUid++;
             Count = Math.Max(1, Math.Min(count, def.MaxStack));
             if (def.Armor != null) Durability = def.Armor.MaxDurability;
+            if (def.Weapon != null) Durability = Repair.GunMax;
             if (def.Medical != null)
             {
                 Durability = def.Medical.HealPool;
@@ -161,6 +162,7 @@ namespace Dollcov.Core.Items
                 float v = Def.BasePrice * Count;
                 if (Def.Armor != null && Def.Armor.MaxDurability > 0)
                     v *= 0.3f + 0.7f * (Durability / Def.Armor.MaxDurability);
+                if (Def.Weapon != null) v *= 0.4f + 0.6f * Math.Min(1f, Durability / Repair.GunMax);
                 if (Def.Medical != null)
                 {
                     if (Def.Medical.HealPool > 0) v *= Math.Max(0.1f, Durability / Def.Medical.HealPool);
