@@ -178,6 +178,11 @@ namespace Dollcov.Core.Profile
         public readonly List<KitEntry> LastKit = new List<KitEntry>();
         /// <summary>이룬 업적 이름표.</summary>
         public readonly HashSet<string> Achievements = new HashSet<string>();
+        /// <summary>일일 의뢰: 날짜, 그날의 등급, 진행, 보상 받음.</summary>
+        public int DailyDay = -1;
+        public int DailyLevel = 1;
+        public readonly int[] DailyProgress = new int[Dailies.PerDay];
+        public readonly bool[] DailyClaimed = new bool[Dailies.PerDay];
 
         /// <summary>경험치로 계산한 등급 (1부터).</summary>
         public int Level => LevelForXp(Experience);

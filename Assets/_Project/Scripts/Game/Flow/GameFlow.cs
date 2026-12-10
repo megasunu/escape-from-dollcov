@@ -264,6 +264,8 @@ namespace Dollcov.Game
                 o.SkillUps = string.Join(", ", ups);
             }
             QuestLogic.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills, o.BossKills);
+            Dailies.Refresh(Profile, NowUnix);
+            Dailies.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills);
             QuestLogic.Refresh(Profile);
 
             var s = Profile.Stats;

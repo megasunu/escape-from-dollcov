@@ -396,14 +396,51 @@ namespace Dollcov.Game
             // 받을 보상 → 진행 중 → 완료 순
             list.Sort((a, b) => Order(QuestLogic.StateOf(P, a.Id).Status).CompareTo(Order(QuestLogic.StateOf(P, b.Id).Status)));
             float rowH = 128;
+            Dailies.Refresh(P, GameFlow.NowUnix);
+            var dailies = Dailies.TasksOf(P);
+            float dailyH = 44 + Dailies.PerDay * 74 + 16;
             var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
-            var content = new Rect(0, 0, view.width - 20, list.Count * rowH + 40);
+            var content = new Rect(0, 0, view.width - 20, dailyH + list.Count * rowH + 40);
             m_QuestScroll = GUI.BeginScrollView(view, m_QuestScroll, content);
+            // 일일 의뢰
+            long nextIn = Dailies.SecondsToNext(GameFlow.NowUnix);
+            GUI.Label(new Rect(0, 4, content.width, 30), $"<b>오늘의 의뢰</b>  <color=#999>{nextIn / 3600}시간 {nextIn % 3600 / 60}분 뒤 바뀝니다</color>", UiStyle.Label);
+            for (int i = 0; i < dailies.Count; i++)
+            {
+                var t = dailies[i];
+                var row = new Rect(0, 40 + i * 74, content.width, 66);
+                bool claimed = P.DailyClaimed[i];
+                bool done = Dailies.IsComplete(P, i);
+                UiStyle.Fill(row, new Color(1, 1, 1, claimed ? 0.02f : 0.06f));
+                UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), claimed ? UiStyle.Muted : done ? UiStyle.Good : new Color(0.9f, 0.75f, 0.3f));
+                GUI.Label(new Rect(row.x + 14, row.y + 4, row.width - 200, 26), $"<b>{t.Title}</b>  {t.Description}", UiStyle.Small);
+                string prog = claimed ? "<color=#888>완료</color>" : $"진행 {P.DailyProgress[i]} / {t.Count}";
+                GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 200, 24), prog + $"   <color=#e8c860>보상: {t.Money:N0} 크레딧 · 경험치 {t.Xp}</color>", UiStyle.Tiny);
+                var b = new Rect(row.xMax - 170, row.y + 12, 160, 42);
+                if (!claimed && done)
+                {
+                    if (GUI.Button(b, "보상 받기", UiStyle.BigButton) && Dailies.Claim(P, i))
+                    {
+                        Notice.Show("의뢰 완료: " + t.Title + " +" + t.Money.ToString("N0"), UiStyle.Good);
+                        Sfx.Play2D(Sfx.Heal);
+                        Flow.SaveNow();
+                    }
+                }
+                else if (!claimed && t.Goal == QuestGoal.Deliver)
+                {
+                    if (GUI.Button(b, $"납품 (창고 {P.Stash.CountOf(t.ItemId)})", UiStyle.Button))
+                    {
+                        int got = Dailies.Deliver(P, i);
+                        Notice.Show(got > 0 ? $"{got}개 납품" : "창고에 물건이 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
+                        if (got > 0) Flow.SaveNow();
+                    }
+                }
+            }
             for (int i = 0; i < list.Count; i++)
             {
                 var q = list[i];
                 var st = QuestLogic.StateOf(P, q.Id);
-                var row = new Rect(0, i * rowH, content.width, rowH - 8);
+                var row = new Rect(0, dailyH + i * rowH, content.width, rowH - 8);
                 UiStyle.Fill(row, new Color(1, 1, 1, st.Status == QuestStatus.Done ? 0.02f : 0.06f));
                 var col = st.Status == QuestStatus.ReadyToClaim ? UiStyle.Good : st.Status == QuestStatus.Done ? UiStyle.Muted : UiStyle.Accent;
                 UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), col);
@@ -442,7 +479,7 @@ namespace Dollcov.Game
                 }
             }
             if (locked > 0)
-                GUI.Label(new Rect(10, list.Count * rowH + 6, content.width, 30), $"<color=#888>잠긴 임무 {locked}개 — 임무를 끝내고 등급을 올리면 열립니다.</color>", UiStyle.Small);
+                GUI.Label(new Rect(10, dailyH + list.Count * rowH + 6, content.width, 30), $"<color=#888>잠긴 임무 {locked}개 — 임무를 끝내고 등급을 올리면 열립니다.</color>", UiStyle.Small);
             GUI.EndScrollView();
         }
 

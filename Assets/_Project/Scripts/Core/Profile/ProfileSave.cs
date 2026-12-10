@@ -62,6 +62,10 @@ namespace Dollcov.Core.Profile
         public int operatorEscapes;
         public List<string> escapedMaps = new List<string>();
         public List<string> achievements = new List<string>();
+        public int dailyDay = -1;
+        public int dailyLevel = 1;
+        public int[] dailyProgress = new int[3];
+        public int dailyClaimed;
         public long xp;
         public long operatorReady;
         public int[] skills = new int[4];
@@ -87,7 +91,9 @@ namespace Dollcov.Core.Profile
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
                 kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
                 eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
-                escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements), xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
+                dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
+                dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0), xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
             };
@@ -129,6 +135,12 @@ namespace Dollcov.Core.Profile
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
             if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
             if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
+            p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);
+            for (int i = 0; i < Dailies.PerDay; i++)
+            {
+                p.DailyProgress[i] = s.dailyProgress != null && i < s.dailyProgress.Length ? s.dailyProgress[i] : 0;
+                p.DailyClaimed[i] = (s.dailyClaimed & (1 << i)) != 0;
+            }
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
             if (s.kit != null)

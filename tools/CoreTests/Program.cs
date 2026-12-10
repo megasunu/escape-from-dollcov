@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dollcov.Core.Health;
 using Dollcov.Core.Items;
 using Dollcov.Core.Loot;
@@ -38,6 +39,7 @@ static class Program
         RebuyTests();
         AchievementTests();
         RepairTests();
+        DailyTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -503,6 +505,34 @@ static class Program
         bool ok = true;
         foreach (var it in r.Stash.Items) if (it.Def.Weapon != null && it.Durability != Repair.GunMax) ok = false;
         Check(ok, "예전 저장의 총 내구도 복구");
+    }
+
+    static void DailyTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        long now = 20000L * 86400 + 500;
+        Dailies.Refresh(p, now);
+        var tasks = Dailies.TasksOf(p);
+        Check(tasks.Count == 3 && tasks.Select(t => t.Goal).Distinct().Count() == 3, "일일 의뢰 3개, 서로 다름");
+        Check(Dailies.Generate(p.DailyDay, 1)[0].Description == tasks[0].Description, "같은 날은 같은 의뢰");
+        Dailies.OnRaidEnded(p, "factory", true, 20, 3);
+        for (int i = 0; i < 3; i++)
+        {
+            var t = tasks[i];
+            if (t.Goal == QuestGoal.Kill && t.MapId == null) Check(Dailies.IsComplete(p, i), "처치 의뢰 진행");
+            if (t.Goal == QuestGoal.Deliver)
+            {
+                p.Stash.TryAdd(new ItemInstance(ItemDatabase.Get(t.ItemId), t.Count));
+                Dailies.Deliver(p, i);
+                Check(Dailies.IsComplete(p, i), "납품 의뢰");
+                long m = p.Money;
+                Check(Dailies.Claim(p, i) && p.Money == m + t.Money && !Dailies.Claim(p, i), "의뢰 보상 한 번");
+            }
+        }
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.DailyDay == p.DailyDay && r.DailyProgress.SequenceEqual(p.DailyProgress) && r.DailyClaimed.SequenceEqual(p.DailyClaimed), "의뢰 저장");
+        Dailies.Refresh(p, now + 86400);
+        Check(p.DailyProgress.All(x => x == 0) && !p.DailyClaimed.Any(x => x), "다음 날 새 의뢰");
     }
 
     static void LootTests()
