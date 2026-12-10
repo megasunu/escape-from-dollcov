@@ -284,6 +284,10 @@ class SkinFit:
             if pn not in self.A: pn = "J_Bip_C_Hips"
             self.A[n] = self.A[pn]
             if n not in self.T: self.T[n] = self.T[pn] + self.A[pn] @ (self.P[n] - self.P[pn])
+        # 가슴: 가슴 마디(J_Sec_*_Bust)를 따르는 살을 그 마디를 가운데로 키운다
+        bs = self.radial.get("Bust", 1.0)
+        for n in self.node:
+            if "_Bust" in n: self.A[n] = self.A[n] * bs
 
     def apply(self, pos, nrm, joints, weights, skin):
         names = [self.v.j["nodes"][i]["name"] for i in self.v.j["skins"][skin]["joints"]]
@@ -719,9 +723,9 @@ def main():
 
 
 # 마디별 굵기 배율 (뼈 방향과 직각인 두 방향). 실제 뼈대가 기본 몸보다 어깨·골반이 커서 피부를 조금 넓힌다.
-RADIAL = {"Hips": [1.12, 1.04], "Spine": [1.32, 1.1], "Chest": [1.42, 1.18], "UpperChest": [1.38, 1.1], "Neck": [1.12, 1.12],
-          "Shoulder": [1.08, 1.08], "UpperArm": [1.14, 1.14], "LowerArm": [1.06, 1.06], "UpperLeg": [1.05, 1.05],
-          "LowerLeg": [1.1, 1.06], "Foot": [1.1, 1.1], "Head": [1.12, 1.2]}
+RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.18, 0.88], "Chest": [1.42, 1.15], "UpperChest": [1.38, 1.1], "Neck": [1.08, 1.08],
+          "Shoulder": [1.08, 1.08], "UpperArm": [1.1, 1.1], "LowerArm": [1.04, 1.04], "UpperLeg": [1.14, 1.14],
+          "LowerLeg": [1.08, 1.05], "Foot": [1.1, 1.1], "Head": [1.12, 1.2], "Bust": 1.5}
 
 if __name__ == "__main__":
     sys.exit(main())
