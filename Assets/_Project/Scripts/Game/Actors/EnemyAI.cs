@@ -44,6 +44,8 @@ namespace Dollcov.Game
         /// <summary>지도를 넓게 돌아다니는 분대장.</summary>
         public bool Roamer;
         public State Current { get; private set; }
+        /// <summary>대상을 처음 발견한 시각 (머리 위 느낌표 표시용).</summary>
+        public float SpottedAt { get; private set; } = -10f;
 
         NavMeshAgent m_Agent;
         Gun m_Gun;
@@ -268,6 +270,7 @@ namespace Dollcov.Game
                 if (Current != State.Combat)
                 {
                     EnterCombat(Random.Range(0.45f, 0.95f) / Mathf.Max(0.5f, m_Skill));
+                    SpottedAt = Time.time;
                     AlertAllies(m_LastKnown);
                 }
                 else if (!wasVisible)

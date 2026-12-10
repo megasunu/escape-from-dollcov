@@ -274,6 +274,7 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.6f, 0f, 0f, (0.35f - lowHp) * 0.5f * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f))));
 
             DrawHitDirections(W, H);
+            DrawSpotted();
             if (Player.Blind)
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(1f, 1f, 0.97f, Mathf.Clamp01((Player.BlindUntil - Time.time) / 1.2f) * 0.97f));
 
@@ -426,6 +427,26 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(p.x - 28, p.y - 6, 56, 12), new Color(1f, 0.15f, 0.1f, 0.85f * alpha));
                 UiStyle.Fill(new Rect(p.x - 14, p.y - 14, 28, 8), new Color(1f, 0.15f, 0.1f, 0.6f * alpha));
                 GUI.matrix = saved;
+            }
+        }
+
+        /// <summary>방금 나를 발견한 적 머리 위에 느낌표.</summary>
+        void DrawSpotted()
+        {
+            var cam = Player.Cam != null ? Player.Cam.Camera : null;
+            if (cam == null) return;
+            foreach (var e in World.Enemies)
+            {
+                if (e == null || e.IsDead) continue;
+                float age = Time.time - e.SpottedAt;
+                if (age > 1.4f) continue;
+                if (!Ballistics.ClearLine(Player.EyePosition, e.ChestPosition)) continue;
+                var sp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * 2.15f);
+                if (sp.z < 0) continue;
+                var p = new Vector2(sp.x, Screen.height - sp.y) / UiStyle.Scale;
+                float pop = age < 0.15f ? 1f + (0.15f - age) * 4f : 1f;
+                var c = new Color(1f, 0.25f, 0.15f, Mathf.Clamp01((1.4f - age) / 0.4f));
+                UiStyle.ShadowLabel(new Rect(p.x - 30 * pop, p.y - 26 * pop, 60 * pop, 52 * pop), "<b>!</b>", UiStyle.CenterLarge, c);
             }
         }
 
