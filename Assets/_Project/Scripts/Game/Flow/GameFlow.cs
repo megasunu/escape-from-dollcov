@@ -22,6 +22,7 @@ namespace Dollcov.Game
         RaidWorld m_World;
         RaidHud m_Hud;
         TopDownCamera m_TopDown;
+        TitleScreen m_Title;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -59,9 +60,14 @@ namespace Dollcov.Game
             QualitySettings.shadowDistance = 70f;
             Sfx.EnsureBuilt();
 
+            GameSettings.Load();
             Profile = SaveSystem.LoadOrCreate();
             Trader = Trader.CreateDefault();
             EnterHideout(null);
+            // 제목 화면은 은신처 장면 위에 띄운다
+            if (m_Hideout != null) m_Hideout.HideUi = true;
+            m_Title = gameObject.AddComponent<TitleScreen>();
+            m_Title.Flow = this;
         }
 
         void OnApplicationQuit()
@@ -232,6 +238,13 @@ namespace Dollcov.Game
         }
 
         public void SaveNow() => SaveSystem.Save(Profile);
+
+        public void EnterHideoutFromTitle()
+        {
+            if (m_Title != null) Destroy(m_Title);
+            m_Title = null;
+            if (m_Hideout != null) m_Hideout.HideUi = false;
+        }
 
         public void ResetProfile()
         {

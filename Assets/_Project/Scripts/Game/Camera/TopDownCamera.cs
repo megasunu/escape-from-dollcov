@@ -53,7 +53,7 @@ namespace Dollcov.Game
             LateUpdate();
         }
 
-        public void Shake(float amount) => m_Shake = Mathf.Max(m_Shake, amount);
+        public void Shake(float amount) => m_Shake = Mathf.Max(m_Shake, amount * GameSettings.ScreenShake);
 
         void LateUpdate()
         {
@@ -64,7 +64,7 @@ namespace Dollcov.Game
             {
                 if (GameInput.RotateLeft) m_TargetYaw += 45f;
                 if (GameInput.RotateRight) m_TargetYaw -= 45f;
-                if (GameInput.RotateDragHeld) m_TargetYaw += GameInput.MouseDelta.x * 0.25f;
+                if (GameInput.RotateDragHeld) m_TargetYaw += GameInput.MouseDelta.x * 0.25f * GameSettings.CameraRotateSpeed;
                 else { _ = GameInput.MouseDelta; }
                 float z = GameInput.Zoom;
                 if (Mathf.Abs(z) > 0.01f) m_TargetZoom = Mathf.Clamp01(m_TargetZoom - z * 0.08f);

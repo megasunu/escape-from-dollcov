@@ -23,6 +23,8 @@ namespace Dollcov.Game
 
         public GameFlow Flow;
         public Transform PreviewRoot;
+        /// <summary>제목 화면이 떠 있는 동안 화면 표시를 숨긴다.</summary>
+        public bool HideUi;
 
         readonly InventoryUI m_Inv = new InventoryUI();
         Tab m_Tab = Tab.Stash;
@@ -198,6 +200,7 @@ namespace Dollcov.Game
 
         void OnGUI()
         {
+            if (HideUi) return;
             UiStyle.Begin();
             float W = UiStyle.Width, H = UiStyle.Height;
 

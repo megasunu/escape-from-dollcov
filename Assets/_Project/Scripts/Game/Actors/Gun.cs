@@ -79,6 +79,9 @@ namespace Dollcov.Game
         public Actor Victim;
         public bool Killed;
         public bool Headshot;
+        public Vector3 Point;
+        public float Damage;
+        public bool Armored;
     }
 
     /// <summary>총알 판정. 즉시 맞는 방식(광선 판정)을 쓴다.</summary>
@@ -121,7 +124,8 @@ namespace Dollcov.Game
                         // 멀어질수록 위력 감소
                         float falloff = Mathf.Lerp(1f, 0.6f, Mathf.Clamp01(h.distance / s.Range));
                         var r = hb.Owner.TakeHit(hb.Part, s.Damage * damageMul * falloff, s.Penetration, shooter, h.point, dir);
-                        onHit?.Invoke(new ShotHit { Victim = hb.Owner, Killed = r.Killed, Headshot = hb.Part == Core.Health.BodyPartType.Head });
+                        onHit?.Invoke(new ShotHit { Victim = hb.Owner, Killed = r.Killed, Headshot = hb.Part == Core.Health.BodyPartType.Head,
+                            Point = h.point, Damage = r.Dealt, Armored = r.ArmorAbsorbed > 0f });
                         break;
                     }
                     if (h.collider.isTrigger) continue;

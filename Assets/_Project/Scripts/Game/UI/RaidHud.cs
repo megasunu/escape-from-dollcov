@@ -19,11 +19,22 @@ namespace Dollcov.Game
         bool m_InventoryOpen;
         bool m_Paused;
         bool m_MapOpen;
+        bool m_SettingsOpen;
         bool m_ShowHelp = true;
         float m_HelpUntil;
         float m_HitMarkerUntil;
         bool m_HitMarkerKill;
         float m_HurtFlash;
+
+        struct DamageNumber
+        {
+            public Vector3 World;
+            public string Text;
+            public Color Color;
+            public float Born;
+        }
+
+        readonly List<DamageNumber> m_Numbers = new List<DamageNumber>();
 
         PlayerController Player => World != null ? World.Player : null;
 
@@ -42,6 +53,12 @@ namespace Dollcov.Game
                     m_HitMarkerUntil = Time.unscaledTime + (h.Killed ? 0.35f : 0.15f);
                     m_HitMarkerKill = h.Killed;
                     if (h.Killed) Notice.Show(h.Headshot ? "머리 명중! 처치" : "처치", UiStyle.Accent, 1.5f);
+                    if (GameSettings.ShowDamageNumbers)
+                    {
+                        var col = h.Headshot ? new Color(1f, 0.85f, 0.3f) : h.Armored ? new Color(0.6f, 0.75f, 1f) : Color.white;
+                        m_Numbers.Add(new DamageNumber { World = h.Point, Text = Mathf.CeilToInt(h.Damage).ToString(), Color = col, Born = Time.time });
+                        if (m_Numbers.Count > 40) m_Numbers.RemoveAt(0);
+                    }
                 };
                 Player.OnHurt += (a, r) => m_HurtFlash = Mathf.Min(0.6f, m_HurtFlash + 0.25f + r.Dealt / 80f);
             }
@@ -232,6 +249,7 @@ namespace Dollcov.Game
             if (lowHp < 0.35f && !Player.IsDead)
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.6f, 0f, 0f, (0.35f - lowHp) * 0.5f * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f))));
 
+            DrawDamageNumbers();
             DrawTopBar(W);
             DrawHealth(H);
             DrawWeapon(W, H);
@@ -243,7 +261,8 @@ namespace Dollcov.Game
             else if (!m_Paused && !Player.IsDead) DrawCrosshair();
 
             if (m_ShowHelp && Time.unscaledTime < m_HelpUntil && !m_InventoryOpen) DrawHelp(W);
-            if (m_Paused) DrawPause(W, H);
+            if (m_Paused && !m_SettingsOpen) DrawPause(W, H);
+            if (m_SettingsOpen) m_SettingsOpen = SettingsWindow.Draw(W, H);
             if (Player.IsDead)
                 UiStyle.ShadowLabel(new Rect(0, H * 0.4f, W, 60), "사망했습니다", UiStyle.Title, UiStyle.Bad);
         }
@@ -339,6 +358,23 @@ namespace Dollcov.Game
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        void DrawDamageNumbers()
+        {
+            var cam = Player.Cam != null ? Player.Cam.Camera : null;
+            if (cam == null) return;
+            m_Numbers.RemoveAll(n => Time.time - n.Born > 0.9f);
+            foreach (var n in m_Numbers)
+            {
+                float age = Time.time - n.Born;
+                var sp = cam.WorldToScreenPoint(n.World + Vector3.up * (0.3f + age * 0.8f));
+                if (sp.z < 0) continue;
+                var p = new Vector2(sp.x, Screen.height - sp.y) / UiStyle.Scale;
+                var c = n.Color;
+                c.a = 1f - age / 0.9f;
+                UiStyle.ShadowLabel(new Rect(p.x - 40, p.y - 14, 80, 28), n.Text, UiStyle.CenterLarge, c);
+            }
         }
 
         void DrawStance(float W, float H)
@@ -487,6 +523,7 @@ namespace Dollcov.Game
                 m_HelpUntil = Time.unscaledTime + 20f;
                 SetPaused(false);
             }
+            if (GUI.Button(new Rect(r.xMax - 40 - 100, r.y + 8, 100, 26), "설정", UiStyle.Button)) m_SettingsOpen = true;
             if (GUI.Button(new Rect(r.x + 40, r.y + 200, r.width - 80, 48), "작전 포기 (장비를 잃습니다)", UiStyle.Button))
             {
                 SetPaused(false);
