@@ -84,6 +84,7 @@ namespace Dollcov.Core.Profile
             t.Offer("mat_cloth", 2, 1.4f);
             t.Offer("mat_chem", 1, 1.5f, 3, 2);
             t.Offer("mat_battery", 1, 1.5f, 4, 3);
+            t.Offer("key_cache", 1, 1.6f, 3, 2);
             return t;
         }
 

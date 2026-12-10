@@ -141,6 +141,12 @@ static class Program
         // 종류별 매입가: 총은 총포상이 더 비싸게
         var gun = ItemDatabase.Create("wpn_mk");
         var all = Trader.CreateAll();
+        var kq = PlayerProfile.CreateNew();
+        kq.Experience = PlayerProfile.XpForLevel(6);
+        kq.Money = 10_000_000;
+        var mira = Trader.CreateDefault();
+        var keyOffer = mira.Offers.Find(o => o.ItemId == "key_cache");
+        Check(keyOffer != null && mira.Buy(kq, keyOffer) == Trader.BuyResult.LowLoyalty, "열쇠는 신뢰도 2단계");
         Check(Trader.BestBuyer(all, gun).Id == "kasha" && Trader.BestBuyer(all, ItemDatabase.Create("med_kit")).Id == "mira", "가장 비싼 상인");
     }
 

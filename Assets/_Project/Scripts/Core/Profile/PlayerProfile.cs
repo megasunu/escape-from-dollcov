@@ -228,6 +228,7 @@ namespace Dollcov.Core.Profile
             p.Stash.TryAdd(ItemDatabase.Create("arm_light"));
             p.Stash.TryAdd(ItemDatabase.Create("drink_water"));
             p.Stash.TryAdd(ItemDatabase.Create("food_bar"));
+            p.Stash.TryAdd(ItemDatabase.Create("key_cache"));
             p.Stash.TryAdd(ItemDatabase.Create("med_bandage"));
             p.Stash.TryAdd(ItemDatabase.Create("med_splint"));
             p.Stash.TryAdd(ItemDatabase.Create("med_painkiller"));

@@ -113,6 +113,21 @@ namespace Dollcov.Game
 
         void OpenLoot(LootContainer c)
         {
+            if (c.Locked)
+            {
+                if (Profile.Loadout.ConsumeCarried(c.RequiredKey, 1) > 0)
+                {
+                    c.RequiredKey = null;
+                    Notice.Show("열쇠로 보급고를 열었습니다 (열쇠가 부러졌습니다)", UiStyle.Good);
+                    Sfx.Play2D(Sfx.ReloadEnd);
+                }
+                else
+                {
+                    Notice.Show("잠겨 있습니다 — " + (ItemDatabase.Get(c.RequiredKey)?.Name ?? "열쇠") + "가 필요합니다", UiStyle.Warn);
+                    Sfx.Play2D(Sfx.Empty);
+                    return;
+                }
+            }
             OpenInventory(c);
             if (!c.Searched) c.Searched = true;
         }
@@ -428,6 +443,12 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), e.Active ? UiStyle.Good : UiStyle.Bad);
                 GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (e.Active ? "" : " (폐쇄)"), UiStyle.Center);
             }
+            if (World.Cache != null)
+            {
+                var cp = ToMap(World.Cache.transform.position);
+                UiStyle.Fill(new Rect(cp.x - 6, cp.y - 6, 12, 12), new Color(1f, 0.85f, 0.3f));
+                GUI.Label(new Rect(cp.x - 100, cp.y + 6, 200, 24), World.Cache.Locked ? "보급고 (잠김)" : "보급고", UiStyle.Center);
+            }
             var pp = ToMap(Player.transform.position);
             UiStyle.Fill(new Rect(pp.x - 6, pp.y - 6, 12, 12), UiStyle.Accent);
             var f = Player.transform.forward;
@@ -449,7 +470,9 @@ namespace Dollcov.Game
             if (!m_InventoryOpen && Player.FocusContainer != null && !Player.IsDead)
             {
                 var c = Player.FocusContainer;
-                string text = $"<b>F</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
+                string text = c.Locked
+                    ? $"<b>F</b>  {c.DisplayName} " + (Profile.Loadout.CountCarried(c.RequiredKey) > 0 ? "<color=#fd6>열쇠로 열기</color>" : "<color=#f88>(열쇠 필요)</color>")
+                    : $"<b>F</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
                 UiStyle.ShadowLabel(new Rect(0, H * 0.62f, W, 30), text, UiStyle.CenterLarge, Color.white);
             }
         }

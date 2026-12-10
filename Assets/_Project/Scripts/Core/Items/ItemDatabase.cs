@@ -150,6 +150,10 @@ namespace Dollcov.Core.Items
                 Width = 2, Height = 2, BasePrice = 180000, LootWeight = 0, Color = 0xE8C040, Rarity = ItemRarity.Legendary,
                 Description = "우두머리 인형사가 쓰고 있던 왕관. 아주 비싸게 팔린다." });
 
+            Add(new ItemDefinition { Id = "key_cache", Name = "보급고 열쇠", ShortName = "열쇠", Category = ItemCategory.Key,
+                BasePrice = 25000, LootWeight = 3, Color = 0xD0B060, Rarity = ItemRarity.Rare, Weight = 0.05f,
+                Description = "지역 어딘가의 잠긴 보급고를 연다. 한 번 쓰면 부러진다. 보급고는 지도(M)에 노란 점으로 보인다." });
+
             // ── 음식 · 음료 ──────────────────────
             Add(new ItemDefinition { Id = "food_bar", Name = "에너지 바", ShortName = "에너지바", Category = ItemCategory.Food,
                 BasePrice = 1800, LootWeight = 22, Color = 0xC89040,

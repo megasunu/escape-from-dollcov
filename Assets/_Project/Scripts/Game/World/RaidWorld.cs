@@ -37,6 +37,8 @@ namespace Dollcov.Game
         public static RaidWorld Current { get; private set; }
         /// <summary>이번 판에 우두머리가 나왔는지.</summary>
         public bool HasBoss { get; private set; }
+        /// <summary>이번 판의 잠긴 보급고 (없을 수도 있음).</summary>
+        public LootContainer Cache { get; private set; }
 
         public const float HalfSize = 75f;
         public const float ExtractSeconds = 7f;
@@ -145,6 +147,16 @@ namespace Dollcov.Game
                 if (Blocked(p, 1.5f)) continue;
                 LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f * Map.LootRichness);
                 Occupy(p, 1.5f);
+            }
+
+            // 열쇠로 여는 보급고 하나
+            for (int tries = 0; tries < 40; tries++)
+            {
+                var p = new Vector3(R(-HalfSize + 10, HalfSize - 10), 0, R(-HalfSize + 10, HalfSize - 10));
+                if (Blocked(p, 2f)) continue;
+                Cache = LootContainer.CreateCache(t, p, R(0, 360), m_Rng, 2.2f * Map.LootRichness);
+                Occupy(p, 2f);
+                break;
             }
 
             // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)

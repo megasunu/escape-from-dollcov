@@ -13,6 +13,7 @@ namespace Dollcov.Core.Items
         Helmet,
         Attachment,
         Food,
+        Key,
     }
 
     public enum AttachmentSlot

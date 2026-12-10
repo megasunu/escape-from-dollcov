@@ -16,6 +16,9 @@ namespace Dollcov.Game
         public bool Searched;
         /// <summary>비면 저절로 사라지는지 (떨어진 물건).</summary>
         public bool RemoveWhenEmpty;
+        /// <summary>열려면 필요한 열쇠. 없으면 잠기지 않은 상자.</summary>
+        public string RequiredKey;
+        public bool Locked => !string.IsNullOrEmpty(RequiredKey);
 
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
@@ -69,6 +72,27 @@ namespace Dollcov.Game
             }
             var c = go.AddComponent<LootContainer>();
             c.Init(kind, rng, richness);
+            go.AddComponent<Occluder>();
+            return c;
+        }
+
+        /// <summary>열쇠로 여는 보급고. 좋은 물건이 잔뜩 들어 있다.</summary>
+        public static LootContainer CreateCache(Transform parent, Vector3 pos, float yaw, System.Random rng, float richness)
+        {
+            var go = new GameObject("잠긴 보급고");
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            Prim.Box(go.transform, new Vector3(0, 0.6f, 0), new Vector3(1.2f, 1.2f, 0.8f), new Color(0.45f, 0.15f, 0.12f));
+            Prim.Box(go.transform, new Vector3(0, 0.6f, 0.405f), new Vector3(0.02f, 1.1f, 0.01f), new Color(0.15f, 0.05f, 0.05f), false);
+            Prim.Box(go.transform, new Vector3(0.15f, 0.65f, 0.42f), new Vector3(0.14f, 0.18f, 0.06f), new Color(0.85f, 0.7f, 0.3f), false, "자물쇠");
+            var c = go.AddComponent<LootContainer>();
+            c.Kind = ContainerKind.Weapons;
+            c.DisplayName = "잠긴 보급고";
+            c.Grid = new GridInventory(7, 5, c.DisplayName);
+            LootTable.Fill(c.Grid, ContainerKind.Weapons, rng, richness);
+            LootTable.Fill(c.Grid, ContainerKind.Safe, rng, richness);
+            LootTable.Fill(c.Grid, ContainerKind.Medical, rng, richness);
+            c.RequiredKey = "key_cache";
             go.AddComponent<Occluder>();
             return c;
         }
