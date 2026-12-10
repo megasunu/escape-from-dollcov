@@ -27,7 +27,7 @@ namespace Dollcov.EditorTools
             EnsurePlayerSettings();
         }
 
-        static void EnsureScene()
+        public static void EnsureScene()
         {
             if (!File.Exists(ScenePath))
             {

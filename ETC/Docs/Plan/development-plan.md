@@ -24,6 +24,7 @@
 - [x] 유니티 프로젝트 구성 (편집기 없이 텍스트로 구성, 처음 열 때 장면 자동 생성)
 - [x] 자동 컴파일 검사와 규칙 자동 검사 도구 (`ETC/Tools/compile_check.sh`)
 - [x] 저장소 재정리: `GAME`(Data · Systems · Art)과 `ETC`(Docs · Tools)로 나눔, 수치·목록을 Data 로 분리
+- [x] 저장소 자동 실행: 올릴 때마다 코드 검사, 브라우저판·윈도우판 자동 빌드 (`ETC/Docs/Tech/online-build.md`)
 - [x] 모드 기반: 등록부 + 모드 폴더의 자료 바꾸기 파일 (`ETC/Docs/Tech/modding.md`)
 
 ## 1단계: 핵심 조작 시제품 (1~2개월)

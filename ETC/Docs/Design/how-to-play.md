@@ -2,6 +2,8 @@
 
 코딩이나 유니티를 몰라도 아래 순서대로 하면 됩니다. 처음 한 번만 20~40분 정도 걸립니다.
 
+> 유니티 없이 브라우저에서 바로 해 보려면 https://megasunu.github.io/escape-from-dollcov/ 를 여세요 (처음 한 번 설정 필요: `ETC/Docs/Tech/online-build.md`).
+
 ## 1. 유니티 허브 설치
 1. 인터넷 주소창에 `unity.com/download` 를 입력해 들어갑니다.
 2. **유니티 허브(Unity Hub)** 를 내려받아 설치합니다.

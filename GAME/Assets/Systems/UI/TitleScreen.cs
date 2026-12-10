@@ -28,7 +28,7 @@ namespace Dollcov.Game
             y += 84;
             if (GUI.Button(new Rect(80, y, 420, 52), "설정", UiStyle.Button)) m_Settings = true;
             y += 70;
-            if (GUI.Button(new Rect(80, y, 420, 52), "끝내기", UiStyle.Button))
+            if (!WebBridge.IsBrowser && GUI.Button(new Rect(80, y, 420, 52), "끝내기", UiStyle.Button))
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;

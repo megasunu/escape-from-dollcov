@@ -38,6 +38,7 @@ namespace Dollcov.Game
                 File.WriteAllText(tmp, json);
                 if (File.Exists(PathOf)) File.Delete(PathOf);
                 File.Move(tmp, PathOf);
+                WebBridge.SyncFiles();
             }
             catch (Exception ex)
             {
@@ -47,7 +48,7 @@ namespace Dollcov.Game
 
         public static void Delete()
         {
-            try { if (File.Exists(PathOf)) File.Delete(PathOf); } catch { /* 무시 */ }
+            try { if (File.Exists(PathOf)) File.Delete(PathOf); WebBridge.SyncFiles(); } catch { /* 무시 */ }
         }
     }
 }

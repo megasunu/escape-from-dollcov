@@ -71,6 +71,8 @@ namespace Dollcov.Game
 
         public static IEnumerable<string> SearchFolders()
         {
+            // 브라우저판은 내 컴퓨터의 폴더를 읽을 수 없으므로 모드를 쓰지 않는다
+            if (WebBridge.IsBrowser) yield break;
             var game = Directory.GetParent(Application.dataPath);
             if (game != null) yield return Path.Combine(game.FullName, "Mods");
             yield return Path.Combine(Application.persistentDataPath, "Mods");

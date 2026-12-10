@@ -69,7 +69,7 @@ namespace Dollcov.Game
             if (m_Entries.Count == 0) return;
             if (Input.GetKeyDown(KeyCode.F9))
             {
-                GUIUtility.systemCopyBuffer = AllText();
+                WebBridge.CopyText(AllText());
                 m_CopiedAt = Time.unscaledTime;
             }
             if (Input.GetKeyDown(KeyCode.F10)) m_Hidden = !m_Hidden;
