@@ -58,6 +58,8 @@ jobs:
           buildName: Dollcov
           buildsPath: build
           buildMethod: Dollcov.EditorTools.CiBuild.Build
+          # 유니티 6000.3 계열 실행 환경은 4판부터 있다 (기본값 3판은 없어서 시작이 안 됨)
+          containerRegistryImageVersion: '4'
 
       - name: 빌드 결과 보관 (Actions 화면에서 내려받기)
         uses: actions/upload-artifact@v4
