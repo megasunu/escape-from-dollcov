@@ -63,6 +63,9 @@ namespace Dollcov.Game
         public readonly List<ExtractionPoint> Extractions = new List<ExtractionPoint>();
         public readonly List<EnemyAI> Enemies = new List<EnemyAI>();
         public ExtractionPoint ExtractingAt { get; private set; }
+        /// <summary>조건 때문에 나갈 수 없는 탈출구 안에 있을 때 그 까닭.</summary>
+        public string BlockedExtract { get; private set; }
+        PlayerProfile m_Profile;
         public float ExtractProgress => ExtractingAt == null ? 0f : Mathf.Clamp01(m_ExtractTimer / ExtractSeconds);
         public bool HasEnded { get; private set; }
 
@@ -186,6 +189,18 @@ namespace Dollcov.Game
             }
             int closed = RI(0, exits.Count);
             for (int i = 0; i < exits.Count; i++) exits[i].SetActive(i != closed);
+            // 조건부 탈출구: 출발한 쪽에서 먼 모퉁이 하나
+            {
+                Vector3 sp = SidePoint(spawnSide, 1f, 0f);
+                float sx = sp.x != 0 ? -Mathf.Sign(sp.x) : (RI(0, 2) == 0 ? -1f : 1f);
+                float sz = sp.z != 0 ? -Mathf.Sign(sp.z) : (RI(0, 2) == 0 ? -1f : 1f);
+                bool paid = RI(0, 2) == 0;
+                var cp = FreeSpot(new Vector3(sx * 56f, 0, sz * 56f));
+                var ce = ExtractionPoint.Create(t, cp, paid ? "밀수꾼의 뒷길" : "좁은 배수관");
+                if (paid) ce.Cost = 5000 + 2500 * Map.Danger; else ce.NoBackpack = true;
+                ce.SetActive(true);
+                Extractions.Add(ce);
+            }
 
             BuildNavMesh();
 
@@ -205,6 +220,7 @@ namespace Dollcov.Game
             cam.Target = Player.transform;
             cam.SnapTo(Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg);
             m_ValueIn = profile.Loadout.TotalValue();
+            m_Profile = profile;
 
             // 적 배치
             Shuffle(m_EnemySpots);
@@ -689,8 +705,14 @@ namespace Dollcov.Game
             }
 
             ExtractionPoint inside = null;
+            BlockedExtract = null;
             foreach (var e in Extractions)
-                if (e.Active && e.Inside(Player.transform.position)) { inside = e; break; }
+            {
+                if (!e.Active || !e.Inside(Player.transform.position)) continue;
+                string why = e.BlockReason(Player, m_Profile.Money);
+                if (why != null) { BlockedExtract = why; continue; }
+                inside = e; break;
+            }
 
             if (inside != ExtractingAt)
             {
@@ -703,7 +725,11 @@ namespace Dollcov.Game
                 m_ExtractTimer += dt;
                 int sec = Mathf.FloorToInt(m_ExtractTimer);
                 if (sec > m_LastBeep) { m_LastBeep = sec; Sfx.Play2D(Sfx.Beep, 0.6f); }
-                if (m_ExtractTimer >= ExtractSeconds) End(true, ExtractingAt.DisplayName + "(으)로 탈출 성공");
+                if (m_ExtractTimer >= ExtractSeconds)
+                {
+                    if (ExtractingAt.Cost > 0) m_Profile.Money -= ExtractingAt.Cost;
+                    End(true, ExtractingAt.DisplayName + "(으)로 탈출 성공" + (ExtractingAt.Cost > 0 ? $" (통행료 {ExtractingAt.Cost:N0})" : ""));
+                }
             }
         }
 

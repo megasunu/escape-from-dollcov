@@ -301,15 +301,16 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 14, r.y + 42, 360, 24), $"처치 {Player.Kills}   ·   F1 조작법", UiStyle.Small);
 
             // 탈출 지점 목록
-            var er = new Rect(W - 420, 16, 400, 40 + World.Extractions.Count * 30);
+            var er = new Rect(W - 500, 16, 480, 40 + World.Extractions.Count * 30);
             UiStyle.PanelBox(er, "탈출 지점");
             for (int i = 0; i < World.Extractions.Count; i++)
             {
                 var e = World.Extractions[i];
                 float d = Vector3.Distance(Player.transform.position, e.transform.position);
                 string dirText = DirectionTo(e.transform.position);
+                string cond = e.Conditional ? $" <color=#fc6>[{e.ConditionText}]</color>" : "";
                 string line = e.Active
-                    ? $"<color=#7f7>●</color> {e.DisplayName}   <color=#ccc>{d:0}m {dirText}</color>"
+                    ? $"<color=#7f7>●</color> {e.DisplayName}{cond}   <color=#ccc>{d:0}m {dirText}</color>"
                     : $"<color=#f66>●</color> <color=#888>{e.DisplayName} (폐쇄)</color>";
                 GUI.Label(new Rect(er.x + 14, er.y + 40 + i * 30, er.width - 20, 28), line, UiStyle.Label);
             }
@@ -446,8 +447,8 @@ namespace Dollcov.Game
             foreach (var e in World.Extractions)
             {
                 var p = ToMap(e.transform.position);
-                UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), e.Active ? UiStyle.Good : UiStyle.Bad);
-                GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (e.Active ? "" : " (폐쇄)"), UiStyle.Center);
+                UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), !e.Active ? UiStyle.Bad : e.Conditional ? new Color(1f, 0.8f, 0.35f) : UiStyle.Good);
+                GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""), UiStyle.Center);
             }
             if (World.Drop != null)
             {
@@ -471,6 +472,12 @@ namespace Dollcov.Game
 
         void DrawCenter(float W, float H)
         {
+            if (World.ExtractingAt == null && !string.IsNullOrEmpty(World.BlockedExtract))
+            {
+                var br = new Rect(W / 2 - 240, H * 0.22f, 480, 46);
+                UiStyle.PanelBox(br);
+                UiStyle.ShadowLabel(new Rect(br.x, br.y + 8, br.width, 30), World.BlockedExtract, UiStyle.Center, UiStyle.Bad);
+            }
             if (World.ExtractingAt != null)
             {
                 var r = new Rect(W / 2 - 220, H * 0.22f, 440, 70);
