@@ -18,6 +18,8 @@ namespace Dollcov.Game
         public struct Palette
         {
             public Color Outfit, OutfitAccent, Legs, Shoes;
+            /// <summary>깃·소맷단·치맛단 색.</summary>
+            public Color Trim;
             /// <summary>장식 (AccessoryNames). 0은 없음.</summary>
             public int Accessory;
             /// <summary>의상 대신 기본 몸 덮개만 입힌다 (꾸미기 화면에서 몸 모양 확인용).</summary>
@@ -54,6 +56,7 @@ namespace Dollcov.Game
                 OutfitAccent = Color.Lerp(o, Color.black, 0.35f),
                 Legs = new Color(0.12f, 0.12f, 0.14f),
                 Shoes = new Color(0.2f, 0.12f, 0.1f),
+                Trim = o.grayscale > 0.7f ? new Color(0.2f, 0.24f, 0.4f) : new Color(0.96f, 0.95f, 0.93f),
             };
         }
 
@@ -67,6 +70,7 @@ namespace Dollcov.Game
                 OutfitAccent = new Color(0.75f, 0.6f, 0.2f),
                 Legs = new Color(0.08f, 0.08f, 0.1f),
                 Shoes = new Color(0.05f, 0.05f, 0.05f),
+                Trim = new Color(0.85f, 0.7f, 0.3f),
             };
         }
 
@@ -79,6 +83,7 @@ namespace Dollcov.Game
                 OutfitAccent = Color.Lerp(outfit, Color.black, 0.4f),
                 Legs = new Color(0.2f, 0.2f, 0.2f),
                 Shoes = new Color(0.1f, 0.1f, 0.1f),
+                Trim = Color.Lerp(outfit, Color.white, 0.55f),
             };
         }
 
@@ -139,6 +144,8 @@ namespace Dollcov.Game
             m_WristR = Pivot("오른손목", m_ElbowR, new Vector3(0, -sk.Forearm, 0));
             m_Head = Pivot("머리", Model, new Vector3(0, sk.HeadY, 0));
             m_Head.localScale = Vector3.one * sk.HeadScale;
+            m_HeadBase = m_Head.localPosition;
+            m_NextBlink = Time.time + Random.Range(1.5f, 4f);
 
             // ── 판정 (보이지 않음, 크기 고정) ─────────────────────────────
             Part(PrimitiveType.Capsule, m_LegL, new Vector3(0, -0.38f, 0), new Vector3(0.12f, 0.36f, 0.12f), owner, BodyPartType.LeftLeg);
@@ -417,9 +424,41 @@ namespace Dollcov.Game
             }
         }
 
+        Vector3 m_HeadBase;
+        float m_NextBlink, m_BlinkEnd;
+
+        /// <summary>살아 있는 느낌: 숨쉬기, 고개 살짝 기울이기, 깜빡임, 머리 다발 흔들림.</summary>
+        void UpdateLife()
+        {
+            float t = Time.time;
+            float move = Mathf.Clamp01(m_Speed / 3.5f);
+            m_Head.localPosition = m_HeadBase + new Vector3(0, Mathf.Sin(t * 1.7f) * 0.0025f * (1f - move), 0);
+            m_Head.localRotation = Quaternion.Euler(Mathf.Sin(t * 0.6f) * 1.5f * (1f - move), Mathf.Sin(t * 0.37f) * 3f * (1f - move), Mathf.Sin(t * 0.45f) * 2.5f * (1f - move));
+            if (t > m_NextBlink)
+            {
+                SetEyesClosed(true);
+                m_BlinkEnd = t + 0.11f;
+                m_NextBlink = t + Random.Range(2.2f, 5.5f);
+            }
+            else if (m_BlinkEnd > 0f && t > m_BlinkEnd)
+            {
+                SetEyesClosed(false);
+                m_BlinkEnd = 0f;
+            }
+            foreach (var sw in m_Sways)
+            {
+                if (sw.T == null) continue;
+                float idle = Mathf.Sin(t * 1.9f + sw.Phase) * 2.5f;
+                float walk = Mathf.Sin(m_Phase * 2f + sw.Phase) * 9f * move;
+                float lean = move * 8f + m_Flinch * 10f;
+                sw.T.localRotation = sw.Base * Quaternion.Euler((idle + walk) * sw.Amount * 0.6f + lean * sw.Amount, 0, (idle - walk * 0.5f) * sw.Amount * (sw.Side == 0 ? 0.6f : sw.Side));
+            }
+        }
+
         void Update()
         {
             UpdateWounds();
+            if (!m_Dead) UpdateLife();
             if (m_Dead)
             {
                 m_DeathT = Mathf.Min(1f, m_DeathT + Time.deltaTime * 2.5f);

@@ -164,9 +164,10 @@ namespace Dollcov.Game
         /// 3차 곡선을 따라가는 납작한 가닥. 뿌리 폭 width, 두께 thick, 끝으로 갈수록 가늘어진다.
         /// side 는 가닥이 넓게 퍼지는 방향. root·tip 색을 다르게 주면 끝색이 생긴다.
         /// </summary>
-        public static Mesh Strand(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float width, float thick, Vector3 side, Color root, Color tip, int segs = 9, float tipTaper = 0.04f)
+        public static Mesh Strand(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float width, float thick, Vector3 side, Color root, Color tip, int segs = 9, float tipTaper = 0.04f, Color? mid = null)
         {
-            string key = "S" + K(p0) + K(p1) + K(p2) + K(p3) + K(width) + K(thick) + K(side) + K(root) + K(tip) + segs + K(tipTaper);
+            var md = mid ?? root;
+            string key = "S" + K(p0) + K(p1) + K(p2) + K(p3) + K(width) + K(thick) + K(side) + K(root) + K(md) + K(tip) + segs + K(tipTaper);
             if (TryCache(key, out var cached)) return cached;
             var c = new List<Vector3>();
             var r = new List<Vector2>();
@@ -178,7 +179,9 @@ namespace Dollcov.Game
                 // 뿌리 조금 부풀고 끝은 뾰족
                 float prof = Mathf.Lerp(1f, tipTaper, Mathf.Pow(t, 1.4f)) * (1f + 0.15f * Mathf.Sin(t * Mathf.PI * 0.8f));
                 r.Add(new Vector2(width * 0.5f * prof, thick * 0.5f * Mathf.Lerp(1f, 0.5f, t)));
-                col.Add(Color.Lerp(root, tip, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, t))));
+                // 뿌리(짙음) → 가운데(본색) → 끝(끝색)
+                var cc = Color.Lerp(root, md, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.4f, t)));
+                col.Add(Color.Lerp(cc, tip, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t))));
             }
             var m = Loft(c, r, 10, col, side, true, false);
             return Store(key, m);
@@ -220,13 +223,16 @@ namespace Dollcov.Game
             return p.z;
         }
 
-        public static Mesh Head(float radius, float taper, float jaw, float cheek, float back)
+        /// <summary>두상. faceShade 면 앞머리 그늘(이마 위쪽)과 볼 아래 그늘을 정점 색으로 넣는다.</summary>
+        public static Mesh Head(float radius, float taper, float jaw, float cheek, float back, bool faceShade = false)
         {
-            string key = "H" + K(radius) + K(taper) + K(jaw) + K(cheek) + K(back);
+            string key = "H" + K(radius) + K(taper) + K(jaw) + K(cheek) + K(back) + faceShade;
             if (TryCache(key, out var cached)) return cached;
             const int lon = 32, lat = 22;
             var verts = new List<Vector3>();
+            var cols = new List<Color>();
             var tris = new List<int>();
+            var shade = new Color(0.86f, 0.74f, 0.78f);
             for (int i = 0; i <= lat; i++)
             {
                 float th = i / (float)lat * Mathf.PI;
@@ -235,6 +241,14 @@ namespace Dollcov.Game
                     float ph = j / (float)lon * Mathf.PI * 2f;
                     var d = new Vector3(Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Cos(ph));
                     verts.Add(HeadShape(d, radius, taper, jaw, cheek, back));
+                    float k = 0f;
+                    if (faceShade)
+                    {
+                        // 이마: 앞머리가 드리우는 그늘 / 턱 밑: 목으로 이어지는 그늘
+                        k = Mathf.SmoothStep(0.12f, 0.34f, d.y) * 0.9f;
+                        k = Mathf.Max(k, Mathf.SmoothStep(-0.62f, -0.85f, d.y) * 0.7f);
+                    }
+                    cols.Add(Color.Lerp(Color.white, shade, k));
                 }
             }
             for (int i = 0; i < lat; i++)
@@ -246,6 +260,7 @@ namespace Dollcov.Game
                 }
             var m = new Mesh();
             m.SetVertices(verts);
+            m.SetColors(cols);
             m.SetTriangles(tris, 0);
             m.RecalculateNormals();
             var n = m.normals;

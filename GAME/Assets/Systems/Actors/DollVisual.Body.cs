@@ -41,7 +41,7 @@ namespace Dollcov.Game
                 s.UpperArm = 0.2f * s.Arm * s.Height;
                 s.Forearm = 0.19f * s.Arm * s.Height;
                 s.HeadY = s.T(1.47f) + (b.Param("neck.length") - 1f) * 0.05f * s.Height;
-                s.HeadScale = b.Param("body.head") * b.Param("skull.size");
+                s.HeadScale = b.Param("body.head") * b.Param("skull.size") * 1.06f;
                 return s;
             }
         }
@@ -158,10 +158,13 @@ namespace Dollcov.Game
 
             // 골반 (치마 속), 허리에서 가슴까지 (곡면)
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.69f), 0), new Vector3(0, sk.T(0.79f), 0), new Vector3(0, sk.T(0.9f), 0) },
-                new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.136f * hips * w, 0.1f * w), new Vector2(0.11f * waist * w, 0.083f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
+                new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.148f * hips * w, 0.104f * w), new Vector2(0.108f * waist * w, 0.082f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0), new Vector3(0, sk.T(1.05f), 0.004f), new Vector3(0, sk.T(1.15f), 0.004f), new Vector3(0, sk.T(1.24f), 0), new Vector3(0, sk.T(1.3f), 0) },
-                new[] { new Vector2(0.112f * waist * w, 0.083f * w), new Vector2(0.104f * waist * w, 0.08f * w), new Vector2(0.128f * w, 0.096f * w * chest), new Vector2(0.14f * w, 0.1f * w * chest), new Vector2(0.135f * w, 0.082f * w), new Vector2(0.09f * w, 0.06f * w) }),
+                new[] { new Vector2(0.112f * waist * w, 0.083f * w), new Vector2(0.096f * waist * w, 0.076f * w), new Vector2(0.124f * w, 0.094f * w * chest), new Vector2(0.14f * w, 0.1f * w * chest), new Vector2(0.135f * w, 0.082f * w), new Vector2(0.09f * w, 0.06f * w) }),
                 Model, Vector3.zero, Quaternion.identity, top, "몸통");
+            if (b.Shape(R.Chest) == "chest_base")
+                for (int s = -1; s <= 1; s += 2)
+                    Piece(PrimitiveType.Sphere, Model, new Vector3(s * 0.043f * w, sk.T(1.105f), 0.058f * w * chest), new Vector3(0.088f, 0.076f, 0.07f) * w * chest, top, 0.1f, "가슴 굴곡");
 
             // 어깨 (둥근 어깨 끝)
             string sh = b.Shape(R.Shoulders);
@@ -185,6 +188,9 @@ namespace Dollcov.Game
             if (p.Bare) return;
             // 임시 의상: 주름치마와 가슴 리본
             Surf(MeshKit.Skirt(0.12f * hips * w, 0.25f * hips * w, 0.2f * sk.Height, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f), 0), Quaternion.identity, p.OutfitAccent, "치마", false, 0.0032f);
+            float skirtH = 0.2f * sk.Height;
+            Surf(MeshKit.Skirt(0.247f * hips * w, 0.252f * hips * w, 0.014f, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f) - skirtH + 0.016f, 0), Quaternion.identity, p.Trim, "치맛단", false, 0f);
+            BuildSailorCollar(p, sk, w, chest);
             var red = new Color(0.85f, 0.15f, 0.25f);
             float rz = 0.1f * w * chest + 0.004f;
             for (int s = -1; s <= 1; s += 2)
@@ -195,6 +201,38 @@ namespace Dollcov.Game
                 tail.transform.localRotation = Quaternion.Euler(0, 0, s * 20f);
             }
             Piece(PrimitiveType.Sphere, Model, new Vector3(0, sk.T(1.235f), rz + 0.004f), new Vector3(0.022f, 0.026f, 0.02f), red * 0.8f, 0.1f, "리본 매듭");
+        }
+
+        /// <summary>세일러 깃: 어깨를 두르는 깃, 앞으로 모이는 V자 선, 등 뒤 네모 깃과 줄무늬.</summary>
+        void BuildSailorCollar(Palette p, Skeleton sk, float w, float chest)
+        {
+            var trim = p.Trim;
+            var stripe = p.OutfitAccent;
+            var ring = new List<Vector3>();
+            var rad = new List<Vector2>();
+            for (int i = 0; i <= 12; i++)
+            {
+                float a = Mathf.Lerp(-150f, 150f, i / 12f) * Mathf.Deg2Rad;
+                ring.Add(new Vector3(Mathf.Sin(a) * 0.088f * w, sk.T(1.28f) - Mathf.Cos(a) * 0.006f, -Mathf.Cos(a) * 0.072f * w));
+                rad.Add(new Vector2(0.007f, 0.036f));
+            }
+            Surf(MeshKit.Loft(ring, rad, 10, null, Vector3.up), Model, Vector3.zero, Quaternion.identity, trim, "세일러 깃", false, 0.0024f);
+            // 앞 V자
+            float fz = 0.095f * w * chest;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var m = MeshKit.Strand(new Vector3(s * 0.075f * w, sk.T(1.285f), 0.045f * w), new Vector3(s * 0.065f * w, sk.T(1.27f), 0.085f * w),
+                    new Vector3(s * 0.03f, sk.T(1.24f), fz + 0.01f), new Vector3(0, sk.T(1.21f), fz + 0.012f), 0.03f, 0.008f, Vector3.up, trim, trim, 8, 0.3f);
+                MeshKit.Make(m, Model, Vector3.zero, Quaternion.identity, Mats.Toon(trim, 0.0022f), "깃 앞");
+            }
+            // 등 뒤 네모 깃 (줄무늬 두 줄)
+            var flap = Piece(PrimitiveType.Cube, Model, new Vector3(0, sk.T(1.215f), -0.088f * w), new Vector3(0.19f * w, 0.11f, 0.008f), trim, 0.1f, "등 깃");
+            flap.transform.localRotation = Quaternion.Euler(-12f, 0, 0);
+            for (int k = 0; k < 2; k++)
+            {
+                var st = Piece(PrimitiveType.Cube, flap.transform, new Vector3(0, -0.36f + k * 0.12f, -0.7f), new Vector3(0.92f, 0.05f, 0.5f), stripe, 0.1f, "깃 줄무늬");
+                st.GetComponent<Renderer>().sharedMaterial = Mats.Toon(stripe, 0f);
+            }
         }
 
         // ── 팔과 손 ─────────────────────────────
@@ -212,11 +250,11 @@ namespace Dollcov.Game
             float uw = b.Param("upper_arm.width") * (ua == "uarm_thin" ? 0.86f : ua == "uarm_muscle" ? 1.15f : 1f) * sk.Width;
             var armMat = Mats.Toon(col, 0.0028f, 0f, !cover);
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.01f, 0), new Vector3(0, -sk.UpperArm * 0.45f, 0), new Vector3(0, -sk.UpperArm, 0) },
-                new[] { new Vector2(0.041f * uw, 0.04f * uw), new Vector2(0.038f * uw, 0.037f * uw), new Vector2(0.031f * uw, 0.031f * uw) }), shoulder, Vector3.zero, Quaternion.identity, armMat, "위팔");
+                new[] { new Vector2(0.044f * uw, 0.043f * uw), new Vector2(0.04f * uw, 0.039f * uw), new Vector2(0.032f * uw, 0.032f * uw) }), shoulder, Vector3.zero, Quaternion.identity, armMat, "위팔");
             float fw = b.Param("forearm.width") * (b.Shape(R.Forearm) == "farm_thin" ? 0.86f : 1f) * sk.Width;
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.005f, 0), new Vector3(0, -sk.Forearm * 0.35f, 0), new Vector3(0, -sk.Forearm + 0.005f, 0) },
-                new[] { new Vector2(0.032f * fw, 0.031f * fw), new Vector2(0.032f * fw, 0.03f * fw), new Vector2(0.023f * fw, 0.021f * fw) }), elbow, Vector3.zero, Quaternion.identity, armMat, "아래팔");
-            if (cover) Piece(PrimitiveType.Cylinder, elbow, new Vector3(0, -sk.Forearm + 0.02f, 0), new Vector3(0.062f * fw, 0.012f, 0.06f * fw), p.OutfitAccent, 0.1f, "소맷단");
+                new[] { new Vector2(0.034f * fw, 0.033f * fw), new Vector2(0.033f * fw, 0.031f * fw), new Vector2(0.024f * fw, 0.022f * fw) }), elbow, Vector3.zero, Quaternion.identity, armMat, "아래팔");
+            if (cover) Piece(PrimitiveType.Cylinder, elbow, new Vector3(0, -sk.Forearm + 0.02f, 0), new Vector3(0.064f * fw, 0.013f, 0.062f * fw), p.Trim, 0.1f, "소맷단");
 
             BuildHand(b, wrist, side);
         }
@@ -366,10 +404,10 @@ namespace Dollcov.Game
             float tw = b.Param("thigh.width") * (th == "thigh_thin" ? 0.88f : th == "thigh_plump" ? 1.12f : 1f) * sk.Width;
             var legMat = Mats.Toon(col, 0.0032f, cover ? 0.6f : 0f, !cover);
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.03f, 0), new Vector3(0, -sk.Thigh * 0.4f, 0.004f), new Vector3(0, -sk.Thigh, 0) },
-                new[] { new Vector2(0.064f * tw, 0.066f * tw), new Vector2(0.057f * tw, 0.06f * tw), new Vector2(0.041f * tw, 0.043f * tw) }), hip, Vector3.zero, Quaternion.identity, legMat, "허벅지");
+                new[] { new Vector2(0.072f * tw, 0.072f * tw), new Vector2(0.062f * tw, 0.065f * tw), new Vector2(0.043f * tw, 0.045f * tw) }), hip, Vector3.zero, Quaternion.identity, legMat, "허벅지");
             float cw = b.Param("calf.width") * (b.Shape(R.Calf) == "calf_thin" ? 0.88f : 1f) * sk.Width;
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.01f, 0), new Vector3(0, -sk.Calf * 0.3f, -0.006f), new Vector3(0, -sk.Calf * 0.75f, 0), new Vector3(0, -sk.Calf + 0.01f, 0) },
-                new[] { new Vector2(0.041f * cw, 0.042f * cw), new Vector2(0.045f * cw, 0.048f * cw), new Vector2(0.03f * cw, 0.031f * cw), new Vector2(0.025f * cw, 0.026f * cw) }), knee, Vector3.zero, Quaternion.identity, legMat, "종아리");
+                new[] { new Vector2(0.043f * cw, 0.044f * cw), new Vector2(0.047f * cw, 0.051f * cw), new Vector2(0.031f * cw, 0.032f * cw), new Vector2(0.025f * cw, 0.026f * cw) }), knee, Vector3.zero, Quaternion.identity, legMat, "종아리");
 
             string kn = b.Shape(R.Knee);
             if (kn == "knee_ball") Piece(PrimitiveType.Sphere, knee, Vector3.zero, Vector3.one * 0.085f * cw, cover ? col : m_SkinColor * 0.95f, sm, "구체 관절 무릎", 0f, !cover);
@@ -510,7 +548,8 @@ namespace Dollcov.Game
             }
             m_Jaw *= b.Param("face.jaw");
             m_Cheek = b.Param("face.cheek");
-            SkinSurf(MeshKit.Head(m_HeadR, m_Taper, m_Jaw, m_Cheek, m_Back), m_Head, Vector3.zero, "두상");
+            MeshKit.Make(MeshKit.Head(m_HeadR, m_Taper, m_Jaw, m_Cheek, m_Back, true), m_Head, Vector3.zero, Quaternion.identity,
+                Mats.Toon(m_SkinColor, 0.0032f, m_SkinSmooth > 0.7f ? 1f : 0f, true, false, true), "두상");
 
             BuildEyes(b);
             BuildMouthNose(b);
@@ -518,6 +557,16 @@ namespace Dollcov.Game
             BuildSkinDetails(b);
             BuildHair(b);
             BuildAccessory(p.Accessory, C(b.HairColor));
+        }
+
+        readonly Renderer[] m_EyeR = new Renderer[2];
+        readonly Material[] m_EyeOpen = new Material[2], m_EyeClosed = new Material[2];
+
+        /// <summary>눈을 감았다 뜬다 (깜빡임).</summary>
+        void SetEyesClosed(bool closed)
+        {
+            for (int i = 0; i < 2; i++)
+                if (m_EyeR[i] != null) m_EyeR[i].sharedMaterial = closed ? m_EyeClosed[i] : m_EyeOpen[i];
         }
 
         void BuildEyes(BodyPreset b)
@@ -542,7 +591,12 @@ namespace Dollcov.Game
                     Lashes = b.Shape(R.Lashes), Sleepy = expr == "expr_sleepy",
                 };
                 float yaw = s * 22f;
-                Decal(FacePaint.Eye(spec), m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.088f * wk, 0.084f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈");
+                var closed = spec;
+                closed.Closed = true;
+                var open = FacePaint.Eye(spec);
+                m_EyeOpen[side] = FacePaint.Material(open);
+                m_EyeClosed[side] = FacePaint.Material(FacePaint.Eye(closed));
+                m_EyeR[side] = Decal(open, m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.088f * wk, 0.084f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈").GetComponent<Renderer>();
 
                 // 빛나는 눈은 은은한 빛 점을 덧붙인다
                 if (iris.Pattern == "glow" || iris.Pattern == "mech")
@@ -640,13 +694,32 @@ namespace Dollcov.Game
         Material m_HairMat, m_HairCapMat;
         Color m_HairC, m_TipC;
 
+        /// <summary>흔들리는 머리 다발 (양갈래·포니테일·긴 머리). 걸음과 숨에 맞춰 흔든다.</summary>
+        struct Sway { public Transform T; public Quaternion Base; public float Phase, Amount; public int Side; }
+        readonly List<Sway> m_Sways = new List<Sway>();
+
         /// <summary>머리 겉면 위의 한 점 (방향 d, 머리카락 두께만큼 띄움).</summary>
         Vector3 OnScalp(Vector3 d, float lift = 0.018f) => d.normalized * (m_HeadR + lift);
 
-        void Strand(Transform parent, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float width, float thick, Vector3 side, string name, bool tipColor = true)
+        void Strand(Transform parent, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float width, float thick, Vector3 side, string name, bool tipColor = true, float shade = 1f)
         {
-            var mesh = MeshKit.Strand(p0, p1, p2, p3, width, thick, side, m_HairC, tipColor ? m_TipC : m_HairC, m_Detail ? 9 : 6);
+            var root = m_HairC * (0.8f * shade);
+            root.a = 1f;
+            var mid = m_HairC * shade;
+            mid.a = 1f;
+            var tip = (tipColor ? m_TipC : m_HairC) * Mathf.Lerp(1f, shade, 0.5f);
+            tip.a = 1f;
+            var mesh = MeshKit.Strand(p0, p1, p2, p3, width, thick, side, root, tip, m_Detail ? 10 : 6, 0.04f, mid);
             MeshKit.Make(mesh, parent, Vector3.zero, Quaternion.identity, m_HairMat, name);
+        }
+
+        Transform SwayPivot(Transform parent, Vector3 at, float amount, int side, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = at;
+            m_Sways.Add(new Sway { T = t, Base = t.localRotation, Phase = Random.value * 6.28f, Amount = amount, Side = side });
+            return t;
         }
 
         void BuildHair(BodyPreset b)
@@ -654,15 +727,16 @@ namespace Dollcov.Game
             m_HairC = C(b.HairColor);
             m_TipC = C(b.HairTipColor);
             var line = Color.Lerp(m_HairC * 0.38f, new Color(0.2f, 0.1f, 0.14f), 0.35f);
-            m_HairMat = Mats.Toon(Color.white, 0.0026f, 0f, false, true, true, 0.3f, line);
-            m_HairCapMat = Mats.Toon(m_HairC, 0.0032f, 0f, false, true, false, 0.3f, line);
+            m_HairMat = Mats.Toon(Color.white, 0.0024f, 0f, false, true, true, 0.3f, line);
+            m_HairCapMat = Mats.Toon(m_HairC * 0.94f, 0.0032f, 0f, false, true, false, 0.3f, line);
             var head = m_Head;
             float R0 = m_HeadR;
+            m_Sways.Clear();
 
             // 정수리 덮개 (얼굴 앞은 비움)
             MeshKit.Make(MeshKit.Head(R0 + 0.014f, 1f, 0.92f, 1f, 1.04f), head, new Vector3(0, 0.022f, -0.022f), Quaternion.identity, m_HairCapMat, "머리카락");
 
-            // ── 앞머리 ──
+            // ── 앞머리: 뒤 겹(넓고 짙게) + 앞 겹(가늘게, 길이를 엇갈려) ──
             float fl = b.Param("hair_front.length");
             var bangs = new GameObject("앞머리").transform;
             bangs.SetParent(head, false);
@@ -670,80 +744,111 @@ namespace Dollcov.Game
             string front = b.Shape(R.HairFront);
             if (front != "front_none")
             {
-                int n = m_Detail ? 9 : 6;
-                for (int i = 0; i < n; i++)
+                for (int layer = 0; layer < 2; layer++)
                 {
-                    float t = i / (float)(n - 1) * 2f - 1f; // -1 ~ 1
-                    float tipX = t * 0.115f, shift = 0f, len = 1f, width = 0.05f;
-                    switch (front)
+                    int n = layer == 0 ? (m_Detail ? 7 : 5) : (m_Detail ? 11 : 7);
+                    for (int i = 0; i < n; i++)
                     {
-                        case "front_swept": shift = 0.03f + 0.02f * t; len = Mathf.Lerp(1.15f, 0.75f, (t + 1f) * 0.5f); break;
-                        case "front_parted": tipX = t * 0.13f + Mathf.Sign(t) * 0.02f; len = Mathf.Lerp(0.8f, 1.1f, Mathf.Abs(t)); if (Mathf.Abs(t) < 0.2f) continue; break;
-                        case "front_spiky": len = i % 2 == 0 ? 1.1f : 0.8f; width = 0.06f; break;
-                        default: len = i % 2 == 0 ? 1f : 0.88f; break;
+                        float t = i / (float)(n - 1) * 2f - 1f; // -1 ~ 1
+                        float tipX = t * 0.118f, shift = 0f, len = 1f;
+                        float width = layer == 0 ? 0.062f : 0.044f;
+                        float[] pat = { 1f, 0.82f, 1.06f, 0.9f, 0.78f, 1.02f };
+                        switch (front)
+                        {
+                            case "front_swept": shift = 0.03f + 0.025f * t; len = Mathf.Lerp(1.18f, 0.72f, (t + 1f) * 0.5f); break;
+                            case "front_parted":
+                                tipX = t * 0.13f + Mathf.Sign(t) * 0.022f; len = Mathf.Lerp(0.78f, 1.12f, Mathf.Abs(t));
+                                if (Mathf.Abs(t) < 0.18f) continue;
+                                break;
+                            case "front_spiky": len = i % 2 == 0 ? 1.12f : 0.74f; width *= 1.2f; break;
+                            default: len = pat[i % pat.Length]; break;
+                        }
+                        if (layer == 0) len = len * 0.95f + 0.08f;
+                        // 가운데는 짧게, 옆으로 갈수록 길게 (얼굴선을 감싸도록)
+                        len += Mathf.Abs(t) * 0.25f;
+                        float tipY = 0.04f - 0.05f * (len * fl - 1f) - 0.02f * (len - 0.85f);
+                        float x3 = tipX + shift;
+                        float lift = layer == 0 ? 0.012f : 0.022f;
+                        var p0 = OnScalp(new Vector3(t * 0.35f, 1f, 0.12f), 0.016f);
+                        var p1 = OnScalp(new Vector3(t * 0.55f, 0.72f, 0.78f), 0.03f + lift);
+                        float cx = Mathf.Clamp(x3, -0.12f, 0.12f);
+                        var p2 = new Vector3(x3 * 1.02f, tipY + 0.06f, FaceZ(cx, Mathf.Clamp(tipY + 0.06f, -0.1f, 0.12f)) + 0.02f + lift);
+                        var p3 = new Vector3(x3 + t * 0.006f, tipY, FaceZ(cx, Mathf.Clamp(tipY, -0.1f, 0.12f)) + 0.006f + lift);
+                        Strand(bangs, p0, p1, p2, p3, width, layer == 0 ? 0.02f : 0.014f, Vector3.right, "앞머리 가닥", true, layer == 0 ? 0.86f : 1f);
                     }
-                    float tipY = 0.035f - 0.05f * (len * fl - 1f) - 0.02f * (len - 0.85f);
-                    float x3 = tipX + shift;
-                    var p0 = OnScalp(new Vector3(t * 0.35f, 1f, 0.15f), 0.016f);
-                    var p1 = OnScalp(new Vector3(t * 0.55f, 0.75f, 0.75f), 0.03f);
-                    var p2 = new Vector3(x3 * 1.02f, tipY + 0.06f, FaceZ(Mathf.Clamp(x3, -0.12f, 0.12f), Mathf.Clamp(tipY + 0.06f, -0.1f, 0.12f)) + 0.026f);
-                    var p3 = new Vector3(x3, tipY, FaceZ(Mathf.Clamp(x3, -0.12f, 0.12f), Mathf.Clamp(tipY, -0.1f, 0.12f)) + 0.014f);
-                    Strand(bangs, p0, p1, p2, p3, width, 0.016f, Vector3.right, "앞머리 가닥");
                 }
             }
             m_BangsScale = bangs.localScale;
 
-            // ── 옆머리 ──
+            // ── 얼굴 옆 잔머리 (귀 앞으로 내려와 얼굴선을 감쌈) ──
             float sl = b.Param("hair_side.length");
             string sideHair = b.Shape(R.HairSide);
             if (sideHair != "side_none")
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    float endY = sideHair == "side_short" ? -0.06f : sideHair == "side_ear" ? -0.11f : -0.34f;
-                    endY *= sl;
+                    float endY = (sideHair == "side_short" ? -0.07f : sideHair == "side_ear" ? -0.13f : -0.34f) * sl;
+                    // 귀 앞 잔머리 2가닥
                     for (int k = 0; k < 2; k++)
                     {
-                        float z = 0.05f - k * 0.045f;
+                        var p0 = OnScalp(new Vector3(s * 0.62f, 0.62f, 0.5f), 0.016f);
+                        var p1 = new Vector3(s * (R0 * 0.92f), 0.06f, 0.1f - k * 0.02f);
+                        var p2 = new Vector3(s * (R0 * 0.88f + 0.01f), endY * 0.55f, 0.085f - k * 0.02f);
+                        var p3 = new Vector3(s * (R0 * 0.8f + k * 0.012f), endY - k * 0.03f, 0.075f - k * 0.025f);
+                        Strand(head, p0, p1, p2, p3, k == 0 ? 0.04f : 0.05f, 0.016f, Vector3.forward, "잔머리", true, k == 0 ? 1f : 0.9f);
+                    }
+                    // 귀 뒤쪽 옆머리
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float z = 0.02f - k * 0.05f;
                         var p0 = OnScalp(new Vector3(s * 0.8f, 0.55f, z * 4f), 0.014f);
-                        var p1 = new Vector3(s * (R0 + 0.03f), 0.0f, z + 0.02f);
-                        var p2 = new Vector3(s * (R0 + 0.025f), endY * 0.6f, z + 0.02f);
-                        var p3 = new Vector3(s * (R0 + (sideHair == "side_long" ? 0.0f : 0.005f)), endY - k * 0.02f, z + 0.03f);
-                        Strand(head, p0, p1, p2, p3, 0.055f, 0.02f, Vector3.forward, "옆머리");
+                        var p1 = new Vector3(s * (R0 + 0.03f), 0.0f, z + 0.01f);
+                        var p2 = new Vector3(s * (R0 + 0.028f), endY * 0.6f, z + 0.01f);
+                        var p3 = new Vector3(s * (R0 + 0.005f), endY - 0.01f - k * 0.02f, z + 0.015f);
+                        Strand(head, p0, p1, p2, p3, 0.06f, 0.022f, Vector3.forward, "옆머리", true, 0.9f);
                     }
                 }
 
-            // ── 뒷머리 ──
+            // ── 뒷머리: 안쪽 겹(짙고 짧게) + 바깥 겹 ──
             float bl = b.Param("hair_back.length"), tie = b.Param("hair_back.tie");
             string back = b.Shape(R.HairBack);
-            int nb = m_Detail ? 9 : 6;
-            // 짧은 뒷머리 (모든 모양의 밑바탕): 뒤통수를 덮고 목덜미에서 끝남
-            float shortEnd = back == "bob" ? -0.1f * bl : back == "long" ? -0.4f * bl : -0.13f;
-            for (int i = 0; i < nb; i++)
+            float shortEnd = back == "bob" ? -0.1f * bl : back == "long" ? -0.42f * bl : -0.14f;
+            Transform backParent = back == "long" ? SwayPivot(head, new Vector3(0, 0.04f, -0.06f), 0.7f, 0, "뒷머리 흔들림") : head;
+            Vector3 bo = back == "long" ? new Vector3(0, 0.04f, -0.06f) : Vector3.zero;
+            for (int layer = 0; layer < 2; layer++)
             {
-                float a = Mathf.Lerp(-115f, 115f, i / (float)(nb - 1)) * Mathf.Deg2Rad;
-                var dir = new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a));
-                var p0 = OnScalp(new Vector3(dir.x * 0.5f, 0.85f, dir.z * 0.5f), 0.016f);
-                var p1 = dir * (R0 + 0.04f) + new Vector3(0, 0.06f, 0);
-                float spread = back == "long" ? 0.05f : back == "bob" ? 0.02f : 0.01f;
-                var p2 = dir * (R0 + 0.03f + spread) + new Vector3(0, shortEnd * 0.5f, 0);
-                var p3 = dir * (R0 + (back == "bob" ? -0.01f : spread)) + new Vector3(0, shortEnd - (i % 2) * 0.02f, 0);
-                Strand(head, p0, p1, p2, p3, back == "long" ? 0.085f : 0.075f, 0.024f, Vector3.Cross(Vector3.up, dir), "뒷머리");
+                int nb = layer == 0 ? (m_Detail ? 7 : 5) : (m_Detail ? 10 : 6);
+                for (int i = 0; i < nb; i++)
+                {
+                    float a = Mathf.Lerp(-118f, 118f, i / (float)(nb - 1)) * Mathf.Deg2Rad + (layer == 0 ? 0.08f : 0f);
+                    var dir = new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a));
+                    float end = shortEnd * (layer == 0 ? 0.9f : 1f) - (i % 3) * 0.015f;
+                    float spread = back == "long" ? 0.05f : back == "bob" ? 0.02f : 0.012f;
+                    float lift = layer == 0 ? 0f : 0.008f;
+                    var p0 = OnScalp(new Vector3(dir.x * 0.5f, 0.85f, dir.z * 0.5f), 0.016f) - bo;
+                    var p1 = dir * (R0 + 0.04f + lift) + new Vector3(0, 0.06f, 0) - bo;
+                    var p2 = dir * (R0 + 0.03f + spread + lift) + new Vector3(0, end * 0.5f, 0) - bo;
+                    var p3 = dir * (R0 + (back == "bob" ? -0.012f : spread) + lift) + new Vector3(0, end, 0) - bo;
+                    Strand(backParent, p0, p1, p2, p3, back == "long" ? 0.09f : 0.078f, 0.024f, Vector3.Cross(Vector3.up, dir), "뒷머리", true, layer == 0 ? 0.82f : 1f);
+                }
             }
+            var scrunchie = Color.Lerp(new Color(0.85f, 0.2f, 0.3f), m_HairC, 0.2f);
             switch (back)
             {
                 case "twin":
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        var tieP = new Vector3(s * (R0 + 0.01f), 0.07f + tie, -0.05f);
-                        Piece(PrimitiveType.Sphere, head, tieP, Vector3.one * 0.035f, Color.Lerp(m_HairC, new Color(0.85f, 0.2f, 0.3f), 0.7f), 0.1f, "머리끈");
-                        TailBundle(head, tieP, new Vector3(s * 0.11f, 0.03f, -0.03f), new Vector3(s * 0.12f, -0.36f * bl, -0.06f), 0.075f, s);
+                        var tieP = new Vector3(s * (R0 + 0.008f), 0.075f + tie, -0.055f);
+                        Piece(PrimitiveType.Sphere, head, tieP, new Vector3(0.03f, 0.042f, 0.042f), scrunchie, 0.1f, "머리끈");
+                        var piv = SwayPivot(head, tieP, 1f, s, "양갈래 흔들림");
+                        TailBundle(piv, new Vector3(s * 0.1f, 0.035f, -0.02f), new Vector3(s * 0.12f, -0.38f * bl, -0.05f), 0.078f, s);
                     }
                     break;
                 case "pony":
                     {
-                        var tieP = new Vector3(0, 0.1f + tie, -R0 - 0.01f);
-                        Piece(PrimitiveType.Sphere, head, tieP, Vector3.one * 0.04f, Color.Lerp(m_HairC, new Color(0.85f, 0.2f, 0.3f), 0.7f), 0.1f, "머리끈");
-                        TailBundle(head, tieP, new Vector3(0, 0.07f, -0.1f), new Vector3(0, -0.32f * bl, -0.2f), 0.09f, 0);
+                        var tieP = new Vector3(0, 0.1f + tie, -R0 - 0.012f);
+                        Piece(PrimitiveType.Sphere, head, tieP, new Vector3(0.045f, 0.04f, 0.03f), scrunchie, 0.1f, "머리끈");
+                        var piv = SwayPivot(head, tieP, 1f, 0, "포니테일 흔들림");
+                        TailBundle(piv, new Vector3(0, 0.07f, -0.09f), new Vector3(0, -0.33f * bl, -0.13f), 0.095f, 0);
                         break;
                     }
                 case "buns":
@@ -751,7 +856,14 @@ namespace Dollcov.Game
                     {
                         var c = new Vector3(s * 0.09f, 0.15f + tie, -0.04f);
                         MeshKit.Make(MeshKit.Head(0.055f * Mathf.Lerp(1f, bl, 0.5f), 1f, 1f, 1f, 1f), head, c, Quaternion.identity, m_HairCapMat, "똥머리");
-                        Strand(head, c + new Vector3(s * 0.03f, 0.02f, 0.02f), c + new Vector3(s * 0.07f, 0.0f, 0.03f), c + new Vector3(s * 0.08f, -0.06f, 0.02f), c + new Vector3(s * 0.07f, -0.1f, 0.01f), 0.03f, 0.012f, Vector3.forward, "잔머리");
+                        // 똥머리를 감은 결
+                        for (int k = 0; k < 3; k++)
+                        {
+                            float a = k * 2.1f;
+                            var o = new Vector3(Mathf.Cos(a), 0.3f, Mathf.Sin(a)) * 0.05f;
+                            Strand(head, c + o * 0.4f + new Vector3(0, 0.045f, 0), c + o * 1.3f + new Vector3(0, 0.02f, 0), c + new Vector3(-o.z, -0.01f, o.x) * 1.2f, c + new Vector3(-o.x, -0.035f, -o.z), 0.035f, 0.012f, Vector3.up, "똥머리 결", false, 0.95f);
+                        }
+                        Strand(head, c + new Vector3(s * 0.03f, 0.02f, 0.02f), c + new Vector3(s * 0.07f, 0.0f, 0.03f), c + new Vector3(s * 0.08f, -0.06f, 0.02f), c + new Vector3(s * 0.07f, -0.11f, 0.01f), 0.03f, 0.012f, Vector3.forward, "잔머리");
                     }
                     break;
             }
@@ -765,27 +877,29 @@ namespace Dollcov.Game
                 for (int k = 0; k < nt; k++)
                 {
                     float o = k == 0 ? 0f : -0.025f;
-                    var g = new GameObject("바보털").transform;
-                    g.SetParent(head, false);
                     var p0 = OnScalp(new Vector3(o, 1f, 0.25f), 0.01f);
-                    Strand(g, p0, p0 + new Vector3(0.01f, 0.05f, 0.015f), p0 + new Vector3(0.045f - k * 0.07f, 0.07f, 0.04f), p0 + new Vector3(0.06f - k * 0.1f, 0.045f, 0.06f), 0.022f, 0.01f, Vector3.right, "바보털", false);
+                    var g = SwayPivot(head, p0, 1.6f, 0, "바보털");
+                    Strand(g, Vector3.zero, new Vector3(0.01f, 0.05f, 0.015f), new Vector3(0.045f - k * 0.07f, 0.075f, 0.04f), new Vector3(0.065f - k * 0.1f, 0.045f, 0.06f), 0.024f, 0.01f, Vector3.right, "바보털", false);
                     m_Tufts.Add(g.gameObject);
                 }
             }
         }
 
-        /// <summary>묶은 머리 다발 (양갈래·포니테일): 묶은 자리에서 바깥으로 휘어 내려오는 가닥 서너 개.</summary>
-        void TailBundle(Transform head, Vector3 tieP, Vector3 bulge, Vector3 end, float width, int s)
+        /// <summary>묶은 머리 다발 (양갈래·포니테일): 묶은 자리(pivot 원점)에서 바깥으로 휘어 내려오는 가닥들.</summary>
+        void TailBundle(Transform pivot, Vector3 bulge, Vector3 end, float width, int s)
         {
-            int n = m_Detail ? 4 : 3;
+            int n = m_Detail ? 5 : 3;
+            var side = s == 0 ? Vector3.right : Vector3.forward;
             for (int k = 0; k < n; k++)
             {
-                float o = (k - (n - 1) * 0.5f) * 0.022f;
-                var side = s == 0 ? Vector3.right : Vector3.forward;
+                float o = (k - (n - 1) * 0.5f) * 0.02f;
                 var off = side * o;
-                Strand(head, tieP + off * 0.3f, tieP + bulge + off, Vector3.Lerp(tieP + bulge, end, 0.55f) + off * 1.4f + new Vector3(s * 0.02f, 0, 0),
-                    end + off * 1.8f + new Vector3(0, -k % 2 * 0.03f, 0), width * (k == 1 ? 1.15f : 0.9f), 0.04f, side, "묶은 머리");
+                bool inner = k == 0 || k == n - 1;
+                Strand(pivot, off * 0.3f, bulge + off + new Vector3(0, 0.01f * k, 0), Vector3.Lerp(bulge, end, 0.55f) + off * 1.5f + new Vector3(s * 0.025f, 0, 0),
+                    end + off * 2f + new Vector3(0, -(k % 2) * 0.035f, 0), width * (inner ? 0.8f : 1.1f), 0.04f, side, "묶은 머리", true, inner ? 0.86f : 1f);
             }
+            // 묶은 자리에서 위로 삐친 짧은 가닥
+            Strand(pivot, Vector3.zero, new Vector3(s * 0.03f, 0.03f, -0.01f), new Vector3(s * 0.05f, 0.04f, -0.02f), new Vector3(s * 0.07f, 0.02f, -0.03f), 0.03f, 0.012f, side, "묶은 머리 끝", false);
         }
 
         /// <summary>모자를 쓰면 바보털을 숨기고 앞머리를 눌린 모양(납작하게)으로 바꾼다.</summary>

@@ -70,9 +70,11 @@ namespace Dollcov.Game
             public Color Iris, Iris2, Sclera, Lash;
             public string Lashes;     // lash_short, lash_none, lash_long, lash_lower
             public bool Sleepy;
+            /// <summary>감은 눈 (깜빡임).</summary>
+            public bool Closed;
 
             public string Key => Shape + Pattern + ColorUtility.ToHtmlStringRGB(Iris) + ColorUtility.ToHtmlStringRGB(Iris2)
-                + ColorUtility.ToHtmlStringRGB(Sclera) + ColorUtility.ToHtmlStringRGB(Lash) + Lashes + Sleepy;
+                + ColorUtility.ToHtmlStringRGB(Sclera) + ColorUtility.ToHtmlStringRGB(Lash) + Lashes + Sleepy + Closed;
         }
 
         public static Texture2D Eye(EyeSpec s)
@@ -92,6 +94,18 @@ namespace Dollcov.Game
                 case "eyes_half": top = 0.62f; break;
             }
             float x = u / ax;
+            if (Mathf.Abs(x) > 1.25f) return Color.clear;
+            if (s.Closed)
+            {
+                // 감은 눈: 아래로 둥근 속눈썹 선 하나 + 눈꼬리
+                float cy = -0.05f + tilt * u * 0.6f - 0.2f * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x));
+                float cth = 0.05f + 0.06f * Mathf.Clamp01(u + 0.3f);
+                var cc = Color.clear;
+                if (Mathf.Abs(x) < 1f) cc = Over(cc, s.Lash, Cover(Mathf.Abs(v - cy) - cth * 0.5f, 0.03f));
+                float cwx = (u - ax * 0.9f) / 0.18f;
+                if (cwx > 0f && cwx < 1f) cc = Over(cc, s.Lash, Cover(Mathf.Abs(v - (-0.05f + cwx * 0.1f)) - 0.04f * (1f - cwx), 0.03f));
+                return cc;
+            }
             if (Mathf.Abs(x) > 1.08f) return Color.clear;
             float arc = Mathf.Sqrt(Mathf.Max(0f, 1f - x * x));
             float yTop = top * Mathf.Pow(arc, 0.75f) + tilt * u + 0.05f;
@@ -136,6 +150,11 @@ namespace Dollcov.Game
                         col = Over(col, s.Lash, Cover(wd, 0.03f));
                     }
                 }
+                // 쌍꺼풀 선 (눈꼬리 쪽이 진함)
+                float lid = yTop + 0.2f + 0.04f * (1f - x * x);
+                float dl = Mathf.Abs(v - lid) - 0.016f;
+                if (Mathf.Abs(x) < 0.9f)
+                    col = Over(col, s.Lash * new Color(1, 1, 1, 0.55f), Cover(dl, 0.02f) * Mathf.Clamp01((u + 0.5f) * 1.3f));
                 // 아래 속눈썹 (눈꼬리 쪽 절반)
                 float lowTh = s.Lashes == "lash_lower" ? 0.045f : 0.022f;
                 float ld = Mathf.Abs(v - (yBot - lowTh * 0.5f)) - lowTh * 0.5f;
@@ -174,6 +193,15 @@ namespace Dollcov.Game
                     if (Mathf.Abs(ir - 0.62f) < 0.04f) c = new Color(0.15f, 0.16f, 0.18f);
                     if (ir < 0.28f) c = Color.Lerp(Color.white, ic, Mathf.SmoothStep(0f, 0.28f, ir));
                     break;
+            }
+            // 홍채 결 (가는 빛줄기)과 아래쪽 밝은 반달
+            if (s.Pattern != "mech" && s.Pattern != "glow")
+            {
+                float ang = Mathf.Atan2(iy, ix);
+                float streak = Mathf.Clamp01((Mathf.Sin(ang * 15f) - 0.55f) * 3f) * Mathf.SmoothStep(0.4f, 0.6f, ir) * (1f - Mathf.SmoothStep(0.82f, 0.95f, ir));
+                c = Color.Lerp(c, Color.Lerp(ic, Color.white, 0.55f), streak * 0.35f * Mathf.Clamp01(-iy + 0.4f));
+                float moon = Mathf.SmoothStep(0.5f, 0.7f, ir) * (1f - Mathf.SmoothStep(0.86f, 0.96f, ir)) * Mathf.Clamp01(-iy * 2f - 0.6f);
+                c = Color.Lerp(c, Color.Lerp(ic, Color.white, 0.6f), moon * 0.6f);
             }
             // 눈꺼풀 그림자
             c = Color.Lerp(c, c * 0.62f, Mathf.SmoothStep(yTop - 0.28f, yTop - 0.04f, v));

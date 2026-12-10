@@ -79,6 +79,7 @@ namespace Dollcov.Game
             m.SetFloat("_HairBand", hair ? 0.45f : 0f);
             m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
             m.SetFloat("_Step", skin ? 0.34f : 0.46f);
+            m.SetFloat("_Terminator", skin ? 0.8f : 0f);
             s_ToonCache[key] = m;
             return m;
         }

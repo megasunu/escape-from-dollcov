@@ -13,6 +13,7 @@ Shader "Dollcov/Toon"
         _HairBand ("머리카락 빛 고리", Float) = 0
         _UseVColor ("정점 색 사용", Float) = 0
         _Step ("음영 경계", Float) = 0.46
+        _Terminator ("경계 붉은 기 (피부)", Float) = 0
     }
     SubShader
     {
@@ -31,7 +32,7 @@ Shader "Dollcov/Toon"
             #include "AutoLight.cginc"
 
             fixed4 _Color, _ShadeColor;
-            half _Rim, _Gloss, _HairBand, _UseVColor, _Step;
+            half _Rim, _Gloss, _HairBand, _UseVColor, _Step, _Terminator;
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
             struct v2f
@@ -67,6 +68,9 @@ Shader "Dollcov/Toon"
                 float halfL = (dot(n, l) * 0.5 + 0.5) * lerp(0.55, 1.0, sh);
                 float lit = smoothstep(_Step - 0.025, _Step + 0.025, halfL);
                 float3 col = lerp(base * _ShadeColor.rgb, base, lit);
+                // 피부: 빛과 그늘 경계에 붉은 기 (살결 느낌)
+                float term = smoothstep(_Step - 0.1, _Step - 0.02, halfL) * (1.0 - smoothstep(_Step + 0.01, _Step + 0.07, halfL));
+                col = lerp(col, col * float3(1.06, 0.8, 0.8), term * _Terminator);
 
                 float lum = saturate(dot(_LightColor0.rgb, float3(0.3, 0.59, 0.11)));
                 float3 tint = lerp(float3(1,1,1), _LightColor0.rgb / max(0.001, max(_LightColor0.r, max(_LightColor0.g, _LightColor0.b))), 0.3);
