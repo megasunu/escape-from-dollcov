@@ -232,6 +232,7 @@ namespace Dollcov.Game
 
         bool CanSee(Actor a)
         {
+            if (Blind) return false;
             Vector3 to = a.ChestPosition - EyePosition;
             float d = to.magnitude;
             float range = m_ViewRange * a.Visibility;

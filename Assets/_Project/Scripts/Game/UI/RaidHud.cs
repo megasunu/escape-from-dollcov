@@ -266,6 +266,9 @@ namespace Dollcov.Game
             if (lowHp < 0.35f && !Player.IsDead)
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.6f, 0f, 0f, (0.35f - lowHp) * 0.5f * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f))));
 
+            if (Player.Blind)
+                UiStyle.Fill(new Rect(0, 0, W, H), new Color(1f, 1f, 0.97f, Mathf.Clamp01((Player.BlindUntil - Time.time) / 1.2f) * 0.97f));
+
             DrawDamageNumbers();
             DrawTopBar(W);
             DrawHealth(H);
@@ -407,10 +410,11 @@ namespace Dollcov.Game
         {
             int nades = Profile.Loadout.CountCarried("thr_frag");
             int smokes = Profile.Loadout.CountCarried("thr_smoke");
+            int flashes = Profile.Loadout.CountCarried("thr_flash");
             string text = (Player.Overloaded ? "<color=#f66>과적</color>   " : Player.CarriedWeight > Player.LightLimit ? "<color=#fc6>무거움</color>   " : "") +
                           (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
-                          $"수류탄 {nades} · 연막 {smokes}";
+                          $"수류탄 {nades} · 연막 {smokes} · 섬광 {flashes}";
             GUI.Label(new Rect(W - 360, H - 160, 340, 26), text, UiStyle.RightLabel);
 
             // 달리기 체력
@@ -517,7 +521,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 "<b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Ctrl</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>R</b> 재장전\n" +
                 "<b>Q/E</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
-                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술 <b>8</b> 먹고 마시기 · <b>T</b> 탄 종류 바꾸기 · <b>H</b> 연막탄\n" +
+                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술 <b>8</b> 먹고 마시기 · <b>T</b> 탄 종류 바꾸기 · <b>H</b> 연막탄 · <b>Shift+G</b> 섬광탄\n" +
                 "<b>C</b> 웅크리기 · <b>G</b> 수류탄 · <b>L</b> 손전등 · <b>M</b> 지도\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);

@@ -65,6 +65,8 @@ namespace Dollcov.Core.Items
         public float ThrowRange = 18f;
         /// <summary>터지면 피해 대신 연막을 퍼뜨린다.</summary>
         public bool Smoke;
+        /// <summary>터지면 피해 대신 주변을 눈멀게 한다.</summary>
+        public bool Flash;
         public float SmokeDuration = 25f;
     }
 

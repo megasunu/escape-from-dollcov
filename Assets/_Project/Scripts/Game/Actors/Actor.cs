@@ -23,6 +23,9 @@ namespace Dollcov.Game
         public HealthModel Health { get; protected set; }
         public DollVisual Visual { get; protected set; }
         public bool IsDead => Health == null || Health.IsDead;
+        /// <summary>섬광에 눈이 먼 시각까지.</summary>
+        public float BlindUntil;
+        public bool Blind => Time.time < BlindUntil;
 
         /// <summary>시야 판정에 쓰는 눈 높이 위치.</summary>
         public virtual Vector3 EyePosition => transform.position + Vector3.up * 1.47f;

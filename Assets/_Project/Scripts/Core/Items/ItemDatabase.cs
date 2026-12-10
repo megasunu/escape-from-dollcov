@@ -223,6 +223,10 @@ namespace Dollcov.Core.Items
                 BasePrice = 3800, LootWeight = 9, Color = 0x707878, Rarity = ItemRarity.Uncommon,
                 Description = "H 키로 던진다. 25초 동안 짙은 연기가 시야를 가린다. 적은 연기 너머를 보지 못한다.",
                 Throwable = new ThrowableStats { Damage = 0, Radius = 5f, Fuse = 1.5f, ThrowRange = 20f, Smoke = true, SmokeDuration = 25f } });
+            Add(new ItemDefinition { Id = "thr_flash", Name = "섬광탄", ShortName = "섬광탄", Category = ItemCategory.Throwable, MaxStack = 3,
+                BasePrice = 4600, LootWeight = 7, Color = 0xC8C8B0, Rarity = ItemRarity.Uncommon,
+                Description = "Shift+G로 던진다. 1.8초 뒤 터지며 12미터 안에서 바라보던 적을 몇 초 동안 눈멀게 한다. 자신도 조심.",
+                Throwable = new ThrowableStats { Damage = 0, Radius = 12f, Fuse = 1.8f, ThrowRange = 18f, Flash = true } });
 
             // ── 배낭 ──────────────────────────────
             Add(new ItemDefinition { Id = "bag_small", Name = "소형 배낭", ShortName = "소형배낭", Category = ItemCategory.Backpack,

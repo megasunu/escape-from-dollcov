@@ -73,6 +73,24 @@ namespace Dollcov.Game
                 Noise.Emit(c, 12f, m_Owner);
                 return;
             }
+            if (m_Stats.Flash)
+            {
+                Sfx.Play(Sfx.Explosion, c, 0.7f, 0.3f, 120f);
+                Noise.Emit(c, 55f, m_Owner);
+                Fx.Explosion(c, 1.2f);
+                foreach (var a in Actor.All.ToArray())
+                {
+                    if (a == null || a.IsDead) continue;
+                    float d = Vector3.Distance(c, a.EyePosition);
+                    if (d > m_Stats.Radius || !Ballistics.ClearLine(c, a.EyePosition)) continue;
+                    if (SmokeCloud.Blocks(c, a.EyePosition)) continue;
+                    Vector3 to = c - a.EyePosition; to.y = 0;
+                    bool facing = Vector3.Angle(a.transform.forward, to) < 75f;
+                    float dur = Mathf.Lerp(5.5f, 1.5f, d / m_Stats.Radius) * (facing ? 1f : 0.35f);
+                    a.BlindUntil = Mathf.Max(a.BlindUntil, Time.time + dur);
+                }
+                return;
+            }
             Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
             Noise.Emit(c, 70f, m_Owner);
             Fx.Explosion(c, m_Stats.Radius);

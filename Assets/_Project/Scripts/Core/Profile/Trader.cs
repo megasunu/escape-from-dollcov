@@ -116,6 +116,7 @@ namespace Dollcov.Core.Profile
             t.Offer("ammo_762_ap", 10, 1.5f, 7, 3);
             t.Offer("thr_frag", 1, 1.3f, 2);
             t.Offer("thr_smoke", 1, 1.3f, 2);
+            t.Offer("thr_flash", 1, 1.3f, 3);
             t.Offer("att_comp", 1, 1.3f, 2);
             t.Offer("att_dot", 1, 1.3f, 3);
             t.Offer("att_suppressor", 1, 1.4f, 4, 2);
