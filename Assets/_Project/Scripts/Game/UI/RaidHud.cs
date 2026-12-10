@@ -25,6 +25,8 @@ namespace Dollcov.Game
         float m_HitMarkerUntil;
         bool m_HitMarkerKill;
         float m_HurtFlash;
+        /// <summary>맞은 방향 표시: 쏜 쪽 위치와 시각.</summary>
+        readonly List<KeyValuePair<Vector3, float>> m_HitFrom = new List<KeyValuePair<Vector3, float>>();
 
         struct DamageNumber
         {
@@ -60,7 +62,12 @@ namespace Dollcov.Game
                         if (m_Numbers.Count > 40) m_Numbers.RemoveAt(0);
                     }
                 };
-                Player.OnHurt += (a, r) => m_HurtFlash = Mathf.Min(0.6f, m_HurtFlash + 0.25f + r.Dealt / 80f);
+                Player.OnHurt += (a, r) =>
+                {
+                    m_HurtFlash = Mathf.Min(0.6f, m_HurtFlash + 0.25f + r.Dealt / 80f);
+                    var from = Player.LastAttacker;
+                    if (from != null && from != Player) m_HitFrom.Add(new KeyValuePair<Vector3, float>(from.transform.position, Time.time));
+                };
             }
             Cursor.visible = false;
         }
@@ -266,6 +273,7 @@ namespace Dollcov.Game
             if (lowHp < 0.35f && !Player.IsDead)
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.6f, 0f, 0f, (0.35f - lowHp) * 0.5f * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f))));
 
+            DrawHitDirections(W, H);
             if (Player.Blind)
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(1f, 1f, 0.97f, Mathf.Clamp01((Player.BlindUntil - Time.time) / 1.2f) * 0.97f));
 
@@ -392,6 +400,33 @@ namespace Dollcov.Game
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        /// <summary>맞은 방향을 화면 가운데(내 캐릭터) 둘레에 붉은 표시로 보여 준다.</summary>
+        void DrawHitDirections(float W, float H)
+        {
+            m_HitFrom.RemoveAll(h => Time.time - h.Value > 1.6f);
+            var cam = Player.Cam != null ? Player.Cam.Camera : null;
+            if (cam == null || m_HitFrom.Count == 0) return;
+            Vector3 ps = cam.WorldToScreenPoint(Player.ChestPosition);
+            var center = new Vector2(ps.x * W / Screen.width, (Screen.height - ps.y) * H / Screen.height);
+            var saved = GUI.matrix;
+            foreach (var h in m_HitFrom)
+            {
+                Vector3 a = cam.WorldToScreenPoint(h.Key + Vector3.up);
+                var ag = new Vector2(a.x * W / Screen.width, (Screen.height - a.y) * H / Screen.height);
+                if (a.z < 0f) ag = center - (ag - center);
+                Vector2 dir = ag - center;
+                if (dir.sqrMagnitude < 1f) continue;
+                dir.Normalize();
+                float alpha = 1f - (Time.time - h.Value) / 1.6f;
+                var p = center + dir * 120f;
+                float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                GUIUtility.RotateAroundPivot(ang, p);
+                UiStyle.Fill(new Rect(p.x - 28, p.y - 6, 56, 12), new Color(1f, 0.15f, 0.1f, 0.85f * alpha));
+                UiStyle.Fill(new Rect(p.x - 14, p.y - 14, 28, 8), new Color(1f, 0.15f, 0.1f, 0.6f * alpha));
+                GUI.matrix = saved;
+            }
         }
 
         void DrawDamageNumbers()
