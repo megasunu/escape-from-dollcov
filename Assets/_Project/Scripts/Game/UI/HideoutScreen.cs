@@ -657,7 +657,7 @@ namespace Dollcov.Game
                 $"가져간 장비 가치 {UiStyle.Money(o.ValueIn)}\n" +
                 (o.Survived
                     ? $"가지고 나온 가치 {UiStyle.Money(o.ValueOut)}  (<color=#{(o.ValueOut >= o.ValueIn ? "7f7" : "f77")}>{(o.ValueOut - o.ValueIn >= 0 ? "+" : "")}{(o.ValueOut - o.ValueIn):N0}</color>)"
-                    : o.Operator ? "<color=#aaa>보급 장비만 잃었습니다 — 내 장비는 무사합니다</color>" : "<color=#f77>가져간 장비를 모두 잃었습니다</color>");
+                    : o.Operator ? "<color=#aaa>보급 장비만 잃었습니다 — 내 장비는 무사합니다</color>" : "<color=#f77>가져간 장비를 모두 잃었습니다 (보안 상자 제외)</color>");
             if (o.Operator && o.Survived) body += "\n<color=#7f7>가져온 물건을 모두 창고에 넣었습니다</color>" + (o.OperatorSold > 0 ? $" (자리가 없어 {UiStyle.Money(o.OperatorSold)}에 판매)" : "");
             body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");
             GUI.Label(new Rect(r.x + 120, r.y + 150, r.width - 240, 230), o.MapName + "\n" + body, UiStyle.Label);

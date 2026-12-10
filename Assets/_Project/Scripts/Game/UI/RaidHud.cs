@@ -158,6 +158,7 @@ namespace Dollcov.Game
             // 전리품 창이 없으면 주머니 ↔ 배낭 사이로
             if (from == lo.Pockets && lo.BackpackGrid != null) return lo.BackpackGrid.TryAdd(it);
             if (from == lo.BackpackGrid) return lo.Pockets.TryAdd(it);
+            if (from == lo.Secure) return lo.TryAddCarried(it);
             return false;
         }
 

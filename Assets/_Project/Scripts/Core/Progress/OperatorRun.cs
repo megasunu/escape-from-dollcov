@@ -18,6 +18,7 @@ namespace Dollcov.Core.Progress
         {
             public readonly ItemInstance[] Slots = new ItemInstance[5];
             public readonly List<ItemInstance> Pockets = new List<ItemInstance>();
+            public readonly List<ItemInstance> Secure = new List<ItemInstance>();
         }
 
         public static long SecondsLeft(PlayerProfile p, long nowUnix) => Math.Max(0, p.OperatorReadyAt - nowUnix);
@@ -38,6 +39,11 @@ namespace Dollcov.Core.Progress
             {
                 lo.Pockets.Remove(it);
                 held.Pockets.Add(it);
+            }
+            foreach (var it in new List<ItemInstance>(lo.Secure.Items))
+            {
+                lo.Secure.Remove(it);
+                held.Secure.Add(it);
             }
             Equip(p, rng);
             p.OperatorReadyAt = nowUnix + CooldownSeconds;
@@ -99,12 +105,27 @@ namespace Dollcov.Core.Progress
                     }
                 }
             }
+            // 죽었어도 보안 상자에 넣어 온 것은 창고로
+            foreach (var it in new List<ItemInstance>(lo.Secure.Items))
+            {
+                lo.Secure.Remove(it);
+                if (!p.Stash.TryAdd(it))
+                {
+                    long price = trader != null ? trader.SellPriceOf(it) : it.Value / 2;
+                    p.Money += price;
+                    sold += price;
+                }
+            }
             lo.Clear();
+            lo.Secure.Clear();
             if (held != null)
             {
                 for (int i = 0; i < lo.Slots.Length; i++) lo.Slots[i] = held.Slots[i];
                 foreach (var it in held.Pockets)
                     if (!lo.Pockets.TryPlace(it, it.X, it.Y, it.Rotated) && !lo.Pockets.TryAdd(it) && !p.Stash.TryAdd(it))
+                        p.Money += it.Value / 2;
+                foreach (var it in held.Secure)
+                    if (!lo.Secure.TryPlace(it, it.X, it.Y, it.Rotated) && !lo.Secure.TryAdd(it) && !p.Stash.TryAdd(it))
                         p.Money += it.Value / 2;
             }
             return sold;

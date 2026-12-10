@@ -15,12 +15,14 @@ namespace Dollcov.Core.Profile
     }
 
     /// <summary>
-    /// 몸에 지닌 장비. 출격 시 함께 들어가고, 사망 시 모두 잃는다.
+    /// 몸에 지닌 장비. 출격 시 함께 들어가고, 사망 시 보안 상자 안의 것만 남고 모두 잃는다.
     /// </summary>
     public sealed class Loadout
     {
         public readonly ItemInstance[] Slots = new ItemInstance[5];
         public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
+        /// <summary>보안 상자: 죽어도 잃지 않는 작은 칸.</summary>
+        public readonly GridInventory Secure = new GridInventory(2, 2, "보안 상자");
 
         public ItemInstance Get(EquipSlot s) => Slots[(int)s];
 
@@ -65,7 +67,7 @@ namespace Dollcov.Core.Profile
         /// <summary>주머니와 배낭에서 탄을 센다.</summary>
         public int CountCarried(string defId)
         {
-            int n = Pockets.CountOf(defId);
+            int n = Pockets.CountOf(defId) + Secure.CountOf(defId);
             if (BackpackGrid != null) n += BackpackGrid.CountOf(defId);
             return n;
         }
@@ -74,6 +76,7 @@ namespace Dollcov.Core.Profile
         {
             int got = Pockets.Consume(defId, amount);
             if (got < amount && BackpackGrid != null) got += BackpackGrid.Consume(defId, amount - got);
+            if (got < amount) got += Secure.Consume(defId, amount - got);
             return got;
         }
 
@@ -88,6 +91,7 @@ namespace Dollcov.Core.Profile
         {
             var it = Pockets.Find(match);
             if (it == null && BackpackGrid != null) it = BackpackGrid.Find(match);
+            if (it == null) it = Secure.Find(match);
             return it;
         }
 
@@ -100,6 +104,7 @@ namespace Dollcov.Core.Profile
         {
             float w = 0f;
             foreach (var it in Pockets.Items) w += it.Weight;
+            foreach (var it in Secure.Items) w += it.Weight;
             foreach (var s in Slots) if (s != null) w += s.Weight;
             return w;
         }
@@ -114,7 +119,7 @@ namespace Dollcov.Core.Profile
 
         public int TotalValue()
         {
-            int v = Pockets.TotalValue();
+            int v = Pockets.TotalValue() + Secure.TotalValue();
             foreach (var s in Slots) if (s != null) v += s.Value;
             return v;
         }
@@ -123,6 +128,7 @@ namespace Dollcov.Core.Profile
         {
             foreach (var s in Slots) if (s != null) yield return s;
             foreach (var it in Pockets.Items) yield return it;
+            foreach (var it in Secure.Items) yield return it;
         }
 
         public void Clear()
@@ -130,6 +136,9 @@ namespace Dollcov.Core.Profile
             for (int i = 0; i < Slots.Length; i++) Slots[i] = null;
             Pockets.Clear();
         }
+
+        /// <summary>사망: 보안 상자 안의 것만 남기고 모두 잃는다.</summary>
+        public void LoseOnDeath() => Clear();
     }
 
     public sealed class ProfileStats

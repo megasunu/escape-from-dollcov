@@ -34,7 +34,8 @@ namespace Dollcov.Game
                 $"<color=#{col}>무게 {kg:0.0} / {Loadout.LightLimit:0}kg</color>" + (kg > Loadout.HeavyLimit ? " <color=#f66>(달리기 불가)</color>" : kg > Loadout.LightLimit ? " <color=#fc6>(느려짐)</color>" : ""),
                 UiStyle.Tiny);
             inv.DrawGrid(lo.Pockets, new Vector2(x, y), "주머니");
-            y += InventoryUI.Cell + 40;
+            inv.DrawGrid(lo.Secure, new Vector2(x + 240, y), "<color=#8cf>보안 상자</color> <color=#888>(죽어도 남음)</color>");
+            y += lo.Secure.Height * InventoryUI.Cell + 40;
             if (lo.BackpackGrid != null)
             {
                 inv.DrawGrid(lo.BackpackGrid, new Vector2(x, y), lo.Get(EquipSlot.Backpack).Def.Name);

@@ -66,6 +66,7 @@ namespace Dollcov.Core.Profile
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
             foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
+            foreach (var it in p.Loadout.Secure.Items) Write(s.items, it, "secure");
             for (int i = 0; i < p.Loadout.Slots.Length; i++)
                 if (p.Loadout.Slots[i] != null) Write(s.items, p.Loadout.Slots[i], "slot:" + i);
             return s;
@@ -128,6 +129,7 @@ namespace Dollcov.Core.Profile
                 GridInventory target = null;
                 if (e.where == "stash") target = p.Stash;
                 else if (e.where == "pockets") target = p.Loadout.Pockets;
+                else if (e.where == "secure") target = p.Loadout.Secure;
                 else if (e.where != null && e.where.StartsWith("slot:"))
                 {
                     if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < p.Loadout.Slots.Length

@@ -30,6 +30,7 @@ static class Program
         FoodTests();
         BossTests();
         WeightTests();
+        SecureTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -313,6 +314,24 @@ static class Program
         var p = PlayerProfile.CreateNew();
         Check(p.Loadout.TotalWeight() < Loadout.LightLimit, "시작 장비는 가벼움");
         Check(Loadout.WeightSpeedFactor(10) == 1f && Loadout.WeightSpeedFactor(30) < 1f && Loadout.WeightSpeedFactor(60) >= 0.45f, "무게 감속");
+    }
+
+    static void SecureTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var gold = ItemDatabase.Create("val_gold_chain");
+        Check(p.Loadout.Secure.TryAdd(gold), "보안 상자에 넣기");
+        p.Loadout.LoseOnDeath();
+        Check(gold.Owner == p.Loadout.Secure && p.Loadout.Get(EquipSlot.Secondary) == null, "죽어도 보안 상자는 남음");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.Loadout.Secure.CountOf("val_gold_chain") == 1, "보안 상자 저장");
+        // 임시 대원: 내 보안 상자는 맡겨 두고, 출격 중 넣은 것은 죽어도 창고로
+        var held = OperatorRun.Begin(p, new Random(5), 0);
+        Check(p.Loadout.Secure.Items.Count == 0, "임시 대원 보안 상자 비움");
+        var loot = ItemDatabase.Create("val_gpu");
+        p.Loadout.Secure.TryAdd(loot);
+        OperatorRun.Finish(p, held, false, Trader.CreateDefault());
+        Check(gold.Owner == p.Loadout.Secure && (loot.Owner == p.Stash || p.Money > 0), "임시 대원 보안 상자 처리");
     }
 
     static void LootTests()

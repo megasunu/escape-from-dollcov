@@ -75,7 +75,7 @@ namespace Dollcov.Game
             // 출격 중에 게임을 끄면 그 판은 실종 처리 (편집기에서 재생을 멈출 때는 제외)
             if (!Application.isEditor && m_World != null && !m_World.HasEnded)
             {
-                if (m_Held == null) Profile.Loadout.Clear();
+                if (m_Held == null) Profile.Loadout.LoseOnDeath();
                 Profile.Stats.Raids++;
                 Profile.Stats.Deaths++;
             }
@@ -250,7 +250,7 @@ namespace Dollcov.Game
             else
             {
                 s.Deaths++;
-                if (m_Held == null) Profile.Loadout.Clear();
+                if (m_Held == null) Profile.Loadout.LoseOnDeath();
             }
             if (m_Held != null)
             {
