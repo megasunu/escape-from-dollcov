@@ -99,6 +99,8 @@ namespace Dollcov.Game
         void SetLighting(bool raid, bool night = false)
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
+            // 출격 중에는 원래 해 방향, 은신처에서는 캐릭터 얼굴을 앞쪽 위에서 비춘다
+            m_Sun.transform.rotation = raid ? Quaternion.Euler(52f, -35f, 0f) : Quaternion.Euler(38f, 160f, 0f);
             if (raid && night)
             {
                 m_Sun.intensity = 0.12f;
@@ -125,8 +127,8 @@ namespace Dollcov.Game
             }
             else
             {
-                m_Sun.intensity = 0.35f;
-                m_Sun.color = new Color(1f, 0.85f, 0.7f);
+                m_Sun.intensity = 0.85f;
+                m_Sun.color = new Color(1f, 0.9f, 0.8f);
                 RenderSettings.ambientLight = new Color(0.32f, 0.3f, 0.34f);
                 RenderSettings.fog = false;
                 m_Cam.backgroundColor = new Color(0.08f, 0.07f, 0.09f);

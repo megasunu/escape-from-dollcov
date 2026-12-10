@@ -241,7 +241,8 @@ namespace Dollcov.Game
                 return;
             }
             // 손바닥 (손등은 바깥쪽: 왼손 -x, 오른손 +x)
-            Piece(PrimitiveType.Cube, hand, new Vector3(0, -0.03f, 0), new Vector3(0.028f, 0.055f, 0.06f), col, sm, "손바닥");
+            MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0f, 0), new Vector3(0, -0.03f, 0), new Vector3(0, -0.058f, 0) },
+                new[] { new Vector2(0.012f, 0.024f), new Vector2(0.015f, 0.031f), new Vector2(0.013f, 0.03f) }, 12), hand, Vector3.zero, Quaternion.identity, Mats.Toon(col, 0.002f, mech ? 1f : 0f, !mech), "손바닥");
             if (doll)
                 Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.072f, -0.004f), new Vector3(0.026f, 0.022f, 0.056f), col, sm, "붙은 손가락");
             for (int f = 1; f < 5 && !doll; f++)
@@ -541,7 +542,7 @@ namespace Dollcov.Game
                     Lashes = b.Shape(R.Lashes), Sleepy = expr == "expr_sleepy",
                 };
                 float yaw = s * 22f;
-                Decal(FacePaint.Eye(spec), m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.078f * wk, 0.074f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈");
+                Decal(FacePaint.Eye(spec), m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.088f * wk, 0.084f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈");
 
                 // 빛나는 눈은 은은한 빛 점을 덧붙인다
                 if (iris.Pattern == "glow" || iris.Pattern == "mech")

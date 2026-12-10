@@ -157,10 +157,10 @@ namespace Dollcov.Game
             var ic = s.Iris;
             // 위는 짙고 아래는 밝은 세로 단계
             float g = Mathf.Clamp01((iy + 1f) * 0.5f);
-            var c = Color.Lerp(Color.Lerp(ic, Color.white, 0.38f), ic * 0.5f, Mathf.SmoothStep(0f, 1f, g));
+            var c = Color.Lerp(Color.Lerp(ic, Color.white, 0.45f), ic * 0.78f, Mathf.SmoothStep(0f, 1f, g));
             c.a = 1f;
             // 테두리
-            c = Color.Lerp(c, ic * 0.32f, Mathf.SmoothStep(0.78f, 0.98f, ir));
+            c = Color.Lerp(c, ic * 0.45f, Mathf.SmoothStep(0.8f, 0.98f, ir));
             switch (s.Pattern)
             {
                 case "ring":
@@ -176,10 +176,10 @@ namespace Dollcov.Game
                     break;
             }
             // 눈꺼풀 그림자
-            c = Color.Lerp(c, c * 0.55f, Mathf.SmoothStep(yTop - 0.3f, yTop - 0.05f, v));
+            c = Color.Lerp(c, c * 0.62f, Mathf.SmoothStep(yTop - 0.28f, yTop - 0.04f, v));
             c.a = 1f;
             // 동공 / 무늬
-            var dark = Color.Lerp(ic * 0.18f, Color.black, 0.3f);
+            var dark = Color.Lerp(ic * 0.25f, Color.black, 0.35f);
             dark.a = 1f;
             switch (s.Pattern)
             {

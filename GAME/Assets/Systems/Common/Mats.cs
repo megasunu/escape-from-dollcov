@@ -69,7 +69,7 @@ namespace Dollcov.Game
             if (s_ToonCache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(s_Toon);
             m.SetColor("_Color", c);
-            m.SetColor("_ShadeColor", skin ? new Color(0.96f, 0.74f, 0.72f) : hair ? new Color(0.7f, 0.62f, 0.78f) : new Color(0.72f, 0.66f, 0.8f));
+            m.SetColor("_ShadeColor", skin ? new Color(0.97f, 0.8f, 0.78f) : hair ? new Color(0.7f, 0.62f, 0.78f) : new Color(0.72f, 0.66f, 0.8f));
             var lc = line ?? Color.Lerp(c * 0.42f, new Color(0.22f, 0.12f, 0.14f), skin ? 0.55f : 0.35f);
             lc.a = 1f;
             m.SetColor("_OutlineColor", lc);
@@ -78,7 +78,7 @@ namespace Dollcov.Game
             m.SetFloat("_Rim", rim);
             m.SetFloat("_HairBand", hair ? 0.35f : 0f);
             m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
-            m.SetFloat("_Step", skin ? 0.4f : 0.46f);
+            m.SetFloat("_Step", skin ? 0.34f : 0.46f);
             s_ToonCache[key] = m;
             return m;
         }
