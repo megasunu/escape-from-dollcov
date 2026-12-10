@@ -123,6 +123,24 @@ namespace Dollcov.Core.Items
                 Description = "머리를 단단히 보호한다. 방호 4등급.",
                 Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 40 } });
 
+            // ── 음식 · 음료 ──────────────────────
+            Add(new ItemDefinition { Id = "food_bar", Name = "에너지 바", ShortName = "에너지바", Category = ItemCategory.Food,
+                BasePrice = 1800, LootWeight = 22, Color = 0xC89040,
+                Description = "기력 25 회복. 빨리 먹을 수 있다.",
+                Medical = new MedicalStats { Energy = 25, Hydration = -4, UseTime = 2f } });
+            Add(new ItemDefinition { Id = "food_can", Name = "고기 통조림", ShortName = "통조림", Category = ItemCategory.Food,
+                BasePrice = 3200, LootWeight = 14, Color = 0x9A6A50,
+                Description = "기력 55 회복.",
+                Medical = new MedicalStats { Energy = 55, Hydration = -6, UseTime = 4.5f } });
+            Add(new ItemDefinition { Id = "drink_water", Name = "생수", ShortName = "생수", Category = ItemCategory.Food,
+                Height = 2, BasePrice = 2400, LootWeight = 20, Color = 0x6AA8D8,
+                Description = "수분 60 회복. 두 번 나눠 마신다.",
+                Medical = new MedicalStats { Hydration = 30, UseTime = 2.5f, Uses = 2 } });
+            Add(new ItemDefinition { Id = "drink_soda", Name = "탄산 음료", ShortName = "음료", Category = ItemCategory.Food,
+                BasePrice = 2000, LootWeight = 16, Color = 0xD84848,
+                Description = "수분 25, 기력 10 회복.",
+                Medical = new MedicalStats { Hydration = 25, Energy = 10, UseTime = 2f } });
+
             // ── 부착물 ────────────────────────────
             Add(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Rarity = ItemRarity.Uncommon,

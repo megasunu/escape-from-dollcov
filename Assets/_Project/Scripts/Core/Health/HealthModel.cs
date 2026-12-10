@@ -61,6 +61,19 @@ namespace Dollcov.Core.Health
         public readonly BodyPartState[] Parts;
         public bool IsDead { get; private set; }
         public float PainkillerTime;
+
+        public const float MaxEnergy = 100f, MaxHydration = 100f;
+        /// <summary>배고픔·목마름을 따지는지 (플레이어만).</summary>
+        public bool Metabolism;
+        public float Energy = MaxEnergy;
+        public float Hydration = MaxHydration;
+        /// <summary>초당 소모량: 기력은 약 32분, 수분은 약 24분이면 바닥난다.</summary>
+        public float EnergyDrain = MaxEnergy / (32f * 60f);
+        public float HydrationDrain = MaxHydration / (24f * 60f);
+        public bool Starving => Metabolism && Energy <= 0f;
+        public bool Dehydrated => Metabolism && Hydration <= 0f;
+        /// <summary>기력이나 수분이 거의 바닥이라 몸이 무거운지.</summary>
+        public bool Weak => Metabolism && (Energy < 15f || Hydration < 15f);
         public event Action<DamageResult> Damaged;
         public event Action Died;
 
@@ -228,6 +241,18 @@ namespace Dollcov.Core.Health
         {
             if (IsDead) return;
             if (PainkillerTime > 0) PainkillerTime = Math.Max(0, PainkillerTime - dt);
+            if (Metabolism)
+            {
+                Energy = Math.Max(0f, Energy - EnergyDrain * dt);
+                Hydration = Math.Max(0f, Hydration - HydrationDrain * dt);
+                // 바닥나면 배가 서서히 상한다 (둘 다면 두 배)
+                float starve = (Starving ? 0.35f : 0f) + (Dehydrated ? 0.5f : 0f);
+                if (starve > 0f)
+                {
+                    ApplyDamage(BodyPartType.Stomach, starve * dt, () => 1f, false);
+                    if (IsDead) return;
+                }
+            }
             foreach (var p in Parts)
             {
                 if (p.Bleeding == BleedLevel.None) continue;
@@ -312,6 +337,8 @@ namespace Dollcov.Core.Health
         {
             IsDead = false;
             PainkillerTime = 0;
+            Energy = MaxEnergy;
+            Hydration = MaxHydration;
             foreach (var p in Parts)
             {
                 p.Current = p.Max;

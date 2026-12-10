@@ -166,7 +166,7 @@ namespace Dollcov.Game
             var list = new List<MenuEntry>();
             var lo = Profile.Loadout;
             if (it.Def.Medical != null && Player != null)
-                list.Add(new MenuEntry("사용", () => { if (Player.StartUsing(it)) CloseInventory(); }));
+                list.Add(new MenuEntry(it.Def.Category == ItemCategory.Food ? (it.Def.Medical.Hydration > 0 ? "마시기" : "먹기") : "사용", () => { if (Player.StartUsing(it)) CloseInventory(); }));
             var slot = lo.SlotOf(it);
             if (!slot.HasValue)
             {
@@ -308,7 +308,7 @@ namespace Dollcov.Game
         void DrawHealth(float H)
         {
             var h = Player.Health;
-            var r = new Rect(20, H - 300, 330, 284);
+            var r = new Rect(20, H - 330, 330, 314);
             UiStyle.PanelBox(r, "상태");
             float y = r.y + 44;
             for (int i = 0; i < h.Parts.Length; i++)
@@ -327,6 +327,14 @@ namespace Dollcov.Game
             }
             string status = h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>  " : "";
             GUI.Label(new Rect(r.x + 12, y + 2, 310, 24), status + $"전체 {Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Small);
+            y += 30;
+            // 기력·수분
+            GUI.Label(new Rect(r.x + 12, y, 50, 24), "기력", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(r.x + 50, y + 7, 100, 10), h.Energy / HealthModel.MaxEnergy,
+                h.Energy < 15f ? UiStyle.Bad : new Color(0.9f, 0.7f, 0.3f), new Color(0, 0, 0, 0.6f));
+            GUI.Label(new Rect(r.x + 170, y, 50, 24), "수분", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(r.x + 208, y + 7, 100, 10), h.Hydration / HealthModel.MaxHydration,
+                h.Hydration < 15f ? UiStyle.Bad : new Color(0.4f, 0.7f, 1f), new Color(0, 0, 0, 0.6f));
 
             if (Player.UsingItem != null)
             {
@@ -476,7 +484,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 "<b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Ctrl</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>R</b> 재장전\n" +
                 "<b>Q/E</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
-                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술\n" +
+                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술 <b>8</b> 먹고 마시기\n" +
                 "<b>C</b> 웅크리기 · <b>G</b> 수류탄 · <b>L</b> 손전등 · <b>M</b> 지도\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);

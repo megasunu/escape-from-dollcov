@@ -17,7 +17,9 @@ namespace Dollcov.Core.Health
             if (m.RestoresDestroyed && h.HasDestroyedLimb) return true;
             if (m.HealPool > 0 && item.Durability > 0 && h.Total < h.TotalMax - 0.5f) return true;
             if (m.PainkillerDuration > 0) return true;
-            reason = "지금은 쓸 필요가 없습니다.";
+            if (m.Energy > 0 && h.Energy < HealthModel.MaxEnergy - 1f) return true;
+            if (m.Hydration > 0 && h.Hydration < HealthModel.MaxHydration - 1f) return true;
+            reason = m.Energy > 0 || m.Hydration > 0 ? "지금은 배부르고 목마르지 않습니다." : "지금은 쓸 필요가 없습니다.";
             return false;
         }
 
@@ -42,6 +44,8 @@ namespace Dollcov.Core.Health
             if (m.FixesFracture) h.FixFracture();
             if (m.RestoresDestroyed) h.RestoreDestroyed();
             if (m.PainkillerDuration > 0) h.PainkillerTime = m.PainkillerDuration;
+            if (m.Energy != 0) h.Energy = System.Math.Max(0f, System.Math.Min(HealthModel.MaxEnergy, h.Energy + m.Energy));
+            if (m.Hydration != 0) h.Hydration = System.Math.Max(0f, System.Math.Min(HealthModel.MaxHydration, h.Hydration + m.Hydration));
 
             if (m.HealPool > 0)
             {

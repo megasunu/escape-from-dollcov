@@ -49,11 +49,11 @@ namespace Dollcov.Core.Loot
             switch (k)
             {
                 case ContainerKind.Junk: return d.Category == ItemCategory.Material || d.Category == ItemCategory.Valuable
-                                                || d.Category == ItemCategory.Ammo || d.Id == "med_bandage";
+                                                || d.Category == ItemCategory.Ammo || d.Category == ItemCategory.Food || d.Id == "med_bandage";
                 case ContainerKind.Weapons: return d.Category == ItemCategory.Weapon || d.Category == ItemCategory.Ammo
                                                    || d.Category == ItemCategory.Armor || d.Category == ItemCategory.Helmet
                                                    || d.Category == ItemCategory.Throwable || d.Category == ItemCategory.Attachment;
-                case ContainerKind.Medical: return d.Category == ItemCategory.Medical || d.Id == "mat_chem" || d.Id == "mat_cloth";
+                case ContainerKind.Medical: return d.Category == ItemCategory.Medical || d.Id == "mat_chem" || d.Id == "mat_cloth" || d.Id == "drink_water";
                 case ContainerKind.Safe: return d.Category == ItemCategory.Valuable;
                 default: return d.Category != ItemCategory.Backpack;
             }

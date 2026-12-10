@@ -62,6 +62,7 @@ namespace Dollcov.Game
         public static bool UseMedkit => Input.GetKeyDown(KeyCode.Alpha5);
         public static bool UsePainkiller => Input.GetKeyDown(KeyCode.Alpha6);
         public static bool UseSurgery => Input.GetKeyDown(KeyCode.Alpha7);
+        public static bool UseFood => Input.GetKeyDown(KeyCode.Alpha8);
         public static bool CenterCamera => Input.GetKeyDown(KeyCode.Space);
         public static bool Crouch => Input.GetKeyDown(KeyCode.C);
         public static bool Throw => Input.GetKeyDown(KeyCode.G);

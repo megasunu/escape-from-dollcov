@@ -27,6 +27,7 @@ static class Program
         LootTests();
         AttachmentTests();
         OperatorTests();
+        FoodTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -262,6 +263,26 @@ static class Program
         Check(t2.Owner == p.Stash && p.Stash.Items.Count > stashBefore, "생존 시 창고로");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(r.OperatorReadyAt == p.OperatorReadyAt, "대기 시간 저장");
+    }
+
+    static void FoodTests()
+    {
+        var h = new HealthModel { Metabolism = true };
+        h.Tick(60f * 10f);
+        Check(h.Energy < 100f && h.Hydration < h.Energy, "기력·수분 소모");
+        var water = ItemDatabase.Create("drink_water");
+        Check(MedicalLogic.IsUseful(h, water, out _), "물 쓸모 있음");
+        float before = h.Hydration;
+        Check(!MedicalLogic.Apply(h, water) && h.Hydration > before && water.UsesLeft == 1, "물 한 모금");
+        h.Hydration = 0; h.Energy = 0;
+        float total = h.Total;
+        h.Tick(10f);
+        Check(h.Total < total && !h.IsDead, "굶주림 피해");
+        var e = new HealthModel();
+        e.Tick(3000f);
+        Check(e.Energy == 100f, "적은 배고픔 없음");
+        var full = new HealthModel { Metabolism = true };
+        Check(!MedicalLogic.IsUseful(full, ItemDatabase.Create("food_bar"), out _), "배부르면 거부");
     }
 
     static void LootTests()

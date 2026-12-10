@@ -67,6 +67,7 @@ namespace Dollcov.Core.Progress
             lo.TryAddCarried(ItemDatabase.Create("med_bandage"));
             if (rng.NextDouble() < 0.5) lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "med_kit" : "med_tourniquet"));
             if (rng.NextDouble() < 0.2) lo.TryAddCarried(ItemDatabase.Create("thr_frag"));
+            lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "drink_water" : "drink_soda"));
         }
 
         static ItemInstance Worn(ItemInstance it, Random rng)

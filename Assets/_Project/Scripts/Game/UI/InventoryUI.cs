@@ -519,6 +519,9 @@ namespace Dollcov.Game
                 var m = d.Medical;
                 if (m.HealPool > 0) sb.Append("남은 치료량 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(m.HealPool).Append('\n');
                 else if (m.Uses > 1) sb.Append("남은 사용 ").Append(it.UsesLeft).Append('/').Append(m.Uses).Append('\n');
+                if (m.Energy > 0) sb.Append("<color=#fc8>기력 +").Append(m.Energy).Append("</color>  ");
+                if (m.Hydration > 0) sb.Append("<color=#8cf>수분 +").Append(m.Hydration).Append("</color>  ");
+                if (m.Energy > 0 || m.Hydration > 0) sb.Append('\n');
                 sb.Append("사용 시간 ").Append(m.UseTime.ToString("0.#")).Append("초\n");
             }
             if (d.IsStackable) sb.Append("수량 ").Append(it.Count).Append('/').Append(d.MaxStack).Append('\n');

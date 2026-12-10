@@ -45,6 +45,9 @@ namespace Dollcov.Core.Profile
             Offer("att_suppressor", 1, 1.4f, 4);
             Offer("att_mag", 1, 1.35f, 4);
             Offer("att_scope", 1, 1.5f, 6);
+            Offer("food_bar", 1, 1.3f);
+            Offer("drink_water", 1, 1.3f);
+            Offer("food_can", 1, 1.3f, 2);
             Offer("med_bandage");
             Offer("med_tourniquet");
             Offer("med_splint");

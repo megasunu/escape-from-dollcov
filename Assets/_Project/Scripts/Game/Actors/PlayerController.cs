@@ -112,7 +112,7 @@ namespace Dollcov.Game
         {
             Team = Team.Player;
             Loadout = profile.Loadout;
-            Health = new HealthModel();
+            Health = new HealthModel { Metabolism = true };
             m_Cc = GetComponent<CharacterController>();
             Visual = DollVisual.Build(transform, this, DollVisual.PlayerPalette(profile.HairColorIndex, profile.OutfitColorIndex), true);
             ActiveSlot = Loadout.Get(EquipSlot.Primary) != null ? EquipSlot.Primary : EquipSlot.Secondary;
@@ -212,6 +212,7 @@ namespace Dollcov.Game
             else
             {
                 float regen = input.sqrMagnitude > 0.01f ? 9f : 16f;
+                if (Health.Weak) regen *= 0.45f;
                 Stamina = Mathf.Min(MaxStamina, Stamina + regen * dt);
                 if (Exhausted && Stamina >= 25f) Exhausted = false;
             }
@@ -423,6 +424,14 @@ namespace Dollcov.Game
             if (GameInput.UseMedkit) StartUsingOrWarn(FindMedItem(i => i.Def.Medical.HealPool > 0 && i.Durability > 0), "구급상자가 없습니다");
             if (GameInput.UsePainkiller) StartUsingOrWarn(FindMed(m => m.PainkillerDuration > 0), "진통제가 없습니다");
             if (GameInput.UseSurgery) StartUsingOrWarn(FindMed(m => m.RestoresDestroyed), "수술 도구가 없습니다");
+            if (GameInput.UseFood)
+            {
+                // 더 부족한 쪽부터 채운다
+                bool thirsty = Health.Hydration <= Health.Energy;
+                var drink = FindMed(m => m.Hydration > 0);
+                var food = FindMed(m => m.Energy > 0 && m.Hydration <= 0);
+                StartUsingOrWarn(thirsty ? drink ?? food : food ?? drink, "먹을 것이 없습니다");
+            }
         }
 
         ItemInstance FindMed(Predicate<MedicalStats> match)

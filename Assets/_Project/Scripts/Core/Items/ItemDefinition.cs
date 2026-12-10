@@ -12,6 +12,7 @@ namespace Dollcov.Core.Items
         Throwable,
         Helmet,
         Attachment,
+        Food,
     }
 
     public enum AttachmentSlot
@@ -95,6 +96,10 @@ namespace Dollcov.Core.Items
         public float UseTime = 2f;
         /// <summary>사용 가능 횟수. 치료량 방식이면 무시.</summary>
         public int Uses = 1;
+        /// <summary>먹으면 채워지는 기력 (음식).</summary>
+        public float Energy;
+        /// <summary>마시면 채워지는 수분 (음료).</summary>
+        public float Hydration;
     }
 
     public sealed class ItemDefinition
