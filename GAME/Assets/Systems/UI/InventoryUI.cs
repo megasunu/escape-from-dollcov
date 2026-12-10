@@ -462,8 +462,12 @@ namespace Dollcov.Game
             var rc = UiStyle.RarityColor(def.Rarity);
             UiStyle.Fill(new Rect(inner.x, inner.y, inner.width, 3), new Color(rc.r, rc.g, rc.b, alpha));
             UiStyle.Frame(inner, new Color(rc.r, rc.g, rc.b, 0.45f * alpha));
-            // 물건 색 표식
-            UiStyle.Fill(new Rect(inner.center.x - 6, inner.center.y - 6, 12, 12), new Color(baseC.r, baseC.g, baseC.b, 0.8f * alpha));
+            // 물건 그림 (종류별 실루엣에 물건 색을 입힌다)
+            float top = inner.height >= 40 ? 15f : 3f;
+            var iconArea = new Rect(inner.x + 4, inner.y + top, inner.width - 8, inner.height - top - (inner.height >= 40 ? 12f : 3f));
+            var tint = Color.Lerp(baseC, Color.white, 0.45f);
+            tint.a = 0.92f * alpha;
+            ItemIcons.Draw(it, iconArea, tint);
 
             if (inner.height < 16) return;
             GUI.Label(new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 18), def.ShortName ?? def.Name, UiStyle.Tiny);
