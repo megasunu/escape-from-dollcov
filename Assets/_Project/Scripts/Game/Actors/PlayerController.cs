@@ -364,7 +364,7 @@ namespace Dollcov.Game
             if (clicked)
             {
                 Sfx.Play(Sfx.Empty, transform.position, 0.6f);
-                if (gun.Jammed) Notice.Show("총이 고장 났습니다! R로 손보세요", new Color(1f, 0.6f, 0.4f));
+                if (gun.Jammed) Notice.Show("총이 고장 났습니다! " + GameInput.KeyName(GameInput.Key(GameInput.Action.Reload)) + " 키로 손보세요", new Color(1f, 0.6f, 0.4f));
                 else if (!TryReload()) Notice.Show("탄약이 없습니다", new Color(1f, 0.6f, 0.4f));
             }
             if (fired)
@@ -384,7 +384,7 @@ namespace Dollcov.Game
                 {
                     gun.Jammed = true;
                     Sfx.Play(Sfx.Empty, transform.position, 0.9f);
-                    Notice.Show("총이 고장 났습니다! R로 손보세요", new Color(1f, 0.6f, 0.4f));
+                    Notice.Show("총이 고장 났습니다! " + GameInput.KeyName(GameInput.Key(GameInput.Action.Reload)) + " 키로 손보세요", new Color(1f, 0.6f, 0.4f));
                 }
             }
         }

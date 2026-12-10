@@ -397,7 +397,7 @@ namespace Dollcov.Game
             float dur = Repair.Ratio(gun.Item);
             GUI.Label(new Rect(r.x + 200, r.y + 8, 130, 24), $"<color={(dur < 0.7f ? "#fa6" : "#aaa")}>내구도 {Mathf.CeilToInt(gun.Item.Durability)}</color>", UiStyle.RightLabel);
             if (gun.Jammed)
-                UiStyle.ShadowLabel(new Rect(r.x, r.y - 30, r.width, 28), "고장! R 키로 손보기", UiStyle.Center, UiStyle.Bad);
+                UiStyle.ShadowLabel(new Rect(r.x, r.y - 30, r.width, 28), $"고장! {K(GameInput.Action.Reload)} 키로 손보기", UiStyle.Center, UiStyle.Bad);
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
@@ -449,6 +449,8 @@ namespace Dollcov.Game
                 UiStyle.ShadowLabel(new Rect(p.x - 30 * pop, p.y - 26 * pop, 60 * pop, 52 * pop), "<b>!</b>", UiStyle.CenterLarge, c);
             }
         }
+
+        static string K(GameInput.Action a) => GameInput.KeyName(GameInput.Key(a));
 
         void DrawDamageNumbers()
         {
@@ -550,8 +552,8 @@ namespace Dollcov.Game
             {
                 var c = Player.FocusContainer;
                 string text = c.Locked
-                    ? $"<b>F</b>  {c.DisplayName} " + (Profile.Loadout.CountCarried(c.RequiredKey) > 0 ? "<color=#fd6>열쇠로 열기</color>" : "<color=#f88>(열쇠 필요)</color>")
-                    : $"<b>F</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
+                    ? $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} " + (Profile.Loadout.CountCarried(c.RequiredKey) > 0 ? "<color=#fd6>열쇠로 열기</color>" : "<color=#f88>(열쇠 필요)</color>")
+                    : $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
                 UiStyle.ShadowLabel(new Rect(0, H * 0.62f, W, 30), text, UiStyle.CenterLarge, Color.white);
             }
         }
@@ -586,10 +588,10 @@ namespace Dollcov.Game
             var r = new Rect(W / 2 - 330, 16, 660, 156);
             UiStyle.PanelBox(r);
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
-                "<b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Ctrl</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>R</b> 재장전\n" +
-                "<b>Q/E</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
-                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술 <b>8</b> 먹고 마시기 · <b>T</b> 탄 종류 바꾸기 · <b>H</b> 연막탄 · <b>Shift+G</b> 섬광탄\n" +
-                "<b>C</b> 웅크리기 · <b>G</b> 수류탄 · <b>L</b> 손전등 · <b>M</b> 지도\n" +
+                $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
+                $"<b>{K(GameInput.Action.RotateLeft)}/{K(GameInput.Action.RotateRight)}</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
+                $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}/{K(GameInput.Action.Slot2)}</b> 무기 교체 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류 · <b>{K(GameInput.Action.ThrowSmoke)}</b> 연막탄 · <b>{K(GameInput.Action.Sprint)}+{K(GameInput.Action.Throw)}</b> 섬광탄\n" +
+                $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 수류탄 · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);
         }
