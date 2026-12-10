@@ -41,6 +41,7 @@ namespace Dollcov.Game
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             Application.targetFrameRate = 144;
+            gameObject.AddComponent<ErrorOverlay>();
 
             // 장면에 원래 있던 카메라·조명은 치운다
             foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) Destroy(c.gameObject);
