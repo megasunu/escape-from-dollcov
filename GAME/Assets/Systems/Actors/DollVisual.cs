@@ -350,10 +350,10 @@ namespace Dollcov.Game
             Quaternion wristL = Quaternion.identity, wristR = Quaternion.identity;
             if (m_ShowHands)
             {
-                // 위팔은 앞아래로, 아래팔은 위로 접어 손이 턱 아래에 오게 하고, 손등이 앞을 보게 손목을 돌린다
+                // 위팔은 앞아래로, 아래팔은 앞위로 접어 손이 가슴 앞에 오게 하고, 손등이 앞을 보게 손목을 돌린다
                 float breathe = Mathf.Sin(Time.unscaledTime * 1.6f) * 2f;
-                m_ArmL.localRotation = Quaternion.Euler(-40f + breathe, 20f, 0f);
-                m_ArmR.localRotation = Quaternion.Euler(-40f + breathe, -20f, 0f);
+                m_ArmL.localRotation = Quaternion.Euler(-25f + breathe, 20f, 0f);
+                m_ArmR.localRotation = Quaternion.Euler(-25f + breathe, -20f, 0f);
                 elbowL = elbowR = Quaternion.Euler(-125f, 0, 0);
                 wristL = Quaternion.Euler(0, -90f, 0);
                 wristR = Quaternion.Euler(0, 90f, 0);

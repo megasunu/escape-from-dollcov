@@ -111,7 +111,7 @@ namespace Dollcov.Game
                 Vector3 target;
                 float dist;
                 if (m_BodyEd.Focus == BodyEditor.View.Face) { target = m_Preview.Head.position + new Vector3(0, -0.01f, 0); dist = 0.95f; fov = 26f; }
-                else { target = (m_Preview.HandLeft.position + m_Preview.HandRight.position) * 0.5f + new Vector3(0, -0.035f, 0); dist = 0.62f; fov = 28f; }
+                else { target = (m_Preview.HandLeft.position + m_Preview.HandRight.position) * 0.5f + new Vector3(0, 0.045f, 0.02f); dist = 0.62f; fov = 28f; }
                 var fwd = PreviewRoot != null ? PreviewRoot.forward : Vector3.forward;
                 pos = target + fwd * dist + Vector3.up * 0.02f;
                 rot = Quaternion.LookRotation(target - pos);

@@ -664,15 +664,15 @@ namespace Dollcov.Game
                 switch (ears)
                 {
                     case "ears_elf":
-                        Skin(PrimitiveType.Capsule, m_Head, new Vector3(s * 0.158f, 0.01f, -0.01f), new Vector3(0.024f, 0.05f, 0.028f) * es, "뾰족 귀").transform.localRotation = Quaternion.Euler(0, 0, -s * 58f);
+                        Skin(PrimitiveType.Capsule, m_Head, new Vector3(s * 0.17f, 0.012f, -0.005f), new Vector3(0.024f, 0.05f, 0.028f) * es, "뾰족 귀").transform.localRotation = Quaternion.Euler(0, 0, -s * 58f);
                         break;
                     case "ears_small":
-                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * 0.146f, -0.012f, -0.005f), new Vector3(0.024f, 0.042f, 0.032f) * es, "귀");
+                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * 0.16f, -0.012f, 0f), new Vector3(0.024f, 0.042f, 0.032f) * es, "귀");
                         break;
                     default:
-                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * 0.148f, -0.01f, -0.005f), new Vector3(0.03f, 0.055f, 0.04f) * es, "귀");
+                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * 0.163f, -0.01f, 0f), new Vector3(0.03f, 0.055f, 0.04f) * es, "귀");
                         if (ears == "ears_seam")
-                            Piece(PrimitiveType.Cylinder, m_Head, new Vector3(s * 0.137f, -0.01f, -0.005f), new Vector3(0.048f, 0.0015f, 0.06f) * es, m_SkinColor * 0.5f, 0.1f, "귀 이음새", 90f);
+                            Piece(PrimitiveType.Cylinder, m_Head, new Vector3(s * 0.15f, -0.01f, 0f), new Vector3(0.048f, 0.0015f, 0.06f) * es, m_SkinColor * 0.5f, 0.1f, "귀 이음새", 90f);
                         break;
                 }
             }
