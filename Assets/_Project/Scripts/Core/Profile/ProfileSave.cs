@@ -75,7 +75,8 @@ namespace Dollcov.Core.Profile
         public List<KitSave> kit = new List<KitSave>();
         public List<string> traderIds = new List<string>();
         public List<long> traderSpent = new List<long>();
-        public int[] stations = new int[4];
+        public int[] stations = new int[5];
+        public long generatorSince;
         public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
     }
@@ -97,7 +98,7 @@ namespace Dollcov.Core.Profile
                 escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
                 dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
                 dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0),
-                restockAt = p.RestockAt, xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
             };
@@ -141,6 +142,7 @@ namespace Dollcov.Core.Profile
             if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
             if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
             p.RestockAt = s.restockAt;
+            p.GeneratorSince = s.generatorSince;
             if (s.stockKeys != null && s.stockCounts != null)
                 for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
             p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);

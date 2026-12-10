@@ -14,6 +14,8 @@ namespace Dollcov.Core.Progress
         Infirmary,
         /// <summary>훈련실: 경험치 증가</summary>
         Training,
+        /// <summary>발전기: 시간이 지나면 돈이 쌓인다</summary>
+        Generator,
     }
 
     public sealed class StationLevel
@@ -114,6 +116,15 @@ namespace Dollcov.Core.Progress
                         L(80000, 4, "경험치 +25%", ("val_music_box", 1)),
                     },
                 },
+                new StationDefinition
+                {
+                    Type = StationType.Generator, Name = "인형 핵 발전기", Description = "인형 동력 핵으로 전기를 팔아 돈을 모은다. 최대 24시간분까지 쌓인다.",
+                    Levels =
+                    {
+                        L(60000, 3, "시간당 1,500", ("val_core", 1), ("mat_fuel", 2)),
+                        L(160000, 5, "시간당 4,000", ("val_core", 2), ("mat_battery", 2)),
+                    },
+                },
             };
 
             s_Recipes = new List<Recipe>
@@ -129,6 +140,10 @@ namespace Dollcov.Core.Progress
                 R("r_ammo762", "ammo_762", 20, 3, ("mat_powder", 3), ("mat_joint", 1)),
                 R("r_surgery", "med_surgery", 1, 3, ("mat_chem", 2), ("mat_joint", 1)),
                 R("r_painkiller", "med_painkiller", 1, 2, ("mat_chem", 1)),
+                R("r_smoke", "thr_smoke", 1, 2, ("mat_chem", 1), ("mat_powder", 1)),
+                R("r_flash", "thr_flash", 1, 2, ("mat_powder", 1), ("mat_battery", 1)),
+                R("r_ammo9ap", "ammo_9_ap", 30, 3, ("mat_powder", 2), ("mat_joint", 1)),
+                R("r_slug", "ammo_12g_slug", 10, 2, ("mat_powder", 1), ("mat_bolts", 2)),
             };
         }
     }
@@ -139,6 +154,33 @@ namespace Dollcov.Core.Progress
         {
             int i = (int)t;
             return i < p.StationLevels.Length ? p.StationLevels[i] : 0;
+        }
+
+        /// <summary>발전기가 한 시간에 버는 돈.</summary>
+        public static int GeneratorRate(PlayerProfile p)
+        {
+            int lv = LevelOf(p, StationType.Generator);
+            return lv >= 2 ? 4000 : lv == 1 ? 1500 : 0;
+        }
+
+        public const long GeneratorCapSeconds = 24 * 3600;
+
+        /// <summary>지금 거둘 수 있는 돈.</summary>
+        public static long GeneratorPending(PlayerProfile p, long now)
+        {
+            int rate = GeneratorRate(p);
+            if (rate <= 0 || p.GeneratorSince <= 0) return 0;
+            long secs = System.Math.Min(GeneratorCapSeconds, System.Math.Max(0, now - p.GeneratorSince));
+            return secs * rate / 3600;
+        }
+
+        /// <summary>쌓인 돈을 거둔다. 거둔 금액.</summary>
+        public static long CollectGenerator(PlayerProfile p, long now)
+        {
+            long got = GeneratorPending(p, now);
+            p.Money += got;
+            p.GeneratorSince = now;
+            return got;
         }
 
         static bool HasItems(PlayerProfile p, List<KeyValuePair<string, int>> items)

@@ -169,7 +169,9 @@ namespace Dollcov.Core.Profile
         /// <summary>임시 대원으로 다시 나갈 수 있는 시각 (유닉스 초).</summary>
         public long OperatorReadyAt;
         public readonly List<QuestState> Quests = new List<QuestState>();
-        public readonly int[] StationLevels = new int[4];
+        public readonly int[] StationLevels = new int[5];
+        /// <summary>발전기에서 마지막으로 돈을 거둔 시각 (0이면 아직 가동 전).</summary>
+        public long GeneratorSince;
         /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>
         public readonly Dictionary<string, long> TraderSpent = new Dictionary<string, long>();
         /// <summary>능력치 경험치 (Skills 참고).</summary>

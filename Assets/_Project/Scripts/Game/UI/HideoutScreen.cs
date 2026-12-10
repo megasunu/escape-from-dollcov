@@ -532,6 +532,21 @@ namespace Dollcov.Game
                     }
                 }
                 else GUI.Label(new Rect(row.x + 14, row.y + 58, 400, 24), "<color=#9e9>최고 단계</color>", UiStyle.Small);
+                if (st.Type == StationType.Generator && lv > 0)
+                {
+                    long now = GameFlow.NowUnix;
+                    if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
+                    long pending = HideoutLogic.GeneratorPending(P, now);
+                    var cb = new Rect(row.xMax - (lv < st.MaxLevel ? 340 : 170), row.y + 34, 160, 42);
+                    GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
+                    if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
+                    {
+                        long got = HideoutLogic.CollectGenerator(P, now);
+                        Notice.Show($"발전기 수익 +{got:N0}", UiStyle.Good);
+                        Sfx.Play2D(Sfx.Pickup);
+                        Flow.SaveNow();
+                    }
+                }
                 y += sh;
             }
             int bench = HideoutLogic.LevelOf(P, StationType.Workbench);

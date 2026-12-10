@@ -41,6 +41,7 @@ static class Program
         RepairTests();
         DailyTests();
         StockTests();
+        GeneratorTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -554,6 +555,20 @@ static class Program
         Check(t.StockLeft(r, o) == 0 && r.RestockAt == p.RestockAt, "재고 저장");
         Trader.Restock(p, 1000 + Trader.RestockSeconds);
         Check(t.StockLeft(p, o) == 1, "재입고");
+    }
+
+    static void GeneratorTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        Check(HideoutLogic.GeneratorPending(p, 999999) == 0, "발전기 없으면 수익 없음");
+        p.StationLevels[(int)StationType.Generator] = 1;
+        p.GeneratorSince = 1000;
+        Check(HideoutLogic.GeneratorPending(p, 1000 + 7200) == 3000, "두 시간에 3000");
+        Check(HideoutLogic.GeneratorPending(p, 1000 + 100 * 3600) == 36000, "24시간 상한");
+        long m = p.Money;
+        Check(HideoutLogic.CollectGenerator(p, 1000 + 3600) == 1500 && p.Money == m + 1500 && p.GeneratorSince == 4600, "거두기");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.GeneratorSince == 4600 && HideoutLogic.LevelOf(r, StationType.Generator) == 1, "발전기 저장");
     }
 
     static void LootTests()
