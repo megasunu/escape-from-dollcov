@@ -207,9 +207,9 @@ namespace Dollcov.Game
             {
                 if (GameInput.Crouch) SetCrouch(!IsCrouching);
                 if (GameInput.Flashlight) SetFlashlight(!FlashlightOn);
-                if (GameInput.Throw) TryThrow(GameInput.FlashModifier ? 2 : 0);
-                if (GameInput.ThrowSmoke) TryThrow(1);
+                UpdateThrowSelect();
             }
+            else m_ThrowHolding = false;
             UpdateMovement(dt);
             UpdateAim(dt);
             UpdateWeapon();
@@ -333,8 +333,8 @@ namespace Dollcov.Game
             var gun = CurrentGun;
             if (!InputBlocked)
             {
-                if (GameInput.Slot1) SetActiveSlot(EquipSlot.Primary);
-                if (GameInput.Slot2) SetActiveSlot(EquipSlot.Secondary);
+                if (!m_ThrowHolding && GameInput.Slot1) SetActiveSlot(EquipSlot.Primary);
+                if (!m_ThrowHolding && GameInput.Slot2) SetActiveSlot(EquipSlot.Secondary);
             }
             if (gun == null) return;
 
@@ -429,7 +429,42 @@ namespace Dollcov.Game
             Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
         }
 
-        /// <summary>0 수류탄, 1 연막탄, 2 섬광탄.</summary>
+        /// <summary>고른 투척물: 0 수류탄, 1 연막탄, 2 섬광탄.</summary>
+        public int ThrowKind { get; private set; }
+        public static readonly string[] ThrowKindNames = { "수류탄", "연막탄", "섬광탄" };
+        /// <summary>투척 키를 누르고 있는 중 (고르기 화면 표시용).</summary>
+        public bool ThrowSelecting => m_ThrowHolding && (m_ThrowChanged || Time.time - m_ThrowPressedAt > 0.2f);
+        bool m_ThrowHolding, m_ThrowChanged;
+        float m_ThrowPressedAt;
+
+        /// <summary>투척 키: 짧게 누르면 던지고, 누른 채 휠이나 1·2·3으로 종류를 바꾼다 (바꿨으면 놓아도 던지지 않음).</summary>
+        void UpdateThrowSelect()
+        {
+            if (GameInput.ThrowHeld)
+            {
+                if (!m_ThrowHolding) { m_ThrowHolding = true; m_ThrowChanged = false; m_ThrowPressedAt = Time.time; }
+                int pick = -1;
+                if (Input.GetKeyDown(KeyCode.Alpha1)) pick = 0;
+                if (Input.GetKeyDown(KeyCode.Alpha2)) pick = 1;
+                if (Input.GetKeyDown(KeyCode.Alpha3)) pick = 2;
+                float sc = GameInput.Scroll;
+                if (sc > 0.01f) pick = (ThrowKind + 2) % 3;
+                else if (sc < -0.01f) pick = (ThrowKind + 1) % 3;
+                if (pick >= 0)
+                {
+                    if (pick != ThrowKind) Sfx.Play2D(Sfx.UiClick, 0.6f);
+                    ThrowKind = pick;
+                    m_ThrowChanged = true;
+                }
+            }
+            else if (m_ThrowHolding)
+            {
+                m_ThrowHolding = false;
+                if (!m_ThrowChanged) TryThrow(ThrowKind);
+                else Notice.Show(ThrowKindNames[ThrowKind] + " 선택", new Color(0.8f, 0.9f, 1f), 1.2f);
+            }
+        }
+
         void TryThrow(int kind)
         {
             if (Time.time < m_NextThrow || UsingItem != null) return;
@@ -486,7 +521,7 @@ namespace Dollcov.Game
                 if (Time.time >= m_UseEnd) FinishUsing();
                 return;
             }
-            if (InputBlocked) return;
+            if (InputBlocked || m_ThrowHolding) return;
             if (GameInput.UseBleed)
             {
                 var it = Health.HasHeavyBleeding

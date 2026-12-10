@@ -45,7 +45,9 @@ namespace Dollcov.Game
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool FirePressed => Input.GetMouseButtonDown(0);
         public static bool RotateDragHeld => Input.GetMouseButton(2);
-        public static float Zoom => Input.mouseScrollDelta.y;
+        /// <summary>카메라 확대. 투척 키를 누르고 있는 동안은 투척물 고르기에 쓰므로 0.</summary>
+        public static float Zoom => ThrowHeld ? 0f : Input.mouseScrollDelta.y;
+        public static float Scroll => Input.mouseScrollDelta.y;
         public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
         public static bool Help => Input.GetKeyDown(KeyCode.F1);
 
@@ -67,12 +69,10 @@ namespace Dollcov.Game
         public static bool UseFood => Down(Action.UseFood);
         public static bool CenterCamera => Down(Action.CenterCamera);
         public static bool Crouch => Down(Action.Crouch);
-        public static bool Throw => Down(Action.Throw);
-        public static bool ThrowSmoke => Down(Action.ThrowSmoke);
+        public static bool ThrowHeld => Held(Action.Throw);
+        public static bool ThrowReleased => Input.GetKeyUp(Keys[(int)Action.Throw]);
         public static bool Flashlight => Down(Action.Flashlight);
         public static bool Map => Down(Action.Map);
-        /// <summary>섬광탄: 달리기 키를 누른 채 수류탄 키.</summary>
-        public static bool FlashModifier => Held(Action.Sprint);
 
         // ── 키 재설정 ────────────────────────────
 
@@ -80,21 +80,21 @@ namespace Dollcov.Game
         {
             Reload, CycleAmmo, Interact, Inventory, Sprint, Walk, RotateLeft, RotateRight,
             Slot1, Slot2, UseBleed, UseSplint, UseMedkit, UsePainkiller, UseSurgery, UseFood,
-            CenterCamera, Crouch, Throw, ThrowSmoke, Flashlight, Map,
+            CenterCamera, Crouch, Throw, Flashlight, Map,
         }
 
         public static readonly string[] ActionNames =
         {
             "재장전 / 고장 손보기", "탄 종류 바꾸기", "줍기 / 상자 열기", "가방", "달리기", "천천히 걷기", "카메라 왼쪽 회전", "카메라 오른쪽 회전",
             "주무기", "보조무기", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
-            "카메라 가운데로", "앉기", "수류탄 (달리기 키와 함께: 섬광탄)", "연막탄", "손전등", "지도",
+            "카메라 가운데로", "앉기", "투척 (누른 채 휠 또는 1·2·3으로 종류 고르기)", "손전등", "지도",
         };
 
         static readonly KeyCode[] s_Defaults =
         {
             KeyCode.R, KeyCode.T, KeyCode.F, KeyCode.I, KeyCode.LeftShift, KeyCode.LeftControl, KeyCode.Q, KeyCode.E,
             KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8,
-            KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.H, KeyCode.L, KeyCode.M,
+            KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.L, KeyCode.M,
         };
 
         static KeyCode[] s_Keys;

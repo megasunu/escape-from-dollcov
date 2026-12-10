@@ -305,6 +305,7 @@ namespace Dollcov.Game
             DrawTopBar(W);
             DrawHealth(H);
             DrawWeapon(W, H);
+            DrawThrowSelect(W, H);
             DrawCenter(W, H);
             Notice.Draw(W, H * 0.7f);
 
@@ -475,6 +476,31 @@ namespace Dollcov.Game
 
         static string K(GameInput.Action a) => GameInput.KeyName(GameInput.Key(a));
 
+        /// <summary>고른 투척물은 밝게 표시.</summary>
+        string ThrowText(int kind, int count)
+        {
+            string name = PlayerController.ThrowKindNames[kind] + " " + count;
+            return Player.ThrowKind == kind ? "<color=#fd6><b>▶" + name + "</b></color>" : "<color=#999>" + name + "</color>";
+        }
+
+        /// <summary>투척 키를 누르고 있는 동안 고르기 창.</summary>
+        void DrawThrowSelect(float W, float H)
+        {
+            if (!Player.ThrowSelecting) return;
+            string[] ids = { "thr_frag", "thr_smoke", "thr_flash" };
+            var r = new Rect(W / 2 - 300, H - 300, 600, 110);
+            UiStyle.PanelBox(r, "투척물 고르기 — 휠 또는 1 · 2 · 3");
+            for (int i = 0; i < 3; i++)
+            {
+                var c = new Rect(r.x + 20 + i * 190, r.y + 44, 180, 52);
+                bool on = Player.ThrowKind == i;
+                int n = Profile.Loadout.CountCarried(ids[i]);
+                UiStyle.Fill(c, on ? new Color(1f, 0.85f, 0.3f, 0.25f) : new Color(1, 1, 1, 0.05f));
+                if (on) UiStyle.Frame(c, UiStyle.Accent, 2);
+                GUI.Label(c, $"<b>{i + 1}</b>  {PlayerController.ThrowKindNames[i]}  " + (n > 0 ? $"×{n}" : "<color=#f77>없음</color>"), UiStyle.Center);
+            }
+        }
+
         void DrawDamageNumbers()
         {
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
@@ -500,7 +526,7 @@ namespace Dollcov.Game
             string text = (Player.Overloaded ? "<color=#f66>과적</color>   " : Player.CarriedWeight > Player.LightLimit ? "<color=#fc6>무거움</color>   " : "") +
                           (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
-                          $"수류탄 {nades} · 연막 {smokes} · 섬광 {flashes}";
+                          ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes);
             GUI.Label(new Rect(W - 360, H - 160, 340, 26), text, UiStyle.RightLabel);
 
             // 달리기 체력
@@ -613,8 +639,8 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
                 $"<b>{K(GameInput.Action.RotateLeft)}/{K(GameInput.Action.RotateRight)}</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
-                $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}/{K(GameInput.Action.Slot2)}</b> 무기 교체 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류 · <b>{K(GameInput.Action.ThrowSmoke)}</b> 연막탄 · <b>{K(GameInput.Action.Sprint)}+{K(GameInput.Action.Throw)}</b> 섬광탄\n" +
-                $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 수류탄 · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
+                $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}/{K(GameInput.Action.Slot2)}</b> 무기 교체 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류\n" +
+                $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 투척 (누른 채 휠/1·2·3으로 수류탄·연막탄·섬광탄 고르기) · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);
         }

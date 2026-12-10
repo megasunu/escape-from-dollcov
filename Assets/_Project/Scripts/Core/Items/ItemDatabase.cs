@@ -241,15 +241,15 @@ namespace Dollcov.Core.Items
             // ── 투척 ──────────────────────────────
             Add(new ItemDefinition { Id = "thr_frag", Name = "파편 수류탄", ShortName = "수류탄", Category = ItemCategory.Throwable, MaxStack = 3,
                 BasePrice = 5500, LootWeight = 12, Color = 0x4A5A30, Rarity = ItemRarity.Uncommon,
-                Description = "G 키로 던진다. 2.6초 뒤 폭발.",
+                Description = "G 키를 누른 채 1번(또는 휠)으로 고르고 G 키로 던진다. 2.6초 뒤 폭발.",
                 Throwable = new ThrowableStats { Damage = 130, Radius = 6.5f, Fuse = 2.6f, ThrowRange = 18f } });
             Add(new ItemDefinition { Id = "thr_smoke", Name = "연막탄", ShortName = "연막탄", Category = ItemCategory.Throwable, MaxStack = 3,
                 BasePrice = 3800, LootWeight = 9, Color = 0x707878, Rarity = ItemRarity.Uncommon,
-                Description = "H 키로 던진다. 25초 동안 짙은 연기가 시야를 가린다. 적은 연기 너머를 보지 못한다.",
+                Description = "G 키를 누른 채 2번(또는 휠)으로 고르고 G 키로 던진다. 25초 동안 짙은 연기가 시야를 가린다. 적은 연기 너머를 보지 못한다.",
                 Throwable = new ThrowableStats { Damage = 0, Radius = 5f, Fuse = 1.5f, ThrowRange = 20f, Smoke = true, SmokeDuration = 25f } });
             Add(new ItemDefinition { Id = "thr_flash", Name = "섬광탄", ShortName = "섬광탄", Category = ItemCategory.Throwable, MaxStack = 3,
                 BasePrice = 4600, LootWeight = 7, Color = 0xC8C8B0, Rarity = ItemRarity.Uncommon,
-                Description = "Shift+G로 던진다. 1.8초 뒤 터지며 12미터 안에서 바라보던 적을 몇 초 동안 눈멀게 한다. 자신도 조심.",
+                Description = "G 키를 누른 채 3번(또는 휠)으로 고르고 G 키로 던진다. 1.8초 뒤 터지며 12미터 안에서 바라보던 적을 몇 초 동안 눈멀게 한다. 자신도 조심.",
                 Throwable = new ThrowableStats { Damage = 0, Radius = 12f, Fuse = 1.8f, ThrowRange = 18f, Flash = true } });
 
             // ── 배낭 ──────────────────────────────
