@@ -16,8 +16,9 @@ const STEPS = [
   ['click', 415, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
   ['click', 1475, 29], ['wait', 2000], ['shot', '3_maps'],      // 출격 ▶
   ['click', 293, 731], ['wait', 20000], ['shot', '4_raid'],     // 외곽 공장지대로 출격
+  ['press', 'Tab'], ['wait', 2000], ['shot', '6_inventory'], ['press', 'Tab'], ['wait', 500],
+  ['rhold', 1350, 300, 1500, '7_aim'],                          // 우클릭 정조준 (오른쪽 위를 겨눔)
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
-  ['press', 'Tab'], ['wait', 2000], ['shot', '6_inventory'], ['press', 'Tab'],
 ];
 
 (async () => {
@@ -41,6 +42,11 @@ const STEPS = [
     else if (st[0] === 'wait') await page.waitForTimeout(st[1]);
     else if (st[0] === 'key') { await page.keyboard.down(st[1]); await page.waitForTimeout(st[2]); await page.keyboard.up(st[1]); }
     else if (st[0] === 'press') await page.keyboard.press(st[1]);
+    else if (st[0] === 'rhold') {   // 마우스를 옮겨 우클릭을 누른 채 기다렸다가 찍고 놓는다
+      await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
+      await page.mouse.down({ button: 'right' }); await page.waitForTimeout(st[3]);
+      await page.screenshot({ path: out + st[4] + '.png', clip: b }); await page.mouse.up({ button: 'right' });
+    }
     else if (st[0] === 'wheel') { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, st[1] / 6); await page.waitForTimeout(150); } }
   }
   console.log(logs.length ? logs.join('\n') : '게임 오류 기록 없음');
