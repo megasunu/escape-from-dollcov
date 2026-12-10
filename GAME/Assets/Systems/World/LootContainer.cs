@@ -14,6 +14,55 @@ namespace Dollcov.Game
         public GridInventory Grid;
         public string DisplayName;
         public bool Searched;
+        /// <summary>아직 뒤지지 않아 "?"로 보이는 물건 (왼쪽 위부터 하나씩 드러난다).</summary>
+        public readonly List<ItemInstance> Unrevealed = new List<ItemInstance>();
+        /// <summary>지금 뒤지는 물건의 진행 시간(초). 창을 닫으면 멈췄다가 다시 열면 이어진다.</summary>
+        public float RevealTimer;
+
+        /// <summary>처음 열 때 부르면 안의 물건을 모두 가린다.</summary>
+        public void BeginSearch()
+        {
+            if (Searched) return;
+            Searched = true;
+            Unrevealed.Clear();
+            Unrevealed.AddRange(Grid.Items);
+            Unrevealed.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+            RevealTimer = 0f;
+        }
+
+        /// <summary>물건 하나를 뒤지는 데 걸리는 시간. 귀한 것일수록 오래 걸린다.</summary>
+        public static float SearchTime(ItemInstance it)
+        {
+            switch (it.Def.Rarity)
+            {
+                case ItemRarity.Uncommon: return 0.75f;
+                case ItemRarity.Rare: return 1.15f;
+                case ItemRarity.Legendary: return 1.6f;
+                default: return 0.45f;
+            }
+        }
+
+        /// <summary>뒤지기를 dt초 진행한다. 드러난 물건이 있으면 돌려준다.</summary>
+        public ItemInstance TickSearch(float dt)
+        {
+            Unrevealed.RemoveAll(x => x.Owner != Grid);
+            if (Unrevealed.Count == 0) return null;
+            RevealTimer += dt;
+            var it = Unrevealed[0];
+            if (RevealTimer < SearchTime(it)) return null;
+            RevealTimer = 0f;
+            Unrevealed.RemoveAt(0);
+            return it;
+        }
+
+        /// <summary>-1: 보임, 0: 기다리는 중, 0~1: 지금 뒤지는 중.</summary>
+        public float HiddenState(ItemInstance it)
+        {
+            int i = Unrevealed.IndexOf(it);
+            if (i < 0) return -1f;
+            if (i > 0) return 0f;
+            return Mathf.Clamp(RevealTimer / SearchTime(it), 0.01f, 1f);
+        }
         /// <summary>비면 저절로 사라지는지 (떨어진 물건).</summary>
         public bool RemoveWhenEmpty;
         /// <summary>열려면 필요한 열쇠. 없으면 잠기지 않은 상자.</summary>

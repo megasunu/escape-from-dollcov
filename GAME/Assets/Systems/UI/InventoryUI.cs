@@ -36,6 +36,8 @@ namespace Dollcov.Game
         public Func<ItemInstance, bool> PlaceAnywhere;
         /// <summary>설명창에 덧붙일 줄 (예: 판매가).</summary>
         public Func<ItemInstance, string> ExtraInfo;
+        /// <summary>아직 뒤지지 않은 물건이면 0 이상(뒤지는 진행도), 보이면 음수.</summary>
+        public Func<ItemInstance, float> HiddenState;
 
         ItemInstance m_Drag;
         bool m_DragRot;
@@ -97,6 +99,12 @@ namespace Dollcov.Game
                 if (it.Y + it.Height <= rowOffset || it.Y >= rowOffset + rows) continue;
                 var r = new Rect(pos.x + it.X * Cell, pos.y + (it.Y - rowOffset) * Cell, it.Width * Cell, it.Height * Cell);
                 var vis = Clip(r, area);
+                float hidden = HiddenState != null ? HiddenState(it) : -1f;
+                if (hidden >= 0f)
+                {
+                    DrawHiddenItem(vis, hidden);
+                    continue;
+                }
                 DrawItem(it, vis);
                 if (vis.Contains(mouse))
                 {
@@ -166,7 +174,26 @@ namespace Dollcov.Game
         {
             int mx = Mathf.FloorToInt((mouse.x - pos.x) / Cell);
             int my = Mathf.FloorToInt((mouse.y - pos.y) / Cell) + rowOffset;
-            return g.GetAt(mx, my);
+            var it = g.GetAt(mx, my);
+            if (it != null && HiddenState != null && HiddenState(it) >= 0f) return null;
+            return it;
+        }
+
+        /// <summary>아직 뒤지지 않은 물건: 어두운 칸에 "?", 지금 뒤지는 중이면 진행 표시.</summary>
+        static void DrawHiddenItem(Rect r, float progress)
+        {
+            var inner = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
+            UiStyle.Fill(inner, new Color(0.1f, 0.1f, 0.12f, 0.95f));
+            UiStyle.Frame(inner, new Color(1f, 1f, 1f, 0.12f));
+            if (progress > 0f)
+            {
+                UiStyle.Fill(new Rect(inner.x, inner.yMax - 5, inner.width * progress, 5), UiStyle.Accent);
+                // 돋보기가 돌아가는 느낌의 점
+                float a = Time.unscaledTime * 6f;
+                var c = inner.center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Min(10f, inner.height * 0.25f);
+                UiStyle.Fill(new Rect(c.x - 3, c.y - 3, 6, 6), new Color(1f, 1f, 1f, 0.8f));
+            }
+            else GUI.Label(inner, "<color=#777>?</color>", UiStyle.CenterLarge);
         }
 
         bool CanMergeAt(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)

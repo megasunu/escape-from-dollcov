@@ -46,6 +46,7 @@ namespace Dollcov.Game
             m_Inv.Loadout = Profile.Loadout;
             m_Inv.QuickMove = QuickMove;
             m_Inv.ContextMenu = BuildMenu;
+            m_Inv.HiddenState = it => m_Looting != null && it.Owner == m_Looting.Grid ? m_Looting.HiddenState(it) : -1f;
             m_Inv.PlaceAnywhere = it => Profile.Loadout.TryAddCarried(it) || (m_Looting != null && m_Looting.Grid.TryAdd(it)) || DropToGround(it);
             if (Player != null)
             {
@@ -105,6 +106,18 @@ namespace Dollcov.Game
             }
             if (Player == null || World.HasEnded) return;
 
+            // 열어 둔 상자 뒤지기: 물건이 하나씩 드러난다
+            if (m_InventoryOpen && m_Looting != null && m_Looting.Unrevealed.Count > 0)
+            {
+                var found = m_Looting.TickSearch(Time.deltaTime);
+                if (found != null)
+                {
+                    bool rare = found.Def.Rarity >= ItemRarity.Rare;
+                    Sfx.Play2D(rare ? Sfx.Pickup : Sfx.UiClick, rare ? 0.8f : 0.35f);
+                    if (found.Def.Rarity == ItemRarity.Legendary) Notice.Show("귀한 물건 발견! " + found.Def.Name, UiStyle.RarityColor(found.Def.Rarity), 2f);
+                }
+            }
+
             if (GameInput.Pause)
             {
                 if (m_InventoryOpen) CloseInventory();
@@ -159,7 +172,7 @@ namespace Dollcov.Game
                 }
             }
             OpenInventory(c);
-            if (!c.Searched) c.Searched = true;
+            c.BeginSearch();
         }
 
         void OpenInventory(LootContainer c)
@@ -681,6 +694,8 @@ namespace Dollcov.Game
                 UiStyle.PanelBox(right, m_Looting.DisplayName);
                 m_Inv.DrawGrid(g, new Vector2(right.x + 30, right.y + 70), "");
                 if (GUI.Button(new Rect(right.x + 30, right.yMax - 46, 180, 34), "모두 가져가기", UiStyle.Button)) TakeAll();
+                if (m_Looting.Unrevealed.Count > 0)
+                    GUI.Label(new Rect(right.x + 220, right.yMax - 44, right.width - 240, 30), $"<color=#aab>뒤지는 중… 남은 물건 {m_Looting.Unrevealed.Count}개</color>", UiStyle.Small);
             }
             else
             {
@@ -697,9 +712,13 @@ namespace Dollcov.Game
             if (m_Looting == null) return;
             var items = new List<ItemInstance>(m_Looting.Grid.Items);
             int moved = 0;
+            int hidden = 0;
             foreach (var it in items)
+            {
+                if (m_Looting.HiddenState(it) >= 0f) { hidden++; continue; }
                 if (QuickMove(it, m_Looting.Grid)) moved++;
-            if (moved < items.Count) Notice.Show("가방이 가득 찼습니다", UiStyle.Warn);
+            }
+            if (moved + hidden < items.Count) Notice.Show("가방이 가득 찼습니다", UiStyle.Warn);
             Sfx.Play2D(Sfx.Pickup, 0.6f);
         }
 
