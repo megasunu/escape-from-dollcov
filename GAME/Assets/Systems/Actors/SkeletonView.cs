@@ -26,6 +26,7 @@ namespace Dollcov.Game
 
         readonly Dictionary<string, Transform> m_Bones = new Dictionary<string, Transform>();
         readonly Dictionary<string, Quaternion> m_Rest = new Dictionary<string, Quaternion>();
+        readonly List<GameObject> m_Markers = new List<GameObject>();
 
         public int BoneCount => m_Bones.Count;
         public int JointCount { get; private set; }
@@ -68,12 +69,13 @@ namespace Dollcov.Game
                 n++;
                 if (j.Kind == JointKind.Suture) continue;
                 var child = HumanSkeleton.Get(j.ChildBone);
-                float size = Mathf.Clamp(child.Width * (j.Kind == JointKind.Ball ? 2.6f : 1.9f), 0.004f, 0.03f);
+                float size = Mathf.Clamp(child.Width * (j.Kind == JointKind.Ball ? 1.6f : 1.1f), 0.003f, 0.02f);
                 if (child.Shape == BoneShape.Vertebra) size = child.Width * 1.6f;
                 var g = Prim.Make(PrimitiveType.Sphere, m_Bones[j.ChildBone], Vector3.zero, Vector3.one * size, s_KindColor[(int)j.Kind], false, j.Name);
                 g.transform.position = transform.TransformPoint(U(j.Position));
                 if (child.Shape == BoneShape.Vertebra) g.transform.localScale = new Vector3(size * 1.1f, size * 0.35f, size);
                 g.GetComponent<Renderer>().sharedMaterial = Mats.Toon(s_KindColor[(int)j.Kind], 0f);
+                m_Markers.Add(g);
             }
             JointCount = n;
         }
@@ -127,6 +129,7 @@ namespace Dollcov.Game
 
         void Update()
         {
+            foreach (var mk in m_Markers) if (mk != null && mk.activeSelf != Animate) mk.SetActive(Animate);
             if (!Animate)
             {
                 foreach (var kv in m_Rest) m_Bones[kv.Key].localRotation = kv.Value;

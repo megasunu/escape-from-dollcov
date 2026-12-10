@@ -57,17 +57,32 @@ namespace Dollcov.Game
                 if (!byTone.TryGetValue(p.Tone, out var l)) byTone[p.Tone] = l = new List<CombineInstance>();
                 l.Add(new CombineInstance { mesh = m, transform = Matrix4x4.identity });
             }
-            var parts = new List<CombineInstance>();
+            // 색마다 부분 모델을 직접 이어 붙인다 (순서를 확실히 하기 위해)
             tones.Clear();
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var subs = new List<List<int>>();
             foreach (var kv in byTone)
             {
-                var tm = new Mesh { indexFormat = IndexFormat.UInt32 };
-                tm.CombineMeshes(kv.Value.ToArray(), true, false);
-                parts.Add(new CombineInstance { mesh = tm, transform = Matrix4x4.identity });
+                var tris = new List<int>();
+                foreach (var ci in kv.Value)
+                {
+                    int baseV = verts.Count;
+                    verts.AddRange(ci.mesh.vertices);
+                    var n = ci.mesh.normals;
+                    if (n == null || n.Length != ci.mesh.vertexCount) { ci.mesh.RecalculateNormals(); n = ci.mesh.normals; }
+                    norms.AddRange(n);
+                    for (int sm = 0; sm < ci.mesh.subMeshCount; sm++)
+                        foreach (int i in ci.mesh.GetTriangles(sm)) tris.Add(baseV + i);
+                }
+                subs.Add(tris);
                 tones.Add(kv.Key);
             }
             var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = b.Name };
-            mesh.CombineMeshes(parts.ToArray(), false, false);
+            mesh.SetVertices(verts);
+            mesh.SetNormals(norms);
+            mesh.subMeshCount = subs.Count;
+            for (int i = 0; i < subs.Count; i++) mesh.SetTriangles(subs[i], i);
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -109,7 +124,7 @@ namespace Dollcov.Game
                         return Fresh(MeshKit.Loft(pts, rad, Mathf.Max(8, res / 2), null, Vector3.up));
                     }
                 case PieceKind.Patch:
-                    return CranialPatch(p.PolarMin, p.PolarMax, p.AzMin, p.AzMax, b.Side == Side.Left, res);
+                    return SkullRegion(b.Id);
             }
             return null; // Formed: 모양 없음
         }
@@ -213,64 +228,183 @@ namespace Dollcov.Game
             var m = new Mesh();
             m.SetVertices(v); m.SetTriangles(t, 0);
             m.RecalculateNormals();
-            FixWinding(m, cen);
+            if (FixWinding(m, cen)) m.RecalculateNormals();
             return m;
         }
 
-        static Mesh CranialPatch(float pMin, float pMax, float aMin, float aMax, bool mirror, int res)
+        // ── 조각된 머리뼈 ─────────────────────────────
+        // 머리뼈 22개 중 겉으로 보이는 뼈들은 하나의 조각된 곡면(눈확, 앞코구멍, 광대, 관자오목, 눈썹활, 꼭지돌기 …)을
+        // 뼈 영역마다 잘라 쓴다. 이음새에서 법선을 공유하므로 봉합선만 외곽선으로 보인다.
+
+        static Dictionary<string, Mesh> s_SkullParts;
+
+        static float G(Vector3 d, Vector3 c, float w)
         {
-            int n = Mathf.Max(12, res);
-            float gap = 0.9f;
-            float p0 = (pMin + gap) * Mathf.Deg2Rad, p1 = (pMax - gap) * Mathf.Deg2Rad;
-            float a0 = (aMin + gap) * Mathf.Deg2Rad, a1 = (aMax - gap) * Mathf.Deg2Rad;
-            var c = U(HumanSkeleton.CraniumCenter);
-            float r = HumanSkeleton.CraniumRadius;
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            for (int i = 0; i <= n; i++)
-            {
-                float th = Mathf.Lerp(p0, p1, i / (float)n);
-                for (int j = 0; j <= n; j++)
-                {
-                    float ph = Mathf.Lerp(a0, a1, j / (float)n);
-                    var d = new Vector3(Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Cos(ph));
-                    if (mirror) d.x = -d.x;
-                    // 머리뼈를 실제처럼: 앞뒤로 조금 길고 옆은 조금 좁게, 아래는 평평하게
-                    var q = new Vector3(d.x * 0.92f, d.y, d.z * 1.08f);
-                    if (q.y < -0.2f) q.y = -0.2f + (q.y + 0.2f) * 0.5f;
-                    verts.Add(c + q * r);
-                }
-            }
-            int off = verts.Count;
-            for (int i = 0; i < off; i++) verts.Add(c + (verts[i] - c) * 0.94f);
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++)
-                {
-                    int a = i * (n + 1) + j, bb = a + n + 1;
-                    tris.Add(a); tris.Add(a + 1); tris.Add(bb);
-                    tris.Add(a + 1); tris.Add(bb + 1); tris.Add(bb);
-                    tris.Add(off + a); tris.Add(off + bb); tris.Add(off + a + 1);
-                    tris.Add(off + a + 1); tris.Add(off + bb); tris.Add(off + bb + 1);
-                }
-            // 테두리 (두께 면)
-            void Edge(int i0, int i1) { tris.Add(i0); tris.Add(off + i0); tris.Add(i1); tris.Add(i1); tris.Add(off + i0); tris.Add(off + i1); }
-            for (int k = 0; k < n; k++)
-            {
-                Edge(k, k + 1);                                   // 위
-                Edge(n * (n + 1) + k + 1, n * (n + 1) + k);       // 아래
-                Edge((k + 1) * (n + 1), k * (n + 1));             // 왼
-                Edge(k * (n + 1) + n, (k + 1) * (n + 1) + n);     // 오른
-            }
-            var m = new Mesh();
-            m.SetVertices(verts);
-            m.SetTriangles(tris, 0);
-            m.RecalculateNormals();
-            int mid = (n / 2) * (n + 1) + n / 2;
-            if (Vector3.Dot(m.normals[mid], verts[mid] - c) < 0) { Flip(m); }
-            return m;
+            float x = (d - c.normalized).sqrMagnitude;
+            return Mathf.Exp(-x / (w * w));
         }
 
-        static void FixWinding(Mesh m, Vector3 center)
+        /// <summary>머리뼈 겉면의 한 점 (방향 d, 단위 벡터).</summary>
+        public static Vector3 SkullPoint(Vector3 d)
+        {
+            float r = HumanSkeleton.CraniumRadius;
+            var c = U(HumanSkeleton.CraniumCenter);
+            var q = new Vector3(d.x * 0.9f, d.y, d.z * 1.1f);
+            float front = Mathf.SmoothStep(0.25f, 0.65f, d.z);
+            // 바닥: 뒤·옆은 평평하게, 얼굴(앞)은 아래로 이어짐
+            if (q.y < -0.3f) q.y = Mathf.Lerp(-0.3f + (q.y + 0.3f) * 0.35f, q.y, front);
+            // 얼굴 아래(위턱)는 좁아지고 앞으로 나옴
+            float low = Mathf.SmoothStep(-0.05f, -0.75f, d.y) * front;
+            q.x *= Mathf.Lerp(1f, 0.66f, low);
+            q.z += 0.25f * Mathf.SmoothStep(-0.35f, -0.75f, d.y) * Mathf.SmoothStep(0.3f, 0.8f, d.z);
+            float k = 1f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var o = new Vector3(s * 0.36f, -0.06f, 0.93f).normalized;
+                float a = Vector3.Angle(d, o) * Mathf.Deg2Rad;
+                k -= 0.36f * Mathf.SmoothStep(0.3f, 0.12f, a);                              // 눈확 (깊은 오목)
+                k += 0.035f * Mathf.Exp(-Mathf.Pow((a - 0.31f) / 0.045f, 2f));             // 눈확 테두리
+                k += 0.07f * G(d, new Vector3(s * 0.64f, -0.24f, 0.74f), 0.22f);           // 광대
+                k -= 0.07f * G(d, new Vector3(s * 0.95f, 0.02f, 0.25f), 0.3f);             // 관자오목
+                k += 0.03f * G(d, new Vector3(s * 0.26f, 0.12f, 0.96f), 0.17f);            // 눈썹활
+                k += 0.07f * G(d, new Vector3(s * 0.8f, -0.55f, -0.15f), 0.16f);           // 꼭지돌기
+                k += 0.02f * G(d, new Vector3(s * 0.6f, 0.65f, -0.2f), 0.3f);              // 마루융기
+            }
+            if (d.z > 0.6f)
+            {
+                // 앞코구멍 (배 모양: 아래가 넓음)
+                float ex = d.x / 0.085f, ey = (d.y + 0.33f) / (d.y < -0.33f ? 0.1f : 0.14f);
+                float e = Mathf.Sqrt(ex * ex + ey * ey);
+                k -= 0.22f * Mathf.SmoothStep(1f, 0.55f, e);
+            }
+            k += 0.04f * G(d, new Vector3(0, -0.12f, 1f), 0.1f);   // 콧등
+            k += 0.03f * G(d, new Vector3(0, 0.05f, -1f), 0.25f);  // 뒤통수융기
+            return c + q * (r * k);
+        }
+
+        /// <summary>머리뼈 곡면의 한 방향이 어느 뼈인가.</summary>
+        static string SkullRegionOf(Vector3 d)
+        {
+            float ax = Mathf.Abs(d.x);
+            float s = d.x >= 0f ? 1f : -1f;
+            string sfx = d.x >= 0f ? "_r" : "_l";
+            var o = new Vector3(s * 0.36f, -0.06f, 0.93f).normalized;
+            float a = Vector3.Angle(d, o) * Mathf.Deg2Rad;
+            if (a < 0.27f)
+            {
+                // 눈확 벽: 지붕 이마뼈, 안쪽 벌집뼈·눈물뼈, 바깥 나비뼈·광대뼈, 바닥 위턱뼈
+                float dx = s * (d.x - o.x), dy = d.y - o.y;
+                if (dy > 0.06f) return "frontal";
+                if (dx < -0.07f) return dy > -0.03f ? "ethmoid" : "lacrimal" + sfx;
+                if (dx > 0.07f) return dy > 0f ? "sphenoid" : "zygomatic" + sfx;
+                return "maxilla" + sfx;
+            }
+            if (ax < 0.075f && d.y > -0.24f && d.y < 0.0f && d.z > 0.85f) return "nasal" + sfx;
+            if (d.y < -0.62f && d.z < 0.45f && d.z > -0.2f && ax < 0.5f) return d.z > 0.2f ? "palatine" + sfx : "sphenoid";
+            if (d.z > 0.4f && d.y < -0.08f)
+            {
+                if (ax > 0.45f && d.y > -0.48f) return "zygomatic" + sfx;
+                return "maxilla" + sfx;
+            }
+            if (ax > 0.72f && d.z > 0.2f && d.z < 0.55f && d.y > -0.35f && d.y < 0.2f) return "sphenoid";
+            if (d.z > 0.35f && d.y > -0.08f) return "frontal";
+            if (d.y > 0.82f && d.z > 0.12f) return "frontal";
+            if (d.z < -0.62f || (d.y < -0.25f && d.z < 0.0f)) return "occipital";
+            if (d.y > 0.22f) return "parietal" + sfx;
+            return "temporal" + sfx;
+        }
+
+        /// <summary>그 뼈의 머리뼈 곡면 조각 (없으면 null).</summary>
+        static Mesh SkullRegion(string boneId)
+        {
+            if (s_SkullParts == null) BuildSkull();
+            return s_SkullParts.TryGetValue(boneId, out var m) ? m : null;
+        }
+
+        static void BuildSkull()
+        {
+            s_SkullParts = new Dictionary<string, Mesh>();
+            int lon = Mathf.Max(48, Resolution * 4), lat = lon * 2 / 3;
+            var v = new List<Vector3>();
+            var dirs = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i <= lat; i++)
+            {
+                float th = i / (float)lat * Mathf.PI;
+                for (int j = 0; j <= lon; j++)
+                {
+                    float ph = j / (float)lon * Mathf.PI * 2f;
+                    var d = new Vector3(Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Cos(ph));
+                    dirs.Add(d);
+                    v.Add(SkullPoint(d));
+                }
+            }
+            for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    int a = i * (lon + 1) + j, b2 = a + lon + 1;
+                    t.Add(a); t.Add(a + 1); t.Add(b2);
+                    t.Add(a + 1); t.Add(b2 + 1); t.Add(b2);
+                }
+            var full = new Mesh { indexFormat = IndexFormat.UInt32 };
+            full.SetVertices(v);
+            full.SetTriangles(t, 0);
+            full.RecalculateNormals();
+            int test = (lat / 2) * (lon + 1) + lon / 2;
+            if (Vector3.Dot(full.normals[test], v[test] - U(HumanSkeleton.CraniumCenter)) < 0)
+            {
+                for (int i = 0; i < t.Count; i += 3) { int x = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = x; }
+                full.SetTriangles(t, 0);
+                full.RecalculateNormals();
+            }
+            // 이음새 법선 평균
+            var n = full.normals;
+            var groups = new Dictionary<Vector3Int, List<int>>();
+            for (int i = 0; i < v.Count; i++)
+            {
+                var k = new Vector3Int(Mathf.RoundToInt(v[i].x * 50000f), Mathf.RoundToInt(v[i].y * 50000f), Mathf.RoundToInt(v[i].z * 50000f));
+                if (!groups.TryGetValue(k, out var l)) groups[k] = l = new List<int>();
+                l.Add(i);
+            }
+            foreach (var g in groups.Values)
+            {
+                if (g.Count < 2) continue;
+                var sum = Vector3.zero;
+                foreach (int i in g) sum += n[i];
+                sum.Normalize();
+                foreach (int i in g) n[i] = sum;
+            }
+            // 뼈마다 삼각형을 나눠 담는다
+            var parts = new Dictionary<string, List<int>>();
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                var cd = (dirs[t[i]] + dirs[t[i + 1]] + dirs[t[i + 2]]).normalized;
+                string id = SkullRegionOf(cd);
+                if (!parts.TryGetValue(id, out var l)) parts[id] = l = new List<int>();
+                l.Add(t[i]); l.Add(t[i + 1]); l.Add(t[i + 2]);
+            }
+            foreach (var kv in parts)
+            {
+                var map = new Dictionary<int, int>();
+                var pv = new List<Vector3>();
+                var pn = new List<Vector3>();
+                var pt = new List<int>();
+                foreach (int i in kv.Value)
+                {
+                    if (!map.TryGetValue(i, out int ni)) { ni = pv.Count; map[i] = ni; pv.Add(v[i]); pn.Add(n[i]); }
+                    pt.Add(ni);
+                }
+                var m = new Mesh { indexFormat = IndexFormat.UInt32, name = "머리뼈 " + kv.Key };
+                m.SetVertices(pv);
+                m.SetNormals(pn);
+                m.SetTriangles(pt, 0);
+                m.RecalculateBounds();
+                s_SkullParts[kv.Key] = m;
+            }
+        }
+
+        /// <summary>감는 방향이 안쪽이면 뒤집고 true 를 돌려준다 (법선은 부르는 쪽이 다시 계산).</summary>
+        static bool FixWinding(Mesh m, Vector3 center)
         {
             var v = m.vertices; var t = m.triangles;
             // 중심에서 가장 먼 삼각형의 법선이 바깥을 보는지로 판단
@@ -282,7 +416,8 @@ namespace Dollcov.Game
             }
             var fn = Vector3.Cross(v[t[best + 1]] - v[t[best]], v[t[best + 2]] - v[t[best]]);
             var outward = (v[t[best]] + v[t[best + 1]] + v[t[best + 2]]) / 3f - center;
-            if (Vector3.Dot(fn, outward) < 0) Flip(m);
+            if (Vector3.Dot(fn, outward) < 0) { Flip(m); return true; }
+            return false;
         }
 
         static void Flip(Mesh m)
