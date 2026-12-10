@@ -1,0 +1,44 @@
+using Dollcov.Core.Progress;
+
+namespace Dollcov.Data
+{
+    /// <summary>기본 지도 목록. 지도의 모양은 배치 방식(Layout)에 따라 코드가 만든다.</summary>
+    public static class BaseMaps
+    {
+        static void R(MapDefinition m) => MapDatabase.Register(m);
+
+        public static void Register()
+        {
+            R(new MapDefinition
+            {
+                Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Danger = 2,
+                Description = "버려진 인형 공장과 창고들. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
+                Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20, BossChance = 0.25f,
+            });
+            R(new MapDefinition
+            {
+                Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Danger = 3, RequiredLevel = 3,
+                Description = "좁은 골목과 집이 빽빽하다. 가까운 거리 교전이 잦고 상자가 많다.",
+                Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f, BossChance = 0.45f,
+            });
+            R(new MapDefinition
+            {
+                Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Danger = 3, RequiredLevel = 4,
+                Description = "컨테이너가 미로처럼 쌓인 부두. 창고 세 곳과 관제실이 있다. 모퉁이마다 조심할 것.",
+                Enemies = 15, Elites = 1, Rushers = 3, Snipers = 3, DurationMinutes = 24, LootRichness = 1.35f, BossChance = 0.5f,
+            });
+            R(new MapDefinition
+            {
+                Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, Danger = 3, RequiredLevel = 4,
+                Description = "나무가 빽빽한 숲. 사냥꾼 오두막이 흩어져 있고, 가운데 버려진 인형 연구소가 있다. 저격수를 조심할 것.",
+                Enemies = 13, Elites = 1, Rushers = 2, Snipers = 4, DurationMinutes = 24, LootRichness = 1.3f, BossChance = 0.45f,
+            });
+            R(new MapDefinition
+            {
+                Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Night = true, Danger = 4, RequiredLevel = 5,
+                Description = "어둠 속 공장. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
+                Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f, BossChance = 0.7f,
+            });
+        }
+    }
+}

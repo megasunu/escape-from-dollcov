@@ -1,0 +1,14 @@
+{
+  "name": "Dollcov.Editor",
+  "rootNamespace": "Dollcov.EditorTools",
+  "references": ["Dollcov.Core", "Dollcov.Data", "Dollcov.Game"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

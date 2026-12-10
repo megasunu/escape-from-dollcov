@@ -1,19 +1,19 @@
-# 유니티 생성 폴더
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
-/[Rr]ecordings/
+# 유니티 생성 폴더 (유니티 프로젝트는 GAME 폴더)
+/GAME/[Ll]ibrary/
+/GAME/[Tt]emp/
+/GAME/[Oo]bj/
+/GAME/[Bb]uild/
+/GAME/[Bb]uilds/
+/GAME/[Ll]ogs/
+/GAME/[Uu]ser[Ss]ettings/
+/GAME/[Mm]emoryCaptures/
+/GAME/[Rr]ecordings/
 
 # 자산 상점 도구
-/[Aa]ssets/AssetStoreTools*
+/GAME/[Aa]ssets/AssetStoreTools*
 
 # 편집기 자동 생성
-/[Aa]ssets/Plugins/Editor/JetBrains*
+/GAME/[Aa]ssets/Plugins/Editor/JetBrains*
 .vs/
 .vscode/
 .idea/
@@ -57,3 +57,6 @@ steam_appid.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 편집기에서 시험하는 모드 폴더 (예시 모드는 ETC/Docs/Tech/modding-example 에 있음)
+/GAME/[Mm]ods/
