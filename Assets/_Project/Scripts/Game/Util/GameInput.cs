@@ -44,32 +44,119 @@ namespace Dollcov.Game
 
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool FirePressed => Input.GetMouseButtonDown(0);
-        public static bool Reload => Input.GetKeyDown(KeyCode.R);
-        /// <summary>다른 종류의 탄으로 바꿔 넣기</summary>
-        public static bool CycleAmmo => Input.GetKeyDown(KeyCode.T);
-        public static bool Interact => Input.GetKeyDown(KeyCode.F);
-        public static bool ToggleInventory => Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
-        public static bool Sprint => Input.GetKey(KeyCode.LeftShift);
-        public static bool Walk => Input.GetKey(KeyCode.LeftControl);
-        public static bool RotateLeft => Input.GetKeyDown(KeyCode.Q);
-        public static bool RotateRight => Input.GetKeyDown(KeyCode.E);
         public static bool RotateDragHeld => Input.GetMouseButton(2);
         public static float Zoom => Input.mouseScrollDelta.y;
         public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
         public static bool Help => Input.GetKeyDown(KeyCode.F1);
-        public static bool Slot1 => Input.GetKeyDown(KeyCode.Alpha1);
-        public static bool Slot2 => Input.GetKeyDown(KeyCode.Alpha2);
-        public static bool UseBleed => Input.GetKeyDown(KeyCode.Alpha3);
-        public static bool UseSplint => Input.GetKeyDown(KeyCode.Alpha4);
-        public static bool UseMedkit => Input.GetKeyDown(KeyCode.Alpha5);
-        public static bool UsePainkiller => Input.GetKeyDown(KeyCode.Alpha6);
-        public static bool UseSurgery => Input.GetKeyDown(KeyCode.Alpha7);
-        public static bool UseFood => Input.GetKeyDown(KeyCode.Alpha8);
-        public static bool CenterCamera => Input.GetKeyDown(KeyCode.Space);
-        public static bool Crouch => Input.GetKeyDown(KeyCode.C);
-        public static bool Throw => Input.GetKeyDown(KeyCode.G);
-        public static bool ThrowSmoke => Input.GetKeyDown(KeyCode.H);
-        public static bool Flashlight => Input.GetKeyDown(KeyCode.L);
-        public static bool Map => Input.GetKeyDown(KeyCode.M);
+
+        public static bool Reload => Down(Action.Reload);
+        public static bool CycleAmmo => Down(Action.CycleAmmo);
+        public static bool Interact => Down(Action.Interact);
+        public static bool ToggleInventory => Down(Action.Inventory) || (Input.GetKeyDown(KeyCode.Tab) && System.Array.IndexOf(Keys, KeyCode.Tab) < 0);
+        public static bool Sprint => Held(Action.Sprint);
+        public static bool Walk => Held(Action.Walk);
+        public static bool RotateLeft => Down(Action.RotateLeft);
+        public static bool RotateRight => Down(Action.RotateRight);
+        public static bool Slot1 => Down(Action.Slot1);
+        public static bool Slot2 => Down(Action.Slot2);
+        public static bool UseBleed => Down(Action.UseBleed);
+        public static bool UseSplint => Down(Action.UseSplint);
+        public static bool UseMedkit => Down(Action.UseMedkit);
+        public static bool UsePainkiller => Down(Action.UsePainkiller);
+        public static bool UseSurgery => Down(Action.UseSurgery);
+        public static bool UseFood => Down(Action.UseFood);
+        public static bool CenterCamera => Down(Action.CenterCamera);
+        public static bool Crouch => Down(Action.Crouch);
+        public static bool Throw => Down(Action.Throw);
+        public static bool ThrowSmoke => Down(Action.ThrowSmoke);
+        public static bool Flashlight => Down(Action.Flashlight);
+        public static bool Map => Down(Action.Map);
+        /// <summary>섬광탄: 달리기 키를 누른 채 수류탄 키.</summary>
+        public static bool FlashModifier => Held(Action.Sprint);
+
+        // ── 키 재설정 ────────────────────────────
+
+        public enum Action
+        {
+            Reload, CycleAmmo, Interact, Inventory, Sprint, Walk, RotateLeft, RotateRight,
+            Slot1, Slot2, UseBleed, UseSplint, UseMedkit, UsePainkiller, UseSurgery, UseFood,
+            CenterCamera, Crouch, Throw, ThrowSmoke, Flashlight, Map,
+        }
+
+        public static readonly string[] ActionNames =
+        {
+            "재장전 / 고장 손보기", "탄 종류 바꾸기", "줍기 / 상자 열기", "가방", "달리기", "천천히 걷기", "카메라 왼쪽 회전", "카메라 오른쪽 회전",
+            "주무기", "보조무기", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
+            "카메라 가운데로", "앉기", "수류탄 (달리기 키와 함께: 섬광탄)", "연막탄", "손전등", "지도",
+        };
+
+        static readonly KeyCode[] s_Defaults =
+        {
+            KeyCode.R, KeyCode.T, KeyCode.F, KeyCode.I, KeyCode.LeftShift, KeyCode.LeftControl, KeyCode.Q, KeyCode.E,
+            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8,
+            KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.H, KeyCode.L, KeyCode.M,
+        };
+
+        static KeyCode[] s_Keys;
+
+        static KeyCode[] Keys
+        {
+            get
+            {
+                if (s_Keys == null)
+                {
+                    s_Keys = (KeyCode[])s_Defaults.Clone();
+                    for (int i = 0; i < s_Keys.Length; i++)
+                    {
+                        int v = PlayerPrefs.GetInt("key_" + (Action)i, -1);
+                        if (v > 0 && System.Enum.IsDefined(typeof(KeyCode), v)) s_Keys[i] = (KeyCode)v;
+                    }
+                }
+                return s_Keys;
+            }
+        }
+
+        public static KeyCode Key(Action a) => Keys[(int)a];
+        static bool Down(Action a) => Input.GetKeyDown(Keys[(int)a]);
+        static bool Held(Action a) => Input.GetKey(Keys[(int)a]);
+
+        public static void Rebind(Action a, KeyCode k)
+        {
+            // 같은 키를 쓰던 다른 동작과 맞바꾼다
+            var keys = Keys;
+            for (int i = 0; i < keys.Length; i++)
+                if (i != (int)a && keys[i] == k) { keys[i] = keys[(int)a]; PlayerPrefs.SetInt("key_" + (Action)i, (int)keys[i]); }
+            keys[(int)a] = k;
+            PlayerPrefs.SetInt("key_" + a, (int)k);
+            PlayerPrefs.Save();
+        }
+
+        public static void ResetBindings()
+        {
+            s_Keys = (KeyCode[])s_Defaults.Clone();
+            for (int i = 0; i < s_Keys.Length; i++) PlayerPrefs.DeleteKey("key_" + (Action)i);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>화면에 보일 키 이름.</summary>
+        public static string KeyName(KeyCode k)
+        {
+            switch (k)
+            {
+                case KeyCode.LeftShift: return "왼쪽 Shift";
+                case KeyCode.RightShift: return "오른쪽 Shift";
+                case KeyCode.LeftControl: return "왼쪽 Ctrl";
+                case KeyCode.RightControl: return "오른쪽 Ctrl";
+                case KeyCode.LeftAlt: return "왼쪽 Alt";
+                case KeyCode.Space: return "Space";
+                case KeyCode.Tab: return "Tab";
+                case KeyCode.Mouse3: return "마우스 4";
+                case KeyCode.Mouse4: return "마우스 5";
+            }
+            string n = k.ToString();
+            if (n.StartsWith("Alpha")) return n.Substring(5);
+            if (n.StartsWith("Keypad")) return "숫자판 " + n.Substring(6);
+            return n;
+        }
     }
 }

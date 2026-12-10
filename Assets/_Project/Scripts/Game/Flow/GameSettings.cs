@@ -115,9 +115,44 @@ namespace Dollcov.Game
     public static class SettingsWindow
     {
         /// <summary>닫기를 누르면 false.</summary>
+        static bool s_KeysOpen;
+        static int s_Waiting = -1;
+        static Vector2 s_KeyScroll;
+
+        static void DrawKeys(float W, float H)
+        {
+            var r = new Rect(W / 2 - 380, H / 2 - 400, 760, 800);
+            UiStyle.PanelBox(r, "조작키 바꾸기");
+            var e = Event.current;
+            if (s_Waiting >= 0 && e.type == EventType.KeyDown && e.keyCode != KeyCode.None)
+            {
+                if (e.keyCode != KeyCode.Escape && e.keyCode != KeyCode.F1 && e.keyCode != KeyCode.F9 && e.keyCode != KeyCode.F10)
+                    GameInput.Rebind((GameInput.Action)s_Waiting, e.keyCode);
+                s_Waiting = -1;
+                e.Use();
+            }
+            var names = GameInput.ActionNames;
+            var view = new Rect(r.x + 20, r.y + 50, r.width - 40, r.height - 130);
+            var content = new Rect(0, 0, view.width - 20, names.Length * 30);
+            s_KeyScroll = GUI.BeginScrollView(view, s_KeyScroll, content);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var row = new Rect(0, i * 30, content.width, 28);
+                if (i % 2 == 0) UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
+                GUI.Label(new Rect(row.x + 10, row.y + 2, 420, 26), names[i], UiStyle.Small);
+                string label = s_Waiting == i ? "<color=#fd6>키를 누르세요…</color>" : GameInput.KeyName(GameInput.Key((GameInput.Action)i));
+                if (GUI.Button(new Rect(row.xMax - 220, row.y + 1, 210, 26), label, UiStyle.Button)) s_Waiting = i;
+            }
+            GUI.EndScrollView();
+            GUI.Label(new Rect(r.x + 20, r.yMax - 72, 400, 26), "<color=#aaa>이미 쓰던 키를 고르면 서로 맞바뀝니다. Esc는 취소.</color>", UiStyle.Tiny);
+            if (GUI.Button(new Rect(r.x + 20, r.yMax - 46, 200, 36), "기본값으로", UiStyle.Button)) { GameInput.ResetBindings(); s_Waiting = -1; }
+            if (GUI.Button(new Rect(r.xMax - 220, r.yMax - 46, 200, 36), "돌아가기", UiStyle.Button)) { s_KeysOpen = false; s_Waiting = -1; }
+        }
+
         public static bool Draw(float W, float H)
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
+            if (s_KeysOpen) { DrawKeys(W, H); return true; }
             var r = new Rect(W / 2 - 300, H / 2 - 320, 600, 640);
             UiStyle.PanelBox(r, "설정");
             float vol = GameSettings.MasterVolume, cam = GameSettings.CameraRotateSpeed, shake = GameSettings.ScreenShake;
@@ -153,8 +188,9 @@ namespace Dollcov.Game
             y += 56;
             if (GUI.Button(new Rect(r.x + 30, y, 260, 40), GameSettings.VSync ? "수직 동기화: 켬" : "수직 동기화: 끔", UiStyle.Button))
                 GameSettings.SetGraphics(GameSettings.Graphics, !GameSettings.VSync);
+            if (GUI.Button(new Rect(r.x + 300, y, 260, 40), "조작키 바꾸기", UiStyle.Button)) s_KeysOpen = true;
             y += 54;
-            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 F1 도움말에서 볼 수 있습니다.</color>", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 "조작키 바꾸기"에서 바꿀 수 있습니다.</color>", UiStyle.Small);
             if (vol != GameSettings.MasterVolume || cam != GameSettings.CameraRotateSpeed || shake != GameSettings.ScreenShake
                 || full != GameSettings.Fullscreen || dmg != GameSettings.ShowDamageNumbers)
                 GameSettings.Set(vol, cam, shake, full, dmg);

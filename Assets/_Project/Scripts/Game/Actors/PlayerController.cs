@@ -207,7 +207,7 @@ namespace Dollcov.Game
             {
                 if (GameInput.Crouch) SetCrouch(!IsCrouching);
                 if (GameInput.Flashlight) SetFlashlight(!FlashlightOn);
-                if (GameInput.Throw) TryThrow(Input.GetKey(KeyCode.LeftShift) ? 2 : 0);
+                if (GameInput.Throw) TryThrow(GameInput.FlashModifier ? 2 : 0);
                 if (GameInput.ThrowSmoke) TryThrow(1);
             }
             UpdateMovement(dt);
