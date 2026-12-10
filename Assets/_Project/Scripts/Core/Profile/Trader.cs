@@ -110,6 +110,10 @@ namespace Dollcov.Core.Profile
             t.Offer("ammo_12g", 10, 1.25f, 2);
             t.Offer("ammo_556", 30, 1.25f, 3);
             t.Offer("ammo_762", 10, 1.3f, 5, 2);
+            t.Offer("ammo_12g_slug", 10, 1.3f, 2, 2);
+            t.Offer("ammo_9_ap", 30, 1.35f, 3, 2);
+            t.Offer("ammo_556_ap", 30, 1.4f, 5, 3);
+            t.Offer("ammo_762_ap", 10, 1.5f, 7, 3);
             t.Offer("thr_frag", 1, 1.3f, 2);
             t.Offer("att_comp", 1, 1.3f, 2);
             t.Offer("att_dot", 1, 1.3f, 3);

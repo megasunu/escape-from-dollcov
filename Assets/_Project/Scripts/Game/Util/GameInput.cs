@@ -45,6 +45,8 @@ namespace Dollcov.Game
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool FirePressed => Input.GetMouseButtonDown(0);
         public static bool Reload => Input.GetKeyDown(KeyCode.R);
+        /// <summary>다른 종류의 탄으로 바꿔 넣기</summary>
+        public static bool CycleAmmo => Input.GetKeyDown(KeyCode.T);
         public static bool Interact => Input.GetKeyDown(KeyCode.F);
         public static bool ToggleInventory => Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
         public static bool Sprint => Input.GetKey(KeyCode.LeftShift);

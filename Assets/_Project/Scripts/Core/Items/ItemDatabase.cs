@@ -42,7 +42,11 @@ namespace Dollcov.Core.Items
             int cells = d.Width * d.Height;
             switch (d.Category)
             {
-                case ItemCategory.Ammo: return d.Id == "ammo_12g" ? 0.045f : d.Id == "ammo_762" ? 0.025f : 0.012f;
+                case ItemCategory.Ammo:
+                    {
+                        string cal = d.Ammo?.Caliber;
+                        return cal == "12g" ? 0.045f : cal == "762" ? 0.025f : 0.012f;
+                    }
                 case ItemCategory.Weapon: return 0.7f + cells * 0.45f;
                 case ItemCategory.Armor: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 9f : 4.5f;
                 case ItemCategory.Helmet: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 2.4f : 1.3f;
@@ -63,16 +67,32 @@ namespace Dollcov.Core.Items
             // ── 탄약 ──────────────────────────────
             Add(new ItemDefinition { Id = "ammo_9", Name = "9밀리 권총탄", ShortName = "9밀리", Category = ItemCategory.Ammo,
                 MaxStack = 60, BasePrice = 60, LootWeight = 40, Color = 0xC8A040,
-                Description = "권총과 기관단총에 쓰는 흔한 탄." });
+                Description = "권총과 기관단총에 쓰는 흔한 탄.", Ammo = new AmmoStats { Caliber = "9" } });
+            Add(new ItemDefinition { Id = "ammo_9_ap", Name = "9밀리 철갑탄", ShortName = "9철갑", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 160, LootWeight = 10, Color = 0x6080A0, Rarity = ItemRarity.Uncommon,
+                Description = "방탄복을 잘 뚫는 9밀리 탄. 위력은 조금 낮다.",
+                Ammo = new AmmoStats { Caliber = "9", DamageMul = 0.88f, Penetration = 0.42f } });
             Add(new ItemDefinition { Id = "ammo_556", Name = "5.56밀리 소총탄", ShortName = "5.56", Category = ItemCategory.Ammo,
                 MaxStack = 60, BasePrice = 140, LootWeight = 25, Color = 0xB09030, Rarity = ItemRarity.Uncommon,
-                Description = "돌격 소총용 탄. 방탄복을 어느 정도 뚫는다." });
+                Description = "돌격 소총용 탄. 방탄복을 어느 정도 뚫는다.", Ammo = new AmmoStats { Caliber = "556" } });
+            Add(new ItemDefinition { Id = "ammo_556_ap", Name = "5.56밀리 철갑탄", ShortName = "5.56철갑", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 380, LootWeight = 6, Color = 0x5070A0, Rarity = ItemRarity.Rare,
+                Description = "정예 인형의 방탄복도 뚫는 소총 철갑탄.",
+                Ammo = new AmmoStats { Caliber = "556", DamageMul = 0.92f, Penetration = 0.78f } });
             Add(new ItemDefinition { Id = "ammo_762", Name = "7.62밀리 저격탄", ShortName = "7.62", Category = ItemCategory.Ammo,
                 MaxStack = 40, BasePrice = 260, LootWeight = 12, Color = 0xA07820, Rarity = ItemRarity.Rare,
-                Description = "지정사수 소총용 고위력 탄." });
+                Description = "지정사수 소총용 고위력 탄.", Ammo = new AmmoStats { Caliber = "762" } });
+            Add(new ItemDefinition { Id = "ammo_762_ap", Name = "7.62밀리 철갑탄", ShortName = "7.62철갑", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 650, LootWeight = 3, Color = 0x405890, Rarity = ItemRarity.Legendary,
+                Description = "거의 모든 방어구를 뚫는다.",
+                Ammo = new AmmoStats { Caliber = "762", DamageMul = 0.95f, Penetration = 0.92f } });
             Add(new ItemDefinition { Id = "ammo_12g", Name = "12구경 산탄", ShortName = "12구경", Category = ItemCategory.Ammo,
                 MaxStack = 20, BasePrice = 90, LootWeight = 25, Color = 0xB03030,
-                Description = "가까운 거리에서 위력적인 산탄." });
+                Description = "가까운 거리에서 위력적인 산탄.", Ammo = new AmmoStats { Caliber = "12g" } });
+            Add(new ItemDefinition { Id = "ammo_12g_slug", Name = "12구경 슬러그", ShortName = "슬러그", Category = ItemCategory.Ammo,
+                MaxStack = 20, BasePrice = 220, LootWeight = 8, Color = 0x30A030, Rarity = ItemRarity.Uncommon,
+                Description = "산탄 대신 큰 탄 한 발. 멀리까지 정확하고 강하다.",
+                Ammo = new AmmoStats { Caliber = "12g", Pellets = 1, DamageMul = 5.2f, SpreadMul = 0.3f, Penetration = 0.35f } });
 
             // ── 무기 ──────────────────────────────
             Add(new ItemDefinition { Id = "wpn_p9", Name = "P9 권총", ShortName = "P9", Category = ItemCategory.Weapon,

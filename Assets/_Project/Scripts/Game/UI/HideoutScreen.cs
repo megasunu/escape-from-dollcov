@@ -150,8 +150,17 @@ namespace Dollcov.Game
                 list.Add(new MenuEntry("내용물 창고로 비우기", () => EmptyBag(it)));
             if (it.Def.Weapon != null && it.LoadedAmmo > 0)
                 list.Add(new MenuEntry("탄 빼기", () => Unload(it)));
-            if (it.Def.Weapon != null && it.LoadedAmmo < it.Weapon.MagazineSize)
-                list.Add(new MenuEntry("탄 채우기", () => Load(it)));
+            if (it.Def.Weapon != null)
+            {
+                foreach (var ad in AmmoLogic.FittingAmmo(it.Def))
+                {
+                    if (P.Stash.CountOf(ad.Id) + P.Loadout.CountCarried(ad.Id) <= 0) continue;
+                    bool same = ad.Id == AmmoLogic.LoadedId(it);
+                    if (same && it.LoadedAmmo >= it.Weapon.MagazineSize) continue;
+                    string id = ad.Id;
+                    list.Add(new MenuEntry(ad.ShortName + (same ? " 채우기" : " 바꿔 넣기"), () => Load(it, id)));
+                }
+            }
             InventoryUI.AddDetachEntries(list, it, x => P.Stash.TryAdd(x) || P.Loadout.TryAddCarried(x));
             var buyer = Flow.BestBuyer(it);
             int price = buyer.SellPriceOf(it);
@@ -190,17 +199,24 @@ namespace Dollcov.Game
 
         void Unload(ItemInstance gun)
         {
-            var ammo = ItemDatabase.Create(gun.Def.Weapon.AmmoId, gun.LoadedAmmo);
-            if (!P.Stash.TryAdd(ammo)) { Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); return; }
-            gun.LoadedAmmo = 0;
+            int n = gun.LoadedAmmo;
+            var ammo = AmmoLogic.Unload(gun);
+            if (ammo == null) return;
+            if (!P.Stash.TryAdd(ammo)) { gun.LoadedAmmo = n; Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); }
         }
 
-        void Load(ItemInstance gun)
+        void Load(ItemInstance gun, string ammoId)
         {
-            var w = gun.Weapon;
-            int need = w.MagazineSize - gun.LoadedAmmo;
-            int got = P.Stash.Consume(w.AmmoId, need);
-            if (got < need) got += P.Loadout.ConsumeCarried(w.AmmoId, need - got);
+            if (ammoId != AmmoLogic.LoadedId(gun) && gun.LoadedAmmo > 0)
+            {
+                int n = gun.LoadedAmmo;
+                var old = AmmoLogic.Unload(gun);
+                if (!P.Stash.TryAdd(old) && !P.Loadout.TryAddCarried(old)) { gun.LoadedAmmo = n; Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); return; }
+            }
+            AmmoLogic.SwapOut(gun, ammoId);
+            int need = gun.Weapon.MagazineSize - gun.LoadedAmmo;
+            int got = P.Stash.Consume(ammoId, need);
+            if (got < need) got += P.Loadout.ConsumeCarried(ammoId, need - got);
             gun.LoadedAmmo += got;
             if (got == 0) Notice.Show("맞는 탄이 없습니다", UiStyle.Warn);
         }

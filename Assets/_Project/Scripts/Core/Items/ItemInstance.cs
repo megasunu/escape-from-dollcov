@@ -16,6 +16,9 @@ namespace Dollcov.Core.Items
         public float Durability;
         /// <summary>무기에 장전된 탄 수.</summary>
         public int LoadedAmmo;
+        /// <summary>장전된 탄 종류. null이면 총의 기본 탄.</summary>
+        public string LoadedAmmoId;
+        string m_EffectiveAmmo;
         /// <summary>남은 사용 횟수 (횟수 방식 의료품).</summary>
         public int UsesLeft;
 
@@ -40,8 +43,10 @@ namespace Dollcov.Core.Items
             get
             {
                 if (Def.Weapon == null) return null;
-                if (Attachments == null) return Def.Weapon;
-                if (m_EffectiveVersion != m_AttachVersion || m_Effective == null)
+                string ammoId = LoadedAmmoId ?? Def.Weapon.AmmoId;
+                var ammo = ammoId == Def.Weapon.AmmoId ? null : ItemDatabase.Get(ammoId)?.Ammo;
+                if (Attachments == null && ammo == null) return Def.Weapon;
+                if (m_EffectiveVersion != m_AttachVersion || m_Effective == null || m_EffectiveAmmo != ammoId)
                 {
                     var b = Def.Weapon;
                     var w = new WeaponStats
@@ -50,6 +55,14 @@ namespace Dollcov.Core.Items
                         Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
                         Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId,
                     };
+                    if (ammo != null)
+                    {
+                        w.Damage *= ammo.DamageMul;
+                        if (ammo.Penetration >= 0f) w.Penetration = ammo.Penetration;
+                        if (ammo.Pellets > 0) w.Pellets = ammo.Pellets;
+                        w.Spread *= ammo.SpreadMul;
+                    }
+                    if (Attachments != null)
                     foreach (var a in Attachments)
                     {
                         var st = a?.Def.Attachment;
@@ -61,8 +74,10 @@ namespace Dollcov.Core.Items
                         w.MagazineSize = (int)Math.Round(w.MagazineSize * st.MagazineMul);
                         w.ReloadTime *= st.ReloadMul;
                     }
+                    w.AmmoId = ammoId;
                     m_Effective = w;
                     m_EffectiveVersion = m_AttachVersion;
+                    m_EffectiveAmmo = ammoId;
                 }
                 return m_Effective;
             }

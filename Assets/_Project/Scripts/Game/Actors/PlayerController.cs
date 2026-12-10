@@ -325,6 +325,12 @@ namespace Dollcov.Game
             if (InputBlocked) { gun.Trigger(false, false, out _); return; }
 
             if (GameInput.Reload) TryReload();
+            if (GameInput.CycleAmmo && CurrentGun != null && !CurrentGun.IsReloading)
+            {
+                string next = AmmoLogic.NextType(CurrentGun.Item, Loadout.CountCarried);
+                if (next == null) Notice.Show("바꿔 넣을 다른 탄이 없습니다", new Color(1f, 0.8f, 0.5f));
+                else if (TryReload(next)) Notice.Show(ItemDatabase.Get(next).Name + "으로 바꿔 넣습니다");
+            }
 
             bool canShoot = !IsSprinting && UsingItem == null;
             bool fired = gun.Trigger(canShoot && GameInput.FireHeld, canShoot && GameInput.FirePressed, out bool clicked);
@@ -399,13 +405,28 @@ namespace Dollcov.Game
             Visual.Kick();
         }
 
-        public bool TryReload()
+        public bool TryReload(string prefer = null)
         {
             var gun = CurrentGun;
-            if (gun == null || UsingItem != null) return false;
-            string ammo = gun.Stats.AmmoId;
+            if (gun == null || UsingItem != null || gun.IsReloading) return false;
+            string ammo = AmmoLogic.ChooseReload(gun.Item, Loadout.CountCarried, prefer);
+            if (ammo == null) return false;
             int available = Loadout.CountCarried(ammo);
             if (available <= 0) return false;
+            bool switching = ammo != AmmoLogic.LoadedId(gun.Item) && gun.Item.LoadedAmmo > 0;
+            if (!switching && gun.Item.LoadedAmmo >= gun.Stats.MagazineSize) return false;
+            if (switching)
+            {
+                // 들어 있던 탄을 빼서 가방에 넣는다 (자리가 없으면 바꾸지 않는다)
+                var old = AmmoLogic.Unload(gun.Item);
+                if (old != null && !Loadout.TryAddCarried(old))
+                {
+                    gun.Item.LoadedAmmo = old.Count;
+                    Notice.Show("빼낸 탄을 넣을 자리가 없습니다", new Color(1f, 0.6f, 0.4f));
+                    return false;
+                }
+            }
+            AmmoLogic.SwapOut(gun.Item, ammo);
             if (gun.StartReload(n => Loadout.ConsumeCarried(ammo, n), available))
             {
                 Sfx.Play(Sfx.ReloadStart, transform.position, 0.6f);

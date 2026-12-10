@@ -13,6 +13,7 @@ namespace Dollcov.Core.Profile
         public int count;
         public float durability;
         public int ammo;
+        public string ammoId;
         public int uses;
         public int x;
         public int y;
@@ -79,7 +80,7 @@ namespace Dollcov.Core.Profile
         {
             list.Add(new ItemSave
             {
-                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo,
+                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo, ammoId = it.LoadedAmmoId,
                 uses = it.UsesLeft, x = it.X, y = it.Y, rot = it.Rotated, where = where,
             });
             if (it.Contents != null)
@@ -120,6 +121,7 @@ namespace Dollcov.Core.Profile
                 var it = new ItemInstance(def, e.count)
                 {
                     Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses,
+                    LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
                 };
                 ItemInstance.ReserveUid(e.uid);
                 it.Uid = e.uid;

@@ -65,6 +65,18 @@ namespace Dollcov.Core.Items
         public float ThrowRange = 18f;
     }
 
+    /// <summary>탄 종류별 성능. 같은 구경이면 같은 총에 들어간다.</summary>
+    public sealed class AmmoStats
+    {
+        public string Caliber;
+        public float DamageMul = 1f;
+        /// <summary>0 이상이면 총의 관통력 대신 쓴다.</summary>
+        public float Penetration = -1f;
+        /// <summary>0보다 크면 산탄 수를 바꾼다 (예: 슬러그 1발).</summary>
+        public int Pellets;
+        public float SpreadMul = 1f;
+    }
+
     public sealed class AttachmentStats
     {
         public AttachmentSlot Slot;
@@ -124,6 +136,7 @@ namespace Dollcov.Core.Items
         public MedicalStats Medical;
         public ThrowableStats Throwable;
         public AttachmentStats Attachment;
+        public AmmoStats Ammo;
         /// <summary>방어구일 때 머리 보호용인지.</summary>
         public bool ProtectsHead;
 

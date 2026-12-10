@@ -207,7 +207,7 @@ namespace Dollcov.Game
         public static void ReturnOverflowAmmo(ItemInstance gun, Func<ItemInstance, bool> place)
         {
             if (gun.OverflowAmmo <= 0) return;
-            var ammo = ItemDatabase.Create(gun.Def.Weapon.AmmoId, gun.OverflowAmmo);
+            var ammo = ItemDatabase.Create(AmmoLogic.LoadedId(gun), gun.OverflowAmmo);
             gun.OverflowAmmo = 0;
             if (place == null || !place(ammo)) Notice.Show("빠진 탄을 둘 자리가 없어 버렸습니다", UiStyle.Warn);
         }
@@ -497,6 +497,19 @@ namespace Dollcov.Game
                 if (it.Attachments != null)
                     foreach (var a in it.Attachments)
                         if (a != null) sb.Append("<color=#8cf>+ ").Append(a.Def.Name).Append("</color>\n");
+            }
+            if (d.Ammo != null)
+            {
+                var am = d.Ammo;
+                sb.Append("<color=#cca>");
+                if (am.Penetration >= 0) sb.Append("관통 ").Append(Mathf.RoundToInt(am.Penetration * 100)).Append("%  ");
+                if (am.DamageMul != 1f) sb.Append("위력 ").Append(Pct(am.DamageMul)).Append("  ");
+                if (am.Pellets > 0) sb.Append("한 발짜리  ");
+                sb.Append("</color>");
+                var guns = new List<string>();
+                foreach (var g in ItemDatabase.All) if (AmmoLogic.Fits(g, d)) guns.Add(g.ShortName);
+                if (guns.Count > 0) sb.Append("<color=#9aa>맞는 총: ").Append(string.Join(", ", guns)).Append("</color>");
+                sb.Append('\n');
             }
             if (d.Attachment != null)
             {

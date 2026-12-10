@@ -31,6 +31,7 @@ static class Program
         BossTests();
         WeightTests();
         SecureTests();
+        AmmoTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -356,6 +357,34 @@ static class Program
         p.Loadout.Secure.TryAdd(loot);
         OperatorRun.Finish(p, held, false, Trader.CreateDefault());
         Check(gold.Owner == p.Loadout.Secure && (loot.Owner == p.Stash || p.Money > 0), "임시 대원 보안 상자 처리");
+    }
+
+    static void AmmoTests()
+    {
+        var ar = ItemDatabase.Create("wpn_ar");
+        float basePen = ar.Weapon.Penetration;
+        Check(AmmoLogic.Fits(ar.Def, ItemDatabase.Get("ammo_556_ap")) && !AmmoLogic.Fits(ar.Def, ItemDatabase.Get("ammo_9")), "구경 맞춤");
+        var bag = new GridInventory(6, 4);
+        bag.TryAdd(ItemDatabase.Create("ammo_556", 30));
+        bag.TryAdd(ItemDatabase.Create("ammo_556_ap", 30));
+        ar.LoadedAmmo = 0;
+        Check(AmmoLogic.ChooseReload(ar, bag.CountOf) == "ammo_556_ap", "빈 탄창은 관통 좋은 탄");
+        ar.LoadedAmmo = 10;
+        Check(AmmoLogic.ChooseReload(ar, bag.CountOf) == "ammo_556", "남은 탄과 같은 종류로 채움");
+        var old = AmmoLogic.SwapOut(ar, "ammo_556_ap");
+        Check(old != null && old.Count == 10 && ar.LoadedAmmo == 0 && ar.Weapon.Penetration > basePen, "탄 바꿔 넣기");
+        Check(AmmoLogic.NextType(ar, bag.CountOf) == "ammo_556", "다음 탄 종류");
+        ar.LoadedAmmo = 5;
+        var p = PlayerProfile.CreateNew();
+        p.Stash.TryAdd(ar);
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        var ar2 = System.Linq.Enumerable.First(r.Stash.Items, x => x.Def.Id == "wpn_ar");
+        Check(ar2.LoadedAmmoId == "ammo_556_ap" && ar2.LoadedAmmo == 5, "탄 종류 저장");
+        var sg = ItemDatabase.Create("wpn_sg");
+        AmmoLogic.SwapOut(sg, "ammo_12g_slug");
+        Check(sg.Weapon.Pellets == 1 && sg.Weapon.Damage > sg.Def.Weapon.Damage, "슬러그");
+        var un = AmmoLogic.Unload(ar2);
+        Check(un.Def.Id == "ammo_556_ap" && un.Count == 5, "탄 빼기 종류");
     }
 
     static void LootTests()

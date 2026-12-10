@@ -164,6 +164,15 @@ namespace Dollcov.Game
                 else if (kind == EnemyKind.Soldier && Random.value < 0.12f)
                     m_Weapon.Attach(ItemDatabase.Create("att_comp"));
                 m_Weapon.OverflowAmmo = 0;
+                // 정예와 우두머리는 철갑탄을 쓴다
+                if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
+                {
+                    ItemDefinition best = null;
+                    foreach (var ad in AmmoLogic.FittingAmmo(m_Weapon.Def))
+                        if (best == null || ad.Ammo.Penetration > best.Ammo.Penetration) best = ad;
+                    if (best != null) AmmoLogic.SwapOut(m_Weapon, best.Id);
+                    m_Weapon.LoadedAmmo = m_Weapon.Weapon.MagazineSize;
+                }
                 m_Gun = new Gun(m_Weapon);
             }
 
@@ -570,7 +579,7 @@ namespace Dollcov.Game
             {
                 m_Gun.CancelReload();
                 loot.Grid.TryAdd(m_Weapon);
-                loot.Grid.TryAdd(ItemDatabase.Create(m_Weapon.Def.Weapon.AmmoId, Random.Range(8, 36)));
+                loot.Grid.TryAdd(ItemDatabase.Create(AmmoLogic.LoadedId(m_Weapon), Random.Range(8, 36)));
             }
             if (Kind == EnemyKind.Rusher) loot.Grid.TryAdd(ItemDatabase.Create("mat_joint", Random.Range(1, 3)));
             if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
