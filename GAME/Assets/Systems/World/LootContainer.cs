@@ -88,9 +88,49 @@ namespace Dollcov.Game
             return hit.collider.GetComponentInParent<LootContainer>() == this;
         }
 
+        Transform m_Marker;
+        Renderer m_MarkerRenderer;
+        static Material s_NewMat, s_SeenMat;
+
         void Update()
         {
-            if (RemoveWhenEmpty && Grid != null && Grid.Items.Count == 0) Destroy(gameObject);
+            if (RemoveWhenEmpty && Grid != null && Grid.Items.Count == 0) { Destroy(gameObject); return; }
+            UpdateMarker();
+        }
+
+        /// <summary>
+        /// 가까이 있는 상자 위에 작은 표식을 띄운다. 안 뒤진 곳은 노랗게, 뒤졌지만 물건이 남은 곳은 회색으로.
+        /// 위에서 내려다보는 시점이라 상자를 놓치기 쉬워서 넣었다.
+        /// </summary>
+        void UpdateMarker()
+        {
+            var world = RaidWorld.Current;
+            var player = world != null ? world.Player : null;
+            bool show = player != null && !player.IsDead && Grid != null && (!Searched || Grid.Items.Count > 0) && !RemoveWhenEmpty
+                        && (player.transform.position - transform.position).sqrMagnitude < 14f * 14f;
+            if (!show)
+            {
+                if (m_Marker != null && m_Marker.gameObject.activeSelf) m_Marker.gameObject.SetActive(false);
+                return;
+            }
+            if (m_Marker == null)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(go.GetComponent<Collider>());
+                go.name = "상자 표식";
+                m_Marker = go.transform;
+                m_Marker.SetParent(transform, false);
+                m_Marker.localScale = new Vector3(0.16f, 0.16f, 0.16f);
+                m_MarkerRenderer = go.GetComponent<Renderer>();
+                m_MarkerRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (s_NewMat == null) s_NewMat = new Material(Mats.Unlit) { color = new Color(1f, 0.85f, 0.35f, 0.95f) };
+                if (s_SeenMat == null) s_SeenMat = new Material(Mats.Unlit) { color = new Color(0.75f, 0.75f, 0.8f, 0.7f) };
+            }
+            if (!m_Marker.gameObject.activeSelf) m_Marker.gameObject.SetActive(true);
+            m_MarkerRenderer.sharedMaterial = Searched ? s_SeenMat : s_NewMat;
+            float t = Time.time * 2f + transform.position.x;
+            m_Marker.position = transform.position + Vector3.up * (1.35f + Mathf.Sin(t) * 0.08f);
+            m_Marker.rotation = Quaternion.Euler(45f, Time.time * 90f, 45f);
         }
 
         public static LootContainer CreateCrate(Transform parent, Vector3 pos, float yaw, ContainerKind kind, System.Random rng, float richness)
