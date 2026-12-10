@@ -79,6 +79,9 @@ namespace Dollcov.Core.Profile
             });
             if (it.Contents != null)
                 foreach (var inner in it.Contents.Items) Write(list, inner, "in:" + it.Uid);
+            if (it.Attachments != null)
+                foreach (var a in it.Attachments)
+                    if (a != null) Write(list, a, "att:" + it.Uid);
         }
 
         public static PlayerProfile FromSave(ProfileSave s)
@@ -129,6 +132,19 @@ namespace Dollcov.Core.Profile
                         && Loadout.Accepts((EquipSlot)slot, it.Def))
                     {
                         p.Loadout.Equip((EquipSlot)slot, it);
+                        continue;
+                    }
+                    target = p.Stash;
+                }
+                else if (e.where != null && e.where.StartsWith("att:"))
+                {
+                    if (int.TryParse(e.where.Substring(4), out int gunUid) && byUid.TryGetValue(gunUid, out var gun)
+                        && gun.Def.Weapon != null && it.Def.Attachment != null)
+                    {
+                        int ammo = gun.LoadedAmmo;
+                        gun.Attach(it);
+                        gun.LoadedAmmo = ammo; // 저장된 탄 수 그대로
+                        gun.OverflowAmmo = 0;
                         continue;
                     }
                     target = p.Stash;

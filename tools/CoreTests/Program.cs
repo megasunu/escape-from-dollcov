@@ -25,6 +25,7 @@ static class Program
         ProfileTests();
         TraderTests();
         LootTests();
+        AttachmentTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -200,6 +201,41 @@ static class Program
         // 방탄모 칸
         Check(Loadout.Accepts(EquipSlot.Helmet, ItemDatabase.Get("hel_light")) && !Loadout.Accepts(EquipSlot.Armor, ItemDatabase.Get("hel_light")), "방탄모 칸");
         foreach (var m in MapDatabase.All) Check(m.Enemies > 0, "지도 " + m.Id);
+    }
+
+    static void AttachmentTests()
+    {
+        var gun = ItemDatabase.Create("wpn_ar");
+        var baseW = gun.Weapon;
+        gun.LoadedAmmo = baseW.MagazineSize;
+        var mag = ItemDatabase.Create("att_mag");
+        var g = new GridInventory(6, 6);
+        g.TryAdd(gun);
+        g.TryAdd(mag);
+        Check(gun.Attach(mag) == null && mag.Owner == null, "확장 탄창 장착");
+        Check(gun.Weapon.MagazineSize == (int)Math.Round(baseW.MagazineSize * 1.5) && gun.Weapon.ReloadTime > baseW.ReloadTime, "탄창 증가");
+        Check(gun.Def.Weapon.MagazineSize == baseW.MagazineSize, "기본 성능 불변");
+        var sup = ItemDatabase.Create("att_suppressor");
+        gun.Attach(sup);
+        Check(gun.Weapon.NoiseRadius < baseW.NoiseRadius * 0.5f, "소음기 효과");
+        var sup2 = ItemDatabase.Create("att_comp");
+        Check(gun.Attach(sup2) == sup, "같은 칸 교체");
+        gun.LoadedAmmo = gun.Weapon.MagazineSize;
+        int loaded = gun.LoadedAmmo;
+        Check(gun.Detach(AttachmentSlot.Magazine) == mag && gun.LoadedAmmo == baseW.MagazineSize && gun.OverflowAmmo == loaded - baseW.MagazineSize, "탄창 떼면 넘친 탄");
+        gun.OverflowAmmo = 0;
+        gun.Attach(mag);
+        int value = gun.Value;
+        Check(value > gun.Def.BasePrice, "부착물 가치 포함");
+
+        var p = PlayerProfile.CreateNew();
+        g.Remove(gun);
+        Check(p.Stash.TryAdd(gun), "창고에 넣기");
+        gun.LoadedAmmo = 40;
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        var g2 = System.Linq.Enumerable.FirstOrDefault(r.Stash.Items, x => x.Def.Id == "wpn_ar");
+        Check(g2 != null && g2.GetAttachment(AttachmentSlot.Magazine) != null && g2.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_comp", "부착물 저장");
+        Check(g2 != null && g2.LoadedAmmo == 40 && r.Stash.CountOf("att_mag") == 0, "부착물 저장 후 탄·중복 없음");
     }
 
     static void LootTests()

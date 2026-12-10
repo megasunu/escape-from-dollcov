@@ -123,6 +123,28 @@ namespace Dollcov.Core.Items
                 Description = "머리를 단단히 보호한다. 방호 4등급.",
                 Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 40 } });
 
+            // ── 부착물 ────────────────────────────
+            Add(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Rarity = ItemRarity.Uncommon,
+                Description = "총소리가 들리는 거리를 크게 줄인다. 위력 약간 감소. 총에 끌어다 놓으면 장착.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f } });
+            Add(new ItemDefinition { Id = "att_comp", Name = "반동 제어기", ShortName = "제어기", Category = ItemCategory.Attachment,
+                BasePrice = 8000, LootWeight = 8, Color = 0x404048,
+                Description = "탄 퍼짐을 줄인다. 총구 부착물.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, SpreadMul = 0.85f, NoiseMul = 1.1f } });
+            Add(new ItemDefinition { Id = "att_dot", Name = "점 조준기", ShortName = "점조준", Category = ItemCategory.Attachment,
+                BasePrice = 9000, LootWeight = 8, Color = 0x283038,
+                Description = "탄 퍼짐을 줄인다. 조준기.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, SpreadMul = 0.82f } });
+            Add(new ItemDefinition { Id = "att_scope", Name = "배율 조준경", ShortName = "조준경", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 22000, LootWeight = 4, Color = 0x202830, Rarity = ItemRarity.Rare,
+                Description = "멀리 정확하게 쏜다. 조준기.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, SpreadMul = 0.65f, RangeMul = 1.3f } });
+            Add(new ItemDefinition { Id = "att_mag", Name = "확장 탄창", ShortName = "확장탄창", Category = ItemCategory.Attachment,
+                Width = 1, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x3A3A30, Rarity = ItemRarity.Uncommon,
+                Description = "탄창이 1.5배 커지지만 재장전이 느려진다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Magazine, MagazineMul = 1.5f, ReloadMul = 1.15f } });
+
             // ── 투척 ──────────────────────────────
             Add(new ItemDefinition { Id = "thr_frag", Name = "파편 수류탄", ShortName = "수류탄", Category = ItemCategory.Throwable, MaxStack = 3,
                 BasePrice = 5500, LootWeight = 12, Color = 0x4A5A30, Rarity = ItemRarity.Uncommon,

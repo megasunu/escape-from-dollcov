@@ -10,7 +10,7 @@ namespace Dollcov.Game
     public sealed class Gun
     {
         public readonly ItemInstance Item;
-        public WeaponStats Stats => Item.Def.Weapon;
+        public WeaponStats Stats => Item.Weapon;
         public bool IsReloading { get; private set; }
         public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (m_ReloadEnd - Time.time) / Stats.ReloadTime) : 0f;
 

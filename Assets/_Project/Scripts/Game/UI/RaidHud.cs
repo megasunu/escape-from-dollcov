@@ -180,6 +180,7 @@ namespace Dollcov.Game
             }
             if (it.Def.Weapon != null && it.LoadedAmmo > 0)
                 list.Add(new MenuEntry("탄 빼기", () => UnloadWeapon(it)));
+            InventoryUI.AddDetachEntries(list, it, x => Profile.Loadout.TryAddCarried(x) || DropToGround(x));
             list.Add(new MenuEntry("버리기", () => Discard(it)));
             return list;
         }

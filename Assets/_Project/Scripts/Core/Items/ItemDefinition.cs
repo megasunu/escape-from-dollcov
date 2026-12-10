@@ -11,6 +11,14 @@ namespace Dollcov.Core.Items
         Material,
         Throwable,
         Helmet,
+        Attachment,
+    }
+
+    public enum AttachmentSlot
+    {
+        Muzzle,
+        Optic,
+        Magazine,
     }
 
     public enum ItemRarity
@@ -53,6 +61,17 @@ namespace Dollcov.Core.Items
         public float Radius = 6f;
         public float Fuse = 2.6f;
         public float ThrowRange = 18f;
+    }
+
+    public sealed class AttachmentStats
+    {
+        public AttachmentSlot Slot;
+        public float SpreadMul = 1f;
+        public float NoiseMul = 1f;
+        public float DamageMul = 1f;
+        public float RangeMul = 1f;
+        public float MagazineMul = 1f;
+        public float ReloadMul = 1f;
     }
 
     public sealed class BackpackStats
@@ -98,6 +117,7 @@ namespace Dollcov.Core.Items
         public BackpackStats Backpack;
         public MedicalStats Medical;
         public ThrowableStats Throwable;
+        public AttachmentStats Attachment;
         /// <summary>방어구일 때 머리 보호용인지.</summary>
         public bool ProtectsHead;
 

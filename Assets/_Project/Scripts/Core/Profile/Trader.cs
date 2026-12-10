@@ -40,6 +40,11 @@ namespace Dollcov.Core.Profile
             Offer("ammo_556", 30, 1.25f, 3);
             Offer("ammo_762", 10, 1.3f, 5);
             Offer("thr_frag", 1, 1.3f, 2);
+            Offer("att_comp", 1, 1.3f, 2);
+            Offer("att_dot", 1, 1.3f, 3);
+            Offer("att_suppressor", 1, 1.4f, 4);
+            Offer("att_mag", 1, 1.35f, 4);
+            Offer("att_scope", 1, 1.5f, 6);
             Offer("med_bandage");
             Offer("med_tourniquet");
             Offer("med_splint");

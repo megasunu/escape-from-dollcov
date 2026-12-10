@@ -26,6 +26,87 @@ namespace Dollcov.Core.Items
         /// <summary>배낭일 때 들어 있는 내용물.</summary>
         public GridInventory Contents;
 
+        /// <summary>무기에 붙은 부착물 (부착 칸 번호별).</summary>
+        public ItemInstance[] Attachments;
+        WeaponStats m_Effective;
+        int m_EffectiveVersion = -1;
+        int m_AttachVersion;
+
+        /// <summary>부착물을 반영한 실제 무기 성능. 무기가 아니면 null.</summary>
+        public WeaponStats Weapon
+        {
+            get
+            {
+                if (Def.Weapon == null) return null;
+                if (Attachments == null) return Def.Weapon;
+                if (m_EffectiveVersion != m_AttachVersion || m_Effective == null)
+                {
+                    var b = Def.Weapon;
+                    var w = new WeaponStats
+                    {
+                        Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
+                        Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
+                        Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId,
+                    };
+                    foreach (var a in Attachments)
+                    {
+                        var st = a?.Def.Attachment;
+                        if (st == null) continue;
+                        w.Spread *= st.SpreadMul;
+                        w.NoiseRadius *= st.NoiseMul;
+                        w.Damage *= st.DamageMul;
+                        w.Range *= st.RangeMul;
+                        w.MagazineSize = (int)Math.Round(w.MagazineSize * st.MagazineMul);
+                        w.ReloadTime *= st.ReloadMul;
+                    }
+                    m_Effective = w;
+                    m_EffectiveVersion = m_AttachVersion;
+                }
+                return m_Effective;
+            }
+        }
+
+        public ItemInstance GetAttachment(AttachmentSlot slot) => Attachments?[(int)slot];
+
+        /// <summary>부착물을 붙인다. 원래 붙어 있던 것을 돌려준다.</summary>
+        public ItemInstance Attach(ItemInstance att)
+        {
+            if (Def.Weapon == null || att?.Def.Attachment == null) throw new InvalidOperationException("부착할 수 없습니다.");
+            if (Attachments == null) Attachments = new ItemInstance[3];
+            int i = (int)att.Def.Attachment.Slot;
+            var old = Attachments[i];
+            att.Owner?.Remove(att);
+            Attachments[i] = att;
+            m_AttachVersion++;
+            ClampAmmo();
+            Owner?.MarkChanged();
+            return old;
+        }
+
+        public ItemInstance Detach(AttachmentSlot slot)
+        {
+            if (Attachments == null) return null;
+            var old = Attachments[(int)slot];
+            Attachments[(int)slot] = null;
+            m_AttachVersion++;
+            ClampAmmo();
+            Owner?.MarkChanged();
+            return old;
+        }
+
+        /// <summary>탄창이 작아졌으면 넘치는 탄 수를 돌려준다 (ClampAmmo 후 확인용).</summary>
+        public int OverflowAmmo;
+
+        void ClampAmmo()
+        {
+            var w = Weapon;
+            if (w != null && LoadedAmmo > w.MagazineSize)
+            {
+                OverflowAmmo += LoadedAmmo - w.MagazineSize;
+                LoadedAmmo = w.MagazineSize;
+            }
+        }
+
         /// <summary>지금 들어 있는 격자. 없으면 null.</summary>
         public GridInventory Owner;
 
@@ -67,6 +148,8 @@ namespace Dollcov.Core.Items
                     else if (Def.Medical.Uses > 1) v *= Math.Max(0.1f, UsesLeft / (float)Def.Medical.Uses);
                 }
                 int total = (int)v;
+                if (Attachments != null)
+                    foreach (var a in Attachments) if (a != null) total += a.Value;
                 if (Contents != null)
                     foreach (var it in Contents.Items) total += it.Value;
                 return total;

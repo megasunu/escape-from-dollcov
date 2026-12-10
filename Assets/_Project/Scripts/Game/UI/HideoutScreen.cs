@@ -141,8 +141,9 @@ namespace Dollcov.Game
                 list.Add(new MenuEntry("내용물 창고로 비우기", () => EmptyBag(it)));
             if (it.Def.Weapon != null && it.LoadedAmmo > 0)
                 list.Add(new MenuEntry("탄 빼기", () => Unload(it)));
-            if (it.Def.Weapon != null && it.LoadedAmmo < it.Def.Weapon.MagazineSize)
+            if (it.Def.Weapon != null && it.LoadedAmmo < it.Weapon.MagazineSize)
                 list.Add(new MenuEntry("탄 채우기", () => Load(it)));
+            InventoryUI.AddDetachEntries(list, it, x => P.Stash.TryAdd(x) || P.Loadout.TryAddCarried(x));
             int price = Flow.Trader.SellPriceOf(it);
             string label = it.Contents != null && it.Contents.Items.Count > 0 ? "판매 (내용물 포함) " : "판매 ";
             list.Add(new MenuEntry(label + price.ToString("N0"), () =>
@@ -186,7 +187,7 @@ namespace Dollcov.Game
 
         void Load(ItemInstance gun)
         {
-            var w = gun.Def.Weapon;
+            var w = gun.Weapon;
             int need = w.MagazineSize - gun.LoadedAmmo;
             int got = P.Stash.Consume(w.AmmoId, need);
             if (got < need) got += P.Loadout.ConsumeCarried(w.AmmoId, need - got);

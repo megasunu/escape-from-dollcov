@@ -172,12 +172,75 @@ namespace Dollcov.Game
         bool CanMergeAt(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
         {
             var under = ItemUnderMouse(g, pos, rowOffset, mouse);
+            if (under != null && under != m_Drag && m_Drag.Def.Attachment != null && under.Def.Weapon != null) return true;
             return under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack;
+        }
+
+        /// <summary>끌고 있는 부착물을 총에 붙인다. 원래 붙어 있던 부착물과 넘친 탄은 둘 곳을 찾는다.</summary>
+        bool AttachDragged(ItemInstance gun)
+        {
+            var att = m_Drag;
+            if (gun == null || att == null || gun == att || gun.Def.Weapon == null || att.Def.Attachment == null) return false;
+            var fromGrid = att.Owner;
+            int fx = att.X, fy = att.Y;
+            bool frot = att.Rotated;
+            var old = gun.Attach(att);
+            if (old != null)
+            {
+                bool placed = fromGrid != null && (fromGrid.TryPlace(old, fx, fy, frot) || fromGrid.TryAdd(old));
+                if (!placed && PlaceAnywhere != null) placed = PlaceAnywhere(old);
+                if (!placed)
+                {
+                    gun.Attach(old);
+                    if (fromGrid != null && !fromGrid.TryPlace(att, fx, fy, frot)) fromGrid.TryAdd(att);
+                    Notice.Show("원래 부착물을 둘 자리가 없습니다", UiStyle.Warn);
+                    return true;
+                }
+            }
+            ReturnOverflowAmmo(gun, PlaceAnywhere);
+            Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + " 장착");
+            Sfx.Play2D(Sfx.ReloadEnd);
+            return true;
+        }
+
+        /// <summary>탄창이 작아져 빠진 탄을 가방이나 창고로 돌려준다.</summary>
+        public static void ReturnOverflowAmmo(ItemInstance gun, Func<ItemInstance, bool> place)
+        {
+            if (gun.OverflowAmmo <= 0) return;
+            var ammo = ItemDatabase.Create(gun.Def.Weapon.AmmoId, gun.OverflowAmmo);
+            gun.OverflowAmmo = 0;
+            if (place == null || !place(ammo)) Notice.Show("빠진 탄을 둘 자리가 없어 버렸습니다", UiStyle.Warn);
+        }
+
+        /// <summary>우클릭 메뉴에 "부착물 떼기" 항목을 더한다.</summary>
+        public static void AddDetachEntries(List<MenuEntry> list, ItemInstance gun, Func<ItemInstance, bool> place)
+        {
+            if (gun.Attachments == null) return;
+            foreach (AttachmentSlot slot in Enum.GetValues(typeof(AttachmentSlot)))
+            {
+                var a = gun.GetAttachment(slot);
+                if (a == null) continue;
+                var s = slot;
+                list.Add(new MenuEntry(a.Def.ShortName + " 떼기", () =>
+                {
+                    var off = gun.Detach(s);
+                    if (off == null) return;
+                    if (place == null || !place(off))
+                    {
+                        gun.Attach(off);
+                        Notice.Show("둘 자리가 없습니다", UiStyle.Warn);
+                        return;
+                    }
+                    ReturnOverflowAmmo(gun, place);
+                    Sfx.Play2D(Sfx.UiClick);
+                }));
+            }
         }
 
         void DropOnGrid(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
         {
             var under = ItemUnderMouse(g, pos, rowOffset, mouse);
+            if (under != null && m_Drag.Def.Attachment != null && under.Def.Weapon != null && AttachDragged(under)) return;
             if (under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack)
             {
                 int move = Math.Min(m_Drag.Count, under.Def.MaxStack - under.Count);
@@ -215,7 +278,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), UiStyle.Cell);
             bool acceptHover = m_Drag != null && r.Contains(mouse);
             if (acceptHover)
-                UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
+                UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) || (it != null && it.Def.Weapon != null && m_Drag.Def.Attachment != null) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
 
             if (it != null && it != m_Drag)
             {
@@ -254,7 +317,8 @@ namespace Dollcov.Game
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && r.Contains(mouse))
             {
                 m_DropHandled = true;
-                if (m_Drag != it && Loadout.Accepts(slot, m_Drag.Def)) EquipDragged(slot);
+                if (it != null && it.Def.Weapon != null && m_Drag.Def.Attachment != null) AttachDragged(it);
+                else if (m_Drag != it && Loadout.Accepts(slot, m_Drag.Def)) EquipDragged(slot);
                 m_Drag = null;
                 e.Use();
             }
@@ -374,7 +438,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 18), def.ShortName ?? def.Name, UiStyle.Tiny);
             string bottom = null;
             if (def.IsStackable && it.Count > 1) bottom = "×" + it.Count;
-            else if (def.Weapon != null) bottom = it.LoadedAmmo + "/" + def.Weapon.MagazineSize;
+            else if (def.Weapon != null) bottom = it.LoadedAmmo + "/" + it.Weapon.MagazineSize;
             else if (def.Armor != null) bottom = Mathf.CeilToInt(it.Durability) + "/" + def.Armor.MaxDurability;
             else if (def.Medical != null && def.Medical.HealPool > 0) bottom = Mathf.CeilToInt(it.Durability).ToString();
             else if (def.Medical != null && def.Medical.Uses > 1) bottom = it.UsesLeft + "/" + def.Medical.Uses;
@@ -405,6 +469,12 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 10, r.y + 8, w - 20, h - 12), content, UiStyle.Small);
         }
 
+        static string Pct(float mul)
+        {
+            int p = Mathf.RoundToInt((mul - 1f) * 100f);
+            return (p > 0 ? "+" : "") + p + "%";
+        }
+
         public static string Describe(ItemInstance it)
         {
             var d = it.Def;
@@ -415,13 +485,30 @@ namespace Dollcov.Game
             if (!string.IsNullOrEmpty(d.Description)) sb.Append(d.Description).Append('\n');
             if (d.Weapon != null)
             {
-                var w = d.Weapon;
-                sb.Append("위력 ").Append(w.Damage).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
+                var w = it.Weapon;
+                sb.Append("위력 ").Append(Mathf.RoundToInt(w.Damage)).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
                   .Append(" · 분당 ").Append(Mathf.RoundToInt(60f / w.FireInterval)).Append("발")
                   .Append(w.Automatic ? " · 자동" : " · 반자동").Append('\n');
                 sb.Append("탄창 ").Append(it.LoadedAmmo).Append('/').Append(w.MagazineSize)
                   .Append(" · 관통 ").Append(Mathf.RoundToInt(w.Penetration * 100)).Append('%')
                   .Append(" · 탄: ").Append(ItemDatabase.Get(w.AmmoId)?.Name).Append('\n');
+                sb.Append("퍼짐 ").Append(w.Spread.ToString("0.0")).Append("° · 사거리 ").Append(Mathf.RoundToInt(w.Range))
+                  .Append("m · 소리 ").Append(Mathf.RoundToInt(w.NoiseRadius)).Append("m\n");
+                if (it.Attachments != null)
+                    foreach (var a in it.Attachments)
+                        if (a != null) sb.Append("<color=#8cf>+ ").Append(a.Def.Name).Append("</color>\n");
+            }
+            if (d.Attachment != null)
+            {
+                var at = d.Attachment;
+                sb.Append("<color=#8cf>");
+                if (at.SpreadMul != 1f) sb.Append("퍼짐 ").Append(Pct(at.SpreadMul)).Append("  ");
+                if (at.NoiseMul != 1f) sb.Append("소리 ").Append(Pct(at.NoiseMul)).Append("  ");
+                if (at.DamageMul != 1f) sb.Append("위력 ").Append(Pct(at.DamageMul)).Append("  ");
+                if (at.RangeMul != 1f) sb.Append("사거리 ").Append(Pct(at.RangeMul)).Append("  ");
+                if (at.MagazineMul != 1f) sb.Append("탄창 ").Append(Pct(at.MagazineMul)).Append("  ");
+                if (at.ReloadMul != 1f) sb.Append("재장전 시간 ").Append(Pct(at.ReloadMul));
+                sb.Append("</color>\n");
             }
             if (d.Armor != null)
                 sb.Append("방호 ").Append(d.Armor.ArmorClass).Append("등급 · 내구도 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(d.Armor.MaxDurability).Append('\n');
