@@ -12,6 +12,8 @@ namespace Dollcov.Core.Profile
         public int RequiredLevel = 1;
         /// <summary>필요한 상인 신뢰도 (1~3)</summary>
         public int RequiredLoyalty = 1;
+        /// <summary>재입고 사이에 살 수 있는 수 (0이면 무제한).</summary>
+        public int Stock;
     }
 
     /// <summary>
@@ -47,7 +49,30 @@ namespace Dollcov.Core.Profile
         void Offer(string id, int count = 1, float markup = 1.25f, int level = 1, int loyalty = 1)
         {
             var d = ItemDatabase.Get(id);
-            Offers.Add(new TraderOffer { ItemId = id, Count = count, Price = (int)(d.BasePrice * count * markup), RequiredLevel = level, RequiredLoyalty = loyalty });
+            int stock = d.Category == ItemCategory.Ammo || d.Rarity == ItemRarity.Common ? 0
+                : d.Rarity == ItemRarity.Uncommon ? 5 : d.Rarity == ItemRarity.Rare ? 3 : 1;
+            Offers.Add(new TraderOffer { ItemId = id, Count = count, Price = (int)(d.BasePrice * count * markup), RequiredLevel = level, RequiredLoyalty = loyalty, Stock = stock });
+        }
+
+        /// <summary>재입고 간격 (초).</summary>
+        public const long RestockSeconds = 3600;
+
+        /// <summary>재입고 시각이 지났으면 모든 상인의 재고를 채운다.</summary>
+        public static void Restock(PlayerProfile p, long now)
+        {
+            if (now < p.RestockAt) return;
+            p.StockBought.Clear();
+            p.RestockAt = now + RestockSeconds;
+        }
+
+        string StockKey(TraderOffer o) => (Id ?? "") + ":" + o.ItemId + ":" + o.Count;
+
+        /// <summary>남은 재고 (무제한이면 int.MaxValue).</summary>
+        public int StockLeft(PlayerProfile p, TraderOffer o)
+        {
+            if (o.Stock <= 0) return int.MaxValue;
+            p.StockBought.TryGetValue(StockKey(o), out int bought);
+            return System.Math.Max(0, o.Stock - bought);
         }
 
         /// <summary>보급상: 의료품, 음식, 방어구, 가방, 재료.</summary>
@@ -159,15 +184,21 @@ namespace Dollcov.Core.Profile
             return best;
         }
 
-        public enum BuyResult { Ok, NoMoney, NoSpace, LowLevel, LowLoyalty }
+        public enum BuyResult { Ok, NoMoney, NoSpace, LowLevel, LowLoyalty, OutOfStock }
 
         public BuyResult Buy(PlayerProfile profile, TraderOffer offer)
         {
             if (profile.Level < offer.RequiredLevel) return BuyResult.LowLevel;
             if (LoyaltyOf(profile) < offer.RequiredLoyalty) return BuyResult.LowLoyalty;
+            if (StockLeft(profile, offer) <= 0) return BuyResult.OutOfStock;
             if (profile.Money < offer.Price) return BuyResult.NoMoney;
             var item = ItemDatabase.Create(offer.ItemId, offer.Count);
             if (!profile.Stash.TryAdd(item)) return BuyResult.NoSpace;
+            if (offer.Stock > 0)
+            {
+                profile.StockBought.TryGetValue(StockKey(offer), out int b);
+                profile.StockBought[StockKey(offer)] = b + 1;
+            }
             profile.Money -= offer.Price;
             profile.TraderSpent[Id ?? ""] = SpentBy(profile) + offer.Price;
             return BuyResult.Ok;

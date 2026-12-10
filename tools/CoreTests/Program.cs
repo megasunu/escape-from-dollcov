@@ -40,6 +40,7 @@ static class Program
         AchievementTests();
         RepairTests();
         DailyTests();
+        StockTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -533,6 +534,26 @@ static class Program
         Check(r.DailyDay == p.DailyDay && r.DailyProgress.SequenceEqual(p.DailyProgress) && r.DailyClaimed.SequenceEqual(p.DailyClaimed), "의뢰 저장");
         Dailies.Refresh(p, now + 86400);
         Check(p.DailyProgress.All(x => x == 0) && !p.DailyClaimed.Any(x => x), "다음 날 새 의뢰");
+    }
+
+    static void StockTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        p.Money = 10_000_000;
+        p.Experience = PlayerProfile.XpForLevel(10);
+        p.TraderSpent["kasha"] = 10_000_000;
+        p.ApplyStashSize();
+        var t = Trader.CreateGunsmith();
+        Trader.Restock(p, 1000);
+        var o = t.Offers.First(x => x.ItemId == "wpn_lmg");
+        Check(o.Stock == 1 && t.StockLeft(p, o) == 1, "전설 무기 재고 1");
+        Check(t.Buy(p, o) == Trader.BuyResult.Ok && t.Buy(p, o) == Trader.BuyResult.OutOfStock, "품절");
+        var ammo = t.Offers.First(x => x.ItemId == "ammo_9");
+        Check(t.StockLeft(p, ammo) == int.MaxValue, "탄은 무제한");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(t.StockLeft(r, o) == 0 && r.RestockAt == p.RestockAt, "재고 저장");
+        Trader.Restock(p, 1000 + Trader.RestockSeconds);
+        Check(t.StockLeft(p, o) == 1, "재입고");
     }
 
     static void LootTests()

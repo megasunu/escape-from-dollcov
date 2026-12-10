@@ -701,6 +701,9 @@ namespace Dollcov.Game
                 if (GUI.Button(b, traders[i].Name, UiStyle.Button)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
                 if (on) UiStyle.Frame(b, UiStyle.Accent, 2);
             }
+            Trader.Restock(P, GameFlow.NowUnix);
+            long restockIn = System.Math.Max(0, P.RestockAt - GameFlow.NowUnix);
+            GUI.Label(new Rect(r.xMax - 300, r.y + 8, 284, 28), $"<color=#aaa>재입고까지 {restockIn / 60}분 {restockIn % 60:00}초</color>", UiStyle.RightLabel);
             int ll = tr.LoyaltyOf(P);
             string next = "";
             if (ll < Trader.MaxLoyalty)
@@ -739,14 +742,18 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(row.xMax - 330, row.y + 12, 320, 26), $"<color=#f97>신뢰도 {o.RequiredLoyalty}단계 필요</color>", UiStyle.RightLabel);
                     continue;
                 }
+                int left = tr.StockLeft(P, o);
+                if (o.Stock > 0)
+                    GUI.Label(new Rect(row.xMax - 470, row.y + 12, 130, 26), left > 0 ? $"<color=#aaa>재고 {left}</color>" : "<color=#f77>품절</color>", UiStyle.RightLabel);
                 GUI.Label(new Rect(row.xMax - 330, row.y + 12, 180, 26), (afford ? "<color=#e8c860>" : "<color=#a55>") + o.Price.ToString("N0") + "</color>", UiStyle.RightLabel);
-                if (GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
+                if (left > 0 && GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
                 {
                     var res = tr.Buy(P, o);
                     if (res == Trader.BuyResult.Ok) { Notice.Show(def.Name + " 구매 — 창고로 보냈습니다", UiStyle.Good); Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
                     else if (res == Trader.BuyResult.NoMoney) Notice.Show("돈이 부족합니다", UiStyle.Bad);
                     else if (res == Trader.BuyResult.LowLevel) Notice.Show("등급이 부족합니다", UiStyle.Bad);
                     else if (res == Trader.BuyResult.LowLoyalty) Notice.Show("신뢰도가 부족합니다", UiStyle.Bad);
+                    else if (res == Trader.BuyResult.OutOfStock) Notice.Show("품절입니다. 재입고를 기다리세요", UiStyle.Warn);
                     else Notice.Show("창고에 자리가 없습니다", UiStyle.Warn);
                 }
             }

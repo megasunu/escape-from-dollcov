@@ -183,6 +183,9 @@ namespace Dollcov.Core.Profile
         public int DailyLevel = 1;
         public readonly int[] DailyProgress = new int[Dailies.PerDay];
         public readonly bool[] DailyClaimed = new bool[Dailies.PerDay];
+        /// <summary>상인 재고: 이번 재입고 동안 산 수, 다음 재입고 시각.</summary>
+        public readonly Dictionary<string, int> StockBought = new Dictionary<string, int>();
+        public long RestockAt;
 
         /// <summary>경험치로 계산한 등급 (1부터).</summary>
         public int Level => LevelForXp(Experience);

@@ -66,6 +66,9 @@ namespace Dollcov.Core.Profile
         public int dailyLevel = 1;
         public int[] dailyProgress = new int[3];
         public int dailyClaimed;
+        public long restockAt;
+        public List<string> stockKeys = new List<string>();
+        public List<int> stockCounts = new List<int>();
         public long xp;
         public long operatorReady;
         public int[] skills = new int[4];
@@ -93,7 +96,8 @@ namespace Dollcov.Core.Profile
                 eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
                 escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
                 dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
-                dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0), xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0),
+                restockAt = p.RestockAt, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
             };
@@ -101,6 +105,7 @@ namespace Dollcov.Core.Profile
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
             foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, id = k.Id, count = k.Count });
             foreach (var kv in p.TraderSpent) { s.traderIds.Add(kv.Key); s.traderSpent.Add(kv.Value); }
+            foreach (var kv in p.StockBought) { s.stockKeys.Add(kv.Key); s.stockCounts.Add(kv.Value); }
             foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
             foreach (var it in p.Loadout.Secure.Items) Write(s.items, it, "secure");
             for (int i = 0; i < p.Loadout.Slots.Length; i++)
@@ -135,6 +140,9 @@ namespace Dollcov.Core.Profile
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
             if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
             if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
+            p.RestockAt = s.restockAt;
+            if (s.stockKeys != null && s.stockCounts != null)
+                for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
             p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);
             for (int i = 0; i < Dailies.PerDay; i++)
             {
