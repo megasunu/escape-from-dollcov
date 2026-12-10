@@ -41,6 +41,7 @@ namespace Dollcov.Game
         MapDefinition m_SelectedMap;
 
         DollVisual m_Preview;
+        SkeletonView m_Skeleton;
         Transform m_PreviewHolder;
         string m_PreviewKey;
         int m_ShownLook = -1;
@@ -154,6 +155,16 @@ namespace Dollcov.Game
             if (bag != m_ShownBag || (bag == null && looks)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
             m_Preview.ShowHands(looks && m_BodyEd.ShowHands);
             m_Preview.ShowAnatomy(looks && m_BodyEd.Anatomy);
+            // 뼈대 보기: 인형을 숨기고 뼈대 206개를 보여 준다
+            bool skel = looks && m_BodyEd.Skeleton;
+            if (skel && m_Skeleton == null)
+            {
+                m_Skeleton = SkeletonView.Build(m_PreviewHolder);
+                m_BodyEd.SkeletonBones = m_Skeleton.BoneCount;
+                m_BodyEd.SkeletonJoints = m_Skeleton.JointCount;
+            }
+            if (!skel && m_Skeleton != null) { Destroy(m_Skeleton.gameObject); m_Skeleton = null; }
+            if (m_Preview.gameObject.activeSelf == skel) m_Preview.gameObject.SetActive(!skel);
 
             // 평소엔 카메라 쪽을 보며 살짝 몸을 흔들고, 끌어서 돌린 뒤 3초가 지나면 천천히 정면으로 돌아온다
             // 얼굴·손 보기에서는 흔들지 않고 정면을 본다

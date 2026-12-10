@@ -40,6 +40,8 @@ const LOOKS_STEPS = [
   ['click', 71, 128], ['wait', 800],                            // 머리 탭
   ['click', 1500, 1027], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
   ['click', 657, 1114], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
+  ['click', 887, 1115], ['wait', 3000], ['shot', 'looks_10_skeleton'],     // 뼈대 보기 (개발용)
+  ['click', 737, 1114], ['wait', 2500], ['shot', 'looks_11_skeleton_face'], // 뼈대 얼굴
 ];
 
 (async () => {

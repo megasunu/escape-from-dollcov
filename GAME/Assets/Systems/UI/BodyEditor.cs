@@ -21,6 +21,10 @@ namespace Dollcov.Game
         public bool Bare;
         /// <summary>개발용: 세부 조각을 색으로 구분해 보여 준다.</summary>
         public bool Anatomy;
+        /// <summary>개발용: 인형 대신 사람 뼈대 206개와 관절을 보여 준다.</summary>
+        public bool Skeleton;
+        /// <summary>뼈대 보기에서 만든 뼈·관절 수 (화면에 적는다).</summary>
+        public int SkeletonBones, SkeletonJoints;
         public bool ShowHands => Tab == TabNails;
 
         public const int TabNails = 4, TabCostume = 5;
@@ -633,8 +637,12 @@ namespace Dollcov.Game
             bool an = GUI.Toggle(new Rect(r.x + 400, r.y + 60, 24, 24), Anatomy, GUIContent.none);
             GUI.Label(new Rect(r.x + 428, r.y + 57, r.width - 430, 28), "세부 조각 보기 <color=#99a><size=13>(개발용)</size></color>", UiStyle.Small);
             if (an != Anatomy) Anatomy = an;
-            GUI.Label(new Rect(r.x + 64 + 3 * (bw + 6) + 10, r.y + 6, r.width - (64 + 3 * (bw + 6) + 20), 90),
-                "<color=#99a><size=13>캐릭터를 끌어서 돌려 보기\n바뀐 내용은 자동으로 저장됩니다</size></color>", UiStyle.Small);
+            float sx = r.x + 64 + 3 * (bw + 6) + 10;
+            bool sk = GUI.Toggle(new Rect(sx, r.y + 14, 24, 24), Skeleton, GUIContent.none);
+            GUI.Label(new Rect(sx + 28, r.y + 4, r.xMax - sx - 30, 44), Skeleton
+                ? "뼈대 보기 <color=#99a><size=13>(개발용)</size></color>\n<size=13><color=#f9a0c0>뼈 " + Dollcov.Core.Anatomy.HumanSkeleton.AdultBoneCount + "개 중 " + SkeletonBones + "개 · 관절 " + SkeletonJoints + "개</color></size>"
+                : "뼈대 보기 <color=#99a><size=13>(개발용)</size></color>\n<color=#99a><size=13>끌어서 돌려 보기 · 자동 저장</size></color>", UiStyle.Small);
+            if (sk != Skeleton) Skeleton = sk;
         }
     }
 }

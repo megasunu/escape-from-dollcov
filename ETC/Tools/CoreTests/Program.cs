@@ -52,6 +52,7 @@ static class Program
         ContentTests();
         ModTests();
         BodyTests();
+        SkeletonTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -808,5 +809,39 @@ static class Program
         Check(DataPatcher.Apply(new ModPatch { Op = "remove", Table = "body_shapes", Id = "front_hime" }) == null, "모양 지우기");
         ContentRegistry.ClearAll();
         BaseContent.Register();
+    }
+
+    static void SkeletonTests()
+    {
+        var bones = Dollcov.Core.Anatomy.HumanSkeleton.Bones;
+        var joints = Dollcov.Core.Anatomy.HumanSkeleton.Joints;
+        Check(bones.Count == 206, "성인 뼈 206개 (지금 " + bones.Count + ")");
+        var groups = Dollcov.Core.Anatomy.HumanSkeleton.CountByGroup();
+        var want = new Dictionary<string, int> { ["머리뼈"] = 22, ["귓속뼈"] = 6, ["목뿔뼈"] = 1, ["척추"] = 26, ["가슴우리"] = 25, ["어깨"] = 4, ["팔"] = 6, ["손"] = 54, ["골반"] = 2, ["다리"] = 8, ["발"] = 52 };
+        foreach (var kv in want) Check(groups.TryGetValue(kv.Key, out int n) && n == kv.Value, "묶음 " + kv.Key + " " + kv.Value + "개 (지금 " + (groups.TryGetValue(kv.Key, out int m) ? m : 0) + ")");
+        var ids = new HashSet<string>();
+        var names = new HashSet<string>();
+        foreach (var b in bones) { Check(ids.Add(b.Id), "뼈 이름표 겹침 없음: " + b.Id); Check(names.Add(b.Name), "뼈 이름 겹침 없음: " + b.Name); }
+        int roots = 0;
+        foreach (var b in bones)
+        {
+            if (b.Parent == null) { roots++; continue; }
+            Check(ids.Contains(b.Parent), "부모 뼈가 있음: " + b.Id);
+            bool joined = false;
+            foreach (var j in joints) if (j.ChildBone == b.Id && j.ParentBone == b.Parent) joined = true;
+            Check(joined, "부모와 관절로 이어짐: " + b.Name);
+            // 부모를 따라 올라가면 뿌리에 닿음 (고리 없음)
+            var cur = b; int steps = 0;
+            while (cur.Parent != null && steps < 300) { cur = Dollcov.Core.Anatomy.HumanSkeleton.Get(cur.Parent); steps++; }
+            Check(cur.Id == "sacrum", "뿌리(엉치뼈)에 닿음: " + b.Name);
+        }
+        Check(roots == 1, "뿌리는 하나");
+        foreach (var j in joints) Check(ids.Contains(j.ParentBone) && ids.Contains(j.ChildBone), "관절이 있는 뼈를 이음: " + j.Name);
+        Check(joints.Count >= bones.Count - 1, "관절 수 (" + joints.Count + ")");
+        var kinds = new int[8];
+        foreach (var j in joints) kinds[(int)j.Kind]++;
+        var sb = new System.Text.StringBuilder("뼈대: 뼈 " + bones.Count + "개, 관절 " + joints.Count + "개 (");
+        for (int i = 0; i < kinds.Length; i++) sb.Append((i > 0 ? ", " : "") + Dollcov.Core.Anatomy.JointDef.KindNames[i] + " " + kinds[i]);
+        Console.WriteLine(sb + ")");
     }
 }
