@@ -334,7 +334,7 @@ namespace Dollcov.Game
             if (m_Paused && !m_SettingsOpen) DrawPause(W, H);
             if (m_SettingsOpen) m_SettingsOpen = SettingsWindow.Draw(W, H);
             if (Player.IsDead)
-                UiStyle.ShadowLabel(new Rect(0, H * 0.4f, W, 60), "사망했습니다", UiStyle.Title, UiStyle.Bad);
+                UiStyle.ShadowLabel(new Rect(0, H * 0.4f, W, 60), "사망했습니다", UiStyle.TitleCenter, UiStyle.Bad);
         }
 
         void DrawTopBar(float W)

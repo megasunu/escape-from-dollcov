@@ -704,7 +704,7 @@ namespace Dollcov.Game
             UiStyle.PanelBox(ar, $"업적 {have}/{achs.Count}");
             float colW = (ar.width - 32) / 2f;
             int rows = (achs.Count + 1) / 2;
-            float rowH = Mathf.Min(40f, (ar.height - 50) / Mathf.Max(1, rows));
+            float rowH = Mathf.Min(48f, (ar.height - 50) / Mathf.Max(1, rows));
             for (int i = 0; i < achs.Count; i++)
             {
                 var a = achs[i];
@@ -712,7 +712,7 @@ namespace Dollcov.Game
                 var cell = new Rect(ar.x + 16 + (i % 2) * colW, ar.y + 44 + (i / 2) * rowH, colW - 8, rowH);
                 string mark = got ? "<color=#fd6>★</color>" : "<color=#555>☆</color>";
                 string name = got ? "<b>" + a.Name + "</b>" : "<color=#bbb>" + a.Name + "</color>";
-                GUI.Label(cell, $"{mark} {name}\n<color=#999>{a.Description}</color>", UiStyle.Tiny);
+                GUI.Label(cell, $"{mark} {name}\n<color=#999><size=13>{a.Description}</size></color>", UiStyle.Small);
             }
 
             var r = new Rect(area.x + 20, area.yMax - 150, area.width - 40, 130);
@@ -889,7 +889,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.75f));
             var r = new Rect(W / 2 - 360, H / 2 - 240, 720, 480);
             UiStyle.PanelBox(r);
-            UiStyle.ShadowLabel(new Rect(r.x, r.y + 30, r.width, 60), (o.Operator ? "임시 대원 · " : "") + (o.Survived ? "생존 귀환" : "작전 실패"), UiStyle.Title, o.Survived ? UiStyle.Good : UiStyle.Bad);
+            UiStyle.ShadowLabel(new Rect(r.x, r.y + 30, r.width, 60), (o.Operator ? "임시 대원 · " : "") + (o.Survived ? "생존 귀환" : "작전 실패"), UiStyle.TitleCenter, o.Survived ? UiStyle.Good : UiStyle.Bad);
             var c = UiStyle.CenterLarge;
             GUI.Label(new Rect(r.x, r.y + 100, r.width, 36), o.Reason, c);
             int m = (int)(o.TimeSpent / 60), s = (int)(o.TimeSpent % 60);

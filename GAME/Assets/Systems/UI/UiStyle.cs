@@ -20,7 +20,7 @@ namespace Dollcov.Game
         public static readonly Color Warn = new Color(1f, 0.8f, 0.4f);
         public static readonly Color Muted = new Color(0.65f, 0.66f, 0.7f);
 
-        public static GUIStyle TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight;
+        public static GUIStyle TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight, TitleCenter;
         static Font s_Font;
         static bool s_Ready;
         static readonly Dictionary<Color, Texture2D> s_Tex = new Dictionary<Color, Texture2D>();
@@ -49,6 +49,8 @@ namespace Dollcov.Game
             Tiny = Make(12, new Color(0.95f, 0.95f, 0.95f));
             Large = Make(24, Color.white, FontStyle.Bold);
             Title = Make(44, Color.white, FontStyle.Bold);
+            TitleCenter = Make(44, Color.white, FontStyle.Bold);
+            TitleCenter.alignment = TextAnchor.MiddleCenter;
             CenterLarge = Make(24, Color.white, FontStyle.Bold);
             CenterLarge.alignment = TextAnchor.MiddleCenter;
             Center = Make(18, Color.white);

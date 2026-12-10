@@ -251,14 +251,15 @@ namespace Dollcov.Game
             foreach (var p in m_EnemySpots)
             {
                 if (k >= kinds.Count) break;
-                if (Vector3.Distance(p, spawn) < 40f) continue;
+                // 출격 직후 바로 교전하지 않도록 시작 지점 근처는 비운다 (저격수는 더 멀리)
+                if (Vector3.Distance(p, spawn) < (kinds[k] == EnemyKind.Sniper ? 70f : 52f)) continue;
                 var e = EnemyAI.Spawn(t, p, m_Rng, kinds[k]);
                 if (e != null) { Enemies.Add(e); k++; }
             }
             for (int i = 0; i < Map.Elites; i++)
             {
                 var spot = i == 0 ? m_EliteSpot : m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
-                if (i > 0 && Vector3.Distance(spot, spawn) < 40f) continue;
+                if (i > 0 && Vector3.Distance(spot, spawn) < 52f) continue;
                 var boss = EnemyAI.Spawn(t, spot, m_Rng, EnemyKind.Elite);
                 if (boss != null) Enemies.Add(boss);
             }
