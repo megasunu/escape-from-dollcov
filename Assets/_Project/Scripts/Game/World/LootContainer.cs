@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Loot;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>뒤져서 물건을 꺼낼 수 있는 상자, 적 잔해, 떨어진 물건.</summary>
+    public class LootContainer : MonoBehaviour
+    {
+        public static readonly List<LootContainer> All = new List<LootContainer>();
+
+        public ContainerKind Kind;
+        public GridInventory Grid;
+        public string DisplayName;
+        public bool Searched;
+        /// <summary>비면 저절로 사라지는지 (떨어진 물건).</summary>
+        public bool RemoveWhenEmpty;
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        public void Init(ContainerKind kind, System.Random rng, float richness, bool fill = true, string name = null)
+        {
+            Kind = kind;
+            LootTable.GridSize(kind, out int w, out int h);
+            DisplayName = name ?? LootTable.KindName(kind);
+            Grid = new GridInventory(w, h, DisplayName);
+            if (fill && rng != null) LootTable.Fill(Grid, kind, rng, richness);
+        }
+
+        public bool VisibleFrom(Vector3 eye)
+        {
+            var target = transform.position + Vector3.up * 0.5f;
+            if (!Physics.Linecast(eye, target, out var hit, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return true;
+            return hit.collider.GetComponentInParent<LootContainer>() == this;
+        }
+
+        void Update()
+        {
+            if (RemoveWhenEmpty && Grid != null && Grid.Items.Count == 0) Destroy(gameObject);
+        }
+
+        public static LootContainer CreateCrate(Transform parent, Vector3 pos, float yaw, ContainerKind kind, System.Random rng, float richness)
+        {
+            var go = new GameObject(LootTable.KindName(kind));
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            switch (kind)
+            {
+                case ContainerKind.Weapons:
+                    Prim.Box(go.transform, new Vector3(0, 0.3f, 0), new Vector3(1.4f, 0.6f, 0.7f), new Color(0.28f, 0.34f, 0.24f));
+                    Prim.Box(go.transform, new Vector3(0, 0.61f, 0), new Vector3(1.3f, 0.04f, 0.6f), new Color(0.2f, 0.25f, 0.18f), false);
+                    break;
+                case ContainerKind.Medical:
+                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.7f, 0.5f), new Color(0.92f, 0.92f, 0.9f));
+                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.3f, 0.09f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
+                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.09f, 0.3f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
+                    break;
+                case ContainerKind.Safe:
+                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(0.75f, 0.9f, 0.7f), new Color(0.25f, 0.27f, 0.3f));
+                    Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.5f, 0.36f), new Vector3(0.18f, 0.02f, 0.18f), new Color(0.7f, 0.65f, 0.4f), false)
+                        .transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    break;
+                default:
+                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.7f, 0.9f), new Color(0.55f, 0.42f, 0.26f));
+                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.94f, 0.08f, 0.94f), new Color(0.4f, 0.3f, 0.18f), false);
+                    break;
+            }
+            var c = go.AddComponent<LootContainer>();
+            c.Init(kind, rng, richness);
+            go.AddComponent<Occluder>();
+            return c;
+        }
+
+        /// <summary>바닥에 떨어뜨린 물건 꾸러미.</summary>
+        public static LootContainer CreateDropped(Vector3 pos, ItemInstance item)
+        {
+            var go = new GameObject("떨어진 물건");
+            go.transform.position = pos;
+            if (RaidWorld.Current != null) go.transform.SetParent(RaidWorld.Current.transform, true);
+            Prim.Box(go.transform, new Vector3(0, 0.12f, 0), new Vector3(0.45f, 0.24f, 0.35f), new Color(0.35f, 0.32f, 0.25f), false);
+            var c = go.AddComponent<LootContainer>();
+            c.Kind = ContainerKind.Junk;
+            c.DisplayName = "떨어진 물건";
+            c.Grid = new GridInventory(8, 8, c.DisplayName);
+            c.Grid.TryAdd(item);
+            c.Searched = true;
+            c.RemoveWhenEmpty = true;
+            return c;
+        }
+    }
+}

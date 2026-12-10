@@ -1,0 +1,382 @@
+using System;
+using Dollcov.Core.Health;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 플레이어 대원. 이동, 조준, 사격, 재장전, 의료품 사용, 상호작용을 맡는다.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerController : Actor
+    {
+        public const float GunHeight = 1.12f;
+        const float WalkSpeed = 3.6f;
+        const float SprintSpeed = 5.9f;
+        const float SlowSpeed = 1.7f;
+        const float InteractRange = 2.4f;
+
+        public Loadout Loadout { get; private set; }
+        public TopDownCamera Cam;
+        public EquipSlot ActiveSlot { get; private set; } = EquipSlot.Primary;
+        public Gun CurrentGun { get; private set; }
+        public Vector3 AimPoint { get; private set; }
+        public bool InputBlocked;
+        public bool IsSprinting { get; private set; }
+        public int Kills;
+
+        public ItemInstance UsingItem { get; private set; }
+        public float UseProgress => UsingItem == null ? 0f : Mathf.Clamp01(1f - (m_UseEnd - Time.time) / UsingItem.Def.Medical.UseTime);
+
+        public LootContainer FocusContainer { get; private set; }
+
+        public event Action<LootContainer> InteractRequested;
+        public event Action<ShotHit> ShotLanded;
+        public event Action Died;
+
+        CharacterController m_Cc;
+        ItemInstance m_GunItem;
+        ItemInstance m_ArmorShown, m_BackpackShown;
+        float m_VerticalVelocity;
+        float m_UseEnd;
+        float m_StepTimer;
+        Vector3 m_Velocity;
+
+        protected override ItemInstance ArmorItem => Loadout?.Get(EquipSlot.Armor);
+
+        public static PlayerController Spawn(Vector3 position, float yaw, PlayerProfile profile)
+        {
+            var go = new GameObject("플레이어");
+            go.layer = Layers.IgnoreRaycast;
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            var cc = go.AddComponent<CharacterController>();
+            cc.center = new Vector3(0, 0.85f, 0);
+            cc.height = 1.7f;
+            cc.radius = 0.28f;
+            cc.stepOffset = 0.35f;
+            cc.slopeLimit = 50f;
+            var pc = go.AddComponent<PlayerController>();
+            pc.Init(profile);
+            return pc;
+        }
+
+        void Init(PlayerProfile profile)
+        {
+            Team = Team.Player;
+            Loadout = profile.Loadout;
+            Health = new HealthModel();
+            m_Cc = GetComponent<CharacterController>();
+            Visual = DollVisual.Build(transform, this, DollVisual.PlayerPalette(profile.HairColorIndex, profile.OutfitColorIndex), true);
+            ActiveSlot = Loadout.Get(EquipSlot.Primary) != null ? EquipSlot.Primary : EquipSlot.Secondary;
+            SyncEquipment();
+        }
+
+        /// <summary>장비가 바뀌었으면 손에 든 총과 겉모습을 맞춘다.</summary>
+        void SyncEquipment()
+        {
+            var want = Loadout.Get(ActiveSlot);
+            if (want == null)
+            {
+                var other = ActiveSlot == EquipSlot.Primary ? EquipSlot.Secondary : EquipSlot.Primary;
+                if (Loadout.Get(other) != null) { ActiveSlot = other; want = Loadout.Get(other); }
+            }
+            if (want != m_GunItem)
+            {
+                CurrentGun?.CancelReload();
+                m_GunItem = want;
+                CurrentGun = want != null && want.Def.Weapon != null ? new Gun(want) : null;
+                Visual.SetWeapon(want?.Def);
+            }
+            var armor = Loadout.Get(EquipSlot.Armor);
+            if (armor != m_ArmorShown)
+            {
+                m_ArmorShown = armor;
+                Visual.SetArmor(armor != null, armor?.Def);
+            }
+            var bag = Loadout.Get(EquipSlot.Backpack);
+            if (bag != m_BackpackShown)
+            {
+                m_BackpackShown = bag;
+                Visual.SetBackpack(bag != null, bag?.Def);
+            }
+        }
+
+        public void SetActiveSlot(EquipSlot slot)
+        {
+            if (slot == ActiveSlot || Loadout.Get(slot) == null) return;
+            ActiveSlot = slot;
+            SyncEquipment();
+            Sfx.Play(Sfx.ReloadStart, transform.position, 0.5f);
+        }
+
+        void Update()
+        {
+            if (IsDead) return;
+            float dt = Time.deltaTime;
+
+            Health.Tick(dt);
+            if (Health.IsDead)
+            {
+                CheckDeathFromTick();
+                return;
+            }
+
+            SyncEquipment();
+            UpdateMovement(dt);
+            UpdateAim(dt);
+            UpdateWeapon();
+            UpdateMedical();
+            UpdateInteraction();
+        }
+
+        void UpdateMovement(float dt)
+        {
+            Vector2 input = InputBlocked ? Vector2.zero : GameInput.Move;
+            Vector3 fwd = Cam != null ? Cam.FlatForward : Vector3.forward;
+            Vector3 right = Cam != null ? Cam.FlatRight : Vector3.right;
+            Vector3 dir = fwd * input.y + right * input.x;
+
+            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null;
+            IsSprinting = wantSprint;
+            float speed = wantSprint ? SprintSpeed : (!InputBlocked && GameInput.Walk ? SlowSpeed : WalkSpeed);
+            speed *= Health.MovementMultiplier;
+            if (UsingItem != null) speed *= 0.5f;
+            if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
+
+            Vector3 target = dir * speed;
+            m_Velocity = Vector3.MoveTowards(m_Velocity, target, dt * 30f);
+
+            if (m_Cc.isGrounded && m_VerticalVelocity < 0) m_VerticalVelocity = -2f;
+            m_VerticalVelocity += Physics.gravity.y * dt;
+            m_Cc.Move((m_Velocity + Vector3.up * m_VerticalVelocity) * dt);
+
+            float horizontal = new Vector3(m_Velocity.x, 0, m_Velocity.z).magnitude;
+            Visual.SetMoveSpeed(horizontal);
+
+            // 발소리
+            if (horizontal > 0.5f)
+            {
+                m_StepTimer -= dt * (horizontal / 3.6f);
+                if (m_StepTimer <= 0f)
+                {
+                    m_StepTimer = 0.38f;
+                    bool quiet = !wantSprint && GameInput.Walk;
+                    if (!quiet)
+                    {
+                        Sfx.Play(Sfx.Step, transform.position, wantSprint ? 0.5f : 0.3f, 0.15f, 25f);
+                        Noise.Emit(transform.position, wantSprint ? 14f : 6f, this);
+                    }
+                }
+            }
+        }
+
+        void UpdateAim(float dt)
+        {
+            if (Cam == null || Cam.Camera == null) return;
+            if (!InputBlocked)
+                AimPoint = ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
+
+            Vector3 look;
+            if (IsSprinting && m_Velocity.sqrMagnitude > 0.1f) look = m_Velocity;
+            else look = AimPoint - transform.position;
+            look.y = 0;
+            if (look.sqrMagnitude > 0.01f)
+            {
+                var want = Quaternion.LookRotation(look);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, want, dt * 900f);
+            }
+        }
+
+        /// <summary>
+        /// 마우스가 적의 몸을 가리키면 그 부위를 겨누고, 아니면 총 높이의 수평면을 겨눈다.
+        /// </summary>
+        Vector3 ComputeAimPoint(Ray ray)
+        {
+            var hits = Physics.RaycastAll(ray, 200f, Layers.ShotMask, QueryTriggerInteraction.Collide);
+            float best = float.MaxValue;
+            Vector3 bestPoint = Vector3.zero;
+            bool found = false;
+            foreach (var h in hits)
+            {
+                var hb = h.collider.GetComponent<Hitbox>();
+                if (hb == null || hb.Owner == this || hb.Owner.IsDead) continue;
+                if (h.distance < best) { best = h.distance; bestPoint = h.point; found = true; }
+            }
+            if (found) return bestPoint;
+            var plane = new Plane(Vector3.up, transform.position + Vector3.up * GunHeight);
+            if (plane.Raycast(ray, out float enter)) return ray.GetPoint(enter);
+            return transform.position + transform.forward * 10f + Vector3.up * GunHeight;
+        }
+
+        Vector3 FireOrigin
+        {
+            get
+            {
+                // 벽에 붙어 있어도 벽을 뚫고 쏘지 않도록 몸 중심에서 쏜다.
+                return transform.position + Vector3.up * GunHeight;
+            }
+        }
+
+        void UpdateWeapon()
+        {
+            var gun = CurrentGun;
+            if (!InputBlocked)
+            {
+                if (GameInput.Slot1) SetActiveSlot(EquipSlot.Primary);
+                if (GameInput.Slot2) SetActiveSlot(EquipSlot.Secondary);
+            }
+            if (gun == null) return;
+
+            if (gun.Tick()) Sfx.Play(Sfx.ReloadEnd, transform.position, 0.6f);
+
+            if (InputBlocked) { gun.Trigger(false, false, out _); return; }
+
+            if (GameInput.Reload) TryReload();
+
+            bool canShoot = !IsSprinting && UsingItem == null;
+            bool fired = gun.Trigger(canShoot && GameInput.FireHeld, canShoot && GameInput.FirePressed, out bool clicked);
+            if (clicked)
+            {
+                Sfx.Play(Sfx.Empty, transform.position, 0.6f);
+                if (!TryReload()) Notice.Show("탄약이 없습니다", new Color(1f, 0.6f, 0.4f));
+            }
+            if (fired)
+            {
+                var s = gun.Stats;
+                float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
+                float spreadMul = Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f);
+                Ballistics.Fire(this, FireOrigin, AimPoint, s, spreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
+                var muzzle = Visual.Muzzle.position;
+                Fx.MuzzleFlash(muzzle);
+                Sfx.Play(Sfx.ForWeapon(gun.Item.Def), muzzle, 0.9f, 0.05f, 120f);
+                Noise.Emit(transform.position, s.NoiseRadius, this);
+                Visual.Kick();
+                if (Cam != null) Cam.Shake(s.Pellets > 1 ? 0.25f : Mathf.Clamp(s.Damage / 250f, 0.05f, 0.25f));
+            }
+        }
+
+        void OnShotHit(ShotHit hit)
+        {
+            if (hit.Killed) Kills++;
+            ShotLanded?.Invoke(hit);
+        }
+
+        public bool TryReload()
+        {
+            var gun = CurrentGun;
+            if (gun == null || UsingItem != null) return false;
+            string ammo = gun.Stats.AmmoId;
+            int available = Loadout.CountCarried(ammo);
+            if (available <= 0) return false;
+            if (gun.StartReload(n => Loadout.ConsumeCarried(ammo, n), available))
+            {
+                Sfx.Play(Sfx.ReloadStart, transform.position, 0.6f);
+                return true;
+            }
+            return false;
+        }
+
+        // ── 의료품 ───────────────────────────────
+
+        void UpdateMedical()
+        {
+            if (UsingItem != null)
+            {
+                // 물건이 가방에서 사라졌으면 취소
+                if (UsingItem.Owner == null && Loadout.SlotOf(UsingItem) == null) { UsingItem = null; return; }
+                if (Time.time >= m_UseEnd) FinishUsing();
+                return;
+            }
+            if (InputBlocked) return;
+            if (GameInput.UseBleed)
+            {
+                var it = Health.HasHeavyBleeding
+                    ? FindMed(m => m.StopsHeavyBleeding)
+                    : FindMed(m => m.StopsLightBleeding && m.HealPool <= 0) ?? FindMed(m => m.StopsLightBleeding);
+                StartUsingOrWarn(it, "지혈할 물건이 없습니다");
+            }
+            if (GameInput.UseSplint) StartUsingOrWarn(FindMed(m => m.FixesFracture), "부목이 없습니다");
+            if (GameInput.UseMedkit) StartUsingOrWarn(FindMedItem(i => i.Def.Medical.HealPool > 0 && i.Durability > 0), "구급상자가 없습니다");
+            if (GameInput.UsePainkiller) StartUsingOrWarn(FindMed(m => m.PainkillerDuration > 0), "진통제가 없습니다");
+            if (GameInput.UseSurgery) StartUsingOrWarn(FindMed(m => m.RestoresDestroyed), "수술 도구가 없습니다");
+        }
+
+        ItemInstance FindMed(Predicate<MedicalStats> match)
+            => Loadout.FindCarried(i => i.Def.Medical != null && match(i.Def.Medical));
+
+        ItemInstance FindMedItem(Predicate<ItemInstance> match)
+            => Loadout.FindCarried(i => i.Def.Medical != null && match(i));
+
+        void StartUsingOrWarn(ItemInstance it, string missing)
+        {
+            if (it == null) { Notice.Show(missing, new Color(1f, 0.6f, 0.4f)); return; }
+            StartUsing(it);
+        }
+
+        /// <summary>의료품 사용을 시작한다 (가방 화면의 우클릭 메뉴에서도 호출).</summary>
+        public bool StartUsing(ItemInstance it)
+        {
+            if (IsDead || it?.Def.Medical == null || UsingItem != null) return false;
+            if (!MedicalLogic.IsUseful(Health, it, out string reason))
+            {
+                Notice.Show(reason, new Color(1f, 0.8f, 0.5f));
+                return false;
+            }
+            CurrentGun?.CancelReload();
+            UsingItem = it;
+            m_UseEnd = Time.time + it.Def.Medical.UseTime;
+            Notice.Show(it.Def.Name + " 사용 중…", 1.2f);
+            return true;
+        }
+
+        void FinishUsing()
+        {
+            var it = UsingItem;
+            UsingItem = null;
+            bool usedUp = MedicalLogic.Apply(Health, it);
+            if (usedUp) it.Owner?.Remove(it);
+            else it.Owner?.MarkChanged();
+            Sfx.Play(Sfx.Heal, transform.position, 0.6f);
+            Notice.Show(it.Def.Name + " 사용 완료", new Color(0.6f, 1f, 0.6f), 1.5f);
+        }
+
+        public void CancelUsing() => UsingItem = null;
+
+        // ── 상호작용 ─────────────────────────────
+
+        void UpdateInteraction()
+        {
+            FocusContainer = null;
+            float best = InteractRange;
+            foreach (var c in LootContainer.All)
+            {
+                if (c == null) continue;
+                float d = Vector3.Distance(transform.position, c.transform.position);
+                if (d < best && c.VisibleFrom(ChestPosition))
+                {
+                    best = d;
+                    FocusContainer = c;
+                }
+            }
+            if (!InputBlocked && FocusContainer != null && GameInput.Interact)
+                InteractRequested?.Invoke(FocusContainer);
+        }
+
+        protected override void OnDamaged(DamageResult r, Actor attacker, Vector3 hitPoint)
+        {
+            if (Cam != null) Cam.Shake(0.3f);
+            if (r.CausedFracture) Notice.Show("골절!", new Color(1f, 0.5f, 0.3f));
+            else if (r.CausedBleeding) Notice.Show("출혈!", new Color(1f, 0.3f, 0.3f));
+        }
+
+        protected override void OnDeath(Actor killer)
+        {
+            UsingItem = null;
+            CurrentGun?.CancelReload();
+            m_Cc.enabled = false;
+            Died?.Invoke();
+        }
+    }
+}

@@ -1,0 +1,96 @@
+namespace Dollcov.Core.Items
+{
+    public enum ItemCategory
+    {
+        Weapon,
+        Ammo,
+        Medical,
+        Armor,
+        Backpack,
+        Valuable,
+        Material,
+    }
+
+    public enum ItemRarity
+    {
+        Common,
+        Uncommon,
+        Rare,
+        Legendary,
+    }
+
+    public sealed class WeaponStats
+    {
+        public float Damage;
+        /// <summary>발사 간격(초).</summary>
+        public float FireInterval;
+        public int MagazineSize;
+        public float ReloadTime;
+        /// <summary>탄 퍼짐(도).</summary>
+        public float Spread;
+        public float Range = 80f;
+        public bool Automatic;
+        public int Pellets = 1;
+        /// <summary>방어구 관통력 0~1.</summary>
+        public float Penetration;
+        /// <summary>총소리가 들리는 거리(미터).</summary>
+        public float NoiseRadius = 55f;
+        public string AmmoId;
+    }
+
+    public sealed class ArmorStats
+    {
+        /// <summary>방호 등급 1~6.</summary>
+        public int ArmorClass;
+        public float MaxDurability;
+    }
+
+    public sealed class BackpackStats
+    {
+        public int GridWidth;
+        public int GridHeight;
+    }
+
+    public sealed class MedicalStats
+    {
+        /// <summary>총 치료량. 0이면 치료 기능 없음.</summary>
+        public float HealPool;
+        public float HealPerSecond = 30f;
+        public bool StopsLightBleeding;
+        public bool StopsHeavyBleeding;
+        public bool FixesFracture;
+        /// <summary>파괴된 팔다리를 되살린다.</summary>
+        public bool RestoresDestroyed;
+        /// <summary>진통 효과 지속 시간(초).</summary>
+        public float PainkillerDuration;
+        public float UseTime = 2f;
+        /// <summary>사용 가능 횟수. 치료량 방식이면 무시.</summary>
+        public int Uses = 1;
+    }
+
+    public sealed class ItemDefinition
+    {
+        public string Id;
+        public string Name;
+        public string ShortName;
+        public string Description;
+        public ItemCategory Category;
+        public ItemRarity Rarity;
+        public int Width = 1;
+        public int Height = 1;
+        public int MaxStack = 1;
+        public int BasePrice;
+        /// <summary>전리품 표에서 뽑힐 가중치.</summary>
+        public int LootWeight = 10;
+
+        public WeaponStats Weapon;
+        public ArmorStats Armor;
+        public BackpackStats Backpack;
+        public MedicalStats Medical;
+
+        /// <summary>표시용 색상 (0xRRGGBB).</summary>
+        public int Color = 0x808080;
+
+        public bool IsStackable => MaxStack > 1;
+    }
+}

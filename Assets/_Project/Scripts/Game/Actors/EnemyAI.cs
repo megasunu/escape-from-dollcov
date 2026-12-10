@@ -1,0 +1,404 @@
+using Dollcov.Core.Health;
+using Dollcov.Core.Items;
+using Dollcov.Core.Loot;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 폭주한 인형 병사. 순찰 → 소리 조사 → 교전 → 수색 순서로 행동한다.
+    /// </summary>
+    [RequireComponent(typeof(NavMeshAgent))]
+    public class EnemyAI : Actor
+    {
+        public enum State
+        {
+            Patrol,
+            Investigate,
+            Combat,
+            Search,
+        }
+
+        public bool Elite;
+        public State Current { get; private set; }
+
+        NavMeshAgent m_Agent;
+        Gun m_Gun;
+        ItemInstance m_Weapon;
+        ItemInstance m_Armor;
+
+        Vector3 m_Home;
+        float m_PatrolRadius = 14f;
+        float m_NextThink;
+        float m_StateUntil;
+        float m_WaitUntil;
+        Actor m_Target;
+        bool m_TargetVisible;
+        Vector3 m_LastKnown;
+        float m_LastSeen = -999f;
+        float m_SightTime;
+        float m_ReactAt;
+        float m_NextStrafe;
+        int m_BurstLeft;
+        float m_NextShot;
+        float m_ViewRange;
+        float m_DamageMul;
+        float m_Skill;
+
+        protected override ItemInstance ArmorItem => m_Armor;
+
+        public static EnemyAI Spawn(Transform parent, Vector3 position, System.Random rng, bool elite)
+        {
+            if (!NavMesh.SamplePosition(position, out var hit, 6f, NavMesh.AllAreas)) return null;
+            var go = new GameObject(elite ? "정예 인형" : "인형 병사");
+            go.layer = Layers.IgnoreRaycast;
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(hit.position, Quaternion.Euler(0, rng.Next(360), 0));
+
+            var body = go.AddComponent<CapsuleCollider>();
+            body.center = new Vector3(0, 0.85f, 0);
+            body.height = 1.7f;
+            body.radius = 0.28f;
+
+            var agent = go.AddComponent<NavMeshAgent>();
+            agent.radius = 0.35f;
+            agent.height = 1.7f;
+            agent.speed = 1.6f;
+            agent.acceleration = 14f;
+            agent.angularSpeed = 540f;
+            agent.stoppingDistance = 0.4f;
+            agent.autoBraking = true;
+
+            var ai = go.AddComponent<EnemyAI>();
+            ai.Init(rng, elite);
+            return ai;
+        }
+
+        void Init(System.Random rng, bool elite)
+        {
+            Team = Team.Enemy;
+            Elite = elite;
+            m_Agent = GetComponent<NavMeshAgent>();
+            m_Home = transform.position;
+            Health = new HealthModel(elite ? 1.25f : 0.75f);
+            m_ViewRange = elite ? 46f : 36f;
+            m_DamageMul = elite ? 0.85f : 0.65f;
+            m_Skill = elite ? 1f : 0.55f + (float)rng.NextDouble() * 0.25f;
+
+            string weaponId;
+            int roll = rng.Next(100);
+            if (elite) weaponId = roll < 65 ? "wpn_ar" : "wpn_dmr";
+            else if (roll < 42) weaponId = "wpn_p9";
+            else if (roll < 68) weaponId = "wpn_mk";
+            else if (roll < 88) weaponId = "wpn_sg";
+            else weaponId = "wpn_ar";
+            m_Weapon = ItemDatabase.Create(weaponId);
+            m_Gun = new Gun(m_Weapon);
+
+            if (elite) m_Armor = ItemDatabase.Create("arm_tactical");
+            else if (rng.Next(100) < 22) m_Armor = ItemDatabase.Create("arm_light");
+
+            Visual = DollVisual.Build(transform, this, DollVisual.EnemyPalette(rng, elite), elite || rng.Next(2) == 0);
+            Visual.SetWeapon(m_Weapon.Def);
+            Visual.SetArmor(m_Armor != null, m_Armor?.Def);
+
+            Noise.Emitted += OnNoise;
+            m_NextThink = Time.time + (float)rng.NextDouble() * 0.3f;
+            EnterPatrol();
+        }
+
+        void OnDestroy() => Noise.Emitted -= OnNoise;
+
+        // ── 감각 ────────────────────────────────
+
+        void OnNoise(Vector3 pos, float radius, Actor source)
+        {
+            if (IsDead || source == null || source.Team == Team) return;
+            if (Vector3.Distance(pos, transform.position) > radius) return;
+            if (Current == State.Combat) return;
+            Investigate(pos + Random.insideUnitSphere * 3f);
+        }
+
+        Actor FindTarget()
+        {
+            Actor best = null;
+            float bestD = float.MaxValue;
+            foreach (var a in All)
+            {
+                if (a == null || a.Team == Team || a.IsDead) continue;
+                float d = (a.transform.position - transform.position).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = a; }
+            }
+            return best;
+        }
+
+        bool CanSee(Actor a)
+        {
+            Vector3 to = a.ChestPosition - EyePosition;
+            float d = to.magnitude;
+            if (d > m_ViewRange) return false;
+            float angle = Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z));
+            bool inCone = angle < 65f || d < 4.5f || (Current == State.Combat && angle < 120f);
+            if (!inCone) return false;
+            return Ballistics.ClearLine(EyePosition, a.ChestPosition);
+        }
+
+        void Think()
+        {
+            m_Target = FindTarget();
+            bool wasVisible = m_TargetVisible;
+            m_TargetVisible = m_Target != null && CanSee(m_Target);
+            if (m_TargetVisible)
+            {
+                m_LastKnown = m_Target.transform.position;
+                m_LastSeen = Time.time;
+                if (Current != State.Combat)
+                {
+                    EnterCombat(Random.Range(0.45f, 0.95f) / Mathf.Max(0.5f, m_Skill));
+                    AlertAllies(m_LastKnown);
+                }
+                else if (!wasVisible)
+                {
+                    m_ReactAt = Mathf.Max(m_ReactAt, Time.time + Random.Range(0.2f, 0.45f));
+                }
+            }
+        }
+
+        void AlertAllies(Vector3 pos)
+        {
+            foreach (var a in All)
+            {
+                if (a is EnemyAI e && e != this && !e.IsDead && e.Current != State.Combat
+                    && Vector3.Distance(e.transform.position, transform.position) < 18f)
+                    e.Investigate(pos + Random.insideUnitSphere * 4f);
+            }
+        }
+
+        // ── 상태 전환 ────────────────────────────
+
+        void EnterPatrol()
+        {
+            Current = State.Patrol;
+            m_Agent.speed = 1.6f;
+            m_Agent.updateRotation = true;
+            m_WaitUntil = Time.time + Random.Range(0.5f, 3f);
+        }
+
+        public void Investigate(Vector3 pos)
+        {
+            if (IsDead || Current == State.Combat) return;
+            Current = State.Investigate;
+            m_Agent.speed = 2.6f;
+            m_Agent.updateRotation = true;
+            SetDestination(pos);
+            m_StateUntil = Time.time + 20f;
+        }
+
+        void EnterCombat(float reaction)
+        {
+            Current = State.Combat;
+            m_Agent.speed = 3.2f;
+            m_Agent.updateRotation = false;
+            m_ReactAt = Time.time + reaction;
+            m_SightTime = 0f;
+            m_NextStrafe = Time.time + Random.Range(0.5f, 1.5f);
+        }
+
+        void EnterSearch()
+        {
+            Current = State.Search;
+            m_Agent.speed = 2.2f;
+            m_Agent.updateRotation = true;
+            m_StateUntil = Time.time + Random.Range(10f, 16f);
+            m_WaitUntil = 0f;
+        }
+
+        bool SetDestination(Vector3 p)
+        {
+            if (!m_Agent.isOnNavMesh) return false;
+            if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas))
+                return m_Agent.SetDestination(hit.position);
+            return false;
+        }
+
+        bool Arrived => !m_Agent.pathPending && m_Agent.remainingDistance <= m_Agent.stoppingDistance + 0.3f;
+
+        // ── 매 프레임 ────────────────────────────
+
+        void Update()
+        {
+            if (IsDead) return;
+            float dt = Time.deltaTime;
+            Health.Tick(dt);
+            if (Health.IsDead) { CheckDeathFromTick(); return; }
+
+            if (Time.time >= m_NextThink)
+            {
+                m_NextThink = Time.time + 0.15f;
+                Think();
+            }
+
+            m_Gun.Tick();
+            if (m_TargetVisible) m_SightTime += dt; else m_SightTime = 0f;
+
+            switch (Current)
+            {
+                case State.Patrol: UpdatePatrol(); break;
+                case State.Investigate: UpdateInvestigate(); break;
+                case State.Combat: UpdateCombat(dt); break;
+                case State.Search: UpdateSearch(); break;
+            }
+
+            Visual.SetMoveSpeed(m_Agent.velocity.magnitude);
+        }
+
+        void UpdatePatrol()
+        {
+            if (Time.time < m_WaitUntil) return;
+            if (Arrived)
+            {
+                if (Random.value < 0.5f) { m_WaitUntil = Time.time + Random.Range(1.5f, 5f); }
+                else SetDestination(m_Home + Random.insideUnitSphere * m_PatrolRadius);
+            }
+        }
+
+        void UpdateInvestigate()
+        {
+            if (Arrived || Time.time > m_StateUntil) EnterSearch();
+        }
+
+        void UpdateSearch()
+        {
+            if (Time.time > m_StateUntil) { EnterPatrol(); SetDestination(m_Home); return; }
+            if (Time.time < m_WaitUntil) return;
+            if (Arrived)
+            {
+                m_WaitUntil = Time.time + Random.Range(0.8f, 2.5f);
+                SetDestination(m_LastKnown + Random.insideUnitSphere * 9f);
+            }
+        }
+
+        void UpdateCombat(float dt)
+        {
+            if (m_Target == null || m_Target.IsDead)
+            {
+                EnterSearch();
+                return;
+            }
+
+            Vector3 toTarget = m_Target.transform.position - transform.position;
+            float dist = toTarget.magnitude;
+
+            if (m_TargetVisible)
+            {
+                // 상대를 바라본다
+                Vector3 flat = new Vector3(toTarget.x, 0, toTarget.z);
+                if (flat.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(flat), dt * 420f);
+
+                // 거리 조절과 옆걸음
+                float preferred = Mathf.Clamp(m_Gun.Stats.Range * 0.4f, 6f, 24f);
+                if (Time.time >= m_NextStrafe)
+                {
+                    m_NextStrafe = Time.time + Random.Range(1.2f, 2.8f);
+                    Vector3 side = Vector3.Cross(Vector3.up, flat.normalized) * (Random.value < 0.5f ? -1f : 1f);
+                    Vector3 dest;
+                    if (dist > preferred + 5f) dest = transform.position + flat.normalized * 5f + side * 2f;
+                    else if (dist < 4f) dest = transform.position - flat.normalized * 4f + side * 2f;
+                    else dest = transform.position + side * Random.Range(2f, 4.5f);
+                    SetDestination(dest);
+                }
+
+                TryShoot(dist);
+            }
+            else
+            {
+                // 놓쳤으면 마지막 위치로
+                float lost = Time.time - m_LastSeen;
+                if (lost > 1.2f)
+                {
+                    m_Agent.updateRotation = true;
+                    SetDestination(m_LastKnown);
+                    if (Arrived || lost > 9f) EnterSearch();
+                }
+                if (m_Gun.Item.LoadedAmmo < m_Gun.Stats.MagazineSize / 2) m_Gun.StartReload(n => n, 999);
+            }
+        }
+
+        void TryShoot(float dist)
+        {
+            if (Time.time < m_ReactAt || Time.time < m_NextShot) return;
+            if (m_Gun.IsReloading) return;
+            if (m_Gun.Item.LoadedAmmo <= 0)
+            {
+                m_Gun.StartReload(n => n, 999);
+                Sfx.Play(Sfx.ReloadStart, transform.position, 0.5f);
+                return;
+            }
+            if (!m_Gun.Trigger(true, true, out _)) return;
+            m_Gun.Trigger(false, false, out _);
+
+            var s = m_Gun.Stats;
+            // 조준 오차: 오래 볼수록, 실력이 좋을수록 정확해진다.
+            float errDeg = Mathf.Lerp(8f, 1.8f, Mathf.Clamp01(m_SightTime / 2.5f)) / Mathf.Max(0.4f, m_Skill);
+            var targetActor = m_Target;
+            Vector3 aim = Random.value < 0.08f * m_Skill ? targetActor.EyePosition : targetActor.ChestPosition;
+            if (targetActor is PlayerController pc && pc.IsSprinting) errDeg *= 1.4f;
+            float errMeters = Mathf.Tan(errDeg * Mathf.Deg2Rad) * dist;
+            aim += Random.insideUnitSphere * errMeters;
+
+            Vector3 origin = transform.position + Vector3.up * PlayerController.GunHeight;
+            Ballistics.Fire(this, origin, aim, s, 1f, m_DamageMul, new Color(1f, 0.5f, 0.4f, 0.9f), null);
+            Fx.MuzzleFlash(Visual.Muzzle.position);
+            Sfx.Play(Sfx.ForWeapon(m_Weapon.Def), Visual.Muzzle.position, 0.85f, 0.08f, 120f);
+            Visual.Kick();
+
+            if (s.Automatic)
+            {
+                if (m_BurstLeft <= 0) m_BurstLeft = Random.Range(3, 7);
+                m_BurstLeft--;
+                m_NextShot = Time.time + (m_BurstLeft > 0 ? s.FireInterval * 1.15f : Random.Range(0.45f, 1f));
+            }
+            else
+            {
+                m_NextShot = Time.time + s.FireInterval * Random.Range(1.6f, 2.8f) / Mathf.Max(0.5f, m_Skill);
+            }
+        }
+
+        protected override void OnDamaged(DamageResult r, Actor attacker, Vector3 hitPoint)
+        {
+            if (attacker == null) return;
+            m_LastKnown = attacker.transform.position;
+            m_LastSeen = Time.time;
+            if (Current != State.Combat)
+            {
+                EnterCombat(Random.Range(0.25f, 0.6f));
+                Vector3 flat = attacker.transform.position - transform.position;
+                flat.y = 0;
+                if (flat.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(flat);
+                AlertAllies(m_LastKnown);
+            }
+        }
+
+        protected override void OnDeath(Actor killer)
+        {
+            Noise.Emitted -= OnNoise;
+            if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
+            m_Agent.enabled = false;
+            var body = GetComponent<CapsuleCollider>();
+            if (body != null) body.enabled = false;
+
+            // 잔해를 뒤질 수 있게 만든다
+            var loot = gameObject.AddComponent<LootContainer>();
+            var rng = new System.Random(GetInstanceID() ^ (int)(Time.time * 1000));
+            loot.Init(ContainerKind.EnemyBody, rng, Elite ? 2f : 1f, true, Elite ? "정예 인형 잔해" : "인형 잔해");
+            m_Gun.CancelReload();
+            loot.Grid.TryAdd(m_Weapon);
+            var ammo = ItemDatabase.Create(m_Weapon.Def.Weapon.AmmoId, Random.Range(8, 36));
+            loot.Grid.TryAdd(ammo);
+            if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
+            if (Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
+        }
+    }
+}

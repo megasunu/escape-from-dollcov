@@ -1,0 +1,93 @@
+using System;
+
+namespace Dollcov.Core.Items
+{
+    /// <summary>
+    /// 실제로 존재하는 물건 하나(또는 한 묶음).
+    /// </summary>
+    public sealed class ItemInstance
+    {
+        static int s_NextUid = 1;
+
+        public int Uid;
+        public ItemDefinition Def;
+        public int Count = 1;
+        /// <summary>방어구 내구도, 의료품 남은 치료량.</summary>
+        public float Durability;
+        /// <summary>무기에 장전된 탄 수.</summary>
+        public int LoadedAmmo;
+        /// <summary>남은 사용 횟수 (횟수 방식 의료품).</summary>
+        public int UsesLeft;
+
+        public int X;
+        public int Y;
+        public bool Rotated;
+
+        /// <summary>배낭일 때 들어 있는 내용물.</summary>
+        public GridInventory Contents;
+
+        /// <summary>지금 들어 있는 격자. 없으면 null.</summary>
+        public GridInventory Owner;
+
+        public int Width => Rotated ? Def.Height : Def.Width;
+        public int Height => Rotated ? Def.Width : Def.Height;
+
+        public ItemInstance(ItemDefinition def, int count = 1)
+        {
+            Def = def ?? throw new ArgumentNullException(nameof(def));
+            Uid = s_NextUid++;
+            Count = Math.Max(1, Math.Min(count, def.MaxStack));
+            if (def.Armor != null) Durability = def.Armor.MaxDurability;
+            if (def.Medical != null)
+            {
+                Durability = def.Medical.HealPool;
+                UsesLeft = def.Medical.Uses;
+            }
+            if (def.Backpack != null)
+                Contents = new GridInventory(def.Backpack.GridWidth, def.Backpack.GridHeight, def.Name);
+        }
+
+        /// <summary>불러오기 시 저장된 고유 번호를 쓰고, 이후 번호가 겹치지 않게 한다.</summary>
+        public static void ReserveUid(int uid)
+        {
+            if (uid >= s_NextUid) s_NextUid = uid + 1;
+        }
+
+        /// <summary>현재 가치 (개수, 내구도 반영).</summary>
+        public int Value
+        {
+            get
+            {
+                float v = Def.BasePrice * Count;
+                if (Def.Armor != null && Def.Armor.MaxDurability > 0)
+                    v *= 0.3f + 0.7f * (Durability / Def.Armor.MaxDurability);
+                if (Def.Medical != null)
+                {
+                    if (Def.Medical.HealPool > 0) v *= Math.Max(0.1f, Durability / Def.Medical.HealPool);
+                    else if (Def.Medical.Uses > 1) v *= Math.Max(0.1f, UsesLeft / (float)Def.Medical.Uses);
+                }
+                int total = (int)v;
+                if (Contents != null)
+                    foreach (var it in Contents.Items) total += it.Value;
+                return total;
+            }
+        }
+
+        /// <summary>이 물건 안에 다른 물건이 (중첩 포함) 들어 있는지.</summary>
+        public bool ContainsGrid(GridInventory grid)
+        {
+            if (Contents == null) return false;
+            if (Contents == grid) return true;
+            foreach (var it in Contents.Items)
+                if (it.ContainsGrid(grid)) return true;
+            return false;
+        }
+
+        public ItemInstance SplitOff(int amount)
+        {
+            if (amount <= 0 || amount >= Count) return null;
+            Count -= amount;
+            return new ItemInstance(Def, amount);
+        }
+    }
+}

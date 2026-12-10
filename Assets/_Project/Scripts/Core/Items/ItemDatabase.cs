@@ -1,0 +1,160 @@
+using System.Collections.Generic;
+
+namespace Dollcov.Core.Items
+{
+    /// <summary>
+    /// 게임에 등장하는 모든 물건의 정의. 이름과 수치는 원작 게임과 무관한 자체 설정이다.
+    /// </summary>
+    public static class ItemDatabase
+    {
+        static readonly Dictionary<string, ItemDefinition> s_Items = new Dictionary<string, ItemDefinition>();
+        static bool s_Built;
+
+        public static IEnumerable<ItemDefinition> All
+        {
+            get { EnsureBuilt(); return s_Items.Values; }
+        }
+
+        public static ItemDefinition Get(string id)
+        {
+            EnsureBuilt();
+            return s_Items.TryGetValue(id, out var d) ? d : null;
+        }
+
+        public static ItemInstance Create(string id, int count = 1)
+        {
+            var def = Get(id);
+            if (def == null) return null;
+            var it = new ItemInstance(def, count);
+            if (def.Weapon != null) it.LoadedAmmo = def.Weapon.MagazineSize;
+            return it;
+        }
+
+        static void Add(ItemDefinition d) => s_Items[d.Id] = d;
+
+        static void EnsureBuilt()
+        {
+            if (s_Built) return;
+            s_Built = true;
+
+            // ── 탄약 ──────────────────────────────
+            Add(new ItemDefinition { Id = "ammo_9", Name = "9밀리 권총탄", ShortName = "9밀리", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 60, LootWeight = 40, Color = 0xC8A040,
+                Description = "권총과 기관단총에 쓰는 흔한 탄." });
+            Add(new ItemDefinition { Id = "ammo_556", Name = "5.56밀리 소총탄", ShortName = "5.56", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 140, LootWeight = 25, Color = 0xB09030, Rarity = ItemRarity.Uncommon,
+                Description = "돌격 소총용 탄. 방탄복을 어느 정도 뚫는다." });
+            Add(new ItemDefinition { Id = "ammo_762", Name = "7.62밀리 저격탄", ShortName = "7.62", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 260, LootWeight = 12, Color = 0xA07820, Rarity = ItemRarity.Rare,
+                Description = "지정사수 소총용 고위력 탄." });
+            Add(new ItemDefinition { Id = "ammo_12g", Name = "12구경 산탄", ShortName = "12구경", Category = ItemCategory.Ammo,
+                MaxStack = 20, BasePrice = 90, LootWeight = 25, Color = 0xB03030,
+                Description = "가까운 거리에서 위력적인 산탄." });
+
+            // ── 무기 ──────────────────────────────
+            Add(new ItemDefinition { Id = "wpn_p9", Name = "P9 권총", ShortName = "P9", Category = ItemCategory.Weapon,
+                Width = 2, Height = 1, BasePrice = 9000, LootWeight = 14, Color = 0x505860,
+                Description = "가볍고 믿을 만한 반자동 권총.",
+                Weapon = new WeaponStats { Damage = 26, FireInterval = 0.16f, MagazineSize = 15, ReloadTime = 1.5f,
+                    Spread = 2.6f, Range = 45, Automatic = false, Penetration = 0.1f, NoiseRadius = 40, AmmoId = "ammo_9" } });
+            Add(new ItemDefinition { Id = "wpn_mk", Name = "MK 기관단총", ShortName = "MK", Category = ItemCategory.Weapon,
+                Width = 3, Height = 2, BasePrice = 24000, LootWeight = 8, Color = 0x404850, Rarity = ItemRarity.Uncommon,
+                Description = "연사력이 높은 기관단총. 근거리 실내전에 강하다.",
+                Weapon = new WeaponStats { Damage = 22, FireInterval = 0.075f, MagazineSize = 30, ReloadTime = 2.1f,
+                    Spread = 4.2f, Range = 50, Automatic = true, Penetration = 0.15f, NoiseRadius = 50, AmmoId = "ammo_9" } });
+            Add(new ItemDefinition { Id = "wpn_sg", Name = "브루저 산탄총", ShortName = "브루저", Category = ItemCategory.Weapon,
+                Width = 4, Height = 1, BasePrice = 21000, LootWeight = 8, Color = 0x5A4030, Rarity = ItemRarity.Uncommon,
+                Description = "펌프식 산탄총. 한 방에 산탄 8발이 퍼진다.",
+                Weapon = new WeaponStats { Damage = 15, FireInterval = 0.8f, MagazineSize = 6, ReloadTime = 3.0f,
+                    Spread = 8.5f, Range = 30, Automatic = false, Pellets = 8, Penetration = 0.05f, NoiseRadius = 60, AmmoId = "ammo_12g" } });
+            Add(new ItemDefinition { Id = "wpn_ar", Name = "AR-7 돌격소총", ShortName = "AR-7", Category = ItemCategory.Weapon,
+                Width = 4, Height = 2, BasePrice = 52000, LootWeight = 4, Color = 0x3A4038, Rarity = ItemRarity.Rare,
+                Description = "균형 잡힌 자동 소총. 관통력이 좋다.",
+                Weapon = new WeaponStats { Damage = 36, FireInterval = 0.1f, MagazineSize = 30, ReloadTime = 2.5f,
+                    Spread = 2.2f, Range = 80, Automatic = true, Penetration = 0.45f, NoiseRadius = 70, AmmoId = "ammo_556" } });
+            Add(new ItemDefinition { Id = "wpn_dmr", Name = "롱보우 지정사수소총", ShortName = "롱보우", Category = ItemCategory.Weapon,
+                Width = 5, Height = 1, BasePrice = 78000, LootWeight = 2, Color = 0x30362E, Rarity = ItemRarity.Legendary,
+                Description = "멀리 있는 적을 한두 발로 쓰러뜨리는 반자동 소총.",
+                Weapon = new WeaponStats { Damage = 72, FireInterval = 0.38f, MagazineSize = 10, ReloadTime = 2.8f,
+                    Spread = 0.6f, Range = 110, Automatic = false, Penetration = 0.65f, NoiseRadius = 85, AmmoId = "ammo_762" } });
+
+            // ── 의료품 ────────────────────────────
+            Add(new ItemDefinition { Id = "med_bandage", Name = "붕대", ShortName = "붕대", Category = ItemCategory.Medical,
+                BasePrice = 1200, LootWeight = 30, Color = 0xE8E8E0,
+                Description = "가벼운 출혈을 멈춘다.",
+                Medical = new MedicalStats { StopsLightBleeding = true, UseTime = 2.5f, Uses = 1 } });
+            Add(new ItemDefinition { Id = "med_tourniquet", Name = "지혈대", ShortName = "지혈대", Category = ItemCategory.Medical,
+                BasePrice = 3500, LootWeight = 14, Color = 0x303030, Rarity = ItemRarity.Uncommon,
+                Description = "심한 출혈을 멈춘다.",
+                Medical = new MedicalStats { StopsHeavyBleeding = true, StopsLightBleeding = true, UseTime = 3f, Uses = 1 } });
+            Add(new ItemDefinition { Id = "med_splint", Name = "부목", ShortName = "부목", Category = ItemCategory.Medical,
+                BasePrice = 2800, LootWeight = 14, Color = 0xC09060,
+                Description = "골절을 고정한다.",
+                Medical = new MedicalStats { FixesFracture = true, UseTime = 4f, Uses = 1 } });
+            Add(new ItemDefinition { Id = "med_kit", Name = "구급상자", ShortName = "구급", Category = ItemCategory.Medical,
+                Width = 1, Height = 2, BasePrice = 9500, LootWeight = 10, Color = 0xD03030, Rarity = ItemRarity.Uncommon,
+                Description = "체력을 회복하고 가벼운 출혈을 멈춘다. 치료량 300.",
+                Medical = new MedicalStats { HealPool = 300, HealPerSecond = 35, StopsLightBleeding = true, UseTime = 3f } });
+            Add(new ItemDefinition { Id = "med_surgery", Name = "야전 수술 도구", ShortName = "수술", Category = ItemCategory.Medical,
+                Width = 2, Height = 1, BasePrice = 28000, LootWeight = 3, Color = 0x3070A0, Rarity = ItemRarity.Rare,
+                Description = "파괴된 부위를 되살린다. 2회 사용.",
+                Medical = new MedicalStats { HealPool = 0, RestoresDestroyed = true, UseTime = 8f, Uses = 2 } });
+            Add(new ItemDefinition { Id = "med_painkiller", Name = "진통제", ShortName = "진통제", Category = ItemCategory.Medical,
+                BasePrice = 4200, LootWeight = 14, Color = 0x40A060,
+                Description = "90초 동안 골절과 부위 파괴로 인한 불이익을 무시한다.",
+                Medical = new MedicalStats { PainkillerDuration = 90, UseTime = 1.5f, Uses = 4 } });
+
+            // ── 방어구 ────────────────────────────
+            Add(new ItemDefinition { Id = "arm_light", Name = "경량 방탄조끼", ShortName = "경량조끼", Category = ItemCategory.Armor,
+                Width = 3, Height = 3, BasePrice = 18000, LootWeight = 6, Color = 0x5A6A50,
+                Description = "가슴과 배를 보호한다. 방호 2등급.",
+                Armor = new ArmorStats { ArmorClass = 2, MaxDurability = 45 } });
+            Add(new ItemDefinition { Id = "arm_tactical", Name = "전술 방탄복", ShortName = "전술복", Category = ItemCategory.Armor,
+                Width = 3, Height = 3, BasePrice = 46000, LootWeight = 3, Color = 0x3A4A3A, Rarity = ItemRarity.Rare,
+                Description = "가슴과 배를 보호한다. 방호 4등급.",
+                Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 65 } });
+
+            // ── 배낭 ──────────────────────────────
+            Add(new ItemDefinition { Id = "bag_small", Name = "소형 배낭", ShortName = "소형배낭", Category = ItemCategory.Backpack,
+                Width = 3, Height = 3, BasePrice = 7000, LootWeight = 6, Color = 0x6A5A40,
+                Description = "4×4 칸.",
+                Backpack = new BackpackStats { GridWidth = 4, GridHeight = 4 } });
+            Add(new ItemDefinition { Id = "bag_tactical", Name = "전술 배낭", ShortName = "전술배낭", Category = ItemCategory.Backpack,
+                Width = 4, Height = 4, BasePrice = 26000, LootWeight = 3, Color = 0x4A5A3A, Rarity = ItemRarity.Uncommon,
+                Description = "5×6 칸.",
+                Backpack = new BackpackStats { GridWidth = 5, GridHeight = 6 } });
+
+            // ── 귀중품과 재료 ─────────────────────
+            Add(new ItemDefinition { Id = "val_dollhead", Name = "도자기 인형 머리", ShortName = "인형머리", Category = ItemCategory.Valuable,
+                BasePrice = 4500, LootWeight = 26, Color = 0xF0E0D8,
+                Description = "돌코프 공장에서 만들던 인형의 머리. 수집가들이 찾는다." });
+            Add(new ItemDefinition { Id = "val_music_box", Name = "태엽 오르골", ShortName = "오르골", Category = ItemCategory.Valuable,
+                Width = 2, Height = 1, BasePrice = 14000, LootWeight = 12, Color = 0xB08060, Rarity = ItemRarity.Uncommon,
+                Description = "아직 노래가 나온다." });
+            Add(new ItemDefinition { Id = "val_gold_chain", Name = "금목걸이", ShortName = "금목걸이", Category = ItemCategory.Valuable,
+                BasePrice = 21000, LootWeight = 8, Color = 0xE0C040, Rarity = ItemRarity.Rare,
+                Description = "작지만 비싸다." });
+            Add(new ItemDefinition { Id = "val_core", Name = "인형 동력 핵", ShortName = "동력핵", Category = ItemCategory.Valuable,
+                Width = 1, Height = 1, BasePrice = 65000, LootWeight = 2, Color = 0x60D0F0, Rarity = ItemRarity.Legendary,
+                Description = "움직이는 인형의 심장. 엄청난 값에 팔린다." });
+            Add(new ItemDefinition { Id = "val_gpu", Name = "연산 기판", ShortName = "기판", Category = ItemCategory.Valuable,
+                Width = 2, Height = 1, BasePrice = 42000, LootWeight = 4, Color = 0x309050, Rarity = ItemRarity.Rare,
+                Description = "고성능 연산 장치." });
+            Add(new ItemDefinition { Id = "mat_bolts", Name = "볼트 묶음", ShortName = "볼트", Category = ItemCategory.Material,
+                MaxStack = 5, BasePrice = 900, LootWeight = 30, Color = 0x909090,
+                Description = "흔한 부품." });
+            Add(new ItemDefinition { Id = "mat_wire", Name = "구리 전선", ShortName = "전선", Category = ItemCategory.Material,
+                MaxStack = 5, BasePrice = 1500, LootWeight = 26, Color = 0xC07040,
+                Description = "흔한 재료." });
+            Add(new ItemDefinition { Id = "mat_battery", Name = "축전지", ShortName = "축전지", Category = ItemCategory.Material,
+                Width = 1, Height = 2, BasePrice = 6500, LootWeight = 14, Color = 0x404040, Rarity = ItemRarity.Uncommon,
+                Description = "아직 충전되어 있다." });
+            Add(new ItemDefinition { Id = "mat_fuel", Name = "연료통", ShortName = "연료", Category = ItemCategory.Material,
+                Width = 2, Height = 2, BasePrice = 11000, LootWeight = 8, Color = 0xA02020, Rarity = ItemRarity.Uncommon,
+                Description = "무겁지만 값어치가 있다." });
+            Add(new ItemDefinition { Id = "mat_joint", Name = "인형 관절 부품", ShortName = "관절", Category = ItemCategory.Material,
+                MaxStack = 3, BasePrice = 3200, LootWeight = 20, Color = 0xD8C8C0,
+                Description = "정밀하게 깎은 구체 관절." });
+        }
+    }
+}

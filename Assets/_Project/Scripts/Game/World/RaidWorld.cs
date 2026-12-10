@@ -1,0 +1,479 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Loot;
+using Dollcov.Core.Profile;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Dollcov.Game
+{
+    public struct RaidOutcome
+    {
+        public bool Survived;
+        public string Reason;
+        public int Kills;
+        public float TimeSpent;
+        public int ValueIn;
+        public int ValueOut;
+    }
+
+    /// <summary>
+    /// 한 판의 전장. 지도를 자동으로 만들고, 시간·탈출·사망을 관리한다.
+    /// </summary>
+    public class RaidWorld : MonoBehaviour
+    {
+        public static RaidWorld Current { get; private set; }
+
+        public const float HalfSize = 75f;
+        public const float ExtractSeconds = 7f;
+
+        public string MapName = "돌코프 외곽 공장지대";
+        public float Duration = 20f * 60f;
+        public float TimeLeft { get; private set; }
+        public PlayerController Player { get; private set; }
+        public readonly List<ExtractionPoint> Extractions = new List<ExtractionPoint>();
+        public readonly List<EnemyAI> Enemies = new List<EnemyAI>();
+        public ExtractionPoint ExtractingAt { get; private set; }
+        public float ExtractProgress => ExtractingAt == null ? 0f : Mathf.Clamp01(m_ExtractTimer / ExtractSeconds);
+        public bool HasEnded { get; private set; }
+
+        public event Action<RaidOutcome> Ended;
+
+        System.Random m_Rng;
+        readonly List<Rect> m_Occupied = new List<Rect>();
+        readonly List<Vector3> m_EnemySpots = new List<Vector3>();
+        Vector3 m_EliteSpot;
+        NavMeshDataInstance m_Nav;
+        float m_ExtractTimer;
+        float m_DeathTimer = -1f;
+        int m_ValueIn;
+        int m_LastBeep;
+
+        public static RaidWorld Build(int seed, PlayerProfile profile, TopDownCamera cam)
+        {
+            var go = new GameObject("전장");
+            var w = go.AddComponent<RaidWorld>();
+            Current = w;
+            w.m_Rng = new System.Random(seed);
+            w.TimeLeft = w.Duration;
+            w.Generate(profile, cam);
+            return w;
+        }
+
+        void OnDestroy()
+        {
+            if (m_Nav.valid) NavMesh.RemoveNavMeshData(m_Nav);
+            if (Current == this) Current = null;
+        }
+
+        float R(float a, float b) => a + (float)m_Rng.NextDouble() * (b - a);
+        int RI(int a, int bExclusive) => m_Rng.Next(a, bExclusive);
+        bool Chance(float p) => m_Rng.NextDouble() < p;
+
+        // ── 지도 생성 ────────────────────────────
+
+        void Generate(PlayerProfile profile, TopDownCamera cam)
+        {
+            var t = transform;
+            var grass = new Color(0.34f, 0.39f, 0.27f);
+            var asphalt = new Color(0.24f, 0.24f, 0.26f);
+            var concrete = new Color(0.55f, 0.54f, 0.5f);
+
+            Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅");
+
+            // 도로 (칸 사이)
+            foreach (float c in new[] { -23f, 23f })
+            {
+                Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로");
+                Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로");
+                for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
+                    Prim.Box(t, new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f), false, "차선");
+            }
+
+            // 외곽 담장
+            BuildFence(t, concrete);
+
+            // 3×3 구역
+            for (int gx = -1; gx <= 1; gx++)
+            for (int gz = -1; gz <= 1; gz++)
+            {
+                var center = new Vector3(gx * 46f, 0, gz * 46f);
+                if (gx == 0 && gz == 0) BuildFactory(center);
+                else if (Chance(0.72f)) BuildHouse(center + new Vector3(R(-4, 4), 0, R(-4, 4)), R(12, 19), R(10, 15));
+                else BuildYard(center);
+            }
+
+            // 흩어진 엄폐물과 나무
+            for (int i = 0; i < 45; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 4, HalfSize - 4), 0, R(-HalfSize + 4, HalfSize - 4));
+                if (Blocked(p, 3f)) continue;
+                if (Chance(0.55f)) BuildTree(p);
+                else if (Chance(0.5f)) BuildCar(p, R(0, 360));
+                else BuildBarrier(p, R(0, 360));
+                Occupy(p, 3f);
+            }
+
+            // 밖에 놓인 상자
+            for (int i = 0; i < 10; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 6, HalfSize - 6), 0, R(-HalfSize + 6, HalfSize - 6));
+                if (Blocked(p, 1.5f)) continue;
+                LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f);
+                Occupy(p, 1.5f);
+            }
+
+            // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)
+            string[] sideNames = { "서쪽 철로", "동쪽 검문소", "북쪽 하수구", "남쪽 정문" };
+            int spawnSide = RI(0, 4);
+            Vector3 spawn = SidePoint(spawnSide, 66f, R(-40, 40));
+            var exits = new List<ExtractionPoint>();
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == spawnSide) continue;
+                var p = SidePoint(s, 68f, R(-45, 45));
+                var e = ExtractionPoint.Create(t, p, sideNames[s]);
+                exits.Add(e);
+                Extractions.Add(e);
+            }
+            int closed = RI(0, exits.Count);
+            for (int i = 0; i < exits.Count; i++) exits[i].SetActive(i != closed);
+
+            BuildNavMesh();
+            if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas)) spawn = spawnHit.position;
+
+            // 플레이어
+            Player = PlayerController.Spawn(spawn, Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg, profile);
+            Player.transform.SetParent(t, true);
+            Player.Cam = cam;
+            cam.Target = Player.transform;
+            cam.SnapTo(Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg);
+            m_ValueIn = profile.Loadout.TotalValue();
+
+            // 적 배치
+            int count = 13;
+            Shuffle(m_EnemySpots);
+            foreach (var p in m_EnemySpots)
+            {
+                if (Enemies.Count >= count) break;
+                if (Vector3.Distance(p, spawn) < 40f) continue;
+                var e = EnemyAI.Spawn(t, p, m_Rng, false);
+                if (e != null) Enemies.Add(e);
+            }
+            var boss = EnemyAI.Spawn(t, m_EliteSpot, m_Rng, true);
+            if (boss != null) Enemies.Add(boss);
+        }
+
+        Vector3 SidePoint(int side, float dist, float along)
+        {
+            switch (side)
+            {
+                case 0: return new Vector3(-dist, 0, along);
+                case 1: return new Vector3(dist, 0, along);
+                case 2: return new Vector3(along, 0, dist);
+                default: return new Vector3(along, 0, -dist);
+            }
+        }
+
+        void Shuffle<T>(List<T> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = m_Rng.Next(i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+
+        void Occupy(Vector3 c, float half) => m_Occupied.Add(new Rect(c.x - half, c.z - half, half * 2, half * 2));
+        void OccupyRect(Vector3 c, float w, float d) => m_Occupied.Add(new Rect(c.x - w / 2, c.z - d / 2, w, d));
+
+        bool Blocked(Vector3 p, float half)
+        {
+            var r = new Rect(p.x - half, p.z - half, half * 2, half * 2);
+            foreach (var o in m_Occupied) if (o.Overlaps(r)) return true;
+            // 도로 위는 비워 둔다 (차는 예외로 두지 않음)
+            foreach (float c in new[] { -23f, 23f })
+                if (Mathf.Abs(p.x - c) < 4f + half || Mathf.Abs(p.z - c) < 4f + half) return true;
+            return false;
+        }
+
+        void BuildFence(Transform t, Color c)
+        {
+            float h = 4f, L = HalfSize * 2 + 2;
+            var root = new GameObject("담장").transform;
+            root.SetParent(t, false);
+            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, -HalfSize - 1), h, 1f, c);
+            Wall(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, c);
+            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, c);
+            Wall(root, new Vector3(HalfSize + 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, c);
+            _ = L;
+        }
+
+        /// <summary>a에서 b까지 벽 한 토막.</summary>
+        GameObject Wall(Transform parent, Vector3 a, Vector3 b, float h, float thick, Color c, float baseY = 0f)
+        {
+            Vector3 mid = (a + b) * 0.5f;
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.05f) return null;
+            var go = Prim.Box(parent, Vector3.zero, new Vector3(thick, h, len + thick * 0.5f), c, true, "벽");
+            go.transform.position = new Vector3(mid.x, baseY + h * 0.5f, mid.z);
+            go.transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0, d.z));
+            go.AddComponent<Occluder>();
+            return go;
+        }
+
+        /// <summary>문 구멍이 있는 벽. doorT는 a에서 문 중심까지의 거리 (음수면 문 없음).</summary>
+        void WallWithDoor(Transform parent, Vector3 a, Vector3 b, float h, Color c, float doorT, float doorW = 2.3f)
+        {
+            if (doorT < 0) { Wall(parent, a, b, h, 0.3f, c); return; }
+            Vector3 dir = (b - a).normalized;
+            Vector3 d0 = a + dir * (doorT - doorW * 0.5f);
+            Vector3 d1 = a + dir * (doorT + doorW * 0.5f);
+            Wall(parent, a, d0, h, 0.3f, c);
+            Wall(parent, d1, b, h, 0.3f, c);
+            Wall(parent, d0, d1, h - 2.5f, 0.3f, c, 2.5f); // 문 위 상인방
+        }
+
+        void BuildHouse(Vector3 center, float w, float d)
+        {
+            var root = new GameObject("건물").transform;
+            root.SetParent(transform, false);
+            root.position = center;
+            float h = 3.2f;
+            Color wallC = Color.Lerp(new Color(0.62f, 0.58f, 0.52f), new Color(0.5f, 0.42f, 0.38f), (float)m_Rng.NextDouble());
+            OccupyRect(center, w + 4, d + 4);
+
+            Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.42f, 0.38f, 0.34f), true, "바닥");
+
+            Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
+            Vector3 c10 = center + new Vector3(w / 2, 0, -d / 2);
+            Vector3 c11 = center + new Vector3(w / 2, 0, d / 2);
+            Vector3 c01 = center + new Vector3(-w / 2, 0, d / 2);
+
+            // 문: 최소 두 면
+            int doorA = RI(0, 4);
+            int doorB = (doorA + RI(1, 4)) % 4;
+            float Door(int side, float len) => (side == doorA || side == doorB) ? R(1.8f, len - 1.8f) : -1f;
+            WallWithDoor(root, c00, c10, h, wallC, Door(0, w));
+            WallWithDoor(root, c10, c11, h, wallC, Door(1, d));
+            WallWithDoor(root, c11, c01, h, wallC, Door(2, w));
+            WallWithDoor(root, c01, c00, h, wallC, Door(3, d));
+
+            // 칸막이
+            if (w > 13f)
+            {
+                float x = R(-w * 0.15f, w * 0.15f);
+                WallWithDoor(root, center + new Vector3(x, 0, -d / 2), center + new Vector3(x, 0, d / 2), h, wallC * 0.95f, d * R(0.3f, 0.7f));
+            }
+
+            // 선반
+            for (int i = 0; i < 2; i++)
+            {
+                var p = center + new Vector3(R(-w / 2 + 1.2f, w / 2 - 1.2f), 0, (i == 0 ? -1 : 1) * (d / 2 - 0.6f));
+                var shelf = Prim.Box(root, Vector3.zero, new Vector3(2f, 1.8f, 0.6f), new Color(0.35f, 0.3f, 0.25f), true, "선반");
+                shelf.transform.position = p + Vector3.up * 0.9f;
+                shelf.AddComponent<Occluder>();
+            }
+
+            // 지붕
+            var roof = Prim.Box(root, Vector3.zero, new Vector3(w + 0.6f, 0.3f, d + 0.6f), new Color(0.32f, 0.22f, 0.2f), false, "지붕");
+            roof.transform.position = center + Vector3.up * (h + 0.15f);
+            roof.AddComponent<Occluder>();
+            roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
+
+            // 상자
+            int crates = RI(1, 4);
+            for (int i = 0; i < crates; i++)
+            {
+                var p = center + new Vector3(R(-w / 2 + 1.2f, w / 2 - 1.2f), 0.1f, R(-d / 2 + 1.5f, d / 2 - 1.5f));
+                int roll = RI(0, 100);
+                var kind = roll < 45 ? ContainerKind.Junk : roll < 70 ? ContainerKind.Medical : roll < 93 ? ContainerKind.Weapons : ContainerKind.Safe;
+                LootContainer.CreateCrate(root, p, R(0, 360), kind, m_Rng, 1f);
+            }
+
+            m_EnemySpots.Add(center + new Vector3(R(-w / 4, w / 4), 0, R(-d / 4, d / 4)));
+            m_EnemySpots.Add(center + new Vector3(w / 2 + 3f, 0, R(-d / 2, d / 2)));
+        }
+
+        void BuildFactory(Vector3 center)
+        {
+            var root = new GameObject("공장").transform;
+            root.SetParent(transform, false);
+            root.position = center;
+            float w = 28f, d = 22f, h = 5f;
+            var wallC = new Color(0.45f, 0.47f, 0.5f);
+            OccupyRect(center, w + 4, d + 4);
+
+            Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.38f, 0.38f, 0.4f), true, "바닥");
+            Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
+            Vector3 c10 = center + new Vector3(w / 2, 0, -d / 2);
+            Vector3 c11 = center + new Vector3(w / 2, 0, d / 2);
+            Vector3 c01 = center + new Vector3(-w / 2, 0, d / 2);
+            WallWithDoor(root, c00, c10, h, wallC, w * 0.5f, 3.5f);
+            WallWithDoor(root, c10, c11, h, wallC, d * 0.3f);
+            WallWithDoor(root, c11, c01, h, wallC, w * 0.5f, 3.5f);
+            WallWithDoor(root, c01, c00, h, wallC, d * 0.7f);
+
+            // 내부 작업실
+            WallWithDoor(root, center + new Vector3(-w / 2, 0, 3f), center + new Vector3(-4f, 0, 3f), 3.2f, wallC * 0.9f, 4f);
+            WallWithDoor(root, center + new Vector3(-4f, 0, 3f), center + new Vector3(-4f, 0, d / 2), 3.2f, wallC * 0.9f, 3f);
+
+            // 생산 설비 (엄폐물)
+            for (int i = 0; i < 5; i++)
+            {
+                var p = center + new Vector3(R(-2f, w / 2 - 3f), 0, R(-d / 2 + 3f, 1f));
+                var m = Prim.Box(root, Vector3.zero, new Vector3(R(1.5f, 3f), R(1.2f, 2.2f), R(1.5f, 3f)), new Color(0.3f, 0.35f, 0.4f), true, "설비");
+                m.transform.position = p + Vector3.up * m.transform.localScale.y * 0.5f;
+                m.AddComponent<Occluder>();
+            }
+            // 인형 생산 선반
+            for (int i = 0; i < 4; i++)
+            {
+                var p = center + new Vector3(-w / 2 + 2f + i * 2.6f, 0, -d / 2 + 1.2f);
+                var s = Prim.Box(root, Vector3.zero, new Vector3(2.2f, 2f, 0.7f), new Color(0.4f, 0.32f, 0.28f), true, "선반");
+                s.transform.position = p + Vector3.up;
+                s.AddComponent<Occluder>();
+            }
+
+            var roof = Prim.Box(root, Vector3.zero, new Vector3(w + 0.8f, 0.4f, d + 0.8f), new Color(0.3f, 0.32f, 0.34f), false, "지붕");
+            roof.transform.position = center + Vector3.up * (h + 0.2f);
+            roof.AddComponent<Occluder>();
+            roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
+
+            // 좋은 상자는 작업실 안
+            LootContainer.CreateCrate(root, center + new Vector3(-w / 2 + 2f, 0.1f, d / 2 - 2f), 0, ContainerKind.Safe, m_Rng, 1.5f);
+            LootContainer.CreateCrate(root, center + new Vector3(-7f, 0.1f, d / 2 - 1.5f), 0, ContainerKind.Weapons, m_Rng, 1.5f);
+            LootContainer.CreateCrate(root, center + new Vector3(w / 2 - 2f, 0.1f, -d / 2 + 2f), 90, ContainerKind.Medical, m_Rng, 1.2f);
+            LootContainer.CreateCrate(root, center + new Vector3(4f, 0.1f, 5f), 0, ContainerKind.Junk, m_Rng, 1.2f);
+
+            m_EliteSpot = center + new Vector3(-8f, 0, 7f);
+            m_EnemySpots.Add(center + new Vector3(6f, 0, -4f));
+            m_EnemySpots.Add(center + new Vector3(-6f, 0, -6f));
+            m_EnemySpots.Add(center + new Vector3(10f, 0, 6f));
+        }
+
+        void BuildYard(Vector3 center)
+        {
+            var root = new GameObject("적치장").transform;
+            root.SetParent(transform, false);
+            OccupyRect(center, 26, 26);
+            Color[] cols = { new Color(0.6f, 0.25f, 0.2f), new Color(0.2f, 0.35f, 0.55f), new Color(0.3f, 0.45f, 0.3f), new Color(0.7f, 0.55f, 0.2f) };
+            int n = RI(3, 6);
+            for (int i = 0; i < n; i++)
+            {
+                var p = center + new Vector3(R(-10, 10), 0, R(-10, 10));
+                var box = Prim.Box(root, Vector3.zero, new Vector3(2.5f, 2.6f, 6f), cols[RI(0, cols.Length)], true, "화물 컨테이너");
+                box.transform.position = p + Vector3.up * 1.3f;
+                box.transform.rotation = Quaternion.Euler(0, RI(0, 4) * 90 + R(-8, 8), 0);
+                box.AddComponent<Occluder>();
+            }
+            for (int i = 0; i < 2; i++)
+                LootContainer.CreateCrate(root, center + new Vector3(R(-11, 11), 0, R(-11, 11)), R(0, 360),
+                    Chance(0.3f) ? ContainerKind.Weapons : ContainerKind.Junk, m_Rng, 1f);
+            m_EnemySpots.Add(center + new Vector3(R(-6, 6), 0, R(-6, 6)));
+        }
+
+        void BuildTree(Vector3 p)
+        {
+            var root = new GameObject("나무").transform;
+            root.SetParent(transform, false);
+            root.position = p;
+            Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 1.5f, 0), new Vector3(0.35f, 1.5f, 0.35f), new Color(0.35f, 0.25f, 0.18f), true, "줄기");
+            float s = R(2.6f, 3.6f);
+            Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 3.6f, 0), new Vector3(s, s * 0.85f, s), new Color(0.22f, 0.38f, 0.2f), false, "잎");
+            root.gameObject.AddComponent<Occluder>();
+        }
+
+        void BuildCar(Vector3 p, float yaw)
+        {
+            var root = new GameObject("버려진 차").transform;
+            root.SetParent(transform, false);
+            root.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+            var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
+            Prim.Box(root, new Vector3(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), c, true, "차체");
+            Prim.Box(root, new Vector3(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), c * 0.8f, true, "지붕");
+            root.gameObject.AddComponent<Occluder>();
+        }
+
+        void BuildBarrier(Vector3 p, float yaw)
+        {
+            var b = Prim.Box(transform, Vector3.zero, new Vector3(2.4f, 1.05f, 0.55f), new Color(0.6f, 0.6f, 0.58f), true, "방호벽");
+            b.transform.SetPositionAndRotation(p + Vector3.up * 0.525f, Quaternion.Euler(0, yaw, 0));
+        }
+
+        void BuildNavMesh()
+        {
+            Physics.SyncTransforms();
+            var sources = new List<NavMeshBuildSource>();
+            var markups = new List<NavMeshBuildMarkup>();
+            var bounds = new Bounds(Vector3.zero, new Vector3(HalfSize * 2 + 10, 20f, HalfSize * 2 + 10));
+            NavMeshBuilder.CollectSources(bounds, Layers.ShotMask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
+            var settings = NavMesh.GetSettingsByID(0);
+            settings.agentRadius = 0.4f;
+            settings.agentHeight = 1.7f;
+            settings.agentClimb = 0.35f;
+            var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+            if (data != null) m_Nav = NavMesh.AddNavMeshData(data);
+        }
+
+        // ── 진행 관리 ────────────────────────────
+
+        void Update()
+        {
+            if (HasEnded || Player == null) return;
+            float dt = Time.deltaTime;
+            TimeLeft -= dt;
+            if (TimeLeft <= 0f)
+            {
+                End(false, "시간 초과 — 실종 처리");
+                return;
+            }
+
+            if (Player.IsDead)
+            {
+                if (m_DeathTimer < 0f) m_DeathTimer = 2.8f;
+                m_DeathTimer -= dt;
+                if (m_DeathTimer <= 0f) End(false, "사망");
+                return;
+            }
+
+            ExtractionPoint inside = null;
+            foreach (var e in Extractions)
+                if (e.Active && e.Inside(Player.transform.position)) { inside = e; break; }
+
+            if (inside != ExtractingAt)
+            {
+                ExtractingAt = inside;
+                m_ExtractTimer = 0f;
+                m_LastBeep = 0;
+            }
+            if (ExtractingAt != null)
+            {
+                m_ExtractTimer += dt;
+                int sec = Mathf.FloorToInt(m_ExtractTimer);
+                if (sec > m_LastBeep) { m_LastBeep = sec; Sfx.Play2D(Sfx.Beep, 0.6f); }
+                if (m_ExtractTimer >= ExtractSeconds) End(true, ExtractingAt.DisplayName + "(으)로 탈출 성공");
+            }
+        }
+
+        void End(bool survived, string reason)
+        {
+            if (HasEnded) return;
+            HasEnded = true;
+            var outcome = new RaidOutcome
+            {
+                Survived = survived,
+                Reason = reason,
+                Kills = Player != null ? Player.Kills : 0,
+                TimeSpent = Duration - Mathf.Max(0f, TimeLeft),
+                ValueIn = m_ValueIn,
+                ValueOut = survived && Player != null ? Player.Loadout.TotalValue() : 0,
+            };
+            Ended?.Invoke(outcome);
+        }
+
+        /// <summary>일시 정지 메뉴의 "포기하고 나가기".</summary>
+        public void Abandon() => End(false, "작전 포기");
+    }
+}

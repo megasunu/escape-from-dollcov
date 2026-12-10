@@ -1,0 +1,56 @@
+using Dollcov.Core.Items;
+
+namespace Dollcov.Core.Health
+{
+    /// <summary>의료품 사용 규칙.</summary>
+    public static class MedicalLogic
+    {
+        /// <summary>지금 이 의료품을 쓸 이유가 있는지. 없으면 reason에 이유를 담는다.</summary>
+        public static bool IsUseful(HealthModel h, ItemInstance item, out string reason)
+        {
+            reason = null;
+            var m = item.Def.Medical;
+            if (m == null) { reason = "의료품이 아닙니다."; return false; }
+            if (m.StopsHeavyBleeding && h.HasHeavyBleeding) return true;
+            if (m.StopsLightBleeding && HasLightBleeding(h)) return true;
+            if (m.FixesFracture && h.HasFracture) return true;
+            if (m.RestoresDestroyed && h.HasDestroyedLimb) return true;
+            if (m.HealPool > 0 && item.Durability > 0 && h.Total < h.TotalMax - 0.5f) return true;
+            if (m.PainkillerDuration > 0) return true;
+            reason = "지금은 쓸 필요가 없습니다.";
+            return false;
+        }
+
+        public static bool HasLightBleeding(HealthModel h)
+        {
+            foreach (var p in h.Parts) if (p.Bleeding == BleedLevel.Light) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 효과를 적용하고 의료품을 소모한다. 다 쓰면 true(가방에서 빼야 함).
+        /// </summary>
+        public static bool Apply(HealthModel h, ItemInstance item)
+        {
+            var m = item.Def.Medical;
+            if (m == null) return false;
+            if (m.StopsHeavyBleeding || m.StopsLightBleeding)
+            {
+                // 한 번에 가능한 출혈을 모두 멈춘다
+                while (h.StopBleeding(m.StopsLightBleeding, m.StopsHeavyBleeding)) { }
+            }
+            if (m.FixesFracture) h.FixFracture();
+            if (m.RestoresDestroyed) h.RestoreDestroyed();
+            if (m.PainkillerDuration > 0) h.PainkillerTime = m.PainkillerDuration;
+
+            if (m.HealPool > 0)
+            {
+                float healed = h.Heal(item.Durability);
+                item.Durability -= healed;
+                return item.Durability <= 0.5f;
+            }
+            item.UsesLeft--;
+            return item.UsesLeft <= 0;
+        }
+    }
+}

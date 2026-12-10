@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+
+namespace Dollcov.Core.Profile
+{
+    public enum EquipSlot
+    {
+        Primary,
+        Secondary,
+        Armor,
+        Backpack,
+    }
+
+    /// <summary>
+    /// 몸에 지닌 장비. 출격 시 함께 들어가고, 사망 시 모두 잃는다.
+    /// </summary>
+    public sealed class Loadout
+    {
+        public readonly ItemInstance[] Slots = new ItemInstance[4];
+        public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
+
+        public ItemInstance Get(EquipSlot s) => Slots[(int)s];
+
+        public GridInventory BackpackGrid => Get(EquipSlot.Backpack)?.Contents;
+
+        public static bool Accepts(EquipSlot slot, ItemDefinition def)
+        {
+            switch (slot)
+            {
+                case EquipSlot.Primary: return def.Weapon != null;
+                case EquipSlot.Secondary: return def.Weapon != null && def.Width <= 2;
+                case EquipSlot.Armor: return def.Armor != null;
+                case EquipSlot.Backpack: return def.Backpack != null;
+                default: return false;
+            }
+        }
+
+        /// <summary>슬롯에 넣는다. 원래 들어 있던 물건을 돌려준다(없으면 null).</summary>
+        public ItemInstance Equip(EquipSlot slot, ItemInstance item)
+        {
+            if (item != null && !Accepts(slot, item.Def)) throw new InvalidOperationException("이 칸에 넣을 수 없는 물건입니다.");
+            var old = Slots[(int)slot];
+            item?.Owner?.Remove(item);
+            Slots[(int)slot] = item;
+            return old;
+        }
+
+        public ItemInstance Unequip(EquipSlot slot)
+        {
+            var old = Slots[(int)slot];
+            Slots[(int)slot] = null;
+            return old;
+        }
+
+        public EquipSlot? SlotOf(ItemInstance item)
+        {
+            for (int i = 0; i < Slots.Length; i++) if (Slots[i] == item) return (EquipSlot)i;
+            return null;
+        }
+
+        /// <summary>주머니와 배낭에서 탄을 센다.</summary>
+        public int CountCarried(string defId)
+        {
+            int n = Pockets.CountOf(defId);
+            if (BackpackGrid != null) n += BackpackGrid.CountOf(defId);
+            return n;
+        }
+
+        public int ConsumeCarried(string defId, int amount)
+        {
+            int got = Pockets.Consume(defId, amount);
+            if (got < amount && BackpackGrid != null) got += BackpackGrid.Consume(defId, amount - got);
+            return got;
+        }
+
+        /// <summary>주머니 → 배낭 순서로 넣는다.</summary>
+        public bool TryAddCarried(ItemInstance item)
+        {
+            if (Pockets.TryAdd(item)) return true;
+            return BackpackGrid != null && BackpackGrid.TryAdd(item);
+        }
+
+        public ItemInstance FindCarried(Predicate<ItemInstance> match)
+        {
+            var it = Pockets.Find(match);
+            if (it == null && BackpackGrid != null) it = BackpackGrid.Find(match);
+            return it;
+        }
+
+        public int TotalValue()
+        {
+            int v = Pockets.TotalValue();
+            foreach (var s in Slots) if (s != null) v += s.Value;
+            return v;
+        }
+
+        public IEnumerable<ItemInstance> AllTopLevel()
+        {
+            foreach (var s in Slots) if (s != null) yield return s;
+            foreach (var it in Pockets.Items) yield return it;
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < Slots.Length; i++) Slots[i] = null;
+            Pockets.Clear();
+        }
+    }
+
+    public sealed class ProfileStats
+    {
+        public int Raids;
+        public int Survived;
+        public int Deaths;
+        public int Kills;
+        public long TotalEarned;
+    }
+
+    public sealed class PlayerProfile
+    {
+        public const int StashWidth = 10;
+        public const int StashHeight = 28;
+
+        public string Name = "대원";
+        public long Money;
+        public readonly GridInventory Stash = new GridInventory(StashWidth, StashHeight, "창고");
+        public readonly Loadout Loadout = new Loadout();
+        public readonly ProfileStats Stats = new ProfileStats();
+        /// <summary>캐릭터 외형 선택 번호.</summary>
+        public int HairColorIndex;
+        public int OutfitColorIndex;
+
+        public static PlayerProfile CreateNew()
+        {
+            var p = new PlayerProfile { Money = 60000 };
+            p.Loadout.Equip(EquipSlot.Secondary, ItemDatabase.Create("wpn_p9"));
+            p.Loadout.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("ammo_9", 45));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_bandage"));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_kit"));
+
+            p.Stash.TryAdd(ItemDatabase.Create("wpn_mk"));
+            p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            p.Stash.TryAdd(ItemDatabase.Create("arm_light"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_bandage"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_splint"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_painkiller"));
+            return p;
+        }
+
+        /// <summary>파산 방지: 무기가 하나도 없고 돈도 부족하면 구호 물자를 준다.</summary>
+        public bool GrantReliefIfBroke()
+        {
+            bool hasWeapon = Loadout.Get(EquipSlot.Primary) != null || Loadout.Get(EquipSlot.Secondary) != null
+                             || Stash.Find(i => i.Def.Weapon != null) != null;
+            if (hasWeapon || Money >= 15000) return false;
+            Stash.TryAdd(ItemDatabase.Create("wpn_p9"));
+            Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            Stash.TryAdd(ItemDatabase.Create("med_bandage"));
+            return true;
+        }
+    }
+}

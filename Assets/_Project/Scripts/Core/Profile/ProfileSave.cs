@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+
+namespace Dollcov.Core.Profile
+{
+    [Serializable]
+    public class ItemSave
+    {
+        public int uid;
+        public string id;
+        public int count;
+        public float durability;
+        public int ammo;
+        public int uses;
+        public int x;
+        public int y;
+        public bool rot;
+        /// <summary>"stash", "pockets", "slot:0"~"slot:3", "in:고유번호" (배낭 안)</summary>
+        public string where;
+    }
+
+    [Serializable]
+    public class ProfileSave
+    {
+        public int version = 1;
+        public string name;
+        public long money;
+        public int hair;
+        public int outfit;
+        public int raids;
+        public int survived;
+        public int deaths;
+        public int kills;
+        public long earned;
+        public List<ItemSave> items = new List<ItemSave>();
+    }
+
+    /// <summary>
+    /// 프로필을 평평한 목록으로 바꿔 저장한다. (중첩 구조를 피해 어떤 직렬화 도구로도 저장 가능)
+    /// </summary>
+    public static class ProfileSerializer
+    {
+        public static ProfileSave ToSave(PlayerProfile p)
+        {
+            var s = new ProfileSave
+            {
+                name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
+                raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
+                kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
+            };
+            foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
+            foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
+            for (int i = 0; i < p.Loadout.Slots.Length; i++)
+                if (p.Loadout.Slots[i] != null) Write(s.items, p.Loadout.Slots[i], "slot:" + i);
+            return s;
+        }
+
+        static void Write(List<ItemSave> list, ItemInstance it, string where)
+        {
+            list.Add(new ItemSave
+            {
+                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo,
+                uses = it.UsesLeft, x = it.X, y = it.Y, rot = it.Rotated, where = where,
+            });
+            if (it.Contents != null)
+                foreach (var inner in it.Contents.Items) Write(list, inner, "in:" + it.Uid);
+        }
+
+        public static PlayerProfile FromSave(ProfileSave s)
+        {
+            var p = new PlayerProfile
+            {
+                Name = string.IsNullOrEmpty(s.name) ? "대원" : s.name, Money = s.money,
+                HairColorIndex = s.hair, OutfitColorIndex = s.outfit,
+            };
+            p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
+            p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
+
+            var byUid = new Dictionary<int, ItemInstance>();
+            var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
+            foreach (var e in s.items)
+            {
+                var def = ItemDatabase.Get(e.id);
+                if (def == null) continue; // 삭제된 물건은 건너뜀
+                var it = new ItemInstance(def, e.count)
+                {
+                    Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses,
+                };
+                ItemInstance.ReserveUid(e.uid);
+                it.Uid = e.uid;
+                byUid[e.uid] = it;
+                pending.Add(new KeyValuePair<ItemSave, ItemInstance>(e, it));
+            }
+
+            foreach (var kv in pending)
+            {
+                var e = kv.Key;
+                var it = kv.Value;
+                GridInventory target = null;
+                if (e.where == "stash") target = p.Stash;
+                else if (e.where == "pockets") target = p.Loadout.Pockets;
+                else if (e.where != null && e.where.StartsWith("slot:"))
+                {
+                    if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < 4
+                        && Loadout.Accepts((EquipSlot)slot, it.Def))
+                    {
+                        p.Loadout.Equip((EquipSlot)slot, it);
+                        continue;
+                    }
+                    target = p.Stash;
+                }
+                else if (e.where != null && e.where.StartsWith("in:"))
+                {
+                    if (int.TryParse(e.where.Substring(3), out int parent) && byUid.TryGetValue(parent, out var bag))
+                        target = bag.Contents;
+                }
+                if (target == null) target = p.Stash;
+                if (!target.TryPlace(it, e.x, e.y, e.rot) && !target.TryAdd(it))
+                    p.Stash.TryAdd(it);
+            }
+            return p;
+        }
+    }
+}

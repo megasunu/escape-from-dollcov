@@ -1,0 +1,472 @@
+using System.Collections.Generic;
+using Dollcov.Core.Health;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 전투 중 화면: 체력, 탄약, 시간, 탈출 지점, 조준점, 가방·전리품 창, 일시 정지.
+    /// </summary>
+    public class RaidHud : MonoBehaviour
+    {
+        public RaidWorld World;
+        public PlayerProfile Profile;
+
+        readonly InventoryUI m_Inv = new InventoryUI();
+        LootContainer m_Looting;
+        bool m_InventoryOpen;
+        bool m_Paused;
+        bool m_ShowHelp = true;
+        float m_HelpUntil;
+        float m_HitMarkerUntil;
+        bool m_HitMarkerKill;
+        float m_HurtFlash;
+
+        PlayerController Player => World != null ? World.Player : null;
+
+        void Start()
+        {
+            m_HelpUntil = Time.unscaledTime + 12f;
+            m_Inv.Loadout = Profile.Loadout;
+            m_Inv.QuickMove = QuickMove;
+            m_Inv.ContextMenu = BuildMenu;
+            m_Inv.PlaceAnywhere = it => Profile.Loadout.TryAddCarried(it) || (m_Looting != null && m_Looting.Grid.TryAdd(it)) || DropToGround(it);
+            if (Player != null)
+            {
+                Player.InteractRequested += OpenLoot;
+                Player.ShotLanded += h =>
+                {
+                    m_HitMarkerUntil = Time.unscaledTime + (h.Killed ? 0.35f : 0.15f);
+                    m_HitMarkerKill = h.Killed;
+                    if (h.Killed) Notice.Show(h.Headshot ? "머리 명중! 처치" : "처치", UiStyle.Accent, 1.5f);
+                };
+                Player.OnHurt += (a, r) => m_HurtFlash = Mathf.Min(0.6f, m_HurtFlash + 0.25f + r.Dealt / 80f);
+            }
+            Cursor.visible = false;
+        }
+
+        void OnDestroy()
+        {
+            Cursor.visible = true;
+            Time.timeScale = 1f;
+        }
+
+        void Update()
+        {
+            if (Player == null || World.HasEnded) return;
+
+            if (GameInput.Pause)
+            {
+                if (m_InventoryOpen) CloseInventory();
+                else SetPaused(!m_Paused);
+            }
+            if (m_Paused) return;
+
+            if (GameInput.Help) m_ShowHelp = !m_ShowHelp;
+            if (!Player.IsDead && GameInput.ToggleInventory)
+            {
+                if (m_InventoryOpen) CloseInventory();
+                else OpenInventory(null);
+            }
+            if (m_InventoryOpen && m_Looting != null)
+            {
+                // 멀어지면 전리품 창을 닫는다
+                if (m_Looting == null || Vector3.Distance(Player.transform.position, m_Looting.transform.position) > 3.2f)
+                    m_Looting = null;
+            }
+            if (Player.IsDead && m_InventoryOpen) CloseInventory();
+
+            Player.InputBlocked = m_InventoryOpen || m_Paused;
+            if (World.Player.Cam != null) World.Player.Cam.InputEnabled = !m_InventoryOpen && !m_Paused;
+            Cursor.visible = m_InventoryOpen || m_Paused;
+            m_HurtFlash = Mathf.MoveTowards(m_HurtFlash, 0f, Time.deltaTime * 0.8f);
+        }
+
+        void SetPaused(bool p)
+        {
+            m_Paused = p;
+            Time.timeScale = p ? 0f : 1f;
+            Player.InputBlocked = p;
+            Cursor.visible = p;
+        }
+
+        void OpenLoot(LootContainer c)
+        {
+            OpenInventory(c);
+            if (!c.Searched) c.Searched = true;
+        }
+
+        void OpenInventory(LootContainer c)
+        {
+            m_InventoryOpen = true;
+            m_Looting = c;
+            m_Inv.Cancel();
+            Sfx.Play2D(Sfx.Pickup, 0.5f);
+        }
+
+        void CloseInventory()
+        {
+            m_InventoryOpen = false;
+            m_Looting = null;
+            m_Inv.Cancel();
+        }
+
+        bool QuickMove(ItemInstance it, GridInventory from)
+        {
+            var lo = Profile.Loadout;
+            if (m_Looting != null && from == m_Looting.Grid)
+            {
+                // 전리품 → 장비 칸이 비어 있으면 장착, 아니면 주머니/배낭
+                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
+                {
+                    if (lo.Get(s) == null && Loadout.Accepts(s, it.Def))
+                    {
+                        lo.Equip(s, it);
+                        return true;
+                    }
+                }
+                return lo.TryAddCarried(it);
+            }
+            if (m_Looting != null)
+            {
+                var slot = lo.SlotOf(it);
+                if (!m_Looting.Grid.TryAdd(it)) return false;
+                if (slot.HasValue) lo.Unequip(slot.Value);
+                return true;
+            }
+            // 전리품 창이 없으면 주머니 ↔ 배낭 사이로
+            if (from == lo.Pockets && lo.BackpackGrid != null) return lo.BackpackGrid.TryAdd(it);
+            if (from == lo.BackpackGrid) return lo.Pockets.TryAdd(it);
+            return false;
+        }
+
+        List<MenuEntry> BuildMenu(ItemInstance it)
+        {
+            var list = new List<MenuEntry>();
+            var lo = Profile.Loadout;
+            if (it.Def.Medical != null && Player != null)
+                list.Add(new MenuEntry("사용", () => { if (Player.StartUsing(it)) CloseInventory(); }));
+            var slot = lo.SlotOf(it);
+            if (!slot.HasValue)
+            {
+                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
+                {
+                    if (!Loadout.Accepts(s, it.Def)) continue;
+                    var target = s;
+                    list.Add(new MenuEntry(SlotName(s) + "에 장착", () => EquipFromMenu(it, target)));
+                    break;
+                }
+            }
+            if (it.Def.Weapon != null && it.LoadedAmmo > 0)
+                list.Add(new MenuEntry("탄 빼기", () => UnloadWeapon(it)));
+            list.Add(new MenuEntry("버리기", () => Discard(it)));
+            return list;
+        }
+
+        void EquipFromMenu(ItemInstance it, EquipSlot s)
+        {
+            var lo = Profile.Loadout;
+            var from = it.Owner;
+            int fx = it.X, fy = it.Y;
+            bool frot = it.Rotated;
+            var old = lo.Equip(s, it);
+            if (old == null) return;
+            if ((from != null && (from.TryPlace(old, fx, fy, frot) || from.TryAdd(old))) || lo.TryAddCarried(old)) return;
+            DropToGround(old);
+        }
+
+        void UnloadWeapon(ItemInstance gun)
+        {
+            var ammo = ItemDatabase.Create(gun.Def.Weapon.AmmoId, gun.LoadedAmmo);
+            int before = gun.LoadedAmmo;
+            gun.LoadedAmmo = 0;
+            if (Player != null && Player.CurrentGun != null && Player.CurrentGun.Item == gun) Player.CurrentGun.CancelReload();
+            if (!Profile.Loadout.TryAddCarried(ammo) && !(m_Looting != null && m_Looting.Grid.TryAdd(ammo)))
+                DropToGround(ammo);
+            Notice.Show("탄 " + before + "발을 뺐습니다");
+        }
+
+        void Discard(ItemInstance it)
+        {
+            var lo = Profile.Loadout;
+            var slot = lo.SlotOf(it);
+            if (slot.HasValue) lo.Unequip(slot.Value);
+            it.Owner?.Remove(it);
+            DropToGround(it);
+        }
+
+        bool DropToGround(ItemInstance it)
+        {
+            if (Player == null) return false;
+            var pos = Player.transform.position + Player.transform.forward * 0.8f;
+            // 근처에 떨어진 꾸러미가 있으면 합친다
+            foreach (var c in LootContainer.All)
+            {
+                if (c != null && c.RemoveWhenEmpty && Vector3.Distance(c.transform.position, pos) < 1.5f && c.Grid.TryAdd(it))
+                    return true;
+            }
+            LootContainer.CreateDropped(pos, it);
+            return true;
+        }
+
+        static string SlotName(EquipSlot s)
+        {
+            switch (s)
+            {
+                case EquipSlot.Primary: return "주무기";
+                case EquipSlot.Secondary: return "보조무기";
+                case EquipSlot.Armor: return "방어구";
+                default: return "배낭";
+            }
+        }
+
+        // ── 그리기 ──────────────────────────────
+
+        void OnGUI()
+        {
+            if (Player == null) return;
+            UiStyle.Begin();
+            float W = UiStyle.Width, H = UiStyle.Height;
+            GUI.depth = 0;
+
+            if (m_HurtFlash > 0.01f)
+            {
+                UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.8f, 0f, 0f, m_HurtFlash * 0.35f));
+            }
+            var lowHp = Player.Health.Total / Player.Health.TotalMax;
+            if (lowHp < 0.35f && !Player.IsDead)
+                UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.6f, 0f, 0f, (0.35f - lowHp) * 0.5f * (0.6f + 0.4f * Mathf.Sin(Time.time * 5f))));
+
+            DrawTopBar(W);
+            DrawHealth(H);
+            DrawWeapon(W, H);
+            DrawCenter(W, H);
+            Notice.Draw(W, H * 0.7f);
+
+            if (m_InventoryOpen) DrawInventory(W, H);
+            else if (!m_Paused && !Player.IsDead) DrawCrosshair();
+
+            if (m_ShowHelp && Time.unscaledTime < m_HelpUntil && !m_InventoryOpen) DrawHelp(W);
+            if (m_Paused) DrawPause(W, H);
+            if (Player.IsDead)
+                UiStyle.ShadowLabel(new Rect(0, H * 0.4f, W, 60), "사망했습니다", UiStyle.Title, UiStyle.Bad);
+        }
+
+        void DrawTopBar(float W)
+        {
+            var r = new Rect(20, 16, 380, 74);
+            UiStyle.PanelBox(r);
+            float t = Mathf.Max(0, World.TimeLeft);
+            int m = (int)(t / 60), s = (int)(t % 60);
+            var col = t < 120 ? UiStyle.Bad : Color.white;
+            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 6, 200, 32), $"{m:00}:{s:00}", UiStyle.Large, col);
+            GUI.Label(new Rect(r.x + 120, r.y + 10, 260, 26), World.MapName, UiStyle.Small);
+            int alive = 0;
+            foreach (var e in World.Enemies) if (e != null && !e.IsDead) alive++;
+            GUI.Label(new Rect(r.x + 14, r.y + 42, 360, 24), $"처치 {Player.Kills}   ·   F1 조작법", UiStyle.Small);
+
+            // 탈출 지점 목록
+            var er = new Rect(W - 420, 16, 400, 40 + World.Extractions.Count * 30);
+            UiStyle.PanelBox(er, "탈출 지점");
+            for (int i = 0; i < World.Extractions.Count; i++)
+            {
+                var e = World.Extractions[i];
+                float d = Vector3.Distance(Player.transform.position, e.transform.position);
+                string dirText = DirectionTo(e.transform.position);
+                string line = e.Active
+                    ? $"<color=#7f7>●</color> {e.DisplayName}   <color=#ccc>{d:0}m {dirText}</color>"
+                    : $"<color=#f66>●</color> <color=#888>{e.DisplayName} (폐쇄)</color>";
+                GUI.Label(new Rect(er.x + 14, er.y + 40 + i * 30, er.width - 20, 28), line, UiStyle.Label);
+            }
+        }
+
+        string DirectionTo(Vector3 p)
+        {
+            Vector3 d = p - Player.transform.position;
+            float ang = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            string[] names = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" };
+            int idx = Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
+            return names[idx];
+        }
+
+        void DrawHealth(float H)
+        {
+            var h = Player.Health;
+            var r = new Rect(20, H - 300, 330, 284);
+            UiStyle.PanelBox(r, "상태");
+            float y = r.y + 44;
+            for (int i = 0; i < h.Parts.Length; i++)
+            {
+                var p = h.Parts[i];
+                float ratio = p.Current / p.Max;
+                Color c = p.Destroyed ? new Color(0.25f, 0.25f, 0.25f) : Color.Lerp(UiStyle.Bad, UiStyle.Good, ratio);
+                GUI.Label(new Rect(r.x + 12, y, 80, 24), HealthModel.PartNames[i], UiStyle.Small);
+                UiStyle.Bar(new Rect(r.x + 90, y + 6, 130, 12), ratio, c, new Color(0, 0, 0, 0.6f));
+                string st = Mathf.CeilToInt(p.Current) + "/" + p.Max;
+                if (p.Bleeding == BleedLevel.Heavy) st += " <color=#f44>심한출혈</color>";
+                else if (p.Bleeding == BleedLevel.Light) st += " <color=#f88>출혈</color>";
+                if (p.Fractured) st += " <color=#fc6>골절</color>";
+                GUI.Label(new Rect(r.x + 226, y, 110, 24), st, UiStyle.Tiny);
+                y += 30;
+            }
+            string status = h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>  " : "";
+            GUI.Label(new Rect(r.x + 12, y + 2, 310, 24), status + $"전체 {Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Small);
+
+            if (Player.UsingItem != null)
+            {
+                var ur = new Rect(r.xMax + 12, H - 60, 260, 44);
+                UiStyle.PanelBox(ur);
+                GUI.Label(new Rect(ur.x + 10, ur.y + 2, 240, 22), Player.UsingItem.Def.Name + " 사용 중", UiStyle.Small);
+                UiStyle.Bar(new Rect(ur.x + 10, ur.y + 28, 240, 8), Player.UseProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
+            }
+        }
+
+        void DrawWeapon(float W, float H)
+        {
+            var r = new Rect(W - 360, H - 130, 340, 114);
+            UiStyle.PanelBox(r);
+            var gun = Player.CurrentGun;
+            if (gun == null)
+            {
+                GUI.Label(new Rect(r.x + 14, r.y + 12, 300, 30), "맨손", UiStyle.Large);
+                GUI.Label(new Rect(r.x + 14, r.y + 50, 320, 50), "가방(Tab)에서 무기를 장착하세요", UiStyle.Small);
+                return;
+            }
+            var def = gun.Item.Def;
+            GUI.Label(new Rect(r.x + 14, r.y + 8, 320, 30), def.Name, UiStyle.Large);
+            int reserve = Profile.Loadout.CountCarried(def.Weapon.AmmoId);
+            var ammoCol = gun.Item.LoadedAmmo == 0 ? UiStyle.Bad : Color.white;
+            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 42, 200, 40), $"{gun.Item.LoadedAmmo} <size=20>/ {reserve}</size>", UiStyle.Title, ammoCol);
+            string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
+            GUI.Label(new Rect(r.x + 200, r.y + 52, 130, 24), slot, UiStyle.Small);
+            GUI.Label(new Rect(r.x + 200, r.y + 76, 130, 24), def.Weapon.Automatic ? "자동" : "반자동", UiStyle.Small);
+            if (gun.IsReloading)
+                UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        void DrawCenter(float W, float H)
+        {
+            if (World.ExtractingAt != null)
+            {
+                var r = new Rect(W / 2 - 220, H * 0.22f, 440, 70);
+                UiStyle.PanelBox(r);
+                float left = RaidWorld.ExtractSeconds * (1f - World.ExtractProgress);
+                UiStyle.ShadowLabel(new Rect(r.x, r.y + 6, r.width, 30), $"탈출 중… {left:0.0}초", UiStyle.CenterLarge, UiStyle.Good);
+                UiStyle.Bar(new Rect(r.x + 20, r.y + 46, r.width - 40, 10), World.ExtractProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
+            }
+            if (!m_InventoryOpen && Player.FocusContainer != null && !Player.IsDead)
+            {
+                var c = Player.FocusContainer;
+                string text = $"<b>F</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
+                UiStyle.ShadowLabel(new Rect(0, H * 0.62f, W, 30), text, UiStyle.CenterLarge, Color.white);
+            }
+        }
+
+        void DrawCrosshair()
+        {
+            var m = UiStyle.MouseRef;
+            var gun = Player.CurrentGun;
+            float spread = gun != null ? 6f + gun.Stats.Spread * 3f * Player.Health.AimPenalty : 8f;
+            var c = new Color(1f, 1f, 1f, 0.9f);
+            UiStyle.Fill(new Rect(m.x - 1, m.y - spread - 8, 2, 8), c);
+            UiStyle.Fill(new Rect(m.x - 1, m.y + spread, 2, 8), c);
+            UiStyle.Fill(new Rect(m.x - spread - 8, m.y - 1, 8, 2), c);
+            UiStyle.Fill(new Rect(m.x + spread, m.y - 1, 8, 2), c);
+            UiStyle.Fill(new Rect(m.x - 1.5f, m.y - 1.5f, 3, 3), UiStyle.Accent);
+            if (Time.unscaledTime < m_HitMarkerUntil)
+            {
+                var hc = m_HitMarkerKill ? UiStyle.Bad : Color.white;
+                for (int i = 0; i < 4; i++)
+                {
+                    float sx = (i % 2 == 0) ? -1 : 1, sy = i < 2 ? -1 : 1;
+                    var p = new Vector2(m.x + sx * 10, m.y + sy * 10);
+                    UiStyle.Fill(new Rect(p.x - 3, p.y - 3, 6, 6), hc);
+                }
+            }
+            if (gun != null && gun.IsReloading)
+                GUI.Label(new Rect(m.x + 16, m.y + 10, 120, 22), "재장전", UiStyle.Tiny);
+        }
+
+        void DrawHelp(float W)
+        {
+            var r = new Rect(W / 2 - 330, 16, 660, 128);
+            UiStyle.PanelBox(r);
+            GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
+                "<b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Ctrl</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>R</b> 재장전\n" +
+                "<b>Q/E</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
+                "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술\n" +
+                "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
+                UiStyle.Small);
+        }
+
+        void DrawInventory(float W, float H)
+        {
+            UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.45f));
+            m_Inv.BeginFrame();
+            var lo = Profile.Loadout;
+            float C = InventoryUI.Cell;
+
+            var left = new Rect(40, 60, 560, H - 120);
+            UiStyle.PanelBox(left, "내 장비  (Tab 닫기 · Ctrl+클릭 빠른 이동 · 끄는 중 R 회전 · 우클릭 메뉴)");
+            float x = left.x + 20, y = left.y + 56;
+            m_Inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 96), "주무기 (1)");
+            m_Inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 96), "보조무기 (2)");
+            y += 108;
+            m_Inv.DrawSlot(EquipSlot.Armor, new Rect(x, y, 160, 130), "방어구");
+            m_Inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 170, y, 160, 130), "배낭");
+            m_Inv.DrawGrid(lo.Pockets, new Vector2(x + 345, y + 26), "주머니");
+            y += 170;
+            if (lo.BackpackGrid != null)
+                m_Inv.DrawGrid(lo.BackpackGrid, new Vector2(x, y), lo.Get(EquipSlot.Backpack).Def.Name);
+            else
+                GUI.Label(new Rect(x, y, 400, 30), "배낭이 없습니다", UiStyle.Small);
+
+            if (m_Looting != null && m_Looting.Grid != null)
+            {
+                var g = m_Looting.Grid;
+                var right = new Rect(W - 40 - Mathf.Max(420, g.Width * C + 60), 60, Mathf.Max(420, g.Width * C + 60), g.Height * C + 130);
+                UiStyle.PanelBox(right, m_Looting.DisplayName);
+                m_Inv.DrawGrid(g, new Vector2(right.x + 30, right.y + 70), "");
+                if (GUI.Button(new Rect(right.x + 30, right.yMax - 46, 180, 34), "모두 가져가기", UiStyle.Button)) TakeAll();
+            }
+            else
+            {
+                GUI.Label(new Rect(W - 520, 70, 480, 60), "상자 앞에서 F를 누르면 이곳에 내용물이 보입니다.", UiStyle.Small);
+            }
+            m_Inv.EndFrame();
+        }
+
+        void TakeAll()
+        {
+            if (m_Looting == null) return;
+            var items = new List<ItemInstance>(m_Looting.Grid.Items);
+            int moved = 0;
+            foreach (var it in items)
+                if (QuickMove(it, m_Looting.Grid)) moved++;
+            if (moved < items.Count) Notice.Show("가방이 가득 찼습니다", UiStyle.Warn);
+            Sfx.Play2D(Sfx.Pickup, 0.6f);
+        }
+
+        void DrawPause(float W, float H)
+        {
+            UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
+            var r = new Rect(W / 2 - 220, H / 2 - 170, 440, 340);
+            UiStyle.PanelBox(r, "일시 정지");
+            if (GUI.Button(new Rect(r.x + 40, r.y + 70, r.width - 80, 56), "계속하기", UiStyle.BigButton)) SetPaused(false);
+            if (GUI.Button(new Rect(r.x + 40, r.y + 140, r.width - 80, 48), "조작법 보기", UiStyle.Button))
+            {
+                m_ShowHelp = true;
+                m_HelpUntil = Time.unscaledTime + 20f;
+                SetPaused(false);
+            }
+            if (GUI.Button(new Rect(r.x + 40, r.y + 200, r.width - 80, 48), "작전 포기 (장비를 잃습니다)", UiStyle.Button))
+            {
+                SetPaused(false);
+                World.Abandon();
+            }
+            GUI.Label(new Rect(r.x + 40, r.y + 262, r.width - 80, 60), "혼자 할 때만 시간이 멈춥니다.", UiStyle.Small);
+        }
+    }
+}

@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    public struct MenuEntry
+    {
+        public string Label;
+        public Action Act;
+
+        public MenuEntry(string label, Action act)
+        {
+            Label = label;
+            Act = act;
+        }
+    }
+
+    /// <summary>
+    /// 칸 단위 가방 화면. 끌어서 옮기기, R로 돌리기, Ctrl+클릭 빠른 이동, 우클릭 메뉴를 지원한다.
+    /// OnGUI 안에서 BeginFrame → DrawGrid/DrawSlot … → EndFrame 순서로 호출한다.
+    /// </summary>
+    public class InventoryUI
+    {
+        public const float Cell = 46f;
+
+        public Loadout Loadout;
+        /// <summary>Ctrl+클릭: (물건, 지금 들어 있는 격자 또는 null) → 옮겼으면 true</summary>
+        public Func<ItemInstance, GridInventory, bool> QuickMove;
+        /// <summary>우클릭 메뉴 항목</summary>
+        public Func<ItemInstance, List<MenuEntry>> ContextMenu;
+        /// <summary>장비 교체로 밀려난 물건을 둘 곳을 찾는다.</summary>
+        public Func<ItemInstance, bool> PlaceAnywhere;
+        /// <summary>설명창에 덧붙일 줄 (예: 판매가).</summary>
+        public Func<ItemInstance, string> ExtraInfo;
+
+        ItemInstance m_Drag;
+        bool m_DragRot;
+        Vector2 m_Grab;
+        bool m_DropHandled;
+        ItemInstance m_Hover;
+        List<MenuEntry> m_Menu;
+        Vector2 m_MenuPos;
+
+        public bool IsDragging => m_Drag != null;
+        public bool MenuOpen => m_Menu != null;
+
+        public void Cancel()
+        {
+            m_Drag = null;
+            m_Menu = null;
+        }
+
+        public void BeginFrame()
+        {
+            m_Hover = null;
+            m_DropHandled = false;
+        }
+
+        // ── 격자 ────────────────────────────────
+
+        /// <summary>격자를 그린다. 보이는 줄 수를 제한하면 휠로 넘길 수 있고, 새 시작 줄을 돌려준다.</summary>
+        public int DrawGrid(GridInventory g, Vector2 pos, string label, int rowOffset = 0, int visibleRows = -1)
+        {
+            if (g == null) return rowOffset;
+            var e = Event.current;
+            Vector2 mouse = e.mousePosition;
+            int rows = visibleRows < 0 ? g.Height : Mathf.Min(visibleRows, g.Height);
+            rowOffset = Mathf.Clamp(rowOffset, 0, Mathf.Max(0, g.Height - rows));
+            var area = new Rect(pos.x, pos.y, g.Width * Cell, rows * Cell);
+
+            if (!string.IsNullOrEmpty(label))
+                GUI.Label(new Rect(pos.x, pos.y - 26, area.width + 200, 24), label, UiStyle.Small);
+
+            UiStyle.Fill(new Rect(area.x - 2, area.y - 2, area.width + 4, area.height + 4), new Color(0, 0, 0, 0.5f));
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < g.Width; x++)
+                UiStyle.Fill(new Rect(pos.x + x * Cell + 1, pos.y + y * Cell + 1, Cell - 2, Cell - 2), UiStyle.Cell);
+
+            // 놓을 자리 미리 보기
+            if (m_Drag != null && area.Contains(mouse))
+            {
+                CellUnder(g, pos, rowOffset, mouse, out int cx, out int cy);
+                int w = m_DragRot ? m_Drag.Def.Height : m_Drag.Def.Width;
+                int h = m_DragRot ? m_Drag.Def.Width : m_Drag.Def.Height;
+                bool ok = g.CanPlace(m_Drag, cx, cy, m_DragRot) || CanMergeAt(g, pos, rowOffset, mouse);
+                var pr = new Rect(pos.x + cx * Cell, pos.y + (cy - rowOffset) * Cell, w * Cell, h * Cell);
+                UiStyle.Fill(Clip(pr, area), ok ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
+            }
+
+            foreach (var it in g.Items)
+            {
+                if (it == m_Drag) continue;
+                if (it.Y + it.Height <= rowOffset || it.Y >= rowOffset + rows) continue;
+                var r = new Rect(pos.x + it.X * Cell, pos.y + (it.Y - rowOffset) * Cell, it.Width * Cell, it.Height * Cell);
+                var vis = Clip(r, area);
+                DrawItem(it, vis);
+                if (vis.Contains(mouse))
+                {
+                    m_Hover = it;
+                    if (e.type == EventType.MouseDown && m_Menu == null && m_Drag == null)
+                    {
+                        if (e.button == 0 && (e.control || e.command))
+                        {
+                            if (QuickMove != null && QuickMove(it, g)) Sfx.Play2D(Sfx.UiClick);
+                            e.Use();
+                        }
+                        else if (e.button == 0)
+                        {
+                            m_Drag = it;
+                            m_DragRot = it.Rotated;
+                            m_Grab = new Vector2(Mathf.Floor((mouse.x - r.x) / Cell) + 0.5f, Mathf.Floor((mouse.y - r.y) / Cell) + 0.5f);
+                            e.Use();
+                        }
+                        else if (e.button == 1)
+                        {
+                            OpenMenu(it, mouse);
+                            e.Use();
+                        }
+                    }
+                }
+            }
+
+            if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && area.Contains(mouse))
+            {
+                DropOnGrid(g, pos, rowOffset, mouse);
+                m_DropHandled = true;
+                m_Drag = null;
+                e.Use();
+            }
+
+            // 휠로 넘기기
+            if (rows < g.Height)
+            {
+                if (e.type == EventType.ScrollWheel && area.Contains(mouse))
+                {
+                    rowOffset = Mathf.Clamp(rowOffset + (e.delta.y > 0 ? 2 : -2), 0, g.Height - rows);
+                    e.Use();
+                }
+                // 오른쪽 스크롤 표시
+                float t = rows / (float)g.Height;
+                float barH = area.height * t;
+                float barY = area.y + area.height * (rowOffset / (float)g.Height);
+                UiStyle.Fill(new Rect(area.xMax + 4, area.y, 5, area.height), new Color(1, 1, 1, 0.08f));
+                UiStyle.Fill(new Rect(area.xMax + 4, barY, 5, barH), new Color(1, 1, 1, 0.35f));
+            }
+            return rowOffset;
+        }
+
+        static Rect Clip(Rect r, Rect area)
+        {
+            float yMin = Mathf.Max(r.yMin, area.yMin), yMax = Mathf.Min(r.yMax, area.yMax);
+            return new Rect(r.x, yMin, r.width, Mathf.Max(0, yMax - yMin));
+        }
+
+        void CellUnder(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse, out int cx, out int cy)
+        {
+            cx = Mathf.FloorToInt((mouse.x - pos.x) / Cell - m_Grab.x + 0.5f);
+            cy = Mathf.FloorToInt((mouse.y - pos.y) / Cell - m_Grab.y + 0.5f) + rowOffset;
+        }
+
+        ItemInstance ItemUnderMouse(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
+        {
+            int mx = Mathf.FloorToInt((mouse.x - pos.x) / Cell);
+            int my = Mathf.FloorToInt((mouse.y - pos.y) / Cell) + rowOffset;
+            return g.GetAt(mx, my);
+        }
+
+        bool CanMergeAt(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
+        {
+            var under = ItemUnderMouse(g, pos, rowOffset, mouse);
+            return under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack;
+        }
+
+        void DropOnGrid(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
+        {
+            var under = ItemUnderMouse(g, pos, rowOffset, mouse);
+            if (under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack)
+            {
+                int move = Math.Min(m_Drag.Count, under.Def.MaxStack - under.Count);
+                under.Count += move;
+                m_Drag.Count -= move;
+                if (m_Drag.Count <= 0)
+                {
+                    var slot = Loadout?.SlotOf(m_Drag);
+                    if (slot.HasValue) Loadout.Unequip(slot.Value);
+                    m_Drag.Owner?.Remove(m_Drag);
+                }
+                else m_Drag.Owner?.MarkChanged();
+                g.MarkChanged();
+                Sfx.Play2D(Sfx.UiClick);
+                return;
+            }
+            CellUnder(g, pos, rowOffset, mouse, out int cx, out int cy);
+            if (!g.CanPlace(m_Drag, cx, cy, m_DragRot)) return;
+            var fromSlot = Loadout?.SlotOf(m_Drag);
+            if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
+            g.TryPlace(m_Drag, cx, cy, m_DragRot);
+            Sfx.Play2D(Sfx.UiClick);
+        }
+
+        // ── 장비 칸 ─────────────────────────────
+
+        public void DrawSlot(EquipSlot slot, Rect r, string label)
+        {
+            if (Loadout == null) return;
+            var e = Event.current;
+            Vector2 mouse = e.mousePosition;
+            var it = Loadout.Get(slot);
+
+            UiStyle.Fill(r, new Color(0, 0, 0, 0.5f));
+            UiStyle.Fill(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), UiStyle.Cell);
+            bool acceptHover = m_Drag != null && r.Contains(mouse);
+            if (acceptHover)
+                UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
+
+            if (it != null && it != m_Drag)
+            {
+                // 칸 안에 비율을 지켜 맞춘다
+                float s = Mathf.Min((r.width - 8) / (it.Def.Width * Cell), (r.height - 8) / (it.Def.Height * Cell), 1f);
+                var ir = new Rect(0, 0, it.Def.Width * Cell * s, it.Def.Height * Cell * s);
+                ir.center = r.center;
+                DrawItem(it, ir, false);
+                if (r.Contains(mouse))
+                {
+                    m_Hover = it;
+                    if (e.type == EventType.MouseDown && m_Menu == null && m_Drag == null)
+                    {
+                        if (e.button == 0 && (e.control || e.command))
+                        {
+                            if (QuickMove != null && QuickMove(it, null)) Sfx.Play2D(Sfx.UiClick);
+                            e.Use();
+                        }
+                        else if (e.button == 0)
+                        {
+                            m_Drag = it;
+                            m_DragRot = false;
+                            m_Grab = new Vector2(0.5f, 0.5f);
+                            e.Use();
+                        }
+                        else if (e.button == 1)
+                        {
+                            OpenMenu(it, mouse);
+                            e.Use();
+                        }
+                    }
+                }
+            }
+            GUI.Label(new Rect(r.x + 6, r.y + 2, r.width, 20), label, UiStyle.Tiny);
+
+            if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && r.Contains(mouse))
+            {
+                m_DropHandled = true;
+                if (m_Drag != it && Loadout.Accepts(slot, m_Drag.Def)) EquipDragged(slot);
+                m_Drag = null;
+                e.Use();
+            }
+        }
+
+        void EquipDragged(EquipSlot slot)
+        {
+            var item = m_Drag;
+            var fromGrid = item.Owner;
+            var fromSlot = Loadout.SlotOf(item);
+            int fx = item.X, fy = item.Y;
+            bool frot = item.Rotated;
+
+            if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
+            var old = Loadout.Equip(slot, item);
+            if (old == null) { Sfx.Play2D(Sfx.UiClick); return; }
+
+            bool placed = false;
+            if (fromSlot.HasValue && Loadout.Accepts(fromSlot.Value, old.Def)) { Loadout.Equip(fromSlot.Value, old); placed = true; }
+            if (!placed && fromGrid != null) placed = fromGrid.TryPlace(old, fx, fy, frot) || fromGrid.TryAdd(old);
+            if (!placed && PlaceAnywhere != null) placed = PlaceAnywhere(old);
+            if (!placed)
+            {
+                // 되돌린다
+                Loadout.Equip(slot, old);
+                if (fromSlot.HasValue) Loadout.Equip(fromSlot.Value, item);
+                else if (fromGrid != null && !fromGrid.TryPlace(item, fx, fy, frot)) fromGrid.TryAdd(item);
+                Notice.Show("원래 장비를 둘 자리가 없습니다", UiStyle.Warn);
+                return;
+            }
+            Sfx.Play2D(Sfx.UiClick);
+        }
+
+        // ── 마무리 (끌기 미리 보기, 설명창, 메뉴) ──
+
+        public void EndFrame()
+        {
+            var e = Event.current;
+            Vector2 mouse = e.mousePosition;
+
+            if (m_Drag != null)
+            {
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.R)
+                {
+                    m_DragRot = !m_DragRot;
+                    m_Grab = new Vector2(m_Grab.y, m_Grab.x);
+                    e.Use();
+                }
+                if (e.type == EventType.MouseUp && !m_DropHandled)
+                {
+                    m_Drag = null; // 놓을 곳이 아니면 취소 (원래 자리 그대로)
+                }
+                else
+                {
+                    int w = m_DragRot ? m_Drag.Def.Height : m_Drag.Def.Width;
+                    int h = m_DragRot ? m_Drag.Def.Width : m_Drag.Def.Height;
+                    var r = new Rect(mouse.x - m_Grab.x * Cell, mouse.y - m_Grab.y * Cell, w * Cell, h * Cell);
+                    DrawItem(m_Drag, r, true, 0.75f);
+                }
+            }
+
+            if (m_Menu != null)
+            {
+                float mw = 200, mh = m_Menu.Count * 34 + 8;
+                var mr = new Rect(Mathf.Min(m_MenuPos.x, UiStyle.Width - mw - 4), Mathf.Min(m_MenuPos.y, UiStyle.Height - mh - 4), mw, mh);
+                UiStyle.Fill(mr, new Color(0.05f, 0.05f, 0.06f, 0.97f));
+                UiStyle.Frame(mr, UiStyle.Accent);
+                for (int i = 0; i < m_Menu.Count; i++)
+                {
+                    if (GUI.Button(new Rect(mr.x + 4, mr.y + 4 + i * 34, mw - 8, 32), m_Menu[i].Label, UiStyle.Button))
+                    {
+                        var act = m_Menu[i].Act;
+                        m_Menu = null;
+                        act?.Invoke();
+                        Sfx.Play2D(Sfx.UiClick);
+                        break;
+                    }
+                }
+                if (m_Menu != null && e.type == EventType.MouseDown && !mr.Contains(mouse))
+                {
+                    m_Menu = null;
+                    e.Use();
+                }
+            }
+            else if (m_Drag == null && m_Hover != null)
+            {
+                DrawTooltip(m_Hover, mouse);
+            }
+        }
+
+        void OpenMenu(ItemInstance it, Vector2 mouse)
+        {
+            var list = ContextMenu?.Invoke(it);
+            if (list == null || list.Count == 0) return;
+            m_Menu = list;
+            m_MenuPos = mouse + new Vector2(4, 4);
+        }
+
+        // ── 물건 그리기 ─────────────────────────
+
+        public static void DrawItem(ItemInstance it, Rect r, bool showDetails = true, float alpha = 1f)
+        {
+            if (r.height < 2) return;
+            var def = it.Def;
+            var baseC = Mats.Hex(def.Color);
+            var bg = Color.Lerp(baseC, new Color(0.08f, 0.08f, 0.1f), 0.55f);
+            bg.a = 0.95f * alpha;
+            var inner = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
+            UiStyle.Fill(inner, bg);
+            var rc = UiStyle.RarityColor(def.Rarity);
+            UiStyle.Fill(new Rect(inner.x, inner.y, inner.width, 3), new Color(rc.r, rc.g, rc.b, alpha));
+            UiStyle.Frame(inner, new Color(rc.r, rc.g, rc.b, 0.45f * alpha));
+            // 물건 색 표식
+            UiStyle.Fill(new Rect(inner.center.x - 6, inner.center.y - 6, 12, 12), new Color(baseC.r, baseC.g, baseC.b, 0.8f * alpha));
+
+            if (inner.height < 16) return;
+            GUI.Label(new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 18), def.ShortName ?? def.Name, UiStyle.Tiny);
+            string bottom = null;
+            if (def.IsStackable && it.Count > 1) bottom = "×" + it.Count;
+            else if (def.Weapon != null) bottom = it.LoadedAmmo + "/" + def.Weapon.MagazineSize;
+            else if (def.Armor != null) bottom = Mathf.CeilToInt(it.Durability) + "/" + def.Armor.MaxDurability;
+            else if (def.Medical != null && def.Medical.HealPool > 0) bottom = Mathf.CeilToInt(it.Durability).ToString();
+            else if (def.Medical != null && def.Medical.Uses > 1) bottom = it.UsesLeft + "/" + def.Medical.Uses;
+            else if (it.Contents != null && it.Contents.Items.Count > 0) bottom = "내용물 " + it.Contents.Items.Count;
+            if (bottom != null && showDetails && inner.height >= 30)
+            {
+                var st = UiStyle.Tiny;
+                var old = st.alignment;
+                st.alignment = TextAnchor.LowerRight;
+                GUI.Label(new Rect(inner.x, inner.y, inner.width - 4, inner.height - 2), bottom, st);
+                st.alignment = old;
+            }
+        }
+
+        void DrawTooltip(ItemInstance it, Vector2 mouse)
+        {
+            string text = Describe(it);
+            string extra = ExtraInfo?.Invoke(it);
+            if (!string.IsNullOrEmpty(extra)) text += "\n" + extra;
+            var content = new GUIContent(text);
+            float w = 320;
+            float h = UiStyle.Small.CalcHeight(content, w - 20) + 16;
+            var r = new Rect(mouse.x + 18, mouse.y + 18, w, h);
+            if (r.xMax > UiStyle.Width) r.x = mouse.x - w - 10;
+            if (r.yMax > UiStyle.Height) r.y = UiStyle.Height - h - 4;
+            UiStyle.Fill(r, new Color(0.04f, 0.04f, 0.05f, 0.96f));
+            UiStyle.Frame(r, UiStyle.RarityColor(it.Def.Rarity));
+            GUI.Label(new Rect(r.x + 10, r.y + 8, w - 20, h - 12), content, UiStyle.Small);
+        }
+
+        public static string Describe(ItemInstance it)
+        {
+            var d = it.Def;
+            var sb = new StringBuilder();
+            var rc = UiStyle.RarityColor(d.Rarity);
+            sb.Append("<b><color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(d.Name).Append("</color></b>");
+            sb.Append("  <color=#9aa>").Append(it.Def.Width).Append("×").Append(it.Def.Height).Append("</color>\n");
+            if (!string.IsNullOrEmpty(d.Description)) sb.Append(d.Description).Append('\n');
+            if (d.Weapon != null)
+            {
+                var w = d.Weapon;
+                sb.Append("위력 ").Append(w.Damage).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
+                  .Append(" · 분당 ").Append(Mathf.RoundToInt(60f / w.FireInterval)).Append("발")
+                  .Append(w.Automatic ? " · 자동" : " · 반자동").Append('\n');
+                sb.Append("탄창 ").Append(it.LoadedAmmo).Append('/').Append(w.MagazineSize)
+                  .Append(" · 관통 ").Append(Mathf.RoundToInt(w.Penetration * 100)).Append('%')
+                  .Append(" · 탄: ").Append(ItemDatabase.Get(w.AmmoId)?.Name).Append('\n');
+            }
+            if (d.Armor != null)
+                sb.Append("방호 ").Append(d.Armor.ArmorClass).Append("등급 · 내구도 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(d.Armor.MaxDurability).Append('\n');
+            if (d.Backpack != null)
+                sb.Append("가방 칸 ").Append(d.Backpack.GridWidth).Append('×').Append(d.Backpack.GridHeight).Append('\n');
+            if (d.Medical != null)
+            {
+                var m = d.Medical;
+                if (m.HealPool > 0) sb.Append("남은 치료량 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(m.HealPool).Append('\n');
+                else if (m.Uses > 1) sb.Append("남은 사용 ").Append(it.UsesLeft).Append('/').Append(m.Uses).Append('\n');
+                sb.Append("사용 시간 ").Append(m.UseTime.ToString("0.#")).Append("초\n");
+            }
+            if (d.IsStackable) sb.Append("수량 ").Append(it.Count).Append('/').Append(d.MaxStack).Append('\n');
+            sb.Append("<color=#e8c860>가치 ").Append(UiStyle.Money(it.Value)).Append("</color>");
+            return sb.ToString();
+        }
+    }
+}

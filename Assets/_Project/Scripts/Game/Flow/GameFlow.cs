@@ -1,0 +1,217 @@
+using Dollcov.Core.Profile;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 게임 전체 흐름: 은신처 ↔ 출격 ↔ 결과. 어떤 장면에서 재생해도 스스로 필요한 것을 만든다.
+    /// </summary>
+    public class GameFlow : MonoBehaviour
+    {
+        public static GameFlow Instance { get; private set; }
+
+        public PlayerProfile Profile { get; private set; }
+        public Trader Trader { get; private set; }
+
+        Camera m_Cam;
+        Light m_Sun;
+        GameObject m_HideoutRoot;
+        HideoutScreen m_Hideout;
+        RaidWorld m_World;
+        RaidHud m_Hud;
+        TopDownCamera m_TopDown;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (FindFirstObjectByType<GameFlow>() != null) return;
+            new GameObject("돌코프 게임").AddComponent<GameFlow>();
+        }
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            Application.targetFrameRate = 144;
+
+            // 장면에 원래 있던 카메라·조명은 치운다
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) Destroy(c.gameObject);
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
+            foreach (var a in FindObjectsByType<AudioListener>(FindObjectsSortMode.None)) Destroy(a);
+
+            var camGo = new GameObject("카메라");
+            m_Cam = camGo.AddComponent<Camera>();
+            m_Cam.clearFlags = CameraClearFlags.SolidColor;
+            m_Cam.nearClipPlane = 0.1f;
+            m_Cam.farClipPlane = 400f;
+            m_Cam.fieldOfView = 50f;
+            camGo.AddComponent<AudioListener>();
+            camGo.tag = "MainCamera";
+
+            var sunGo = new GameObject("태양");
+            m_Sun = sunGo.AddComponent<Light>();
+            m_Sun.type = LightType.Directional;
+            m_Sun.shadows = LightShadows.Soft;
+            m_Sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+
+            QualitySettings.shadowDistance = 70f;
+            Sfx.EnsureBuilt();
+
+            Profile = SaveSystem.LoadOrCreate();
+            Trader = Trader.CreateDefault();
+            EnterHideout(null);
+        }
+
+        void OnApplicationQuit()
+        {
+            // 출격 중에 게임을 끄면 그 판은 실종 처리 (편집기에서 재생을 멈출 때는 제외)
+            if (!Application.isEditor && m_World != null && !m_World.HasEnded)
+            {
+                Profile.Loadout.Clear();
+                Profile.Stats.Raids++;
+                Profile.Stats.Deaths++;
+            }
+            SaveSystem.Save(Profile);
+        }
+
+        void SetLighting(bool raid)
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            if (raid)
+            {
+                m_Sun.intensity = 1.15f;
+                m_Sun.color = new Color(1f, 0.95f, 0.86f);
+                RenderSettings.ambientLight = new Color(0.46f, 0.48f, 0.54f);
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = new Color(0.62f, 0.66f, 0.7f);
+                RenderSettings.fogStartDistance = 55f;
+                RenderSettings.fogEndDistance = 150f;
+                m_Cam.backgroundColor = new Color(0.62f, 0.66f, 0.7f);
+            }
+            else
+            {
+                m_Sun.intensity = 0.35f;
+                m_Sun.color = new Color(1f, 0.85f, 0.7f);
+                RenderSettings.ambientLight = new Color(0.32f, 0.3f, 0.34f);
+                RenderSettings.fog = false;
+                m_Cam.backgroundColor = new Color(0.08f, 0.07f, 0.09f);
+            }
+        }
+
+        // ── 은신처 ──────────────────────────────
+
+        void EnterHideout(RaidOutcome? outcome)
+        {
+            if (m_World != null) Destroy(m_World.gameObject);
+            if (m_Hud != null) Destroy(m_Hud);
+            if (m_TopDown != null) Destroy(m_TopDown);
+            m_World = null;
+            m_Hud = null;
+            m_TopDown = null;
+            Fx.ClearAll();
+            Notice.Clear();
+            Time.timeScale = 1f;
+
+            SetLighting(false);
+            BuildHideoutRoom();
+            m_Cam.transform.SetPositionAndRotation(new Vector3(0.15f, 1.25f, 3.4f), Quaternion.Euler(6f, 180f, 0f));
+            m_Cam.fieldOfView = 40f;
+
+            m_Hideout = gameObject.AddComponent<HideoutScreen>();
+            m_Hideout.Flow = this;
+            m_Hideout.PreviewRoot = m_HideoutRoot.transform;
+            if (outcome.HasValue) m_Hideout.ShowResult(outcome.Value);
+        }
+
+        void BuildHideoutRoom()
+        {
+            if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
+            m_HideoutRoot = new GameObject("은신처");
+            var t = m_HideoutRoot.transform;
+            Prim.Box(t, new Vector3(0, -0.05f, 0), new Vector3(10, 0.1f, 10), new Color(0.3f, 0.24f, 0.2f), true, "바닥");
+            Prim.Box(t, new Vector3(0, 2f, -2.2f), new Vector3(10, 4f, 0.2f), new Color(0.42f, 0.38f, 0.36f), true, "벽");
+            Prim.Box(t, new Vector3(-3f, 2f, 0), new Vector3(0.2f, 4f, 10), new Color(0.4f, 0.36f, 0.34f), true, "벽");
+            Prim.Box(t, new Vector3(3f, 2f, 0), new Vector3(0.2f, 4f, 10), new Color(0.4f, 0.36f, 0.34f), true, "벽");
+            // 소품
+            Prim.Box(t, new Vector3(-2.2f, 0.9f, -1.7f), new Vector3(1.2f, 1.8f, 0.6f), new Color(0.35f, 0.28f, 0.22f), true, "선반");
+            Prim.Box(t, new Vector3(-2.2f, 1.85f, -1.7f), new Vector3(0.3f, 0.3f, 0.3f), new Color(0.95f, 0.9f, 0.88f), false, "인형 머리");
+            Prim.Box(t, new Vector3(2.1f, 0.4f, -1.5f), new Vector3(1.4f, 0.8f, 0.8f), new Color(0.28f, 0.34f, 0.24f), true, "무기 상자");
+            Prim.Box(t, new Vector3(1.6f, 0.25f, 0.8f), new Vector3(1.8f, 0.5f, 0.9f), new Color(0.5f, 0.25f, 0.3f), true, "침대");
+            Prim.Box(t, new Vector3(0, 2.6f, -2.09f), new Vector3(1.6f, 0.9f, 0.02f), new Color(0.2f, 0.25f, 0.3f), false, "지도");
+
+            var lampGo = new GameObject("등불");
+            lampGo.transform.SetParent(t, false);
+            lampGo.transform.localPosition = new Vector3(0.6f, 2.8f, 1.2f);
+            var lamp = lampGo.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.82f, 0.6f);
+            lamp.range = 8f;
+            lamp.intensity = 2.2f;
+            lamp.shadows = LightShadows.Soft;
+
+            var fillGo = new GameObject("보조등");
+            fillGo.transform.SetParent(t, false);
+            fillGo.transform.localPosition = new Vector3(-1.2f, 1.6f, 2.5f);
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Point;
+            fill.color = new Color(0.7f, 0.75f, 1f);
+            fill.range = 6f;
+            fill.intensity = 0.9f;
+        }
+
+        // ── 출격 ────────────────────────────────
+
+        public void StartRaid()
+        {
+            if (m_Hideout != null) Destroy(m_Hideout);
+            if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
+            m_Hideout = null;
+            m_HideoutRoot = null;
+            Notice.Clear();
+
+            SetLighting(true);
+            m_Cam.fieldOfView = 50f;
+            m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
+
+            int seed = Random.Range(int.MinValue, int.MaxValue);
+            m_World = RaidWorld.Build(seed, Profile, m_TopDown);
+            m_World.Ended += OnRaidEnded;
+            m_Hud = gameObject.AddComponent<RaidHud>();
+            m_Hud.World = m_World;
+            m_Hud.Profile = Profile;
+            Notice.Show("작전 시작 — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
+        }
+
+        void OnRaidEnded(RaidOutcome o)
+        {
+            var s = Profile.Stats;
+            s.Raids++;
+            s.Kills += o.Kills;
+            if (o.Survived)
+            {
+                s.Survived++;
+                s.TotalEarned += System.Math.Max(0, o.ValueOut - o.ValueIn);
+            }
+            else
+            {
+                s.Deaths++;
+                Profile.Loadout.Clear();
+            }
+            bool relief = Profile.GrantReliefIfBroke();
+            SaveSystem.Save(Profile);
+            EnterHideout(o);
+            if (relief) Notice.Show("보급상이 구호 물자를 창고에 넣어 주었습니다", UiStyle.Good, 6f);
+        }
+
+        public void SaveNow() => SaveSystem.Save(Profile);
+
+        public void ResetProfile()
+        {
+            SaveSystem.Delete();
+            Profile = PlayerProfile.CreateNew();
+            SaveSystem.Save(Profile);
+        }
+    }
+}
