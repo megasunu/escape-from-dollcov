@@ -14,6 +14,11 @@ namespace Dollcov.Game
     {
         public enum View { Full, Face, Hands }
 
+        /// <summary>뼈대 보기 전용 가까이 보기.</summary>
+        public enum SkelView { Full, Head, Hand, Foot, Pelvis, Side }
+        public SkelView SkelFocus = SkelView.Full;
+        static readonly string[] s_SkelViews = { "전신", "머리", "손", "발", "골반", "옆" };
+
         /// <summary>0~3 육체 묶음, 4 손톱, 5 의상(임시)</summary>
         public int Tab;
         public View Focus = View.Full;
@@ -24,7 +29,8 @@ namespace Dollcov.Game
         /// <summary>개발용: 인형 대신 사람 뼈대 206개와 관절을 보여 준다.</summary>
         public bool Skeleton;
         /// <summary>뼈대 보기에서 만든 뼈·관절 수 (화면에 적는다).</summary>
-        public int SkeletonBones, SkeletonJoints;
+        public int SkeletonBones, SkeletonJoints, SkeletonTriangles;
+        public float SkeletonLikeness;
         public bool ShowHands => Tab == TabNails;
 
         public const int TabNails = 4, TabCostume = 5;
@@ -631,12 +637,26 @@ namespace Dollcov.Game
                 var b = new Rect(r.x + 64 + i * (bw + 6), r.y + 8, bw, 34);
                 if (GUI.Button(b, views[i], (int)Focus == i ? UiStyle.TabOn : UiStyle.Tab)) Focus = (View)i;
             }
-            bool bare = GUI.Toggle(new Rect(r.x + 64, r.y + 60, 24, 24), Bare, GUIContent.none);
-            GUI.Label(new Rect(r.x + 92, r.y + 57, 360, 28), "의상 벗기기 <color=#99a><size=13>(기본 몸 덮개 차림)</size></color>", UiStyle.Small);
-            if (bare != Bare) Bare = bare;
-            bool an = GUI.Toggle(new Rect(r.x + 400, r.y + 60, 24, 24), Anatomy, GUIContent.none);
-            GUI.Label(new Rect(r.x + 428, r.y + 57, r.width - 430, 28), "세부 조각 보기 <color=#99a><size=13>(개발용)</size></color>", UiStyle.Small);
-            if (an != Anatomy) Anatomy = an;
+            if (Skeleton)
+            {
+                // 뼈대 가까이 보기
+                for (int i = 0; i < s_SkelViews.Length; i++)
+                {
+                    var b = new Rect(r.x + 64 + i * 66, r.y + 52, 62, 30);
+                    if (GUI.Button(b, "<size=15>" + s_SkelViews[i] + "</size>", (int)SkelFocus == i ? UiStyle.TabOn : UiStyle.Tab)) SkelFocus = (SkelView)i;
+                }
+                GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 40),
+                    "<size=12><color=#99a>삼각형 " + SkeletonTriangles.ToString("N0") + "개\n닮음(해부 표지) " + (SkeletonLikeness * 100f).ToString("0") + "%</color></size>", UiStyle.Small);
+            }
+            else
+            {
+                bool bare = GUI.Toggle(new Rect(r.x + 64, r.y + 60, 24, 24), Bare, GUIContent.none);
+                GUI.Label(new Rect(r.x + 92, r.y + 57, 360, 28), "의상 벗기기 <color=#99a><size=13>(기본 몸 덮개 차림)</size></color>", UiStyle.Small);
+                if (bare != Bare) Bare = bare;
+                bool an = GUI.Toggle(new Rect(r.x + 400, r.y + 60, 24, 24), Anatomy, GUIContent.none);
+                GUI.Label(new Rect(r.x + 428, r.y + 57, r.width - 430, 28), "세부 조각 보기 <color=#99a><size=13>(개발용)</size></color>", UiStyle.Small);
+                if (an != Anatomy) Anatomy = an;
+            }
             float sx = r.x + 64 + 3 * (bw + 6) + 10;
             bool sk = GUI.Toggle(new Rect(sx, r.y + 14, 24, 24), Skeleton, GUIContent.none);
             GUI.Label(new Rect(sx + 28, r.y + 4, r.xMax - sx - 30, 44), Skeleton

@@ -843,5 +843,21 @@ static class Program
         var sb = new System.Text.StringBuilder("뼈대: 뼈 " + bones.Count + "개, 관절 " + joints.Count + "개 (");
         for (int i = 0; i < kinds.Length; i++) sb.Append((i > 0 ? ", " : "") + Dollcov.Core.Anatomy.JointDef.KindNames[i] + " " + kinds[i]);
         Console.WriteLine(sb + ")");
+        // 뼈 모양 계획: 206개 모두 있고, 해부 표지 갖춤 비율(닮음) 평균 80% 이상, 뼈마다 60% 이상
+        Check(Dollcov.Core.Anatomy.BonePlans.Count == 206, "뼈 모양 계획 206개");
+        float worst = 1f; string worstName = "";
+        int pieces = 0, landmarks = 0, covered = 0;
+        foreach (var b in bones)
+        {
+            var plan = Dollcov.Core.Anatomy.BonePlans.Get(b.Id);
+            Check(plan != null && plan.Pieces.Count > 0, "뼈 모양 계획 있음: " + b.Name);
+            if (plan == null) continue;
+            pieces += plan.Pieces.Count; landmarks += plan.Reference.Length; covered += plan.Covered;
+            if (plan.Score < worst) { worst = plan.Score; worstName = b.Name + " (빠짐: " + string.Join(", ", plan.Missing) + ")"; }
+            Check(plan.Score >= 0.6f, "뼈마다 닮음 60% 이상: " + b.Name + " " + (plan.Score * 100).ToString("0") + "%");
+        }
+        float avg = Dollcov.Core.Anatomy.BonePlans.AverageScore;
+        Check(avg >= 0.8f, "뼈 닮음 평균 80% 이상 (지금 " + (avg * 100).ToString("0.0") + "%)");
+        Console.WriteLine("뼈 모양: 조각 " + pieces + "개, 해부 표지 " + covered + "/" + landmarks + ", 닮음 평균 " + (avg * 100).ToString("0.0") + "%, 가장 낮은 뼈 " + (worst * 100).ToString("0") + "% " + worstName);
     }
 }

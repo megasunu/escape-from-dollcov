@@ -107,7 +107,25 @@ namespace Dollcov.Game
             Quaternion rot = m_CamBaseRot;
             float fov = m_CamBaseFov;
             bool looks = m_Tab == Tab.Looks && !HideUi && !m_Result.HasValue;
-            if (looks && m_BodyEd.Focus != BodyEditor.View.Full)
+            if (looks && m_Skeleton != null && m_BodyEd.SkelFocus != BodyEditor.SkelView.Full && m_BodyEd.SkelFocus != BodyEditor.SkelView.Side)
+            {
+                // 뼈대 가까이 보기: 오른쪽 몸 기준
+                Vector3 local; float dist;
+                switch (m_BodyEd.SkelFocus)
+                {
+                    case BodyEditor.SkelView.Head: local = new Vector3(0, 1.46f, 0); dist = 0.7f; fov = 28f; break;
+                    case BodyEditor.SkelView.Hand: local = new Vector3(0.19f, 0.82f, 0.01f); dist = 0.38f; fov = 28f; break;
+                    case BodyEditor.SkelView.Foot: local = new Vector3(0.08f, 0.04f, 0.04f); dist = 0.42f; fov = 28f; break;
+                    default: local = new Vector3(0, 0.8f, 0); dist = 0.85f; fov = 28f; break;
+                }
+                var target = PreviewRoot.TransformPoint(local);
+                var dir = m_BodyEd.SkelFocus == BodyEditor.SkelView.Hand ? (PreviewRoot.forward + PreviewRoot.right * 0.9f).normalized
+                        : m_BodyEd.SkelFocus == BodyEditor.SkelView.Foot ? (PreviewRoot.forward * 0.8f + PreviewRoot.right * 0.6f + Vector3.up * 0.5f).normalized
+                        : PreviewRoot.forward;
+                pos = target + dir * dist;
+                rot = Quaternion.LookRotation(target - pos);
+            }
+            else if (looks && m_Skeleton == null && m_BodyEd.Focus != BodyEditor.View.Full)
             {
                 Vector3 target;
                 float dist;
@@ -162,7 +180,10 @@ namespace Dollcov.Game
                 m_Skeleton = SkeletonView.Build(m_PreviewHolder);
                 m_BodyEd.SkeletonBones = m_Skeleton.BoneCount;
                 m_BodyEd.SkeletonJoints = m_Skeleton.JointCount;
+                m_BodyEd.SkeletonTriangles = m_Skeleton.Triangles;
+                m_BodyEd.SkeletonLikeness = m_Skeleton.Likeness;
             }
+            if (m_Skeleton != null) m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
             if (!skel && m_Skeleton != null) { Destroy(m_Skeleton.gameObject); m_Skeleton = null; }
             if (m_Preview.gameObject.activeSelf == skel) m_Preview.gameObject.SetActive(!skel);
 
@@ -171,7 +192,9 @@ namespace Dollcov.Game
             if (m_DraggingPreview) m_LastPreviewDrag = Time.unscaledTime;
             else if (Time.unscaledTime - m_LastPreviewDrag > 3f)
             {
-                float sway = looks && m_BodyEd.Focus != BodyEditor.View.Full ? 0f : Mathf.Sin(Time.unscaledTime * 0.5f) * 18f;
+                float sway = looks && m_Skeleton != null && m_BodyEd.SkelFocus == BodyEditor.SkelView.Side ? 90f
+                    : looks && m_Skeleton != null && m_BodyEd.SkelFocus != BodyEditor.SkelView.Full ? 0f
+                    : looks && m_Skeleton == null && m_BodyEd.Focus != BodyEditor.View.Full ? 0f : Mathf.Sin(Time.unscaledTime * 0.5f) * 18f;
                 m_PreviewYaw = Mathf.LerpAngle(m_PreviewYaw, sway, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f));
             }
             m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);

@@ -41,7 +41,11 @@ const LOOKS_STEPS = [
   ['click', 1500, 1027], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
   ['click', 657, 1114], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
   ['click', 887, 1115], ['wait', 3000], ['shot', 'looks_10_skeleton'],     // 뼈대 보기 (개발용)
-  ['click', 737, 1114], ['wait', 2500], ['shot', 'looks_11_skeleton_face'], // 뼈대 얼굴
+  ['click', 701, 1149], ['wait', 2500], ['shot', 'looks_11_skeleton_head'],   // 뼈대 머리
+  ['click', 756, 1149], ['wait', 2500], ['shot', 'looks_12_skeleton_hand'],   // 뼈대 손
+  ['click', 811, 1149], ['wait', 2500], ['shot', 'looks_13_skeleton_foot'],   // 뼈대 발
+  ['click', 866, 1149], ['wait', 2500], ['shot', 'looks_14_skeleton_pelvis'], // 뼈대 골반
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_15_skeleton_side'],   // 뼈대 옆
 ];
 
 (async () => {
