@@ -129,6 +129,7 @@ namespace Dollcov.Game
                 default: hp = 0.75f; m_ViewRange = 36f; m_DamageMul = 0.65f; m_Skill = 0.55f + (float)rng.NextDouble() * 0.25f; m_CombatSpeed = 3.2f; break;
             }
             Health = new HealthModel(hp);
+            m_DamageMul *= GameSettings.EnemyDamageMul;
 
             string weaponId = null;
             int roll = rng.Next(100);
@@ -296,7 +297,7 @@ namespace Dollcov.Game
             Current = State.Combat;
             m_Agent.speed = m_CombatSpeed;
             m_Agent.updateRotation = Kind == EnemyKind.Rusher;
-            m_ReactAt = Time.time + reaction;
+            m_ReactAt = Time.time + reaction * GameSettings.EnemyReactionMul;
             m_SightTime = 0f;
             m_NextStrafe = Time.time + Random.Range(0.5f, 1.5f);
         }
@@ -524,6 +525,7 @@ namespace Dollcov.Game
                 if (pc.IsCrouching) errDeg *= 1.15f;
             }
             if (RaidWorld.Current != null && RaidWorld.Current.IsNight) errDeg *= 1.3f;
+            errDeg *= GameSettings.EnemyAimErrorMul;
             float errMeters = Mathf.Tan(errDeg * Mathf.Deg2Rad) * dist;
             aim += Random.insideUnitSphere * errMeters;
 

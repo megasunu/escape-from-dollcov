@@ -10,6 +10,22 @@ namespace Dollcov.Game
         public static float ScreenShake { get; private set; } = 1f;
         public static bool Fullscreen { get; private set; } = true;
         public static bool ShowDamageNumbers { get; private set; } = true;
+        /// <summary>0 쉬움, 1 보통, 2 어려움</summary>
+        public static int Difficulty { get; private set; } = 1;
+        public static readonly string[] DifficultyNames = { "쉬움", "보통", "어려움" };
+        /// <summary>적이 주는 피해 배율</summary>
+        public static float EnemyDamageMul => Difficulty == 0 ? 0.6f : Difficulty == 2 ? 1.3f : 1f;
+        /// <summary>적이 반응하는 데 걸리는 시간 배율</summary>
+        public static float EnemyReactionMul => Difficulty == 0 ? 1.5f : Difficulty == 2 ? 0.75f : 1f;
+        /// <summary>적 조준 오차 배율</summary>
+        public static float EnemyAimErrorMul => Difficulty == 0 ? 1.35f : Difficulty == 2 ? 0.8f : 1f;
+
+        public static void SetDifficulty(int d)
+        {
+            Difficulty = Mathf.Clamp(d, 0, 2);
+            PlayerPrefs.SetInt("diff", Difficulty);
+            PlayerPrefs.Save();
+        }
 
         static bool s_Loaded;
 
@@ -22,6 +38,7 @@ namespace Dollcov.Game
             ScreenShake = PlayerPrefs.GetFloat("shake", 1f);
             Fullscreen = PlayerPrefs.GetInt("full", 1) == 1;
             ShowDamageNumbers = PlayerPrefs.GetInt("dmgnum", 1) == 1;
+            Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("diff", 1), 0, 2);
             Apply();
         }
 
@@ -56,7 +73,7 @@ namespace Dollcov.Game
         public static bool Draw(float W, float H)
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
-            var r = new Rect(W / 2 - 300, H / 2 - 240, 600, 480);
+            var r = new Rect(W / 2 - 300, H / 2 - 270, 600, 540);
             UiStyle.PanelBox(r, "설정");
             float vol = GameSettings.MasterVolume, cam = GameSettings.CameraRotateSpeed, shake = GameSettings.ScreenShake;
             bool full = GameSettings.Fullscreen, dmg = GameSettings.ShowDamageNumbers;
@@ -72,8 +89,16 @@ namespace Dollcov.Game
             y += 56;
             if (GUI.Button(new Rect(r.x + 30, y, 260, 40), full ? "전체 화면: 켬" : "전체 화면: 끔", UiStyle.Button)) full = !full;
             if (GUI.Button(new Rect(r.x + 300, y, 260, 40), dmg ? "피해 숫자: 켬" : "피해 숫자: 끔", UiStyle.Button)) dmg = !dmg;
-            y += 60;
-            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 60), "<color=#aaa>조작키는 F1 도움말에서 볼 수 있습니다.</color>", UiStyle.Small);
+            y += 56;
+            GUI.Label(new Rect(r.x + 30, y + 6, 200, 28), "난이도", UiStyle.Label);
+            for (int i = 0; i < 3; i++)
+            {
+                var b = new Rect(r.x + 160 + i * 135, y, 125, 40);
+                if (GUI.Button(b, GameSettings.DifficultyNames[i], UiStyle.Button)) GameSettings.SetDifficulty(i);
+                if (GameSettings.Difficulty == i) UiStyle.Frame(b, UiStyle.Accent, 2);
+            }
+            y += 50;
+            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 F1 도움말에서 볼 수 있습니다.</color>", UiStyle.Small);
             if (vol != GameSettings.MasterVolume || cam != GameSettings.CameraRotateSpeed || shake != GameSettings.ScreenShake
                 || full != GameSettings.Fullscreen || dmg != GameSettings.ShowDamageNumbers)
                 GameSettings.Set(vol, cam, shake, full, dmg);
