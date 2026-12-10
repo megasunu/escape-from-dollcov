@@ -27,6 +27,8 @@ namespace Dollcov.Game
         public bool Operator;
         /// <summary>임시 대원 출격에서 창고 자리가 없어 팔린 금액.</summary>
         public long OperatorSold;
+        /// <summary>보험으로 돌려받은 물건 수 / 보험에 들었던 물건 수.</summary>
+        public int InsuranceBack, InsuranceTotal;
     }
 
     /// <summary>

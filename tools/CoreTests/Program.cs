@@ -32,6 +32,7 @@ static class Program
         WeightTests();
         SecureTests();
         AmmoTests();
+        InsuranceTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -386,6 +387,30 @@ static class Program
         Check(sg.Weapon.Pellets == 1 && sg.Weapon.Damage > sg.Def.Weapon.Damage, "슬러그");
         var un = AmmoLogic.Unload(ar2);
         Check(un.Def.Id == "ammo_556_ap" && un.Count == 5, "탄 빼기 종류");
+    }
+
+    static void InsuranceTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var gun = p.Loadout.Get(EquipSlot.Secondary);
+        long m = p.Money;
+        int cost = Insurance.CostOf(gun);
+        Check(Insurance.Insure(p, gun) && gun.Insured && p.Money == m - cost, "보험 가입");
+        Check(!Insurance.CanInsure(gun) && !Insurance.CanInsure(ItemDatabase.Create("ammo_9", 10)), "중복·묶음 보험 불가");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.Loadout.Get(EquipSlot.Secondary).Insured, "보험 저장");
+        // 여러 번 시도해 돌려받기 확률 확인
+        int back = 0;
+        for (int i = 0; i < 200; i++)
+        {
+            var q = PlayerProfile.CreateNew();
+            var g = q.Loadout.Get(EquipSlot.Secondary);
+            g.Insured = true;
+            var ins = Insurance.InsuredCarried(q.Loadout);
+            q.Loadout.LoseOnDeath();
+            back += Insurance.ResolveDeath(q, ins, new Random(i), null).Count;
+        }
+        Check(back > 90 && back < 150, "보험 반환 확률 " + back + "/200");
     }
 
     static void LootTests()

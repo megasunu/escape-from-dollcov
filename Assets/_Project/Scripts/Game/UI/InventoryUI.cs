@@ -436,6 +436,7 @@ namespace Dollcov.Game
 
             if (inner.height < 16) return;
             GUI.Label(new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 18), def.ShortName ?? def.Name, UiStyle.Tiny);
+            if (it.Insured) UiStyle.Fill(new Rect(inner.xMax - 9, inner.y + 5, 6, 6), new Color(0.5f, 0.8f, 1f, alpha));
             string bottom = null;
             if (def.IsStackable && it.Count > 1) bottom = "×" + it.Count;
             else if (def.Weapon != null) bottom = it.LoadedAmmo + "/" + it.Weapon.MagazineSize;
@@ -538,6 +539,7 @@ namespace Dollcov.Game
                 sb.Append("사용 시간 ").Append(m.UseTime.ToString("0.#")).Append("초\n");
             }
             if (d.IsStackable) sb.Append("수량 ").Append(it.Count).Append('/').Append(d.MaxStack).Append('\n');
+            if (it.Insured) sb.Append("<color=#8cf>보험 가입됨 (잃어도 60% 확률로 돌아옴)</color>\n");
             sb.Append("<color=#e8c860>가치 ").Append(UiStyle.Money(it.Value)).Append("</color>")
               .Append("  <color=#9aa>").Append(it.Weight.ToString("0.##")).Append("kg</color>");
             return sb.ToString();

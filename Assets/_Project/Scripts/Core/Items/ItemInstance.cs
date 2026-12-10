@@ -18,6 +18,8 @@ namespace Dollcov.Core.Items
         public int LoadedAmmo;
         /// <summary>장전된 탄 종류. null이면 총의 기본 탄.</summary>
         public string LoadedAmmoId;
+        /// <summary>보험에 들었는지.</summary>
+        public bool Insured;
         string m_EffectiveAmmo;
         /// <summary>남은 사용 횟수 (횟수 방식 의료품).</summary>
         public int UsesLeft;

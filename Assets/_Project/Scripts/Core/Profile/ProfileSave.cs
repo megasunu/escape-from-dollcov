@@ -14,6 +14,7 @@ namespace Dollcov.Core.Profile
         public float durability;
         public int ammo;
         public string ammoId;
+        public bool ins;
         public int uses;
         public int x;
         public int y;
@@ -80,7 +81,7 @@ namespace Dollcov.Core.Profile
         {
             list.Add(new ItemSave
             {
-                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo, ammoId = it.LoadedAmmoId,
+                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo, ammoId = it.LoadedAmmoId, ins = it.Insured,
                 uses = it.UsesLeft, x = it.X, y = it.Y, rot = it.Rotated, where = where,
             });
             if (it.Contents != null)
@@ -120,7 +121,7 @@ namespace Dollcov.Core.Profile
                 if (def == null) continue; // 삭제된 물건은 건너뜀
                 var it = new ItemInstance(def, e.count)
                 {
-                    Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses,
+                    Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses, Insured = e.ins,
                     LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
                 };
                 ItemInstance.ReserveUid(e.uid);

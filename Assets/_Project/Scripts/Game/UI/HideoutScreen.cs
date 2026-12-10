@@ -162,6 +162,15 @@ namespace Dollcov.Game
                 }
             }
             InventoryUI.AddDetachEntries(list, it, x => P.Stash.TryAdd(x) || P.Loadout.TryAddCarried(x));
+            if (Insurance.CanInsure(it))
+            {
+                int cost = Insurance.CostOf(it);
+                list.Add(new MenuEntry("보험 들기 " + cost.ToString("N0"), () =>
+                {
+                    if (Insurance.Insure(P, it)) { Notice.Show(it.Def.Name + " 보험 가입 — 잃어도 60% 확률로 돌아옵니다", UiStyle.Good); Flow.SaveNow(); }
+                    else Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                }));
+            }
             var buyer = Flow.BestBuyer(it);
             int price = buyer.SellPriceOf(it);
             string label = it.Contents != null && it.Contents.Items.Count > 0 ? "판매 (내용물 포함) " : "판매 ";
@@ -706,6 +715,7 @@ namespace Dollcov.Game
                 (o.Survived
                     ? $"가지고 나온 가치 {UiStyle.Money(o.ValueOut)}  (<color=#{(o.ValueOut >= o.ValueIn ? "7f7" : "f77")}>{(o.ValueOut - o.ValueIn >= 0 ? "+" : "")}{(o.ValueOut - o.ValueIn):N0}</color>)"
                     : o.Operator ? "<color=#aaa>보급 장비만 잃었습니다 — 내 장비는 무사합니다</color>" : "<color=#f77>가져간 장비를 모두 잃었습니다 (보안 상자 제외)</color>");
+            if (o.InsuranceTotal > 0) body += $"\n<color=#8cf>보험: {o.InsuranceTotal}개 중 {o.InsuranceBack}개를 돌려받아 창고에 넣었습니다</color>";
             if (o.Operator && o.Survived) body += "\n<color=#7f7>가져온 물건을 모두 창고에 넣었습니다</color>" + (o.OperatorSold > 0 ? $" (자리가 없어 {UiStyle.Money(o.OperatorSold)}에 판매)" : "");
             body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");
             GUI.Label(new Rect(r.x + 120, r.y + 150, r.width - 240, 230), o.MapName + "\n" + body, UiStyle.Label);

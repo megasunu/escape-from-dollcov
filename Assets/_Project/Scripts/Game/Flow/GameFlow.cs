@@ -257,7 +257,14 @@ namespace Dollcov.Game
             else
             {
                 s.Deaths++;
-                if (m_Held == null) Profile.Loadout.LoseOnDeath();
+                if (m_Held == null)
+                {
+                    var insured = Insurance.InsuredCarried(Profile.Loadout);
+                    Profile.Loadout.LoseOnDeath();
+                    var back = Insurance.ResolveDeath(Profile, insured, new System.Random(), it => BestBuyer(it).SellPriceOf(it));
+                    o.InsuranceTotal = insured.Count;
+                    o.InsuranceBack = back.Count;
+                }
             }
             if (m_Held != null)
             {
