@@ -21,21 +21,21 @@ const STEPS = [
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
 ];
 
-// 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준)
+// 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준. 화면 아래쪽 단추는 세로 1200 기준 위치)
 const LOOKS_STEPS = [
   ['click', 241, 376], ['wait', 4000],                          // 은신처로
   ['click', 828, 29], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
-  ['click', 737, 814], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
+  ['click', 737, 1114], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
   ['click', 132, 543], ['wait', 800],                           // 오드아이 켜기
   ['click', 1256, 366], ['wait', 2000], ['shot', 'looks_3_oddeye'], // 오른쪽 눈동자 황금
   ['click', 157, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
-  ['click', 630, 853], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
+  ['click', 630, 1153], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
   ['click', 330, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
   ['click', 416, 128], ['wait', 1500],                          // 손톱 탭
   ['click', 1511, 364], ['wait', 2500], ['shot', 'looks_7_nails'], // 손톱 무작위
   ['click', 71, 128], ['wait', 800],                            // 머리 탭
-  ['click', 1500, 727], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
-  ['click', 657, 814], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
+  ['click', 1500, 1027], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
+  ['click', 657, 1114], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
 ];
 
 (async () => {

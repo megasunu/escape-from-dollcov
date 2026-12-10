@@ -454,17 +454,19 @@ namespace Dollcov.Game
             // 얼굴형 (턱과 볼)
             float jaw = b.Param("face.jaw"), cheek = b.Param("face.cheek");
             string face = b.Shape(R.Face);
-            Vector3 fs; float fy = -0.075f - (jaw - 1f) * 0.02f; bool cube = false;
+            // 턱은 두상 안쪽에 묻어 두고 아래쪽 윤곽(턱선)만 드러나게 한다
+            Vector3 fs; float fy = -0.075f - (jaw - 1f) * 0.03f; bool cube = false;
             switch (face)
             {
-                case "face_slim": fs = new Vector3(0.2f, 0.17f, 0.2f); fy -= 0.01f; break;
-                case "face_square": fs = new Vector3(0.21f, 0.12f, 0.18f); cube = true; break;
-                case "face_child": fs = new Vector3(0.25f, 0.13f, 0.21f); fy += 0.005f; break;
-                default: fs = new Vector3(0.24f, 0.15f, 0.21f); break;
+                case "face_slim": fs = new Vector3(0.19f, 0.2f, 0.22f); fy -= 0.012f; break;
+                case "face_square": fs = new Vector3(0.21f, 0.13f, 0.2f); cube = true; break;
+                case "face_child": fs = new Vector3(0.27f, 0.16f, 0.24f); fy += 0.008f; break;
+                default: fs = new Vector3(0.25f, 0.17f, 0.24f); break;
             }
             fs.x *= cheek; fs.y *= jaw;
-            Skin(cube ? PrimitiveType.Cube : PrimitiveType.Sphere, head, new Vector3(0, fy, cube ? 0.035f : 0.03f), fs, "턱");
-            float faceFront = (cube ? 0.035f : 0.03f) + fs.z * 0.5f;
+            float fz = cube ? 0.015f : 0.0f;
+            Skin(cube ? PrimitiveType.Cube : PrimitiveType.Sphere, head, new Vector3(0, fy, fz), fs, "턱");
+            float faceFront = fz + fs.z * 0.5f;
 
             BuildEyes(b);
             BuildMouthNose(b, fy, faceFront);
@@ -535,7 +537,7 @@ namespace Dollcov.Game
                 float bx = x * 1.02f + (brow == "brow_short" ? -s * 0.008f : 0f);
                 float bz = FaceZ(bx, by) + 0.001f;
                 float bt = s * b.Param("brows.tilt") + (brow == "brow_up" ? s * 14f : 0f);
-                var bv = new Vector3(brow == "brow_short" ? 0.03f : 0.05f, brow == "brow_thick" ? 0.013f : 0.008f, 0.006f);
+                var bv = new Vector3(brow == "brow_short" ? 0.028f : 0.044f, brow == "brow_thick" ? 0.012f : 0.007f, 0.005f);
                 if (brow == "brow_arch")
                 {
                     Piece(PrimitiveType.Cube, m_Head, new Vector3(bx - s * 0.012f, by, bz), new Vector3(0.028f, 0.008f, 0.006f), bc, 0.1f, "눈썹", -s * 14f + bt).transform.localRotation *= Quaternion.Euler(0, s * 18f, 0);

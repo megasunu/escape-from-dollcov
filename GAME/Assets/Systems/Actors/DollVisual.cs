@@ -352,11 +352,9 @@ namespace Dollcov.Game
             {
                 // 위팔은 앞아래로, 아래팔은 앞위로 접어 손이 가슴 앞에 오게 하고, 손등이 앞을 보게 손목을 돌린다
                 float breathe = Mathf.Sin(Time.unscaledTime * 1.6f) * 2f;
-                m_ArmL.localRotation = Quaternion.Euler(-25f + breathe, 20f, 0f);
-                m_ArmR.localRotation = Quaternion.Euler(-25f + breathe, -20f, 0f);
-                elbowL = elbowR = Quaternion.Euler(-125f, 0, 0);
-                wristL = Quaternion.Euler(0, -90f, 0);
-                wristR = Quaternion.Euler(0, 90f, 0);
+                m_ArmL.localRotation = Quaternion.Euler(-45f + breathe, 40f, 0f);
+                m_ArmR.localRotation = Quaternion.Euler(-45f + breathe, -40f, 0f);
+                elbowL = elbowR = Quaternion.Euler(-95f, 0, 0);
             }
             else if (m_HeldNade != null && m_HeldNade.activeSelf)
             {
@@ -388,6 +386,12 @@ namespace Dollcov.Game
             m_ElbowR.localRotation = elbowR;
             m_WristL.localRotation = wristL;
             m_WristR.localRotation = wristR;
+            if (m_ShowHands)
+            {
+                // 손가락은 위로, 손등(바깥쪽 면)은 몸 앞쪽(카메라)으로
+                m_WristR.rotation = Quaternion.LookRotation(Model.right, -Model.up);
+                m_WristL.rotation = Quaternion.LookRotation(-Model.right, -Model.up);
+            }
         }
 
         void Update()
