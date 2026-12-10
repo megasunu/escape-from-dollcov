@@ -163,6 +163,8 @@ namespace Dollcov.Core.Profile
         public long OperatorReadyAt;
         public readonly List<QuestState> Quests = new List<QuestState>();
         public readonly int[] StationLevels = new int[4];
+        /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>
+        public readonly Dictionary<string, long> TraderSpent = new Dictionary<string, long>();
 
         /// <summary>경험치로 계산한 등급 (1부터).</summary>
         public int Level => LevelForXp(Experience);

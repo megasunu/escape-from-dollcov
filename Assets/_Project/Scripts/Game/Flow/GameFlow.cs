@@ -13,7 +13,12 @@ namespace Dollcov.Game
         public static GameFlow Instance { get; private set; }
 
         public PlayerProfile Profile { get; private set; }
+        /// <summary>임무를 주는 기본 상인 (보급상).</summary>
         public Trader Trader { get; private set; }
+        public System.Collections.Generic.List<Trader> Traders { get; private set; }
+
+        /// <summary>이 물건을 가장 비싸게 사 주는 상인.</summary>
+        public Trader BestBuyer(Dollcov.Core.Items.ItemInstance it) => Trader.BestBuyer(Traders, it);
 
         Camera m_Cam;
         Light m_Sun;
@@ -62,7 +67,8 @@ namespace Dollcov.Game
 
             GameSettings.Load();
             Profile = SaveSystem.LoadOrCreate();
-            Trader = Trader.CreateDefault();
+            Traders = Trader.CreateAll();
+            Trader = Traders[0];
             EnterHideout(null);
             // 제목 화면은 은신처 장면 위에 띄운다
             if (m_Hideout != null) m_Hideout.HideUi = true;

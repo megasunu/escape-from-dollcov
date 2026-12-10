@@ -43,6 +43,7 @@ namespace Dollcov.Game
         int m_PreviewHair = -1, m_PreviewOutfit = -1;
         int m_ShownLook = -1;
         bool m_AsOperator;
+        int m_TraderIndex;
         ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
@@ -54,7 +55,11 @@ namespace Dollcov.Game
             m_Inv.QuickMove = QuickMove;
             m_Inv.ContextMenu = BuildMenu;
             m_Inv.PlaceAnywhere = it => P.Stash.TryAdd(it);
-            m_Inv.ExtraInfo = it => "<color=#9c9>판매가 " + UiStyle.Money(Flow.Trader.SellPriceOf(it)) + "</color>";
+            m_Inv.ExtraInfo = it =>
+            {
+                var b = Flow.BestBuyer(it);
+                return "<color=#9c9>판매가 " + UiStyle.Money(b.SellPriceOf(it)) + " (" + b.Name + ")</color>";
+            };
             Cursor.visible = true;
         }
 
@@ -148,12 +153,13 @@ namespace Dollcov.Game
             if (it.Def.Weapon != null && it.LoadedAmmo < it.Weapon.MagazineSize)
                 list.Add(new MenuEntry("탄 채우기", () => Load(it)));
             InventoryUI.AddDetachEntries(list, it, x => P.Stash.TryAdd(x) || P.Loadout.TryAddCarried(x));
-            int price = Flow.Trader.SellPriceOf(it);
+            var buyer = Flow.BestBuyer(it);
+            int price = buyer.SellPriceOf(it);
             string label = it.Contents != null && it.Contents.Items.Count > 0 ? "판매 (내용물 포함) " : "판매 ";
             list.Add(new MenuEntry(label + price.ToString("N0"), () =>
             {
-                int got = Flow.Trader.Sell(P, it);
-                Notice.Show(it.Def.Name + " 판매 +" + got.ToString("N0"), UiStyle.Good);
+                int got = buyer.Sell(P, it);
+                Notice.Show(it.Def.Name + " 판매 +" + got.ToString("N0") + " — " + buyer.Name, UiStyle.Good);
                 Flow.SaveNow();
             }));
             return list;
@@ -546,13 +552,33 @@ namespace Dollcov.Game
         {
             var area = PreviewArea(W, H);
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
-            UiStyle.PanelBox(r, Flow.Trader.Name);
-            GUI.Label(new Rect(r.x + 16, r.y + 42, r.width - 32, 50),
-                "\"" + Flow.Trader.Greeting + "\"\n<color=#aaa>팔 때는 창고나 장비에서 물건을 우클릭하세요.</color>", UiStyle.Small);
+            var traders = Flow.Traders;
+            m_TraderIndex = Mathf.Clamp(m_TraderIndex, 0, traders.Count - 1);
+            var tr = traders[m_TraderIndex];
+            UiStyle.PanelBox(r, "상인");
+            // 상인 고르기
+            for (int i = 0; i < traders.Count; i++)
+            {
+                var b = new Rect(r.x + 100 + i * 190, r.y + 6, 180, 32);
+                bool on = i == m_TraderIndex;
+                if (GUI.Button(b, traders[i].Name, UiStyle.Button)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
+                if (on) UiStyle.Frame(b, UiStyle.Accent, 2);
+            }
+            int ll = tr.LoyaltyOf(P);
+            string next = "";
+            if (ll < Trader.MaxLoyalty)
+            {
+                long need = Trader.LoyaltySpend[ll + 1] - tr.SpentBy(P);
+                int needLv = Trader.LoyaltyLevel[ll + 1];
+                next = $"  <color=#aaa>다음 단계: 구매 {UiStyle.Money(System.Math.Max(0, need))} 더" + (P.Level < needLv ? $", {needLv}등급" : "") + "</color>";
+            }
+            GUI.Label(new Rect(r.x + 16, r.y + 44, r.width - 32, 72),
+                $"<b>{tr.Name}</b> — {tr.Specialty}   <color=#fd6>신뢰도 {ll}단계</color>{next}\n" +
+                "\"" + tr.Greeting + "\"\n<color=#aaa>팔 때는 창고나 장비에서 물건을 우클릭하세요. 가장 비싸게 사 주는 상인에게 자동으로 팝니다.</color>", UiStyle.Small);
 
-            var offers = Flow.Trader.Offers;
+            var offers = tr.Offers;
             float rowH = 56;
-            var view = new Rect(r.x + 10, r.y + 100, r.width - 20, r.height - 110);
+            var view = new Rect(r.x + 10, r.y + 124, r.width - 20, r.height - 134);
             var content = new Rect(0, 0, view.width - 20, offers.Count * rowH);
             m_TraderScroll = GUI.BeginScrollView(view, m_TraderScroll, content);
             for (int i = 0; i < offers.Count; i++)
@@ -571,13 +597,19 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(row.xMax - 330, row.y + 12, 320, 26), $"<color=#f77>{o.RequiredLevel}등급부터 구매 가능</color>", UiStyle.RightLabel);
                     continue;
                 }
+                if (ll < o.RequiredLoyalty)
+                {
+                    GUI.Label(new Rect(row.xMax - 330, row.y + 12, 320, 26), $"<color=#f97>신뢰도 {o.RequiredLoyalty}단계 필요</color>", UiStyle.RightLabel);
+                    continue;
+                }
                 GUI.Label(new Rect(row.xMax - 330, row.y + 12, 180, 26), (afford ? "<color=#e8c860>" : "<color=#a55>") + o.Price.ToString("N0") + "</color>", UiStyle.RightLabel);
                 if (GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
                 {
-                    var res = Flow.Trader.Buy(P, o);
+                    var res = tr.Buy(P, o);
                     if (res == Trader.BuyResult.Ok) { Notice.Show(def.Name + " 구매 — 창고로 보냈습니다", UiStyle.Good); Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
                     else if (res == Trader.BuyResult.NoMoney) Notice.Show("돈이 부족합니다", UiStyle.Bad);
                     else if (res == Trader.BuyResult.LowLevel) Notice.Show("등급이 부족합니다", UiStyle.Bad);
+                    else if (res == Trader.BuyResult.LowLoyalty) Notice.Show("신뢰도가 부족합니다", UiStyle.Bad);
                     else Notice.Show("창고에 자리가 없습니다", UiStyle.Warn);
                 }
             }

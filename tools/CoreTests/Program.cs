@@ -124,6 +124,24 @@ static class Program
         Check(price > 0 && item.Owner == null, "판매");
         p.Money = 0;
         Check(t.Buy(p, offer) == Trader.BuyResult.NoMoney, "돈 부족");
+
+        // 신뢰도
+        var g = Trader.CreateGunsmith();
+        var q = PlayerProfile.CreateNew();
+        Check(g.LoyaltyOf(q) == 1, "신뢰도 1단계 시작");
+        var ar = g.Offers.Find(o => o.ItemId == "wpn_ar");
+        q.Experience = PlayerProfile.XpForLevel(3);
+        q.Money = 10_000_000;
+        Check(g.Buy(q, ar) == Trader.BuyResult.LowLoyalty, "신뢰도 부족");
+        var mk = g.Offers.Find(o => o.ItemId == "ammo_556");
+        while (g.SpentBy(q) < Trader.LoyaltySpend[2]) if (g.Buy(q, mk) != Trader.BuyResult.Ok) break;
+        Check(g.LoyaltyOf(q) == 2 && g.Buy(q, ar) == Trader.BuyResult.Ok, "신뢰도 2단계 구매");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
+        Check(g.SpentBy(r) == g.SpentBy(q), "구매액 저장");
+        // 종류별 매입가: 총은 총포상이 더 비싸게
+        var gun = ItemDatabase.Create("wpn_mk");
+        var all = Trader.CreateAll();
+        Check(Trader.BestBuyer(all, gun).Id == "kasha" && Trader.BestBuyer(all, ItemDatabase.Create("med_kit")).Id == "mira", "가장 비싼 상인");
     }
 
     static void MedicalTests()
