@@ -259,10 +259,16 @@ namespace Dollcov.Game
             var s = Profile.Stats;
             s.Raids++;
             s.Kills += o.Kills;
+            s.EliteKills += o.EliteKills;
+            s.BossKills += o.BossKills;
             if (o.Survived)
             {
                 s.Survived++;
-                s.TotalEarned += System.Math.Max(0, o.ValueOut - o.ValueIn);
+                long haul = System.Math.Max(0, o.ValueOut - o.ValueIn);
+                s.TotalEarned += haul;
+                if (haul > s.BestHaul) s.BestHaul = haul;
+                if (!string.IsNullOrEmpty(o.MapId)) s.EscapedMaps.Add(o.MapId);
+                if (m_Held != null) s.OperatorEscapes++;
             }
             else
             {
@@ -283,6 +289,8 @@ namespace Dollcov.Game
                 m_Held = null;
             }
             bool relief = Profile.GrantReliefIfBroke();
+            var newAch = Achievements.Check(Profile);
+            if (newAch.Count > 0) o.NewAchievements = string.Join(", ", newAch.ConvertAll(a => a.Name));
             SaveSystem.Save(Profile);
             EnterHideout(o);
             if (relief) Notice.Show("보급상이 구호 물자를 창고에 넣어 주었습니다", UiStyle.Good, 6f);

@@ -148,6 +148,13 @@ namespace Dollcov.Core.Profile
         public int Deaths;
         public int Kills;
         public long TotalEarned;
+        public int EliteKills;
+        public int BossKills;
+        /// <summary>한 번의 출격에서 가장 많이 번 금액.</summary>
+        public long BestHaul;
+        public int OperatorEscapes;
+        /// <summary>살아서 탈출해 본 지역들.</summary>
+        public readonly HashSet<string> EscapedMaps = new HashSet<string>();
     }
 
     public sealed class PlayerProfile
@@ -169,6 +176,8 @@ namespace Dollcov.Core.Profile
         public readonly int[] SkillXp = new int[4];
         /// <summary>지난 출격 장비 목록 (다시 사기용).</summary>
         public readonly List<KitEntry> LastKit = new List<KitEntry>();
+        /// <summary>이룬 업적 이름표.</summary>
+        public readonly HashSet<string> Achievements = new HashSet<string>();
 
         /// <summary>경험치로 계산한 등급 (1부터).</summary>
         public int Level => LevelForXp(Experience);

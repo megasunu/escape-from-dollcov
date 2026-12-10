@@ -31,6 +31,8 @@ namespace Dollcov.Game
         public int InsuranceBack, InsuranceTotal;
         /// <summary>이번 출격에서 단계가 오른 능력치 이름들.</summary>
         public string SkillUps;
+        /// <summary>이번에 이룬 업적 이름들.</summary>
+        public string NewAchievements;
     }
 
     /// <summary>

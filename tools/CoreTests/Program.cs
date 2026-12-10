@@ -36,6 +36,7 @@ static class Program
         SkillTests();
         SortTests();
         RebuyTests();
+        AchievementTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -466,6 +467,20 @@ static class Program
         Check(r.LastKit.Count == p.LastKit.Count, "장비 목록 저장");
         p.Money = 0;
         Check(!Rebuy.Execute(p, Rebuy.Plan(p, traders)), "돈 부족 시 안 삼");
+    }
+
+    static void AchievementTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        Check(Achievements.Check(p).Count == 0, "새 프로필은 업적 없음");
+        p.Stats.Raids = 1; p.Stats.Survived = 1; p.Stats.BossKills = 1;
+        var got = Achievements.Check(p);
+        Check(got.Count == 3, "업적 3개 달성");
+        Check(Achievements.Check(p).Count == 0, "업적은 한 번만");
+        foreach (var m in MapDatabase.All) p.Stats.EscapedMaps.Add(m.Id);
+        Check(Achievements.Check(p).Exists(a => a.Id == "all_maps"), "모든 지역 업적");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.Achievements.Count == p.Achievements.Count && r.Stats.EscapedMaps.Count == p.Stats.EscapedMaps.Count && r.Stats.BossKills == 1, "업적 저장");
     }
 
     static void LootTests()

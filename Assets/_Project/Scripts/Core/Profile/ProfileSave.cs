@@ -56,6 +56,12 @@ namespace Dollcov.Core.Profile
         public int deaths;
         public int kills;
         public long earned;
+        public int eliteKills;
+        public int bossKills;
+        public long bestHaul;
+        public int operatorEscapes;
+        public List<string> escapedMaps = new List<string>();
+        public List<string> achievements = new List<string>();
         public long xp;
         public long operatorReady;
         public int[] skills = new int[4];
@@ -79,7 +85,9 @@ namespace Dollcov.Core.Profile
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
                 hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, accessory = p.AccessoryIndex,
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
-                kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
+                eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
+                escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements), xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
             };
@@ -118,6 +126,9 @@ namespace Dollcov.Core.Profile
             };
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
+            p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
+            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
+            if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
             if (s.kit != null)
