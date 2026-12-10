@@ -67,6 +67,12 @@ namespace Dollcov.Game
         void Explode()
         {
             Vector3 c = transform.position + Vector3.up * 0.2f;
+            if (m_Stats.Smoke)
+            {
+                SmokeCloud.Create(transform.position, m_Stats.Radius, m_Stats.SmokeDuration);
+                Noise.Emit(c, 12f, m_Owner);
+                return;
+            }
             Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
             Noise.Emit(c, 70f, m_Owner);
             Fx.Explosion(c, m_Stats.Radius);

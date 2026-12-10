@@ -206,7 +206,8 @@ namespace Dollcov.Game
             {
                 if (GameInput.Crouch) SetCrouch(!IsCrouching);
                 if (GameInput.Flashlight) SetFlashlight(!FlashlightOn);
-                if (GameInput.Throw) TryThrow();
+                if (GameInput.Throw) TryThrow(false);
+                if (GameInput.ThrowSmoke) TryThrow(true);
             }
             UpdateMovement(dt);
             UpdateAim(dt);
@@ -410,11 +411,11 @@ namespace Dollcov.Game
             Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
         }
 
-        void TryThrow()
+        void TryThrow(bool smoke)
         {
             if (Time.time < m_NextThrow || UsingItem != null) return;
-            var it = Loadout.FindCarried(i => i.Def.Throwable != null);
-            if (it == null) { Notice.Show("수류탄이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
+            var it = Loadout.FindCarried(i => i.Def.Throwable != null && i.Def.Throwable.Smoke == smoke);
+            if (it == null) { Notice.Show(smoke ? "연막탄이 없습니다" : "수류탄이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
             m_NextThrow = Time.time + 1f;
             var stats = it.Def.Throwable;
             if (it.Count > 1) { it.Count--; it.Owner?.MarkChanged(); }

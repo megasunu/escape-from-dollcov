@@ -63,6 +63,9 @@ namespace Dollcov.Core.Items
         public float Radius = 6f;
         public float Fuse = 2.6f;
         public float ThrowRange = 18f;
+        /// <summary>터지면 피해 대신 연막을 퍼뜨린다.</summary>
+        public bool Smoke;
+        public float SmokeDuration = 25f;
     }
 
     /// <summary>탄 종류별 성능. 같은 구경이면 같은 총에 들어간다.</summary>

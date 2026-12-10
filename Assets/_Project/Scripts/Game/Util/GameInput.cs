@@ -68,6 +68,7 @@ namespace Dollcov.Game
         public static bool CenterCamera => Input.GetKeyDown(KeyCode.Space);
         public static bool Crouch => Input.GetKeyDown(KeyCode.C);
         public static bool Throw => Input.GetKeyDown(KeyCode.G);
+        public static bool ThrowSmoke => Input.GetKeyDown(KeyCode.H);
         public static bool Flashlight => Input.GetKeyDown(KeyCode.L);
         public static bool Map => Input.GetKeyDown(KeyCode.M);
     }

@@ -240,6 +240,7 @@ namespace Dollcov.Game
             float angle = Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z));
             bool inCone = angle < 65f || d < 4.5f || (Current == State.Combat && angle < 120f);
             if (!inCone) return false;
+            if (SmokeCloud.Blocks(EyePosition, a.ChestPosition) && SmokeCloud.Blocks(EyePosition, a.EyePosition)) return false;
             return Ballistics.ClearLine(EyePosition, a.ChestPosition) || Ballistics.ClearLine(EyePosition, a.EyePosition);
         }
 
