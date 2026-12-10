@@ -78,6 +78,7 @@ namespace Dollcov.Core.Profile
             t.Offer("hel_heavy", 1, 1.4f, 5, 2);
             t.Offer("arm_light");
             t.Offer("arm_tactical", 1, 1.4f, 4, 2);
+            t.Offer("arm_heavy", 1, 1.55f, 7, 3);
             t.Offer("bag_small");
             t.Offer("bag_tactical", 1, 1.25f, 2);
             t.Offer("mat_powder", 1, 1.4f, 2);
@@ -103,6 +104,10 @@ namespace Dollcov.Core.Profile
             t.CategoryRates[ItemCategory.Valuable] = 0.5f;
             t.Offer("wpn_p9", 1, 1.2f);
             t.Offer("wpn_mk");
+            t.Offer("wpn_mp", 1, 1.25f, 2);
+            t.Offer("wpn_carbine", 1, 1.35f, 3, 2);
+            t.Offer("wpn_bolt", 1, 1.45f, 5, 2);
+            t.Offer("wpn_lmg", 1, 1.6f, 8, 3);
             t.Offer("wpn_sg", 1, 1.25f, 2);
             t.Offer("wpn_ar", 1, 1.4f, 3, 2);
             t.Offer("wpn_dmr", 1, 1.5f, 6, 3);

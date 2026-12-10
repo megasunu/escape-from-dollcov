@@ -120,6 +120,26 @@ namespace Dollcov.Core.Items
                 Description = "멀리 있는 적을 한두 발로 쓰러뜨리는 반자동 소총.",
                 Weapon = new WeaponStats { Damage = 72, FireInterval = 0.38f, MagazineSize = 10, ReloadTime = 2.8f,
                     Spread = 0.6f, Range = 110, Automatic = false, Penetration = 0.65f, NoiseRadius = 85, AmmoId = "ammo_762" } });
+            Add(new ItemDefinition { Id = "wpn_mp", Name = "스팅어 기관권총", ShortName = "스팅어", Category = ItemCategory.Weapon,
+                Width = 2, Height = 1, BasePrice = 16000, LootWeight = 9, Color = 0x484C58, Rarity = ItemRarity.Uncommon,
+                Description = "권총만 한 크기에 자동 사격이 된다. 빠르지만 많이 튄다.",
+                Weapon = new WeaponStats { Damage = 20, FireInterval = 0.06f, MagazineSize = 20, ReloadTime = 1.7f,
+                    Spread = 4.8f, Range = 35, Automatic = true, Penetration = 0.1f, NoiseRadius = 45, AmmoId = "ammo_9" } });
+            Add(new ItemDefinition { Id = "wpn_carbine", Name = "K-5 카빈", ShortName = "K-5", Category = ItemCategory.Weapon,
+                Width = 3, Height = 2, BasePrice = 38000, LootWeight = 6, Color = 0x46483E, Rarity = ItemRarity.Uncommon,
+                Description = "짧고 가벼운 자동 소총. 돌격소총보다 덜 정확하지만 다루기 쉽다.",
+                Weapon = new WeaponStats { Damage = 32, FireInterval = 0.09f, MagazineSize = 30, ReloadTime = 2.2f,
+                    Spread = 2.9f, Range = 65, Automatic = true, Penetration = 0.4f, NoiseRadius = 65, AmmoId = "ammo_556" } });
+            Add(new ItemDefinition { Id = "wpn_bolt", Name = "사냥꾼 볼트액션", ShortName = "사냥꾼", Category = ItemCategory.Weapon,
+                Width = 5, Height = 1, BasePrice = 64000, LootWeight = 3, Color = 0x5A4430, Rarity = ItemRarity.Rare,
+                Description = "한 발씩 장전하는 저격총. 느리지만 한 방이 매우 강하다.",
+                Weapon = new WeaponStats { Damage = 115, FireInterval = 1.2f, MagazineSize = 5, ReloadTime = 3.4f,
+                    Spread = 0.35f, Range = 130, Automatic = false, Penetration = 0.75f, NoiseRadius = 90, AmmoId = "ammo_762" } });
+            Add(new ItemDefinition { Id = "wpn_lmg", Name = "망치 경기관총", ShortName = "망치", Category = ItemCategory.Weapon,
+                Width = 5, Height = 2, BasePrice = 96000, LootWeight = 1, Color = 0x2E302C, Rarity = ItemRarity.Legendary, Weight = 9f,
+                Description = "탄창 75발의 경기관총. 무겁고 재장전이 느리지만 쉬지 않고 쏟아붓는다.",
+                Weapon = new WeaponStats { Damage = 34, FireInterval = 0.085f, MagazineSize = 75, ReloadTime = 5.5f,
+                    Spread = 3.4f, Range = 75, Automatic = true, Penetration = 0.45f, NoiseRadius = 85, AmmoId = "ammo_556" } });
 
             // ── 의료품 ────────────────────────────
             Add(new ItemDefinition { Id = "med_bandage", Name = "붕대", ShortName = "붕대", Category = ItemCategory.Medical,
@@ -156,6 +176,10 @@ namespace Dollcov.Core.Items
                 Width = 3, Height = 3, BasePrice = 46000, LootWeight = 3, Color = 0x3A4A3A, Rarity = ItemRarity.Rare,
                 Description = "가슴과 배를 보호한다. 방호 4등급.",
                 Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 65 } });
+            Add(new ItemDefinition { Id = "arm_heavy", Name = "중장 방탄복", ShortName = "중장복", Category = ItemCategory.Armor,
+                Width = 3, Height = 3, BasePrice = 88000, LootWeight = 1, Color = 0x2A322C, Rarity = ItemRarity.Legendary, Weight = 13f,
+                Description = "가슴과 배를 단단히 보호한다. 방호 5등급. 매우 무겁다.",
+                Armor = new ArmorStats { ArmorClass = 5, MaxDurability = 85 } });
 
             Add(new ItemDefinition { Id = "hel_light", Name = "경량 방탄모", ShortName = "경량모", Category = ItemCategory.Helmet,
                 Width = 2, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x4A5040, ProtectsHead = true,
@@ -254,6 +278,15 @@ namespace Dollcov.Core.Items
             Add(new ItemDefinition { Id = "val_gpu", Name = "연산 기판", ShortName = "기판", Category = ItemCategory.Valuable,
                 Width = 2, Height = 1, BasePrice = 42000, LootWeight = 4, Color = 0x309050, Rarity = ItemRarity.Rare,
                 Description = "고성능 연산 장치." });
+            Add(new ItemDefinition { Id = "val_camera", Name = "필름 사진기", ShortName = "사진기", Category = ItemCategory.Valuable,
+                Width = 2, Height = 1, BasePrice = 15000, LootWeight = 8, Color = 0x303030, Rarity = ItemRarity.Uncommon,
+                Description = "오래된 필름 사진기. 수집가들이 찾는다." });
+            Add(new ItemDefinition { Id = "val_dress", Name = "수제 인형 드레스", ShortName = "드레스", Category = ItemCategory.Valuable,
+                Width = 1, Height = 2, BasePrice = 22000, LootWeight = 6, Color = 0xD080A0, Rarity = ItemRarity.Uncommon,
+                Description = "레이스로 장식된 작은 드레스. 손바느질 솜씨가 훌륭하다." });
+            Add(new ItemDefinition { Id = "val_eye", Name = "유리 눈동자 상자", ShortName = "유리눈", Category = ItemCategory.Valuable,
+                BasePrice = 9000, LootWeight = 12, Color = 0x60A0E0,
+                Description = "인형용 유리 눈동자가 가득 든 작은 상자." });
             Add(new ItemDefinition { Id = "mat_bolts", Name = "볼트 묶음", ShortName = "볼트", Category = ItemCategory.Material,
                 MaxStack = 5, BasePrice = 900, LootWeight = 30, Color = 0x909090,
                 Description = "흔한 부품." });

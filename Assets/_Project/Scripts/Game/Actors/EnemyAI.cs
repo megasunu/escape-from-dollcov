@@ -139,14 +139,16 @@ namespace Dollcov.Game
             int roll = rng.Next(100);
             switch (kind)
             {
-                case EnemyKind.Elite: weaponId = roll < 65 ? "wpn_ar" : "wpn_dmr"; break;
+                case EnemyKind.Elite: weaponId = roll < 55 ? "wpn_ar" : roll < 80 ? "wpn_dmr" : "wpn_lmg"; break;
                 case EnemyKind.Boss: weaponId = roll < 70 ? "wpn_ar" : "wpn_sg"; break;
-                case EnemyKind.Sniper: weaponId = "wpn_dmr"; break;
+                case EnemyKind.Sniper: weaponId = roll < 60 ? "wpn_dmr" : "wpn_bolt"; break;
                 case EnemyKind.Rusher: weaponId = null; break;
                 default:
-                    if (roll < 42) weaponId = "wpn_p9";
-                    else if (roll < 68) weaponId = "wpn_mk";
-                    else if (roll < 88) weaponId = "wpn_sg";
+                    if (roll < 32) weaponId = "wpn_p9";
+                    else if (roll < 44) weaponId = "wpn_mp";
+                    else if (roll < 64) weaponId = "wpn_mk";
+                    else if (roll < 80) weaponId = "wpn_sg";
+                    else if (roll < 90) weaponId = "wpn_carbine";
                     else weaponId = "wpn_ar";
                     break;
             }
@@ -184,7 +186,7 @@ namespace Dollcov.Game
 
             if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
             {
-                m_Armor = ItemDatabase.Create("arm_tactical");
+                m_Armor = ItemDatabase.Create(kind == EnemyKind.Boss ? "arm_heavy" : "arm_tactical");
                 m_Helmet = ItemDatabase.Create("hel_heavy");
             }
             else if (kind == EnemyKind.Soldier)

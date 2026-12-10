@@ -159,7 +159,9 @@ namespace Dollcov.Game
             if (def == null || def.Weapon == null) return Pistol;
             switch (def.Id)
             {
-                case "wpn_mk": return Smg;
+                case "wpn_mk": case "wpn_mp": return Smg;
+                case "wpn_carbine": case "wpn_lmg": return Rifle;
+                case "wpn_bolt": return Dmr;
                 case "wpn_sg": return Shotgun;
                 case "wpn_ar": return Rifle;
                 case "wpn_dmr": return Dmr;
