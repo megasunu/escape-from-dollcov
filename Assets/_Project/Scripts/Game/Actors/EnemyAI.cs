@@ -68,6 +68,8 @@ namespace Dollcov.Game
         int m_Grenades;
         float m_NextGrenade;
         float m_NextDodge;
+        float m_CoverUntil;
+        float m_NextCover;
 
         protected override ItemInstance ArmorFor(BodyPartType part)
         {
@@ -438,6 +440,16 @@ namespace Dollcov.Game
                     }
                     else if (dist >= 12f && m_Agent.hasPath && Arrived) m_Agent.ResetPath();
                 }
+                else if (Time.time < m_CoverUntil)
+                {
+                    // 엄폐 중: 자리를 지킨다
+                }
+                else if (Time.time >= m_NextCover && (m_Gun.IsReloading || m_Gun.Item.LoadedAmmo == 0
+                         || Health.Total < Health.TotalMax * 0.45f) && TryTakeCover(m_Target.ChestPosition))
+                {
+                    m_CoverUntil = Time.time + Random.Range(2.5f, 4.5f);
+                    m_NextCover = Time.time + Random.Range(6f, 10f);
+                }
                 else if (Time.time >= m_NextStrafe)
                 {
                     float preferred = Mathf.Clamp(m_Gun.Stats.Range * 0.4f, 6f, 24f);
@@ -468,7 +480,7 @@ namespace Dollcov.Game
                         Visual.Kick();
                     }
                 }
-                if (lost > 1.2f && Kind != EnemyKind.Sniper)
+                if (lost > 1.2f && Kind != EnemyKind.Sniper && Time.time >= m_CoverUntil)
                 {
                     m_Agent.updateRotation = true;
                     SetDestination(m_LastKnown);
@@ -477,6 +489,29 @@ namespace Dollcov.Game
                 else if (lost > 12f) EnterSearch();
                 if (m_Gun.Item.LoadedAmmo < m_Gun.Stats.MagazineSize / 2) m_Gun.StartReload(n => n, 999);
             }
+        }
+
+        /// <summary>상대에게서 보이지 않는 가까운 자리로 옮긴다. 찾았으면 true.</summary>
+        bool TryTakeCover(Vector3 threat)
+        {
+            Vector3 best = Vector3.zero;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < 14; i++)
+            {
+                float ang = Random.Range(0f, 360f);
+                float r = Random.Range(3.5f, 10f);
+                var p = transform.position + Quaternion.Euler(0, ang, 0) * Vector3.forward * r;
+                if (!NavMesh.SamplePosition(p, out var hit, 2f, NavMesh.AllAreas)) continue;
+                var eye = hit.position + Vector3.up * 1.35f;
+                if (Ballistics.ClearLine(eye, threat)) continue;
+                // 상대 쪽으로 다가가는 자리는 피한다
+                float d = Vector3.Distance(hit.position, transform.position) + Mathf.Max(0f, 8f - Vector3.Distance(hit.position, threat)) * 2f;
+                if (d < bestD) { bestD = d; best = hit.position; }
+            }
+            if (bestD == float.MaxValue) return false;
+            m_Agent.updateRotation = false;
+            SetDestination(best);
+            return true;
         }
 
         void UpdateRusher()
