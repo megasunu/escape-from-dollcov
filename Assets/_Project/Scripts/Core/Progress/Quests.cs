@@ -118,6 +118,9 @@ namespace Dollcov.Core.Progress
             var qe = Q("q_elite_hunt", "정예 사냥꾼", "어느 지역에서든 정예 인형 5기를 쓰러뜨려.", QuestGoal.KillElite, 5, 120000, 4000, "q_foreman", level: 6);
             qe.RewardItems.Add(new KeyValuePair<string, int>("thr_flash", 3));
             s_All.Add(qe);
+            var qw = Q("q_woods", "안개 속 연구소", "안개 숲 연구소에서 인형 8기를 쓰러뜨려. 나무 위 망루의 저격수를 조심해.", QuestGoal.Kill, 8, 75000, 2600, "q_streets", map: "woods", level: 4);
+            qw.RewardItems.Add(new KeyValuePair<string, int>("wpn_bolt", 1));
+            s_All.Add(qw);
             s_All.Add(Q("q_final", "공장의 주인", "한밤의 공장지대에서 정예 인형 2기를 쓰러뜨려.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "factory_night", level: 6));
         }
     }

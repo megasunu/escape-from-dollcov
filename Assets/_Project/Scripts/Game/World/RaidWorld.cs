@@ -131,6 +131,7 @@ namespace Dollcov.Game
 
             if (Map.Layout == MapLayout.Residential) BuildResidential();
             else if (Map.Layout == MapLayout.Port) BuildPort();
+            else if (Map.Layout == MapLayout.Woods) BuildWoods();
             else
             {
                 // 3×3 구역
@@ -547,6 +548,72 @@ namespace Dollcov.Game
                 var wall = Wall(transform, p, p + Quaternion.Euler(0, RI(0, 2) * 90, 0) * Vector3.forward * R(4, 8), 1.6f, 0.25f, new Color(0.6f, 0.55f, 0.5f));
                 Occupy(p, 3f);
                 _ = wall;
+            }
+        }
+
+        /// <summary>숲: 가운데 연구소, 흩어진 오두막, 빽빽한 나무와 바위, 흙길.</summary>
+        void BuildWoods()
+        {
+            var t = transform;
+            // 흙길 두 줄기 (십자)
+            var dirt = new Color(0.42f, 0.35f, 0.25f);
+            Prim.Box(t, new Vector3(R(-8, 8), 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길");
+            Prim.Box(t, new Vector3(0, 0.012f, R(-8, 8)), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길");
+
+            // 가운데 연구소: 큰 건물 + 금고 + 정예
+            BuildHouse(Vector3.zero, 20f, 15f);
+            m_EliteSpot = Vector3.zero;
+            LootContainer.CreateCrate(t, new Vector3(-7f, 0.1f, 5f), 0, ContainerKind.Safe, m_Rng, 1.6f);
+            LootContainer.CreateCrate(t, new Vector3(6f, 0.1f, -4.5f), 90, ContainerKind.Medical, m_Rng, 1.3f);
+
+            // 오두막 여섯 채
+            int cabins = 0;
+            for (int tries = 0; tries < 60 && cabins < 6; tries++)
+            {
+                var c = new Vector3(R(-55, 55), 0, R(-55, 55));
+                if (c.magnitude < 24f || Blocked(c, 9f)) continue;
+                BuildHouse(c, R(8, 11), R(7, 9));
+                cabins++;
+            }
+
+            // 바위 무더기
+            var rock = new Color(0.45f, 0.45f, 0.44f);
+            for (int i = 0; i < 26; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 5, HalfSize - 5), 0, R(-HalfSize + 5, HalfSize - 5));
+                if (Blocked(p, 2.5f)) continue;
+                float s = R(1.6f, 3.4f);
+                var r = Prim.Make(PrimitiveType.Sphere, t, p + Vector3.up * s * 0.3f, new Vector3(s * R(1f, 1.5f), s * 0.8f, s), rock, true, "바위");
+                r.transform.rotation = Quaternion.Euler(R(-10, 10), R(0, 360), R(-10, 10));
+                Occupy(p, s * 0.7f);
+                if (Chance(0.35f)) m_EnemySpots.Add(p + new Vector3(s + 1f, 0, 0));
+            }
+
+            // 빽빽한 나무 (길 위는 비운다)
+            for (int i = 0; i < 170; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 3, HalfSize - 3), 0, R(-HalfSize + 3, HalfSize - 3));
+                if (Blocked(p, 1.8f)) continue;
+                if (Mathf.Abs(p.x) < 4f || Mathf.Abs(p.z) < 4f) continue;
+                BuildTree(p);
+                Occupy(p, 1.6f);
+            }
+
+            // 사냥꾼 망루 셋 (저격수 자리)
+            for (int i = 0; i < 3; i++)
+            {
+                var p = new Vector3(R(-50, 50), 0, R(-50, 50));
+                if (Blocked(p, 3f)) continue;
+                var root = new GameObject("망루").transform;
+                root.SetParent(t, false);
+                root.position = p;
+                var wood = new Color(0.4f, 0.3f, 0.2f);
+                for (int l = 0; l < 4; l++)
+                    Prim.Box(root, new Vector3(l < 2 ? -1f : 1f, 1.5f, l % 2 == 0 ? -1f : 1f), new Vector3(0.2f, 3f, 0.2f), wood, true, "기둥");
+                Prim.Box(root, new Vector3(0, 3.05f, 0), new Vector3(2.6f, 0.15f, 2.6f), wood, false, "발판");
+                Occupy(p, 2f);
+                m_EnemySpots.Add(p + new Vector3(2.5f, 0, 0));
+                LootContainer.CreateCrate(root, p + new Vector3(0, 0.05f, 0), R(0, 360), ContainerKind.Weapons, m_Rng, Map.LootRichness);
             }
         }
 

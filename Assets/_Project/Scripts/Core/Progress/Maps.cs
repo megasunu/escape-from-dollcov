@@ -10,6 +10,8 @@ namespace Dollcov.Core.Progress
         Residential,
         /// <summary>화물 컨테이너가 미로처럼 쌓인 항구 부두</summary>
         Port,
+        /// <summary>빽빽한 숲 속 오두막들과 가운데 연구소</summary>
+        Woods,
     }
 
     public sealed class MapDefinition
@@ -72,6 +74,12 @@ namespace Dollcov.Core.Progress
                     Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Danger = 3, RequiredLevel = 4,
                     Description = "컨테이너가 미로처럼 쌓인 부두. 창고 세 곳과 관제실이 있다. 모퉁이마다 조심할 것.",
                     Enemies = 15, Elites = 1, Rushers = 3, Snipers = 3, DurationMinutes = 24, LootRichness = 1.35f, BossChance = 0.5f,
+                },
+                new MapDefinition
+                {
+                    Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, Danger = 3, RequiredLevel = 4,
+                    Description = "나무가 빽빽한 숲. 사냥꾼 오두막이 흩어져 있고, 가운데 버려진 인형 연구소가 있다. 저격수를 조심할 것.",
+                    Enemies = 13, Elites = 1, Rushers = 2, Snipers = 4, DurationMinutes = 24, LootRichness = 1.3f, BossChance = 0.45f,
                 },
                 new MapDefinition
                 {

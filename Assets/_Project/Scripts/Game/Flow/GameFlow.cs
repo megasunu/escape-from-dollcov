@@ -207,6 +207,16 @@ namespace Dollcov.Game
             Notice.Clear();
 
             SetLighting(true, map.Night);
+            if (map.Layout == MapLayout.Woods && !map.Night)
+            {
+                // 안개 낀 숲
+                RenderSettings.fogColor = new Color(0.6f, 0.66f, 0.62f);
+                RenderSettings.fogStartDistance = 16f;
+                RenderSettings.fogEndDistance = 80f;
+                RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.44f);
+                m_Sun.intensity = 0.85f;
+                m_Cam.backgroundColor = RenderSettings.fogColor;
+            }
             if (asOperator)
             {
                 // 원래 장비가 그대로인 상태로 대기 시간만 먼저 저장한다 (도중에 꺼져도 장비는 안전)
