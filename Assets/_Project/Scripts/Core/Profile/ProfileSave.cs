@@ -48,6 +48,9 @@ namespace Dollcov.Core.Profile
         public long money;
         public int hair;
         public int outfit;
+        public int hairStyle;
+        public int eyes;
+        public int accessory;
         public int raids;
         public int survived;
         public int deaths;
@@ -74,6 +77,7 @@ namespace Dollcov.Core.Profile
             var s = new ProfileSave
             {
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
+                hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, accessory = p.AccessoryIndex,
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
                 kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
@@ -110,6 +114,7 @@ namespace Dollcov.Core.Profile
             {
                 Name = string.IsNullOrEmpty(s.name) ? "대원" : s.name, Money = s.money,
                 HairColorIndex = s.hair, OutfitColorIndex = s.outfit,
+                HairStyleIndex = s.hairStyle, EyeColorIndex = s.eyes, AccessoryIndex = s.accessory,
             };
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;

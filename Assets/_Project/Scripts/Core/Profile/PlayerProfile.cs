@@ -216,6 +216,9 @@ namespace Dollcov.Core.Profile
         /// <summary>캐릭터 외형 선택 번호.</summary>
         public int HairColorIndex;
         public int OutfitColorIndex;
+        public int HairStyleIndex;
+        public int EyeColorIndex;
+        public int AccessoryIndex;
 
         public static PlayerProfile CreateNew()
         {

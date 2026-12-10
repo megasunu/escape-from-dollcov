@@ -40,7 +40,7 @@ namespace Dollcov.Game
 
         DollVisual m_Preview;
         Transform m_PreviewHolder;
-        int m_PreviewHair = -1, m_PreviewOutfit = -1;
+        int m_PreviewHair = -1, m_PreviewOutfit = -1, m_PreviewLook = -1;
         int m_ShownLook = -1;
         bool m_AsOperator;
         int m_TraderIndex;
@@ -81,15 +81,17 @@ namespace Dollcov.Game
         void UpdatePreview()
         {
             if (PreviewRoot == null) return;
-            if (m_Preview == null || m_PreviewHair != P.HairColorIndex || m_PreviewOutfit != P.OutfitColorIndex)
+            int face = P.HairStyleIndex * 10000 + P.EyeColorIndex * 100 + P.AccessoryIndex;
+            if (m_Preview == null || m_PreviewHair != P.HairColorIndex || m_PreviewOutfit != P.OutfitColorIndex || m_PreviewLook != face)
             {
                 if (m_PreviewHolder != null) Destroy(m_PreviewHolder.gameObject);
                 m_PreviewHolder = new GameObject("미리보기").transform;
                 m_PreviewHolder.SetParent(PreviewRoot, false);
-                m_Preview = DollVisual.Build(m_PreviewHolder, null, DollVisual.PlayerPalette(P.HairColorIndex, P.OutfitColorIndex), true);
+                m_Preview = DollVisual.Build(m_PreviewHolder, null, DollVisual.PlayerPalette(P.HairColorIndex, P.OutfitColorIndex, P.HairStyleIndex, P.EyeColorIndex, P.AccessoryIndex), true);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
                 m_PreviewHair = P.HairColorIndex;
                 m_PreviewOutfit = P.OutfitColorIndex;
+                m_PreviewLook = face;
                 m_ShownWeapon = m_ShownArmor = m_ShownBag = null;
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
@@ -688,8 +690,34 @@ namespace Dollcov.Game
         void DrawLooks(float W, float H)
         {
             var area = PreviewArea(W, H);
-            var r = new Rect(area.x + 20, area.yMax - 290, area.width - 40, 270);
+            var r = new Rect(area.x + 20, area.yMax - 410, area.width - 40, 390);
             UiStyle.PanelBox(r, "외형");
+            // 머리 모양 · 눈 색 · 장식 (위쪽 세 줄)
+            float oy = r.y + 236;
+            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "머리 모양", UiStyle.Label);
+            for (int i = 0; i < DollVisual.HairStyleNames.Length; i++)
+            {
+                var b = new Rect(r.x + 120 + i * 104, oy, 98, 32);
+                if (GUI.Button(b, DollVisual.HairStyleNames[i], UiStyle.Button)) { P.HairStyleIndex = i; Flow.SaveNow(); }
+                if (P.HairStyleIndex == i) UiStyle.Frame(b, UiStyle.Accent, 2);
+            }
+            oy += 40;
+            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "눈 색", UiStyle.Label);
+            for (int i = 0; i < DollVisual.EyeColors.Length; i++)
+            {
+                var b = new Rect(r.x + 120 + i * 58, oy, 50, 32);
+                UiStyle.Fill(b, DollVisual.EyeColors[i]);
+                if (P.EyeColorIndex == i) UiStyle.Frame(b, Color.white, 3);
+                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) { P.EyeColorIndex = i; Flow.SaveNow(); }
+            }
+            oy += 40;
+            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "장식", UiStyle.Label);
+            for (int i = 0; i < DollVisual.AccessoryNames.Length; i++)
+            {
+                var b = new Rect(r.x + 120 + i * 104, oy, 98, 32);
+                if (GUI.Button(b, DollVisual.AccessoryNames[i], UiStyle.Button)) { P.AccessoryIndex = i; Flow.SaveNow(); }
+                if (P.AccessoryIndex == i) UiStyle.Frame(b, UiStyle.Accent, 2);
+            }
             GUI.Label(new Rect(r.x + 16, r.y + 46, 120, 26), "머리색", UiStyle.Label);
             for (int i = 0; i < DollVisual.HairColors.Length; i++)
             {

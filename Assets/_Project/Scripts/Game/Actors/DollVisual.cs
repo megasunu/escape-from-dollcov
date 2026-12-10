@@ -14,7 +14,20 @@ namespace Dollcov.Game
         public struct Palette
         {
             public Color Skin, Hair, Outfit, OutfitAccent, Legs, Eyes, Shoes;
+            /// <summary>머리 모양 (HairStyleNames). -1이면 Build의 양갈래 여부를 따른다.</summary>
+            public int HairStyle;
+            /// <summary>장식 (AccessoryNames). 0은 없음.</summary>
+            public int Accessory;
         }
+
+        public static readonly string[] HairStyleNames = { "양갈래", "포니테일", "단발", "긴 생머리", "똥머리" };
+        public static readonly string[] AccessoryNames = { "없음", "큰 리본", "고양이 귀", "안경", "꽃 머리핀" };
+        public static readonly Color[] EyeColors =
+        {
+            new Color(0.3f, 0.55f, 0.95f), new Color(0.3f, 0.75f, 0.45f), new Color(0.9f, 0.3f, 0.35f),
+            new Color(0.65f, 0.4f, 0.9f), new Color(0.95f, 0.75f, 0.25f),
+        };
+        public static readonly string[] EyeColorNames = { "파랑", "초록", "빨강", "보라", "황금" };
 
         public static readonly Color[] HairColors =
         {
@@ -40,17 +53,19 @@ namespace Dollcov.Game
 
         public static readonly string[] OutfitColorNames = { "남색 제복", "흰 제복", "검은 제복", "국방색 전투복", "자주 제복" };
 
-        public static Palette PlayerPalette(int hair, int outfit)
+        public static Palette PlayerPalette(int hair, int outfit, int style = 0, int eyes = 0, int accessory = 0)
         {
             var o = OutfitColors[Mathf.Abs(outfit) % OutfitColors.Length];
             return new Palette
             {
+                HairStyle = Mathf.Abs(style) % HairStyleNames.Length,
+                Accessory = Mathf.Abs(accessory) % AccessoryNames.Length,
                 Skin = new Color(1f, 0.89f, 0.82f),
                 Hair = HairColors[Mathf.Abs(hair) % HairColors.Length],
                 Outfit = o,
                 OutfitAccent = Color.Lerp(o, Color.black, 0.35f),
                 Legs = new Color(0.12f, 0.12f, 0.14f),
-                Eyes = new Color(0.3f, 0.55f, 0.95f),
+                Eyes = EyeColors[Mathf.Abs(eyes) % EyeColors.Length],
                 Shoes = new Color(0.2f, 0.12f, 0.1f),
             };
         }
@@ -61,6 +76,8 @@ namespace Dollcov.Game
             var outfit = new Color(0.12f, 0.08f, 0.16f);
             return new Palette
             {
+                HairStyle = 4,
+                Accessory = 1,
                 Skin = new Color(0.95f, 0.93f, 0.92f),
                 Hair = new Color(0.95f, 0.8f, 0.35f),
                 Outfit = outfit,
@@ -77,6 +94,7 @@ namespace Dollcov.Game
             var outfit = elite ? new Color(0.35f, 0.08f, 0.1f) : new Color(0.3f + (float)rng.NextDouble() * 0.2f, 0.3f, 0.3f);
             return new Palette
             {
+                HairStyle = -1,
                 Skin = new Color(g, g * 0.97f, g * 0.95f), // 도자기 피부
                 Hair = elite ? new Color(0.9f, 0.9f, 0.92f) : new Color(0.25f + (float)rng.NextDouble() * 0.3f, 0.2f, 0.2f),
                 Outfit = outfit,
@@ -136,14 +154,9 @@ namespace Dollcov.Game
             Part(PrimitiveType.Sphere, Model, new Vector3(0, 1.47f, 0), new Vector3(0.3f, 0.3f, 0.3f), p.Skin, owner, BodyPartType.Head);
             Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.505f, -0.035f), new Vector3(0.335f, 0.335f, 0.335f), p.Hair, false, "머리카락");
             Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.565f, 0.03f), new Vector3(0.31f, 0.18f, 0.28f), p.Hair, false, "앞머리");
-            Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.3f, -0.11f), new Vector3(0.26f, 0.2f, 0.1f), p.Hair, false, "뒷머리");
-            if (twinTails)
-            {
-                var tl = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(-0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), p.Hair, false, "양갈래");
-                tl.transform.localRotation = Quaternion.Euler(0, 0, -14f);
-                var tr = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), p.Hair, false, "양갈래");
-                tr.transform.localRotation = Quaternion.Euler(0, 0, 14f);
-            }
+            int style = p.HairStyle >= 0 ? p.HairStyle : (twinTails ? 0 : 2);
+            BuildHair(style, p.Hair);
+            BuildAccessory(p.Accessory, p.Hair);
             // 눈
             Prim.Make(PrimitiveType.Sphere, Model, new Vector3(-0.055f, 1.465f, 0.138f), new Vector3(0.05f, 0.07f, 0.03f), p.Eyes, false, "눈");
             Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.055f, 1.465f, 0.138f), new Vector3(0.05f, 0.07f, 0.03f), p.Eyes, false, "눈");
@@ -173,6 +186,76 @@ namespace Dollcov.Game
 
             SetWeapon(null);
             ApplyArmPose(0f);
+        }
+
+        void BuildHair(int style, Color hair)
+        {
+            switch (style)
+            {
+                case 0: // 양갈래
+                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.3f, -0.11f), new Vector3(0.26f, 0.2f, 0.1f), hair, false, "뒷머리");
+                    var tl = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(-0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), hair, false, "양갈래");
+                    tl.transform.localRotation = Quaternion.Euler(0, 0, -14f);
+                    var tr = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), hair, false, "양갈래");
+                    tr.transform.localRotation = Quaternion.Euler(0, 0, 14f);
+                    break;
+                case 1: // 포니테일
+                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.58f, -0.17f), new Vector3(0.09f, 0.09f, 0.09f), hair * 0.85f, false, "묶음");
+                    var pony = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.38f, -0.22f), new Vector3(0.1f, 0.2f, 0.1f), hair, false, "포니테일");
+                    pony.transform.localRotation = Quaternion.Euler(18f, 0, 0);
+                    break;
+                case 2: // 단발
+                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.42f, -0.04f), new Vector3(0.35f, 0.22f, 0.33f), hair, false, "단발");
+                    break;
+                case 3: // 긴 생머리
+                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.22f, -0.12f), new Vector3(0.3f, 0.3f, 0.1f), hair, false, "긴 머리");
+                    break;
+                default: // 똥머리 (위로 둥글게 묶음)
+                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.32f, -0.11f), new Vector3(0.24f, 0.16f, 0.09f), hair, false, "뒷머리");
+                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(-0.1f, 1.67f, -0.04f), new Vector3(0.12f, 0.12f, 0.12f), hair, false, "똥머리");
+                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.1f, 1.67f, -0.04f), new Vector3(0.12f, 0.12f, 0.12f), hair, false, "똥머리");
+                    break;
+            }
+        }
+
+        void BuildAccessory(int acc, Color hair)
+        {
+            switch (acc)
+            {
+                case 1: // 큰 리본
+                    var red = new Color(0.9f, 0.2f, 0.3f);
+                    var l = Prim.Box(Model, new Vector3(-0.07f, 1.66f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
+                    l.transform.localRotation = Quaternion.Euler(0, 0, 20f);
+                    var r = Prim.Box(Model, new Vector3(0.07f, 1.66f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
+                    r.transform.localRotation = Quaternion.Euler(0, 0, -20f);
+                    Prim.Box(Model, new Vector3(0, 1.66f, -0.06f), new Vector3(0.04f, 0.05f, 0.04f), red * 0.8f, false, "리본 매듭");
+                    break;
+                case 2: // 고양이 귀
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        var ear = Prim.Box(Model, new Vector3(0.1f * s, 1.66f, 0f), new Vector3(0.07f, 0.09f, 0.03f), hair, false, "고양이 귀");
+                        ear.transform.localRotation = Quaternion.Euler(0, 0, -25f * s + 45f);
+                        var inner = Prim.Box(ear.transform, new Vector3(0, -0.05f, 0.55f), new Vector3(0.6f, 0.6f, 0.2f), new Color(1f, 0.75f, 0.8f), false, "귀 안쪽");
+                        _ = inner;
+                    }
+                    break;
+                case 3: // 안경
+                    var frame = new Color(0.15f, 0.12f, 0.12f);
+                    for (int s = -1; s <= 1; s += 2)
+                        Prim.Make(PrimitiveType.Cylinder, Model, new Vector3(0.055f * s, 1.465f, 0.152f), new Vector3(0.075f, 0.004f, 0.075f), frame, false, "안경알")
+                            .transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    Prim.Box(Model, new Vector3(0, 1.47f, 0.153f), new Vector3(0.04f, 0.008f, 0.008f), frame, false, "안경 다리");
+                    break;
+                case 4: // 꽃 머리핀
+                    var petal = new Color(1f, 0.85f, 0.4f);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float a = i * 72f * Mathf.Deg2Rad;
+                        Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.13f + Mathf.Cos(a) * 0.025f, 1.6f + Mathf.Sin(a) * 0.025f, 0.08f), Vector3.one * 0.03f, petal, false, "꽃잎");
+                    }
+                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.13f, 1.6f, 0.085f), Vector3.one * 0.025f, new Color(0.95f, 0.5f, 0.2f), false, "꽃술");
+                    break;
+            }
         }
 
         Transform Pivot(string name, Vector3 pos)
