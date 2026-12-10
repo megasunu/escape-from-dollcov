@@ -236,7 +236,7 @@ namespace Dollcov.Game
             Profile.AddXp(xp);
             o.XpGained = (int)xp;
             o.LeveledUp = Profile.Level > levelBefore;
-            QuestLogic.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills);
+            QuestLogic.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills, o.BossKills);
             QuestLogic.Refresh(Profile);
 
             var s = Profile.Stats;

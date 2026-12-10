@@ -16,6 +16,8 @@ namespace Dollcov.Game
         Sniper,
         /// <summary>방탄 장비를 갖춘 정예 인형 (수류탄 사용)</summary>
         Elite,
+        /// <summary>우두머리 "인형사". 정예 호위를 거느린다.</summary>
+        Boss,
     }
 
     /// <summary>
@@ -33,7 +35,10 @@ namespace Dollcov.Game
         }
 
         public EnemyKind Kind { get; private set; }
-        public bool Elite => Kind == EnemyKind.Elite;
+        public bool Elite => Kind == EnemyKind.Elite || Kind == EnemyKind.Boss;
+        public bool IsBoss => Kind == EnemyKind.Boss;
+        /// <summary>호위 대상. 살아 있으면 그 곁을 맴돈다.</summary>
+        public EnemyAI Leader;
         public State Current { get; private set; }
 
         NavMeshAgent m_Agent;
@@ -78,6 +83,7 @@ namespace Dollcov.Game
             switch (kind)
             {
                 case EnemyKind.Elite: name = "정예 인형"; break;
+                case EnemyKind.Boss: name = "인형사"; break;
                 case EnemyKind.Rusher: name = "가위 인형"; break;
                 case EnemyKind.Sniper: name = "저격 인형"; break;
                 default: name = "인형 병사"; break;
@@ -116,6 +122,7 @@ namespace Dollcov.Game
             float hp;
             switch (kind)
             {
+                case EnemyKind.Boss: hp = 2.4f; m_ViewRange = 50f; m_DamageMul = 0.9f; m_Skill = 1.1f; m_CombatSpeed = 3.0f; m_Grenades = 3; break;
                 case EnemyKind.Elite: hp = 1.25f; m_ViewRange = 46f; m_DamageMul = 0.85f; m_Skill = 1f; m_CombatSpeed = 3.2f; m_Grenades = 2; break;
                 case EnemyKind.Rusher: hp = 0.6f; m_ViewRange = 30f; m_DamageMul = 1f; m_Skill = 0.8f; m_CombatSpeed = 4.9f; break;
                 case EnemyKind.Sniper: hp = 0.7f; m_ViewRange = 62f; m_DamageMul = 0.75f; m_Skill = 0.9f; m_CombatSpeed = 2.4f; break;
@@ -128,6 +135,7 @@ namespace Dollcov.Game
             switch (kind)
             {
                 case EnemyKind.Elite: weaponId = roll < 65 ? "wpn_ar" : "wpn_dmr"; break;
+                case EnemyKind.Boss: weaponId = roll < 70 ? "wpn_ar" : "wpn_sg"; break;
                 case EnemyKind.Sniper: weaponId = "wpn_dmr"; break;
                 case EnemyKind.Rusher: weaponId = null; break;
                 default:
@@ -147,13 +155,19 @@ namespace Dollcov.Game
                     m_Weapon.Attach(ItemDatabase.Create(Random.value < 0.5f ? "att_suppressor" : "att_comp"));
                     m_Weapon.Attach(ItemDatabase.Create("att_dot"));
                 }
+                else if (kind == EnemyKind.Boss)
+                {
+                    m_Weapon.Attach(ItemDatabase.Create("att_comp"));
+                    m_Weapon.Attach(ItemDatabase.Create("att_dot"));
+                    m_Weapon.Attach(ItemDatabase.Create("att_mag"));
+                }
                 else if (kind == EnemyKind.Soldier && Random.value < 0.12f)
                     m_Weapon.Attach(ItemDatabase.Create("att_comp"));
                 m_Weapon.OverflowAmmo = 0;
                 m_Gun = new Gun(m_Weapon);
             }
 
-            if (kind == EnemyKind.Elite)
+            if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
             {
                 m_Armor = ItemDatabase.Create("arm_tactical");
                 m_Helmet = ItemDatabase.Create("hel_heavy");
@@ -164,7 +178,9 @@ namespace Dollcov.Game
                 if (rng.Next(100) < 15) m_Helmet = ItemDatabase.Create("hel_light");
             }
 
-            Visual = DollVisual.Build(transform, this, DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite), kind == EnemyKind.Elite || rng.Next(2) == 0);
+            var palette = kind == EnemyKind.Boss ? DollVisual.BossPalette() : DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite);
+            Visual = DollVisual.Build(transform, this, palette, kind == EnemyKind.Elite || kind == EnemyKind.Boss || rng.Next(2) == 0);
+            if (kind == EnemyKind.Boss) Visual.Model.localScale *= 1.12f;
             Visual.SetWeapon(m_Weapon?.Def, m_Weapon);
             Visual.SetBlade(kind == EnemyKind.Rusher);
             Visual.SetArmor(m_Armor != null, m_Armor?.Def);
@@ -174,6 +190,7 @@ namespace Dollcov.Game
             m_NextThink = Time.time + (float)rng.NextDouble() * 0.3f;
             EnterPatrol();
             if (kind == EnemyKind.Sniper) m_PatrolRadius = 5f;
+            if (kind == EnemyKind.Boss) m_PatrolRadius = 7f;
         }
 
         void OnDestroy() => Noise.Emitted -= OnNoise;
@@ -347,6 +364,13 @@ namespace Dollcov.Game
         void UpdatePatrol()
         {
             if (Time.time < m_WaitUntil) return;
+            if (Leader != null && !Leader.IsDead)
+            {
+                // 호위: 우두머리 곁을 지킨다
+                m_Home = Leader.transform.position;
+                m_PatrolRadius = 4.5f;
+                if ((transform.position - m_Home).sqrMagnitude > 7f * 7f) { SetDestination(m_Home + Random.insideUnitSphere * 3f); return; }
+            }
             if (Arrived)
             {
                 if (Random.value < 0.5f || Kind == EnemyKind.Sniper) { m_WaitUntil = Time.time + Random.Range(1.5f, 6f); }
@@ -538,8 +562,8 @@ namespace Dollcov.Game
 
             var loot = gameObject.AddComponent<LootContainer>();
             var rng = new System.Random(GetInstanceID() ^ (int)(Time.time * 1000));
-            string lootName = Kind == EnemyKind.Elite ? "정예 인형 잔해" : Kind == EnemyKind.Rusher ? "가위 인형 잔해" : Kind == EnemyKind.Sniper ? "저격 인형 잔해" : "인형 잔해";
-            float richness = Kind == EnemyKind.Elite ? 2f : Kind == EnemyKind.Sniper ? 1.3f : 1f;
+            string lootName = Kind == EnemyKind.Boss ? "인형사의 잔해" : Kind == EnemyKind.Elite ? "정예 인형 잔해" : Kind == EnemyKind.Rusher ? "가위 인형 잔해" : Kind == EnemyKind.Sniper ? "저격 인형 잔해" : "인형 잔해";
+            float richness = Kind == EnemyKind.Boss ? 3f : Kind == EnemyKind.Elite ? 2f : Kind == EnemyKind.Sniper ? 1.3f : 1f;
             if (RaidWorld.Current != null) richness *= RaidWorld.Current.Map.LootRichness;
             loot.Init(ContainerKind.EnemyBody, rng, richness, true, lootName);
             if (m_Gun != null)
@@ -553,6 +577,11 @@ namespace Dollcov.Game
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));
             if (Kind == EnemyKind.Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
+            if (Kind == EnemyKind.Boss)
+            {
+                loot.Grid.TryAdd(ItemDatabase.Create("val_crown"));
+                loot.Grid.TryAdd(ItemDatabase.Create("val_core", 2));
+            }
         }
     }
 }

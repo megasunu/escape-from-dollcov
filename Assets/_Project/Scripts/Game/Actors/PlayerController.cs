@@ -34,6 +34,7 @@ namespace Dollcov.Game
         public bool FlashlightOn { get; private set; }
         public int Kills;
         public int EliteKills;
+        public int BossKills;
         public int KillXp;
 
         public ItemInstance UsingItem { get; private set; }
@@ -85,7 +86,8 @@ namespace Dollcov.Game
             int xp = 100;
             if (victim is EnemyAI e)
             {
-                if (e.Kind == EnemyKind.Elite) { EliteKills++; xp = 600; }
+                if (e.Kind == EnemyKind.Boss) { BossKills++; EliteKills++; xp = 1500; Notice.Show("우두머리 인형사를 쓰러뜨렸습니다!", new Color(1f, 0.85f, 0.3f), 5f); }
+                else if (e.Kind == EnemyKind.Elite) { EliteKills++; xp = 600; }
                 else if (e.Kind == EnemyKind.Sniper) xp = 160;
                 else if (e.Kind == EnemyKind.Rusher) xp = 80;
             }

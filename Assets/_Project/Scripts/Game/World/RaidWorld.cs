@@ -14,6 +14,7 @@ namespace Dollcov.Game
         public string Reason;
         public int Kills;
         public int EliteKills;
+        public int BossKills;
         public int KillXp;
         public string MapId;
         public string MapName;
@@ -34,6 +35,8 @@ namespace Dollcov.Game
     public class RaidWorld : MonoBehaviour
     {
         public static RaidWorld Current { get; private set; }
+        /// <summary>이번 판에 우두머리가 나왔는지.</summary>
+        public bool HasBoss { get; private set; }
 
         public const float HalfSize = 75f;
         public const float ExtractSeconds = 7f;
@@ -192,6 +195,32 @@ namespace Dollcov.Game
                 if (i > 0 && Vector3.Distance(spot, spawn) < 40f) continue;
                 var boss = EnemyAI.Spawn(t, spot, m_Rng, EnemyKind.Elite);
                 if (boss != null) Enemies.Add(boss);
+            }
+
+            // 우두머리 인형사와 호위 둘 (확률)
+            if (m_Rng.NextDouble() < Map.BossChance)
+            {
+                Vector3 bossSpot = spawn;
+                for (int tries = 0; tries < 30; tries++)
+                {
+                    var c = m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
+                    if (Vector3.Distance(c, spawn) > 60f) { bossSpot = c; break; }
+                }
+                if (bossSpot != spawn)
+                {
+                    var leader = EnemyAI.Spawn(t, bossSpot, m_Rng, EnemyKind.Boss);
+                    if (leader != null)
+                    {
+                        Enemies.Add(leader);
+                        HasBoss = true;
+                        for (int g = 0; g < 2; g++)
+                        {
+                            var off = Quaternion.Euler(0, g * 180f + 90f, 0) * Vector3.forward * 2.5f;
+                            var guard = EnemyAI.Spawn(t, leader.transform.position + off, m_Rng, EnemyKind.Elite);
+                            if (guard != null) { guard.Leader = leader; Enemies.Add(guard); }
+                        }
+                    }
+                }
             }
         }
 
@@ -549,6 +578,7 @@ namespace Dollcov.Game
                 Reason = reason,
                 Kills = Player != null ? Player.Kills : 0,
                 EliteKills = Player != null ? Player.EliteKills : 0,
+                BossKills = Player != null ? Player.BossKills : 0,
                 KillXp = Player != null ? Player.KillXp : 0,
                 MapId = Map.Id,
                 MapName = Map.Name,

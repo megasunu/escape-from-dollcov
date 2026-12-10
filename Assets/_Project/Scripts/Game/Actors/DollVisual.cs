@@ -55,6 +55,22 @@ namespace Dollcov.Game
             };
         }
 
+        /// <summary>우두머리 인형사: 검은 드레스, 금발, 보랏빛 눈.</summary>
+        public static Palette BossPalette()
+        {
+            var outfit = new Color(0.12f, 0.08f, 0.16f);
+            return new Palette
+            {
+                Skin = new Color(0.95f, 0.93f, 0.92f),
+                Hair = new Color(0.95f, 0.8f, 0.35f),
+                Outfit = outfit,
+                OutfitAccent = new Color(0.75f, 0.6f, 0.2f),
+                Legs = new Color(0.08f, 0.08f, 0.1f),
+                Eyes = new Color(0.75f, 0.3f, 1f),
+                Shoes = new Color(0.05f, 0.05f, 0.05f),
+            };
+        }
+
         public static Palette EnemyPalette(System.Random rng, bool elite)
         {
             float g = 0.75f + (float)rng.NextDouble() * 0.2f;

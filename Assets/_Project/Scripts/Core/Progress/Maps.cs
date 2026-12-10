@@ -26,6 +26,8 @@ namespace Dollcov.Core.Progress
         public int RequiredLevel = 1;
         /// <summary>1~5</summary>
         public int Danger = 2;
+        /// <summary>우두머리(인형사)가 호위와 함께 나타날 확률 0~1.</summary>
+        public float BossChance = 0.3f;
     }
 
     public static class MapDatabase
@@ -55,19 +57,19 @@ namespace Dollcov.Core.Progress
                 {
                     Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Danger = 2,
                     Description = "버려진 인형 공장과 창고들. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
-                    Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20,
+                    Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20, BossChance = 0.25f,
                 },
                 new MapDefinition
                 {
                     Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Danger = 3, RequiredLevel = 3,
                     Description = "좁은 골목과 집이 빽빽하다. 가까운 거리 교전이 잦고 상자가 많다.",
-                    Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f,
+                    Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f, BossChance = 0.45f,
                 },
                 new MapDefinition
                 {
                     Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Night = true, Danger = 4, RequiredLevel = 5,
                     Description = "어둠 속 공장. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
-                    Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f,
+                    Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f, BossChance = 0.7f,
                 },
             };
         }

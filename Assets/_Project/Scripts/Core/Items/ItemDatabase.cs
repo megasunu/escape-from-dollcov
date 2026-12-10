@@ -123,6 +123,10 @@ namespace Dollcov.Core.Items
                 Description = "머리를 단단히 보호한다. 방호 4등급.",
                 Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 40 } });
 
+            Add(new ItemDefinition { Id = "val_crown", Name = "인형사의 왕관", ShortName = "왕관", Category = ItemCategory.Valuable,
+                Width = 2, Height = 2, BasePrice = 180000, LootWeight = 0, Color = 0xE8C040, Rarity = ItemRarity.Legendary,
+                Description = "우두머리 인형사가 쓰고 있던 왕관. 아주 비싸게 팔린다." });
+
             // ── 음식 · 음료 ──────────────────────
             Add(new ItemDefinition { Id = "food_bar", Name = "에너지 바", ShortName = "에너지바", Category = ItemCategory.Food,
                 BasePrice = 1800, LootWeight = 22, Color = 0xC89040,

@@ -28,6 +28,7 @@ static class Program
         AttachmentTests();
         OperatorTests();
         FoodTests();
+        BossTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -283,6 +284,20 @@ static class Program
         Check(e.Energy == 100f, "적은 배고픔 없음");
         var full = new HealthModel { Metabolism = true };
         Check(!MedicalLogic.IsUseful(full, ItemDatabase.Create("food_bar"), out _), "배부르면 거부");
+    }
+
+    static void BossTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var qb = QuestDatabase.Get("q_boss");
+        Check(qb != null && qb.Goal == QuestGoal.KillBoss, "우두머리 임무 존재");
+        // 강제로 활성화해 진행을 확인
+        var st = QuestLogic.StateOf(p, "q_boss");
+        st.Status = QuestStatus.Active;
+        QuestLogic.OnRaidEnded(p, "factory", false, 3, 1, 1);
+        Check(QuestLogic.StateOf(p, "q_boss").Status == QuestStatus.ReadyToClaim, "우두머리 처치 진행");
+        Check(ItemDatabase.Get("val_crown").LootWeight == 0, "왕관은 상자에서 안 나옴");
+        foreach (var m in MapDatabase.All) Check(m.BossChance > 0 && m.BossChance <= 1, "우두머리 확률 " + m.Id);
     }
 
     static void LootTests()

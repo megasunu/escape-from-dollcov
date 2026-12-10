@@ -14,6 +14,8 @@ namespace Dollcov.Core.Progress
         Extract,
         /// <summary>물건 납품 (창고에서 넘김)</summary>
         Deliver,
+        /// <summary>우두머리 "인형사" 처치</summary>
+        KillBoss,
     }
 
     public enum QuestStatus
@@ -97,6 +99,9 @@ namespace Dollcov.Core.Progress
             var q9 = Q("q_night", "어둠 속으로", "한밤의 공장지대에서 살아 돌아와.", QuestGoal.Extract, 1, 60000, 2500, "q_streets", map: "factory_night", level: 5);
             q9.RewardItems.Add(new KeyValuePair<string, int>("arm_tactical", 1));
             s_All.Add(q9);
+            var qb = Q("q_boss", "인형사 사냥", "호위를 거느리고 다니는 우두머리 '인형사'를 쓰러뜨려. 어느 지역에나 나타날 수 있어.", QuestGoal.KillBoss, 1, 150000, 5000, "q_foreman", level: 4);
+            qb.RewardItems.Add(new KeyValuePair<string, int>("att_scope", 1));
+            s_All.Add(qb);
             s_All.Add(Q("q_final", "공장의 주인", "한밤의 공장지대에서 정예 인형 2기를 쓰러뜨려.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "factory_night", level: 6));
         }
     }
@@ -133,7 +138,7 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>출격 결과를 임무에 반영한다.</summary>
-        public static void OnRaidEnded(PlayerProfile p, string mapId, bool survived, int kills, int eliteKills)
+        public static void OnRaidEnded(PlayerProfile p, string mapId, bool survived, int kills, int eliteKills, int bossKills = 0)
         {
             foreach (var q in QuestDatabase.All)
             {
@@ -142,6 +147,7 @@ namespace Dollcov.Core.Progress
                 {
                     case QuestGoal.Kill: Add(p, q, kills); break;
                     case QuestGoal.KillElite: Add(p, q, eliteKills); break;
+                    case QuestGoal.KillBoss: Add(p, q, bossKills); break;
                     case QuestGoal.Extract: if (survived) Add(p, q, 1); break;
                 }
             }

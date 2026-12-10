@@ -294,7 +294,7 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(c.x + 16, c.y + 52, c.width - 32, 26), "위험도 <color=#f88>" + stars + "</color>", UiStyle.Label);
                 GUI.Label(new Rect(c.x + 16, c.y + 86, c.width - 32, 120), m.Description, UiStyle.Small);
                 GUI.Label(new Rect(c.x + 16, c.y + 210, c.width - 32, 90),
-                    $"제한 시간 {m.DurationMinutes:0}분\n적 약 {m.Enemies + m.Elites}기 · 정예 {m.Elites}\n전리품 {m.LootRichness * 100:0}%" + (m.Night ? "\n<color=#8af>밤: 손전등(L) 사용</color>" : ""),
+                    $"제한 시간 {m.DurationMinutes:0}분\n적 약 {m.Enemies + m.Elites}기 · 정예 {m.Elites}\n전리품 {m.LootRichness * 100:0}% · <color=#fd6>인형사 출현 {m.BossChance * 100:0}%</color>" + (m.Night ? "\n<color=#8af>밤: 손전등(L) 사용</color>" : ""),
                     UiStyle.Small);
                 if (locked)
                     GUI.Label(new Rect(c.x + 16, c.yMax - 50, c.width - 32, 30), $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
