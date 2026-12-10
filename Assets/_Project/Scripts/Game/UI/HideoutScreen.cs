@@ -539,6 +539,11 @@ namespace Dollcov.Game
             var r = new Rect(W - g.Width * C - 70, 90, g.Width * C + 50, visible * C + 90);
             UiStyle.PanelBox(r, $"창고  ({g.Items.Count}개 · {UiStyle.Money(g.TotalValue())})");
             m_StashRow = m_Inv.DrawGrid(g, new Vector2(r.x + 20, r.y + 60), "휠로 넘기기", m_StashRow, visible);
+            if (GUI.Button(new Rect(r.xMax - 110, r.y + 30, 90, 26), "정리", UiStyle.Button) && !m_Inv.IsDragging)
+            {
+                if (g.Sort()) { Sfx.Play2D(Sfx.UiClick); Flow.SaveNow(); }
+                else Notice.Show("정리할 자리가 부족합니다", UiStyle.Warn);
+            }
         }
 
         Rect PreviewArea(float W, float H) => new Rect(600, 80, W - 600 - (P.Stash.Width * InventoryUI.Cell + 80), H - 100);

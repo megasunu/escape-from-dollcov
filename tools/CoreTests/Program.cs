@@ -34,6 +34,7 @@ static class Program
         AmmoTests();
         InsuranceTests();
         SkillTests();
+        SortTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -424,6 +425,22 @@ static class Program
         Check(Skills.LevelOf(p, SkillType.Marksman) == Skills.MaxLevel && Skills.Progress(p, SkillType.Marksman) == 1f, "능력치 최대");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(Skills.LevelOf(r, SkillType.Endurance) == 2 && Skills.LevelOf(r, SkillType.Marksman) == Skills.MaxLevel, "능력치 저장");
+    }
+
+    static void SortTests()
+    {
+        var g = new GridInventory(6, 4);
+        g.TryAdd(ItemDatabase.Create("ammo_9", 20));
+        g.TryAdd(ItemDatabase.Create("med_bandage"));
+        g.TryAdd(ItemDatabase.Create("wpn_mk"));
+        var a2 = ItemDatabase.Create("ammo_9", 20);
+        g.TryPlace(a2, 5, 3, false);
+        int value = g.TotalValue();
+        Check(g.Sort() && g.CountOf("ammo_9") == 40 && g.TotalValue() == value, "정리 후 보존·합치기");
+        Check(g.Items.Count == 3, "정리 후 묶음 합침 " + g.Items.Count);
+        var tight = new GridInventory(2, 1);
+        tight.TryAdd(ItemDatabase.Create("wpn_p9"));
+        Check(tight.Sort() && tight.Items.Count == 1, "꽉 찬 격자 정리");
     }
 
     static void LootTests()

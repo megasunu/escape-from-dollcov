@@ -136,6 +136,45 @@ namespace Dollcov.Core.Items
 
         public void MarkChanged() => Revision++;
 
+        /// <summary>
+        /// 종류별로 정리한다 (묶음은 합친다). 큰 물건부터 빈틈없이 채운다.
+        /// 다 넣지 못하면 원래대로 되돌리고 false.
+        /// </summary>
+        public bool Sort()
+        {
+            var saved = new List<(ItemInstance it, int x, int y, bool rot, int count)>();
+            foreach (var it in m_Items) saved.Add((it, it.X, it.Y, it.Rotated, it.Count));
+            var order = new List<ItemInstance>(m_Items);
+            order.Sort((a, b) =>
+            {
+                int c = a.Def.Category.CompareTo(b.Def.Category);
+                if (c != 0) return c;
+                c = (b.Def.Width * b.Def.Height).CompareTo(a.Def.Width * a.Def.Height);
+                if (c != 0) return c;
+                return string.CompareOrdinal(a.Def.Id, b.Def.Id);
+            });
+            Clear();
+            bool ok = true;
+            foreach (var it in order)
+            {
+                if (it.Count <= 0) continue;
+                it.Rotated = false;
+                if (!TryAdd(it)) { ok = false; break; }
+            }
+            if (ok) return true;
+            // 되돌리기
+            Clear();
+            foreach (var s in saved)
+            {
+                s.it.Count = s.count;
+                s.it.X = s.x; s.it.Y = s.y; s.it.Rotated = s.rot;
+                s.it.Owner = this;
+                m_Items.Add(s.it);
+            }
+            Revision++;
+            return false;
+        }
+
         public int CountOf(string defId)
         {
             int n = 0;
