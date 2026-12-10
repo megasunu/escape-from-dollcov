@@ -8,6 +8,8 @@ namespace Dollcov.Game
         public static float MasterVolume { get; private set; } = 0.8f;
         public static float CameraRotateSpeed { get; private set; } = 1f;
         public static float ScreenShake { get; private set; } = 1f;
+        /// <summary>조준 방향으로 카메라를 미는 정도 (0 = 끔).</summary>
+        public static float AimLookAhead { get; private set; } = 1f;
         public static bool Fullscreen { get; private set; } = true;
         public static bool ShowDamageNumbers { get; private set; } = true;
         /// <summary>0 쉬움, 1 보통, 2 어려움</summary>
@@ -78,6 +80,7 @@ namespace Dollcov.Game
             MasterVolume = PlayerPrefs.GetFloat("vol", 0.8f);
             CameraRotateSpeed = PlayerPrefs.GetFloat("camrot", 1f);
             ScreenShake = PlayerPrefs.GetFloat("shake", 1f);
+            AimLookAhead = PlayerPrefs.GetFloat("lookahead", 1f);
             Fullscreen = PlayerPrefs.GetInt("full", 1) == 1;
             ShowDamageNumbers = PlayerPrefs.GetInt("dmgnum", 1) == 1;
             Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("diff", 1), 0, 2);
@@ -85,6 +88,13 @@ namespace Dollcov.Game
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
             Apply();
             ApplyGraphics();
+        }
+
+        public static void SetLookAhead(float v)
+        {
+            AimLookAhead = Mathf.Clamp01(v);
+            PlayerPrefs.SetFloat("lookahead", AimLookAhead);
+            PlayerPrefs.Save();
         }
 
         public static void Set(float volume, float camRot, float shake, bool fullscreen, bool damageNumbers)
@@ -153,7 +163,7 @@ namespace Dollcov.Game
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             if (s_KeysOpen) { DrawKeys(W, H); return true; }
-            var r = new Rect(W / 2 - 300, H / 2 - 320, 600, 640);
+            var r = new Rect(W / 2 - 300, H / 2 - 348, 600, 696);
             UiStyle.PanelBox(r, "설정");
             float vol = GameSettings.MasterVolume, cam = GameSettings.CameraRotateSpeed, shake = GameSettings.ScreenShake;
             bool full = GameSettings.Fullscreen, dmg = GameSettings.ShowDamageNumbers;
@@ -166,6 +176,11 @@ namespace Dollcov.Game
             y += 56;
             GUI.Label(new Rect(r.x + 30, y, 230, 28), $"화면 흔들림  {shake * 100:0}%", UiStyle.Label);
             shake = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), shake, 0f, 1f);
+            y += 56;
+            float ahead = GameSettings.AimLookAhead;
+            GUI.Label(new Rect(r.x + 30, y, 230, 28), $"조준 방향 시야  {ahead * 100:0}%", UiStyle.Label);
+            ahead = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), ahead, 0f, 1f);
+            if (ahead != GameSettings.AimLookAhead) GameSettings.SetLookAhead(ahead);
             y += 56;
             if (GUI.Button(new Rect(r.x + 30, y, 260, 40), full ? "전체 화면: 켬" : "전체 화면: 끔", UiStyle.Button)) full = !full;
             if (GUI.Button(new Rect(r.x + 300, y, 260, 40), dmg ? "피해 숫자: 켬" : "피해 숫자: 끔", UiStyle.Button)) dmg = !dmg;

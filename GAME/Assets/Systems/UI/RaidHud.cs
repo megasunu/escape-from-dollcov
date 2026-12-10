@@ -626,8 +626,8 @@ namespace Dollcov.Game
         {
             var m = UiStyle.MouseRef;
             var gun = Player.CurrentGun;
-            float spread = gun != null ? 6f + gun.Stats.Spread * 3f * Player.Health.AimPenalty : 8f;
-            var c = new Color(1f, 1f, 1f, 0.9f);
+            float spread = (gun != null ? 6f + gun.Stats.Spread * 3f * Player.Health.AimPenalty : 8f) * (Player.IsAiming ? 0.6f : 1f);
+            var c = Player.IsAiming ? new Color(1f, 0.9f, 0.6f, 0.95f) : new Color(1f, 1f, 1f, 0.9f);
             UiStyle.Fill(new Rect(m.x - 1, m.y - spread - 8, 2, 8), c);
             UiStyle.Fill(new Rect(m.x - 1, m.y + spread, 2, 8), c);
             UiStyle.Fill(new Rect(m.x - spread - 8, m.y - 1, 8, 2), c);
@@ -652,7 +652,7 @@ namespace Dollcov.Game
             var r = new Rect(W / 2 - 380, 16, 760, 196);
             UiStyle.PanelBox(r);
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
-                $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
+                $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>우클릭</b> 정조준 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
                 $"<b>{K(GameInput.Action.RotateLeft)}/{K(GameInput.Action.RotateRight)}</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
                 $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}/{K(GameInput.Action.Slot2)}</b> 무기 교체 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류\n" +
                 $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 투척물 들기 → <b>좌클릭</b> 던지기, <b>우클릭</b> 누른 채 조준 (누른 채 휠/1·2·3으로 종류 고르기) · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +

@@ -239,7 +239,9 @@ namespace Dollcov.Game
                 m_NextWeigh = Time.time + 0.5f;
                 m_Weight = Loadout.TotalWeight();
             }
-            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted && !Overloaded;
+            // 우클릭 정조준: 총을 들고 있을 때만. 느리게 걷지만 덜 퍼지고 시야가 조준 방향으로 넓어진다
+            IsAiming = !InputBlocked && GameInput.AimHeld && CurrentGun != null && !GrenadeInHand && UsingItem == null;
+            bool wantSprint = !IsAiming && !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted && !Overloaded;
             if (wantSprint && IsCrouching) SetCrouch(false);
             if (wantSprint)
             {
@@ -258,6 +260,7 @@ namespace Dollcov.Game
             IsSprinting = wantSprint;
             bool slow = !InputBlocked && GameInput.Walk;
             float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);
+            if (IsAiming && !wantSprint) speed *= 0.65f;
             speed *= Health.MovementMultiplier;
             speed *= Loadout.WeightSpeedFactor(m_Weight - m_CarryBonus);
             if (m_Weight > LightLimit && input.sqrMagnitude > 0.01f) SkillGain[(int)SkillType.Strength] += dt * 0.6f;
@@ -296,6 +299,12 @@ namespace Dollcov.Game
             if (Cam == null || Cam.Camera == null) return;
             if (!InputBlocked)
                 AimPoint = ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
+
+            // 카메라를 조준 방향으로 조금 밀어 앞을 더 보이게 한다 (정조준 중엔 더 멀리)
+            Vector3 ahead = AimPoint - transform.position;
+            ahead.y = 0f;
+            float aheadMax = IsAiming ? 7f : 2.5f;
+            Cam.LookAhead = Vector3.ClampMagnitude(ahead * (IsAiming ? 0.5f : 0.22f), aheadMax);
 
             Vector3 look;
             if (IsSprinting && m_Velocity.sqrMagnitude > 0.1f) look = m_Velocity;
@@ -383,7 +392,7 @@ namespace Dollcov.Game
             {
                 var s = gun.Stats;
                 float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
-                float spreadMul = m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f);
+                float spreadMul = m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f) * (IsAiming ? 0.6f : 1f);
                 Ballistics.Fire(this, FireOrigin, AimPoint, s, spreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
                 var muzzle = Visual.Muzzle.position;
                 Fx.MuzzleFlash(muzzle);
@@ -451,6 +460,8 @@ namespace Dollcov.Game
 
         /// <summary>투척물을 손에 들고 있음 (좌클릭으로 던짐).</summary>
         public bool GrenadeInHand { get; private set; }
+        /// <summary>우클릭으로 총을 정조준하는 중.</summary>
+        public bool IsAiming { get; private set; }
         /// <summary>우클릭으로 투척 조준 중.</summary>
         public bool GrenadeAiming { get; private set; }
         static readonly Color[] NadeColors = { new Color(0.3f, 0.36f, 0.2f), new Color(0.45f, 0.48f, 0.48f), new Color(0.78f, 0.78f, 0.69f) };

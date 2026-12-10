@@ -56,6 +56,29 @@ namespace Dollcov.Game
             l.range = 6f;
             l.intensity = 3f;
             Instance.m_Flashes.Add(new Flash { Go = go, Until = Time.time + 0.045f });
+
+            // 눈에 보이는 불꽃 (빛만으로는 밝은 낮에 잘 안 보인다)
+            var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(ball.GetComponent<Collider>());
+            ball.name = "총구 불꽃 모양";
+            ball.transform.position = pos;
+            ball.transform.rotation = Random.rotation;
+            float sz = Random.Range(0.18f, 0.28f);
+            ball.transform.localScale = new Vector3(sz, sz * 0.55f, sz * 0.55f);
+            var r = ball.GetComponent<Renderer>();
+            r.sharedMaterial = FlashMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Instance.m_Flashes.Add(new Flash { Go = ball, Until = Time.time + 0.04f });
+        }
+
+        static Material s_FlashMat;
+        static Material FlashMat
+        {
+            get
+            {
+                if (s_FlashMat == null) s_FlashMat = new Material(Mats.Unlit) { color = new Color(1f, 0.88f, 0.5f, 0.95f) };
+                return s_FlashMat;
+            }
         }
 
         public static void Impact(Vector3 pos, Vector3 normal, Color color)

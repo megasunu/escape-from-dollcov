@@ -12,6 +12,9 @@ namespace Dollcov.Game
     {
         public Transform Target;
         public bool InputEnabled = true;
+        /// <summary>조준 방향으로 시선을 미는 거리 (주인공이 매 프레임 정한다).</summary>
+        public Vector3 LookAhead;
+        Vector3 m_LookAhead;
 
         public Camera Camera { get; private set; }
 
@@ -74,6 +77,9 @@ namespace Dollcov.Game
             m_Zoom = Mathf.Lerp(m_Zoom, m_TargetZoom, 1f - Mathf.Exp(-dt * 8f));
 
             m_Pivot = Vector3.SmoothDamp(m_Pivot, Target.position, ref m_PivotVel, 0.08f, Mathf.Infinity, dt);
+            // 가까이 볼 때(어깨 너머)는 밀지 않는다
+            Vector3 wantAhead = m_Zoom >= 0.3f && Time.timeScale > 0f ? LookAhead * GameSettings.AimLookAhead : Vector3.zero;
+            m_LookAhead = Vector3.Lerp(m_LookAhead, wantAhead, 1f - Mathf.Exp(-dt * 5f));
 
             // 멀수록 높이서 가파르게, 가까울수록 낮게 어깨 너머로
             float zc = m_Zoom * m_Zoom * (3f - 2f * m_Zoom);
@@ -83,7 +89,7 @@ namespace Dollcov.Game
             float shoulder = Mathf.Lerp(0.5f, 0f, Mathf.Clamp01(m_Zoom * 3f));
 
             var rot = Quaternion.Euler(pitch, m_Yaw, 0);
-            Vector3 focus = m_Pivot + Vector3.up * lookHeight + (rot * Vector3.right) * shoulder;
+            Vector3 focus = m_Pivot + m_LookAhead + Vector3.up * lookHeight + (rot * Vector3.right) * shoulder;
             Vector3 pos = focus - rot * Vector3.forward * dist;
 
             // 가까이 볼 때는 벽을 뚫지 않게 앞으로 당긴다
