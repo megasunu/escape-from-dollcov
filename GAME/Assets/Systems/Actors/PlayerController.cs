@@ -122,6 +122,7 @@ namespace Dollcov.Game
             cc.slopeLimit = 50f;
             var pc = go.AddComponent<PlayerController>();
             pc.Init(profile);
+            pc.m_LastGround = position;
             return pc;
         }
 
@@ -273,6 +274,15 @@ namespace Dollcov.Game
             if (m_Cc.isGrounded && m_VerticalVelocity < 0) m_VerticalVelocity = -2f;
             m_VerticalVelocity += Physics.gravity.y * dt;
             m_Cc.Move((m_Velocity + Vector3.up * m_VerticalVelocity) * dt);
+            // 바닥을 뚫고 떨어졌으면 마지막으로 서 있던 곳으로 되돌린다
+            if (m_Cc.isGrounded) m_LastGround = transform.position;
+            else if (transform.position.y < m_LastGround.y - 15f)
+            {
+                m_Cc.enabled = false;
+                transform.position = m_LastGround + Vector3.up * 0.3f;
+                m_Cc.enabled = true;
+                m_VerticalVelocity = 0f;
+            }
 
             float horizontal = new Vector3(m_Velocity.x, 0, m_Velocity.z).magnitude;
             Visual.SetMoveSpeed(horizontal);
@@ -462,6 +472,7 @@ namespace Dollcov.Game
         public bool GrenadeInHand { get; private set; }
         /// <summary>우클릭으로 총을 정조준하는 중.</summary>
         public bool IsAiming { get; private set; }
+        Vector3 m_LastGround;
         /// <summary>우클릭으로 투척 조준 중.</summary>
         public bool GrenadeAiming { get; private set; }
         static readonly Color[] NadeColors = { new Color(0.3f, 0.36f, 0.2f), new Color(0.45f, 0.48f, 0.48f), new Color(0.78f, 0.78f, 0.69f) };

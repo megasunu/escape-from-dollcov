@@ -179,7 +179,7 @@ namespace Dollcov.Game
             // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)
             string[] sideNames = { "서쪽 철로", "동쪽 검문소", "북쪽 하수구", "남쪽 정문" };
             int spawnSide = RI(0, 4);
-            Vector3 spawn = SidePoint(spawnSide, 66f, R(-40, 40));
+            Vector3 spawn = FreeSpot(SidePoint(spawnSide, 66f, R(-40, 40)));
             var exits = new List<ExtractionPoint>();
             for (int s = 0; s < 4; s++)
             {
@@ -213,7 +213,13 @@ namespace Dollcov.Game
             amb.spatialBlend = 0f;
             amb.volume = Map.Night ? 0.35f : 0.28f;
             amb.Play();
-            if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas)) spawn = spawnHit.position;
+            // 출발점이 길찾기 바닥 위에 있도록 맞춘다. 못 찾으면 더 넓게 찾고, 그래도 없으면 바닥 높이로 올린다
+            // (바닥 높이에 딱 붙여 세우면 바닥을 뚫고 떨어지는 일이 있었다)
+            if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas) ||
+                NavMesh.SamplePosition(spawn, out spawnHit, 30f, NavMesh.AllAreas)) spawn = spawnHit.position;
+            else if (Physics.Raycast(spawn + Vector3.up * 30f, Vector3.down, out var groundHit, 60f, Layers.ShotMask, QueryTriggerInteraction.Ignore))
+                spawn = groundHit.point;
+            spawn += Vector3.up * 0.05f;
 
             // 철사 덫
             int traps = Map.Danger >= 3 ? 6 : 3, placed = 0;
