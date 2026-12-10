@@ -30,6 +30,10 @@ const LOOKS_STEPS = [
   ['click', 1256, 366], ['wait', 2000], ['shot', 'looks_3_oddeye'], // 오른쪽 눈동자 황금
   ['click', 157, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
   ['click', 630, 1153], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
+  ['click', 910, 1153], ['wait', 2000], ['shot', 'looks_5b_anatomy'],      // 세부 조각 보기 (개발용)
+  ['click', 737, 1114], ['wait', 2500], ['shot', 'looks_5c_anatomy_face'], // 얼굴
+  ['click', 416, 128], ['wait', 2500], ['shot', 'looks_5d_anatomy_hands'], // 손톱 탭 (손 보기)
+  ['click', 910, 1153], ['wait', 1000],                                   // 세부 조각 보기 끄기
   ['click', 330, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
   ['click', 416, 128], ['wait', 1500],                          // 손톱 탭
   ['click', 1511, 364], ['wait', 2500], ['shot', 'looks_7_nails'], // 손톱 무작위

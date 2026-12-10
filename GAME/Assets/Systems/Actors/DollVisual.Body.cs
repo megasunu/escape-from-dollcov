@@ -159,9 +159,19 @@ namespace Dollcov.Game
             // 골반 (치마 속), 허리에서 가슴까지 (곡면)
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.69f), 0), new Vector3(0, sk.T(0.79f), 0), new Vector3(0, sk.T(0.9f), 0) },
                 new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.148f * hips * w, 0.104f * w), new Vector2(0.108f * waist * w, 0.082f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
-            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0), new Vector3(0, sk.T(1.05f), 0.004f), new Vector3(0, sk.T(1.15f), 0.004f), new Vector3(0, sk.T(1.24f), 0), new Vector3(0, sk.T(1.3f), 0) },
-                new[] { new Vector2(0.112f * waist * w, 0.083f * w), new Vector2(0.096f * waist * w, 0.076f * w), new Vector2(0.124f * w, 0.094f * w * chest), new Vector2(0.14f * w, 0.1f * w * chest), new Vector2(0.135f * w, 0.082f * w), new Vector2(0.09f * w, 0.06f * w) }),
-                Model, Vector3.zero, Quaternion.identity, top, "몸통");
+            // 배 (허리) 와 가슴우리
+            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0.002f), new Vector3(0, sk.T(1.03f), 0.004f) },
+                new[] { new Vector2(0.112f * waist * w, 0.083f * w), new Vector2(0.096f * waist * w, 0.077f * w), new Vector2(0.115f * w, 0.088f * w) }),
+                Model, Vector3.zero, Quaternion.identity, top, "배");
+            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.99f), 0.003f), new Vector3(0, sk.T(1.06f), 0.004f), new Vector3(0, sk.T(1.15f), 0.004f), new Vector3(0, sk.T(1.24f), 0), new Vector3(0, sk.T(1.3f), 0) },
+                new[] { new Vector2(0.11f * w, 0.085f * w), new Vector2(0.126f * w, 0.095f * w * chest), new Vector2(0.14f * w, 0.1f * w * chest), new Vector2(0.135f * w, 0.082f * w), new Vector2(0.09f * w, 0.06f * w) }),
+                Model, Vector3.zero, Quaternion.identity, top, "가슴우리");
+            // 어깨뼈 (등 위쪽 두 둔덕), 엉덩이
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Piece(PrimitiveType.Sphere, Model, new Vector3(s * 0.055f * w, sk.T(1.19f), -0.068f * w), new Vector3(0.075f, 0.09f, 0.04f) * w, top, 0.1f, "어깨뼈");
+                Piece(PrimitiveType.Sphere, Model, new Vector3(s * 0.058f * hips * w, sk.T(0.75f), -0.06f * w), new Vector3(0.11f * hips, 0.1f, 0.085f) * w, lower, 0.1f, "엉덩이");
+            }
             if (b.Shape(R.Chest) == "chest_base")
                 for (int s = -1; s <= 1; s += 2)
                     Piece(PrimitiveType.Sphere, Model, new Vector3(s * 0.043f * w, sk.T(1.105f), 0.058f * w * chest), new Vector3(0.088f, 0.076f, 0.07f) * w * chest, top, 0.1f, "가슴 굴곡");
@@ -173,14 +183,21 @@ namespace Dollcov.Game
             {
                 var pos = new Vector3(s * (sk.ShoulderX - 0.03f), sk.T(1.245f), 0);
                 var c = cover ? top : m_SkinColor;
-                if (sh == "shoulders_square") Piece(PrimitiveType.Cube, Model, pos, new Vector3(0.085f, 0.065f, 0.085f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨", 0f, !cover);
-                else Piece(PrimitiveType.Sphere, Model, pos, Vector3.one * (sh == "shoulders_narrow" ? 0.078f : 0.088f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨", 0f, !cover);
+                if (sh == "shoulders_square") Piece(PrimitiveType.Cube, Model, pos, new Vector3(0.085f, 0.065f, 0.085f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨세모근", 0f, !cover);
+                else Piece(PrimitiveType.Sphere, Model, pos, Vector3.one * (sh == "shoulders_narrow" ? 0.078f : 0.088f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨세모근", 0f, !cover);
+                // 쇄골: 목 밑에서 어깨 끝으로 (맨살일 때만 보임)
+                if (!cover)
+                {
+                    var cb = Piece(PrimitiveType.Capsule, Model, new Vector3(s * 0.055f * w, sk.T(1.275f), 0.05f * w), new Vector3(0.014f, 0.045f * w, 0.014f), m_SkinColor, m_SkinSmooth, "쇄골", 0f, true);
+                    cb.transform.localRotation = Quaternion.Euler(0, s * -12f, s * 82f);
+                }
             }
 
             // 목
             float nl = b.Param("neck.length"), nw = b.Param("neck.width") * (b.Shape(R.Neck) == "neck_thin" ? 0.85f : 1f);
             SkinSurf(MeshKit.Loft(new[] { new Vector3(0, sk.T(1.26f), -0.005f), new Vector3(0, sk.HeadY - 0.09f, 0f) },
                 new[] { new Vector2(0.042f * nw, 0.038f * nw), new Vector2(0.034f * nw, 0.032f * nw) }), Model, Vector3.zero, "목");
+            Skin(PrimitiveType.Sphere, Model, new Vector3(0, sk.T(1.32f), -0.022f * nw), new Vector3(0.06f * nw, 0.05f, 0.04f * nw), "목덜미", 0.97f);
             float neckY = sk.T(1.335f) + (nl - 1f) * 0.025f * sk.Height;
             if (b.Shape(R.Neck) == "neck_seam")
                 Piece(PrimitiveType.Cylinder, Model, new Vector3(0, neckY, 0), new Vector3(0.076f * nw, 0.003f, 0.07f * nw), m_SkinColor * 0.55f, 0.1f, "목 이음새");
@@ -254,6 +271,8 @@ namespace Dollcov.Game
             float fw = b.Param("forearm.width") * (b.Shape(R.Forearm) == "farm_thin" ? 0.86f : 1f) * sk.Width;
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.005f, 0), new Vector3(0, -sk.Forearm * 0.35f, 0), new Vector3(0, -sk.Forearm + 0.005f, 0) },
                 new[] { new Vector2(0.034f * fw, 0.033f * fw), new Vector2(0.033f * fw, 0.031f * fw), new Vector2(0.024f * fw, 0.022f * fw) }), elbow, Vector3.zero, Quaternion.identity, armMat, "아래팔");
+            // 팔꿈치 뒤 뼈 둔덕
+            Piece(PrimitiveType.Sphere, elbow, new Vector3(0, 0.004f, -0.022f * uw), new Vector3(0.03f, 0.034f, 0.026f) * uw, col, sm, "팔꿈치", 0f, !cover);
             if (cover) Piece(PrimitiveType.Cylinder, elbow, new Vector3(0, -sk.Forearm + 0.02f, 0), new Vector3(0.064f * fw, 0.013f, 0.062f * fw), p.Trim, 0.1f, "소맷단");
 
             BuildHand(b, wrist, side);
@@ -278,32 +297,63 @@ namespace Dollcov.Game
                 Piece(PrimitiveType.Sphere, hand, new Vector3(0, -0.035f, 0), Vector3.one * 0.08f, col, sm, "손");
                 return;
             }
-            // 손바닥 (손등은 바깥쪽: 왼손 -x, 오른손 +x)
-            MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0f, 0), new Vector3(0, -0.03f, 0), new Vector3(0, -0.058f, 0) },
+            float out_ = side == 0 ? -1f : 1f;   // 손등 쪽 (왼손 -x, 오른손 +x)
+            float curl = -out_;                  // 손바닥 쪽으로 굽는 회전 방향
+            float nl = b.Param("nails.length");
+
+            // 손바닥 (손등 포함), 엄지두덩, 손목뼈
+            MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0f, 0), new Vector3(0, -0.03f, 0), new Vector3(0, -0.056f, 0) },
                 new[] { new Vector2(0.012f, 0.024f), new Vector2(0.015f, 0.031f), new Vector2(0.013f, 0.03f) }, 12), hand, Vector3.zero, Quaternion.identity, Mats.Toon(col, 0.002f, mech ? 1f : 0f, !mech), "손바닥");
-            if (doll)
-                Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.072f, -0.004f), new Vector3(0.026f, 0.022f, 0.056f), col, sm, "붙은 손가락");
-            for (int f = 1; f < 5 && !doll; f++)
-            {
-                float len = 0.019f * s_FingerLen[f];
-                Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.056f - len, s_FingerZ[f]), new Vector3(0.013f, len, 0.013f), col, sm, "손가락");
-            }
-            var thumb = Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.035f, 0.036f), new Vector3(0.014f, 0.016f, 0.014f), col, sm, "엄지");
-            thumb.transform.localRotation = Quaternion.Euler(-35f, 0, 0);
+            Piece(PrimitiveType.Sphere, hand, new Vector3(-out_ * 0.007f, -0.026f, 0.02f), new Vector3(0.02f, 0.032f, 0.024f), col, sm, "엄지두덩", 0f, !mech);
+            Piece(PrimitiveType.Sphere, hand, new Vector3(out_ * 0.008f, -0.002f, -0.021f), Vector3.one * 0.011f, col, sm, "손목뼈", 0f, !mech);
             if (mech)
                 Piece(PrimitiveType.Cylinder, hand, new Vector3(0, -0.002f, 0), new Vector3(0.05f, 0.006f, 0.05f), C(0x3A3E46), 0.8f, "기계 손목");
 
-            // 손톱
-            float out_ = side == 0 ? -1f : 1f;
-            float nl = b.Param("nails.length");
-            for (int f = 0; f < 5; f++)
+            if (doll)
             {
-                Vector3 tip;
-                if (f == 0) tip = new Vector3(0, -0.047f, 0.044f);
-                else if (doll) tip = new Vector3(0, -0.088f, s_FingerZ[f] * 0.95f);
-                else tip = new Vector3(0, -0.056f - 0.038f * s_FingerLen[f] + 0.004f, s_FingerZ[f]);
-                BuildNail(b, hand, tip + new Vector3(out_ * 0.0068f, 0, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], f == 0);
+                // 인형 손: 손가락이 붙어 있지만 손톱 자리는 다섯
+                Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.072f, -0.004f), new Vector3(0.026f, 0.022f, 0.056f), col, sm, "붙은 손가락", 0f, !mech);
+                var th = Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.035f, 0.036f), new Vector3(0.014f, 0.016f, 0.014f), col, sm, "엄지", 0f, !mech);
+                th.transform.localRotation = Quaternion.Euler(-35f, 0, 0);
+                for (int f = 0; f < 5; f++)
+                {
+                    var tip = f == 0 ? new Vector3(0, -0.047f, 0.044f) : new Vector3(0, -0.088f, s_FingerZ[f] * 0.95f);
+                    BuildNail(b, hand, tip + new Vector3(out_ * 0.0068f, 0, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], f == 0);
+                }
+                return;
             }
+
+            // 네 손가락: 첫마디·가운뎃마디·끝마디 (마디마다 관절, 자연스럽게 살짝 굽힘)
+            string[] segName = { "첫마디", "가운뎃마디", "끝마디" };
+            float[] segLen = { 0.021f, 0.0145f, 0.012f };
+            float[] segR = { 0.0068f, 0.0063f, 0.0057f };
+            float[] bend = { 7f, 13f, 9f };
+            for (int f = 1; f < 5; f++)
+            {
+                float L = s_FingerLen[f];
+                Transform j = hand;
+                var at = new Vector3(0, -0.054f, s_FingerZ[f]);
+                for (int k = 0; k < 3; k++)
+                {
+                    var piv = Pivot("손가락 관절", j, at);
+                    piv.localRotation = Quaternion.Euler(0, 0, curl * bend[k] * (1f + 0.18f * (f - 1)));
+                    float sl = segLen[k] * L, r = segR[k] * (f == 4 ? 0.9f : 1f);
+                    Piece(PrimitiveType.Capsule, piv, new Vector3(0, -sl * 0.5f, 0), new Vector3(r * 2f, sl * 0.5f + r, r * 2f), col, sm, segName[k], 0f, !mech);
+                    if (k == 0) Piece(PrimitiveType.Sphere, piv, new Vector3(out_ * 0.004f, 0.001f, 0), Vector3.one * 0.0115f, col, sm, "손가락 관절", 0f, !mech);
+                    j = piv;
+                    at = new Vector3(0, -sl, 0);
+                }
+                BuildNail(b, j, new Vector3(out_ * 0.0062f, -segLen[2] * L - 0.002f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], false);
+            }
+
+            // 엄지: 엄지두덩에서 앞(+z)으로 비스듬히, 두 마디
+            var tb = Pivot("손가락 관절", hand, new Vector3(-out_ * 0.002f, -0.03f, 0.03f));
+            tb.localRotation = Quaternion.Euler(-38f, 0, curl * 12f);
+            Piece(PrimitiveType.Capsule, tb, new Vector3(0, -0.009f, 0), new Vector3(0.016f, 0.0165f, 0.016f), col, sm, "첫마디", 0f, !mech);
+            var tt = Pivot("손가락 관절", tb, new Vector3(0, -0.018f, 0));
+            tt.localRotation = Quaternion.Euler(0, 0, curl * 14f);
+            Piece(PrimitiveType.Capsule, tt, new Vector3(0, -0.007f, 0), new Vector3(0.0145f, 0.0142f, 0.0145f), col, sm, "끝마디", 0f, !mech);
+            BuildNail(b, tt, new Vector3(out_ * 0.0066f, -0.014f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, 0)], false);
         }
 
         void BuildNail(BodyPreset b, Transform hand, Vector3 tip, float out_, float lengthK, NailArt art, bool thumb)
@@ -407,7 +457,11 @@ namespace Dollcov.Game
                 new[] { new Vector2(0.072f * tw, 0.072f * tw), new Vector2(0.062f * tw, 0.065f * tw), new Vector2(0.043f * tw, 0.045f * tw) }), hip, Vector3.zero, Quaternion.identity, legMat, "허벅지");
             float cw = b.Param("calf.width") * (b.Shape(R.Calf) == "calf_thin" ? 0.88f : 1f) * sk.Width;
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0.01f, 0), new Vector3(0, -sk.Calf * 0.3f, -0.006f), new Vector3(0, -sk.Calf * 0.75f, 0), new Vector3(0, -sk.Calf + 0.01f, 0) },
-                new[] { new Vector2(0.043f * cw, 0.044f * cw), new Vector2(0.047f * cw, 0.051f * cw), new Vector2(0.031f * cw, 0.032f * cw), new Vector2(0.025f * cw, 0.026f * cw) }), knee, Vector3.zero, Quaternion.identity, legMat, "종아리");
+                new[] { new Vector2(0.043f * cw, 0.044f * cw), new Vector2(0.047f * cw, 0.051f * cw), new Vector2(0.031f * cw, 0.032f * cw), new Vector2(0.025f * cw, 0.026f * cw) }), knee, Vector3.zero, Quaternion.identity, legMat, "정강이");
+            // 종아리 근육 (뒤쪽 볼록), 무릎뼈 (앞쪽 둥근 뼈)
+            Piece(PrimitiveType.Sphere, knee, new Vector3(0, -sk.Calf * 0.3f, -0.016f * cw), new Vector3(0.078f, 0.13f, 0.07f) * cw, col, sm, "종아리 근육", 0f, !cover);
+            if (b.Shape(R.Knee) != "knee_ball")
+                Piece(PrimitiveType.Sphere, knee, new Vector3(0, 0.004f, 0.028f * cw), new Vector3(0.04f, 0.046f, 0.028f) * cw, col, sm, "무릎뼈", 0f, !cover);
 
             string kn = b.Shape(R.Knee);
             if (kn == "knee_ball") Piece(PrimitiveType.Sphere, knee, Vector3.zero, Vector3.one * 0.085f * cw, cover ? col : m_SkinColor * 0.95f, sm, "구체 관절 무릎", 0f, !cover);
@@ -425,8 +479,22 @@ namespace Dollcov.Game
                 return;
             }
             float flat = ft == "feet_doll" ? 1.15f : 1f;
+            // 복사뼈 (발목 안팎), 발뒤꿈치, 발가락 다섯
+            for (int s = -1; s <= 1; s += 2)
+                Skin(PrimitiveType.Sphere, knee, new Vector3(s * 0.024f * cw, ay + 0.03f, -0.006f), Vector3.one * 0.014f, "복사뼈");
+            Skin(PrimitiveType.Sphere, knee, new Vector3(0, ay + 0.006f, -0.036f * fs), new Vector3(0.05f, 0.045f, 0.05f) * fs, "발뒤꿈치");
+            if (ft != "feet_doll")
+            {
+                float io = side == 0 ? 1f : -1f; // 엄지발가락은 안쪽
+                for (int t = 0; t < 5; t++)
+                {
+                    float tx = io * (0.022f - t * 0.011f) * fs;
+                    float sz = (t == 0 ? 0.019f : 0.0145f - t * 0.0008f) * fs;
+                    Skin(PrimitiveType.Sphere, knee, new Vector3(tx, ay - 0.008f, (0.098f - t * 0.006f) * fs), new Vector3(sz, sz * 0.8f, sz * 1.25f), "발가락");
+                }
+            }
             SkinSurf(MeshKit.Loft(new[] { new Vector3(0, ay + 0.012f, -0.04f * fs), new Vector3(0, ay, 0.02f * fs), new Vector3(0, ay - 0.008f, 0.09f * fs) },
-                new[] { new Vector2(0.032f * fs, 0.034f * flat), new Vector2(0.036f * fs, 0.026f * flat), new Vector2(0.034f * fs, 0.018f * flat) }, 14, null, Vector3.right), knee, Vector3.zero, ft == "feet_doll" ? "인형 발" : "발");
+                new[] { new Vector2(0.032f * fs, 0.034f * flat), new Vector2(0.036f * fs, 0.026f * flat), new Vector2(0.034f * fs, 0.018f * flat) }, 14, null, Vector3.right), knee, Vector3.zero, ft == "feet_doll" ? "인형 발" : "발등");
         }
 
         // ── 관절 표현 ─────────────────────────────
@@ -548,8 +616,8 @@ namespace Dollcov.Game
             }
             m_Jaw *= b.Param("face.jaw");
             m_Cheek = b.Param("face.cheek");
-            MeshKit.Make(MeshKit.Head(m_HeadR, m_Taper, m_Jaw, m_Cheek, m_Back, true), m_Head, Vector3.zero, Quaternion.identity,
-                Mats.Toon(m_SkinColor, 0.0032f, m_SkinSmooth > 0.7f ? 1f : 0f, true, false, true), "두상");
+            MeshKit.MakeMulti(MeshKit.Head(m_HeadR, m_Taper, m_Jaw, m_Cheek, m_Back, true), m_Head, Vector3.zero, Quaternion.identity,
+                Mats.Toon(m_SkinColor, 0.0032f, m_SkinSmooth > 0.7f ? 1f : 0f, true, false, true), "두상", MeshKit.HeadRegions);
 
             BuildEyes(b);
             BuildMouthNose(b);
@@ -620,7 +688,10 @@ namespace Dollcov.Game
             float nz = FaceZ(0, ny);
             switch (nose)
             {
-                case "nose_dot": Skin(PrimitiveType.Sphere, m_Head, new Vector3(0, ny, nz), new Vector3(0.008f, 0.006f, 0.006f) * ns, "코", 0.82f); break;
+                case "nose_dot":
+                    Skin(PrimitiveType.Sphere, m_Head, new Vector3(0, ny, nz), new Vector3(0.008f, 0.006f, 0.006f) * ns, "코끝", 0.82f);
+                    Skin(PrimitiveType.Capsule, m_Head, new Vector3(0, ny + 0.012f, nz - 0.004f), new Vector3(0.007f, 0.012f, 0.007f) * ns, "콧등", 1f).transform.localRotation = Quaternion.Euler(-18f, 0, 0);
+                    break;
                 case "nose_line": Skin(PrimitiveType.Cube, m_Head, new Vector3(0.002f, ny + 0.004f, nz), new Vector3(0.0025f, 0.012f, 0.003f) * ns, "코", 0.72f).transform.localRotation = Quaternion.Euler(-15f, 0, 10f); break;
                 case "nose_bridge": Skin(PrimitiveType.Capsule, m_Head, new Vector3(0, ny + 0.006f, nz - 0.004f), new Vector3(0.012f, 0.016f, 0.012f) * ns, "콧등").transform.localRotation = Quaternion.Euler(-14f, 0, 0); break;
             }
@@ -650,7 +721,9 @@ namespace Dollcov.Game
                         Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * ex, -0.02f, -0.005f), new Vector3(0.022f, 0.04f, 0.03f) * es, "귀");
                         break;
                     default:
-                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * ex, -0.018f, -0.005f), new Vector3(0.028f, 0.052f, 0.036f) * es, "귀");
+                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * ex, -0.012f, -0.005f), new Vector3(0.026f, 0.046f, 0.036f) * es, "귓바퀴");
+                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * (ex + 0.002f), -0.038f * es, 0f), new Vector3(0.02f, 0.02f, 0.02f) * es, "귓불");
+                        Skin(PrimitiveType.Sphere, m_Head, new Vector3(s * (ex + 0.009f), -0.014f, -0.002f), new Vector3(0.012f, 0.03f, 0.02f) * es, "귓속", 0.86f);
                         if (ears == "ears_seam")
                             Piece(PrimitiveType.Cylinder, m_Head, new Vector3(s * (ex - 0.012f), -0.018f, -0.005f), new Vector3(0.046f, 0.0015f, 0.056f) * es, m_SkinColor * 0.5f, 0.1f, "귀 이음새", 90f);
                         break;

@@ -153,6 +153,7 @@ namespace Dollcov.Game
             var bag = looks ? null : lo.Get(EquipSlot.Backpack);
             if (bag != m_ShownBag || (bag == null && looks)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
             m_Preview.ShowHands(looks && m_BodyEd.ShowHands);
+            m_Preview.ShowAnatomy(looks && m_BodyEd.Anatomy);
 
             // 평소엔 카메라 쪽을 보며 살짝 몸을 흔들고, 끌어서 돌린 뒤 3초가 지나면 천천히 정면으로 돌아온다
             // 얼굴·손 보기에서는 흔들지 않고 정면을 본다

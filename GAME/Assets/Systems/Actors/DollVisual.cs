@@ -344,6 +344,17 @@ namespace Dollcov.Game
             ToonPass(m_Backpack.transform);
         }
 
+        bool m_ShowAnatomy;
+        readonly Dictionary<Renderer, Material[]> m_AnatomySaved = new Dictionary<Renderer, Material[]>();
+
+        /// <summary>개발용: 세부 조각(Anatomy)마다 다른 색으로 칠해 나뉜 모양을 확인한다.</summary>
+        public void ShowAnatomy(bool on)
+        {
+            if (on == m_ShowAnatomy) return;
+            m_ShowAnatomy = on;
+            Anatomy.Show(Model, on, m_AnatomySaved);
+        }
+
         /// <summary>꾸미기 화면: 두 손을 얼굴 앞으로 들어 손등(손톱)을 보여 준다.</summary>
         public void ShowHands(bool on) => m_ShowHands = on;
 

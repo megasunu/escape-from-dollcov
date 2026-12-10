@@ -192,8 +192,48 @@ namespace Dollcov.Game
         // ── 두상 ─────────────────────────────
 
         /// <summary>두상 표면의 한 점(반지름 1 구의 방향 d)을 애니메이션 얼굴형으로 바꾼다.</summary>
-        public static Vector3 HeadShape(Vector3 d, float radius, float taper, float jaw, float cheek, float back)
+        // 두상 조각 다듬기: (방향, 폭, 밀어내는 양). 볼살, 턱끝, 눈썹뼈, 관자놀이, 뒤통수
+        static readonly (Vector3 c, float w, float k)[] s_Sculpt =
         {
+            (new Vector3(0.55f, -0.32f, 0.77f).normalized, 0.38f, 0.035f),   // 오른 볼살
+            (new Vector3(-0.55f, -0.32f, 0.77f).normalized, 0.38f, 0.035f),  // 왼 볼살
+            (new Vector3(0f, -0.86f, 0.5f).normalized, 0.3f, 0.03f),          // 턱끝
+            (new Vector3(0.33f, 0.16f, 0.93f).normalized, 0.25f, 0.012f),    // 오른 눈썹뼈
+            (new Vector3(-0.33f, 0.16f, 0.93f).normalized, 0.25f, 0.012f),   // 왼 눈썹뼈
+            (new Vector3(0.92f, 0.3f, 0.25f).normalized, 0.3f, -0.022f),     // 오른 관자놀이
+            (new Vector3(-0.92f, 0.3f, 0.25f).normalized, 0.3f, -0.022f),    // 왼 관자놀이
+            (new Vector3(0f, 0.15f, -0.99f).normalized, 0.55f, 0.03f),       // 뒤통수
+        };
+
+        /// <summary>두상의 세부 구역 이름 (부분 모델 순서). 꾸미기로 고르지 않는 내부 조각.</summary>
+        public static readonly string[] HeadRegions = { "정수리", "이마", "관자놀이", "눈가·콧등", "볼", "턱선", "턱끝", "뒤통수", "턱 밑" };
+
+        static int HeadRegion(Vector3 d)
+        {
+            float ax = Mathf.Abs(d.x);
+            if (d.y < -0.72f && d.z < 0.35f) return 8;
+            if (d.z < -0.25f && d.y < 0.6f) return 7;
+            if (d.y > 0.58f) return 0;
+            if (d.y <= -0.58f && ax <= 0.32f && d.z > 0f) return 6;
+            if (d.y <= -0.3f) return 5;
+            if (ax > 0.62f && d.y > -0.15f) return 2;
+            if (d.y > 0.12f) return 1;
+            if (ax <= 0.38f) return 3;
+            return 4;
+        }
+
+        public static Vector3 HeadShape(Vector3 d, float radius, float taper, float jaw, float cheek, float back, bool sculpt = true)
+        {
+            if (sculpt)
+            {
+                float push = 0f;
+                foreach (var f in s_Sculpt)
+                {
+                    float dist = (d - f.c).sqrMagnitude;
+                    push += f.k * Mathf.Exp(-dist / (f.w * f.w));
+                }
+                radius *= 1f + push;
+            }
             var p = d * radius;
             if (d.y < 0f)
             {
@@ -208,7 +248,7 @@ namespace Dollcov.Game
         }
 
         /// <summary>얼굴 앞면에서 (x, y) 자리의 앞쪽 높이 z. 얼굴 그림을 붙일 때 쓴다.</summary>
-        public static float HeadFrontZ(float x, float y, float radius, float taper, float jaw, float cheek, float back)
+        public static float HeadFrontZ(float x, float y, float radius, float taper, float jaw, float cheek, float back, bool sculpt = true)
         {
             // 구 위 방향을 몇 번 고쳐 가며 찾는다
             float dx = x / radius, dy = y / radius;
@@ -216,7 +256,7 @@ namespace Dollcov.Game
             for (int it = 0; it < 6; it++)
             {
                 float dz = Mathf.Sqrt(Mathf.Max(0.0001f, 1f - dx * dx - dy * dy));
-                p = HeadShape(new Vector3(dx, dy, dz), radius, taper, jaw, cheek, back);
+                p = HeadShape(new Vector3(dx, dy, dz), radius, taper, jaw, cheek, back, sculpt);
                 dx *= Mathf.Abs(p.x) > 1e-5f ? x / p.x : 1f;
                 dy *= Mathf.Abs(p.y) > 1e-5f ? y / p.y : 1f;
                 dx = Mathf.Clamp(dx, -0.99f, 0.99f);
@@ -233,6 +273,7 @@ namespace Dollcov.Game
             const int lon = 32, lat = 22;
             var verts = new List<Vector3>();
             var cols = new List<Color>();
+            var dirs = new List<Vector3>();
             var tris = new List<int>();
             var shade = new Color(0.86f, 0.74f, 0.78f);
             for (int i = 0; i <= lat; i++)
@@ -242,7 +283,8 @@ namespace Dollcov.Game
                 {
                     float ph = j / (float)lon * Mathf.PI * 2f;
                     var d = new Vector3(Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Cos(ph));
-                    verts.Add(HeadShape(d, radius, taper, jaw, cheek, back));
+                    verts.Add(HeadShape(d, radius, taper, jaw, cheek, back, faceShade));
+                    dirs.Add(d);
                     float k = 0f;
                     if (faceShade)
                     {
@@ -273,9 +315,37 @@ namespace Dollcov.Game
                 m.SetTriangles(tris, 0);
                 m.RecalculateNormals();
             }
+            if (faceShade)
+            {
+                // 피부 두상은 세부 구역마다 부분 모델로 나눈다 (법선은 공유해 이음새 없음)
+                var parts = new List<int>[HeadRegions.Length];
+                for (int r = 0; r < parts.Length; r++) parts[r] = new List<int>();
+                for (int i = 0; i < tris.Count; i += 3)
+                {
+                    var c = (dirs[tris[i]] + dirs[tris[i + 1]] + dirs[tris[i + 2]]).normalized;
+                    var list = parts[HeadRegion(c)];
+                    list.Add(tris[i]); list.Add(tris[i + 1]); list.Add(tris[i + 2]);
+                }
+                m.subMeshCount = parts.Length;
+                for (int r = 0; r < parts.Length; r++) m.SetTriangles(parts[r], r);
+            }
             SmoothSeams(m);
             m.RecalculateBounds();
             return Store(key, m);
+        }
+
+        /// <summary>모델 조각 하나를 만든다 (부분 모델이 여럿이면 같은 재질을 모두에 쓴다).</summary>
+        public static GameObject MakeMulti(Mesh mesh, Transform parent, Vector3 pos, Quaternion rot, Material mat, string name, string[] subNames)
+        {
+            var go = Make(mesh, parent, pos, rot, mat, name);
+            if (mesh.subMeshCount > 1)
+            {
+                var mats = new Material[mesh.subMeshCount];
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                go.GetComponent<MeshRenderer>().sharedMaterials = mats;
+                go.AddComponent<AnatomyTag>().SubParts = subNames;
+            }
+            return go;
         }
 
         // ── 치마 ─────────────────────────────

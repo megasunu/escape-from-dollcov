@@ -19,6 +19,8 @@ namespace Dollcov.Game
         public View Focus = View.Full;
         /// <summary>미리보기에서 의상 대신 기본 몸 덮개만 입힌다.</summary>
         public bool Bare;
+        /// <summary>개발용: 세부 조각을 색으로 구분해 보여 준다.</summary>
+        public bool Anatomy;
         public bool ShowHands => Tab == TabNails;
 
         public const int TabNails = 4, TabCostume = 5;
@@ -628,6 +630,9 @@ namespace Dollcov.Game
             bool bare = GUI.Toggle(new Rect(r.x + 64, r.y + 60, 24, 24), Bare, GUIContent.none);
             GUI.Label(new Rect(r.x + 92, r.y + 57, 360, 28), "의상 벗기기 <color=#99a><size=13>(기본 몸 덮개 차림)</size></color>", UiStyle.Small);
             if (bare != Bare) Bare = bare;
+            bool an = GUI.Toggle(new Rect(r.x + 400, r.y + 60, 24, 24), Anatomy, GUIContent.none);
+            GUI.Label(new Rect(r.x + 428, r.y + 57, r.width - 430, 28), "세부 조각 보기 <color=#99a><size=13>(개발용)</size></color>", UiStyle.Small);
+            if (an != Anatomy) Anatomy = an;
             GUI.Label(new Rect(r.x + 64 + 3 * (bw + 6) + 10, r.y + 6, r.width - (64 + 3 * (bw + 6) + 20), 90),
                 "<color=#99a><size=13>캐릭터를 끌어서 돌려 보기\n바뀐 내용은 자동으로 저장됩니다</size></color>", UiStyle.Small);
         }
