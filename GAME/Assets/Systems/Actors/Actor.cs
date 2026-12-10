@@ -67,6 +67,7 @@ namespace Dollcov.Game
             r.ArmorAbsorbed = absorbed;
             Fx.Impact(hitPoint, -dir, absorbed > 0f ? new Color(0.7f, 0.8f, 1f) : new Color(0.95f, 0.85f, 0.8f));
             Sfx.Play(Sfx.Hit, hitPoint, 0.7f);
+            if (Visual != null) Visual.Flinch(dir, damage / 40f);
             OnHurt?.Invoke(this, r);
             OnDamaged(r, attacker, hitPoint);
             if (r.Killed)

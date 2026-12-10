@@ -118,6 +118,10 @@ namespace Dollcov.Game
         bool m_Dead;
         bool m_Armed = true;
         float m_Recoil;
+        /// <summary>맞았을 때 몸이 밀리는 기울기 (모델 기준 축과 각도).</summary>
+        Vector3 m_FlinchAxis = Vector3.right;
+        float m_Flinch;
+        Vector3 m_DeathAxis = Vector3.right;
         float m_DeathT;
 
         public static DollVisual Build(Transform parent, Actor owner, Palette p, bool twinTails)
@@ -399,6 +403,19 @@ namespace Dollcov.Game
 
         public void Kick() => m_Recoil = 1f;
 
+        /// <summary>총알이 날아온 방향(세계 기준)으로 몸을 잠깐 젖힌다. 세게 맞을수록 크게.</summary>
+        public void Flinch(Vector3 worldDir, float strength)
+        {
+            var parent = Model.parent != null ? Model.parent : Model;
+            var d = parent.InverseTransformDirection(worldDir);
+            d.y = 0f;
+            if (d.sqrMagnitude < 0.0001f) return;
+            // 맞은 쪽으로 넘어지도록 축을 정한다 (죽을 때도 이 방향으로 쓰러진다)
+            m_FlinchAxis = Vector3.Cross(Vector3.up, d.normalized);
+            m_DeathAxis = m_FlinchAxis;
+            m_Flinch = Mathf.Max(m_Flinch, Mathf.Clamp(strength, 0.2f, 1f));
+        }
+
         public void SetDead()
         {
             if (m_Dead) return;
@@ -442,7 +459,7 @@ namespace Dollcov.Game
             {
                 m_DeathT = Mathf.Min(1f, m_DeathT + Time.deltaTime * 2.5f);
                 float e = 1f - (1f - m_DeathT) * (1f - m_DeathT);
-                Model.localRotation = Quaternion.Euler(Mathf.Lerp(0, -90f, e), 0, Mathf.Lerp(0, 12f, e));
+                Model.localRotation = Quaternion.AngleAxis(Mathf.Lerp(0, 90f, e), m_DeathAxis);
                 Model.localPosition = new Vector3(0, Mathf.Lerp(0, 0.16f, e), 0);
                 return;
             }
@@ -457,6 +474,8 @@ namespace Dollcov.Game
             m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, Time.deltaTime * 6f);
             Model.localScale = new Vector3(1f, Mathf.Lerp(1f, 0.68f, m_Crouch), 1f);
             m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * 9f);
+            m_Flinch = Mathf.MoveTowards(m_Flinch, 0f, Time.deltaTime * 6f);
+            Model.localRotation = Quaternion.AngleAxis(m_Flinch * 14f, m_FlinchAxis);
             ApplyArmPose(m_Recoil);
         }
     }
