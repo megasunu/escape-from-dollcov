@@ -190,7 +190,7 @@ namespace Dollcov.Game
                 GameSettings.SetGraphics(GameSettings.Graphics, !GameSettings.VSync);
             if (GUI.Button(new Rect(r.x + 300, y, 260, 40), "조작키 바꾸기", UiStyle.Button)) s_KeysOpen = true;
             y += 54;
-            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 "조작키 바꾸기"에서 바꿀 수 있습니다.</color>", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 '조작키 바꾸기'에서 바꿀 수 있습니다.</color>", UiStyle.Small);
             if (vol != GameSettings.MasterVolume || cam != GameSettings.CameraRotateSpeed || shake != GameSettings.ScreenShake
                 || full != GameSettings.Fullscreen || dmg != GameSettings.ShowDamageNumbers)
                 GameSettings.Set(vol, cam, shake, full, dmg);
