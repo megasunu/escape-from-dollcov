@@ -43,6 +43,46 @@ namespace Dollcov.Game
 
         public static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 
+        static Shader s_Toon;
+        static bool s_ToonTried;
+        static readonly Dictionary<string, Material> s_ToonCache = new Dictionary<string, Material>();
+
+        /// <summary>만화풍 음영 재질이 있는가 (셰이더가 빌드에 들어 있지 않으면 기본 재질을 쓴다).</summary>
+        public static bool HasToon
+        {
+            get
+            {
+                if (!s_ToonTried) { s_ToonTried = true; s_Toon = Shader.Find("Dollcov/Toon"); }
+                return s_Toon != null;
+            }
+        }
+
+        /// <summary>
+        /// 캐릭터용 만화풍 재질. outline 은 화면 기준 외곽선 굵기(0이면 없음), gloss 는 광택 점, hair 는 머리카락 빛 고리.
+        /// skin 이면 그늘을 따뜻한 살구색으로, 아니면 보랏빛으로 진다. vcolor 면 모델의 정점 색을 곱한다.
+        /// </summary>
+        public static Material Toon(Color c, float outline = 0.003f, float gloss = 0f, bool skin = false, bool hair = false, bool vcolor = false, float rim = 0.35f, Color? line = null)
+        {
+            if (!HasToon) return Get(c, gloss > 0 ? 0.8f : 0.1f);
+            Color32 k = c;
+            string key = k.r + "," + k.g + "," + k.b + "|" + outline.ToString("0.####") + "|" + gloss + skin + hair + vcolor + rim + (line.HasValue ? ((Color32)line.Value).ToString() : "");
+            if (s_ToonCache.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(s_Toon);
+            m.SetColor("_Color", c);
+            m.SetColor("_ShadeColor", skin ? new Color(0.96f, 0.74f, 0.72f) : hair ? new Color(0.7f, 0.62f, 0.78f) : new Color(0.72f, 0.66f, 0.8f));
+            var lc = line ?? Color.Lerp(c * 0.42f, new Color(0.22f, 0.12f, 0.14f), skin ? 0.55f : 0.35f);
+            lc.a = 1f;
+            m.SetColor("_OutlineColor", lc);
+            m.SetFloat("_Outline", outline);
+            m.SetFloat("_Gloss", gloss);
+            m.SetFloat("_Rim", rim);
+            m.SetFloat("_HairBand", hair ? 0.35f : 0f);
+            m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
+            m.SetFloat("_Step", skin ? 0.4f : 0.46f);
+            s_ToonCache[key] = m;
+            return m;
+        }
+
         /// <summary>빛의 영향을 받지 않는 재질 (총알 궤적, 표식 등).</summary>
         public static Material Unlit
         {

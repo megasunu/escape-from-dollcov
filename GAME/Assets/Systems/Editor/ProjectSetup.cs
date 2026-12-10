@@ -56,7 +56,7 @@ namespace Dollcov.EditorTools
         /// 실행 중에 코드로 만드는 재질이 쓰는 셰이더를 빌드에 꼭 넣는다.
         /// 장면에 아무것도 없으니 그냥 두면 유니티가 빼 버려서 화면이 분홍색이 된다.
         /// </summary>
-        public static readonly string[] RuntimeShaders = { "Standard", "Sprites/Default", "Legacy Shaders/Diffuse" };
+        public static readonly string[] RuntimeShaders = { "Standard", "Sprites/Default", "Legacy Shaders/Diffuse", "Dollcov/Toon", "Dollcov/Face" };
 
         public static void EnsureBuildShaders()
         {

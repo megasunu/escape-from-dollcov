@@ -171,9 +171,27 @@ namespace Dollcov.Game
 
             SetWeapon(null);
             ApplyArmPose(0f);
+            ToonPass(Model);
         }
 
         float m_GunY = 1.12f;
+
+        /// <summary>기본 재질로 만든 조각(장식·장비·총)을 만화풍 재질로 바꾼다.</summary>
+        static void ToonPass(Transform root)
+        {
+            if (root == null || !Mats.HasToon) return;
+            foreach (var rd in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!rd.enabled) continue;
+                var m = rd.sharedMaterial;
+                if (m == null || m.shader == null) continue;
+                string sh = m.shader.name;
+                if (sh.StartsWith("Dollcov/") || sh.StartsWith("Sprites/")) continue;
+                var ls = rd.transform.lossyScale;
+                float size = Mathf.Max(Mathf.Abs(ls.x), Mathf.Max(Mathf.Abs(ls.y), Mathf.Abs(ls.z)));
+                rd.sharedMaterial = Mats.Toon(m.color, Outline(size), 0f);
+            }
+        }
 
         static Transform Pivot(string name, Transform parent, Vector3 pos)
         {
@@ -247,12 +265,14 @@ namespace Dollcov.Game
             }
             Muzzle.localPosition = new Vector3(0, 0, muzzleZ);
             ApplyArmPose(m_Recoil);
+            ToonPass(m_Gun.transform);
         }
 
         public void SetArmor(bool on, ItemDefinition def = null)
         {
             m_Armor.SetActive(on);
             if (on && def != null) m_Armor.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
+            ToonPass(m_Armor.transform);
         }
 
         /// <summary>방탄모: 바보털을 숨기고 앞머리를 눌린 모양으로 바꾼다.</summary>
@@ -260,6 +280,7 @@ namespace Dollcov.Game
         {
             m_Helmet.SetActive(on);
             if (on && def != null) m_Helmet.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
+            ToonPass(m_Helmet.transform);
             ApplyHatHiding(on);
         }
 
@@ -277,6 +298,7 @@ namespace Dollcov.Game
             {
                 m_HeldNade.SetActive(color.HasValue);
                 if (color.HasValue) m_HeldNade.GetComponent<Renderer>().sharedMaterial = Mats.Get(color.Value);
+                ToonPass(m_HeldNade.transform);
             }
             m_NadeAiming = aiming;
         }
@@ -295,7 +317,7 @@ namespace Dollcov.Game
                 b.transform.localRotation = Quaternion.Euler(0, 0, -6f);
                 Prim.Make(PrimitiveType.Cylinder, m_Blade.transform, Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), new Color(0.6f, 0.1f, 0.15f), false, "손잡이");
             }
-            if (m_Blade != null) m_Blade.SetActive(on);
+            if (m_Blade != null) { m_Blade.SetActive(on); ToonPass(m_Blade.transform); }
         }
 
         /// <summary>웅크리기 자세.</summary>
@@ -312,6 +334,7 @@ namespace Dollcov.Game
             m_Backpack.transform.localScale = new Vector3(0.3f * s, 0.34f * s, 0.16f * s);
             m_Backpack.transform.localPosition = new Vector3(0, m_BackpackY, -0.18f - 0.04f * s);
             if (def != null) m_Backpack.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
+            ToonPass(m_Backpack.transform);
         }
 
         /// <summary>꾸미기 화면: 두 손을 얼굴 앞으로 들어 손등(손톱)을 보여 준다.</summary>
