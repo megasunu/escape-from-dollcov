@@ -96,6 +96,10 @@ namespace Dollcov.Core.Progress
             var q8 = Q("q_cores", "심장 회수", "인형 동력 핵 2개를 가져와.", QuestGoal.Deliver, 2, 90000, 2500, "q_foreman", "val_core", level: 4);
             q8.RewardItems.Add(new KeyValuePair<string, int>("wpn_dmr", 1));
             s_All.Add(q8);
+            var qp = Q("q_port", "부두 정찰", "녹슨 항구에서 살아 돌아와. 컨테이너 사이를 조심해.", QuestGoal.Extract, 1, 50000, 2000, "q_streets", map: "port", level: 4);
+            qp.RewardItems.Add(new KeyValuePair<string, int>("key_cache", 1));
+            s_All.Add(qp);
+            s_All.Add(Q("q_port_hunt", "부두의 저격수", "녹슨 항구에서 인형 10기를 쓰러뜨려.", QuestGoal.Kill, 10, 70000, 2500, "q_port", map: "port", level: 4));
             var q9 = Q("q_night", "어둠 속으로", "한밤의 공장지대에서 살아 돌아와.", QuestGoal.Extract, 1, 60000, 2500, "q_streets", map: "factory_night", level: 5);
             q9.RewardItems.Add(new KeyValuePair<string, int>("arm_tactical", 1));
             s_All.Add(q9);

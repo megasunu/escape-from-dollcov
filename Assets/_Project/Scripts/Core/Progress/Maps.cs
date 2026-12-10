@@ -8,6 +8,8 @@ namespace Dollcov.Core.Progress
         Factory,
         /// <summary>작은 집이 빽빽한 주거 구역</summary>
         Residential,
+        /// <summary>화물 컨테이너가 미로처럼 쌓인 항구 부두</summary>
+        Port,
     }
 
     public sealed class MapDefinition
@@ -64,6 +66,12 @@ namespace Dollcov.Core.Progress
                     Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Danger = 3, RequiredLevel = 3,
                     Description = "좁은 골목과 집이 빽빽하다. 가까운 거리 교전이 잦고 상자가 많다.",
                     Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f, BossChance = 0.45f,
+                },
+                new MapDefinition
+                {
+                    Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Danger = 3, RequiredLevel = 4,
+                    Description = "컨테이너가 미로처럼 쌓인 부두. 창고 세 곳과 관제실이 있다. 모퉁이마다 조심할 것.",
+                    Enemies = 15, Elites = 1, Rushers = 3, Snipers = 3, DurationMinutes = 24, LootRichness = 1.35f, BossChance = 0.5f,
                 },
                 new MapDefinition
                 {

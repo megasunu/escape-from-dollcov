@@ -121,6 +121,7 @@ namespace Dollcov.Game
             BuildFence(t, concrete);
 
             if (Map.Layout == MapLayout.Residential) BuildResidential();
+            else if (Map.Layout == MapLayout.Port) BuildPort();
             else
             {
                 // 3×3 구역
@@ -139,7 +140,7 @@ namespace Dollcov.Game
             {
                 var p = new Vector3(R(-HalfSize + 4, HalfSize - 4), 0, R(-HalfSize + 4, HalfSize - 4));
                 if (Blocked(p, 3f)) continue;
-                if (Chance(0.55f)) BuildTree(p);
+                if (Map.Layout != MapLayout.Port && Chance(0.55f)) BuildTree(p);
                 else if (Chance(0.5f)) BuildCar(p, R(0, 360));
                 else BuildBarrier(p, R(0, 360));
                 Occupy(p, 3f);
@@ -493,6 +494,92 @@ namespace Dollcov.Game
                 var wall = Wall(transform, p, p + Quaternion.Euler(0, RI(0, 2) * 90, 0) * Vector3.forward * R(4, 8), 1.6f, 0.25f, new Color(0.6f, 0.55f, 0.5f));
                 Occupy(p, 3f);
                 _ = wall;
+            }
+        }
+
+        /// <summary>항구: 컨테이너 더미 사이 골목, 창고 셋, 가운데 관제실, 크레인.</summary>
+        void BuildPort()
+        {
+            var t = transform;
+            // 바닥: 콘크리트 부두
+            Prim.Box(t, new Vector3(0, 0.01f, 0), new Vector3(HalfSize * 2, 0.02f, HalfSize * 2), new Color(0.46f, 0.46f, 0.45f), false, "부두 바닥");
+
+            // 관제실 (가운데)
+            BuildHouse(Vector3.zero, 13f, 10f);
+            m_EliteSpot = Vector3.zero;
+            LootContainer.CreateCrate(t, new Vector3(-4.5f, 0.1f, 3.2f), 0, ContainerKind.Safe, m_Rng, 1.5f);
+
+            // 창고 셋
+            var warehouseCells = new List<Vector2Int>();
+            while (warehouseCells.Count < 3)
+            {
+                var c = new Vector2Int(RI(-3, 4), RI(-3, 4));
+                if (Mathf.Abs(c.x) <= 1 && Mathf.Abs(c.y) <= 1) continue;
+                if (Mathf.Abs(c.x) == 3 || Mathf.Abs(c.y) == 3) continue;
+                if (warehouseCells.Contains(c)) continue;
+                warehouseCells.Add(c);
+            }
+            foreach (var c in warehouseCells)
+                BuildHouse(new Vector3(c.x * 19f, 0, c.y * 19f), R(15, 18), R(12, 15));
+
+            // 컨테이너 더미
+            Color[] cols =
+            {
+                new Color(0.62f, 0.24f, 0.18f), new Color(0.18f, 0.34f, 0.55f), new Color(0.28f, 0.45f, 0.3f),
+                new Color(0.75f, 0.56f, 0.18f), new Color(0.55f, 0.55f, 0.58f), new Color(0.4f, 0.22f, 0.4f),
+            };
+            for (int gx = -3; gx <= 3; gx++)
+            for (int gz = -3; gz <= 3; gz++)
+            {
+                var center = new Vector3(gx * 19f + R(-1.5f, 1.5f), 0, gz * 19f + R(-1.5f, 1.5f));
+                if (Blocked(center, 5f)) continue;
+                if (Chance(0.15f)) continue; // 빈 공터
+                var root = new GameObject("컨테이너 더미").transform;
+                root.SetParent(t, false);
+                bool alongX = Chance(0.5f);
+                int count = RI(2, 5);
+                float width = count * 2.6f;
+                for (int i = 0; i < count; i++)
+                {
+                    float off = -width / 2 + 1.3f + i * 2.6f;
+                    var pos = center + (alongX ? new Vector3(off, 0, 0) : new Vector3(0, 0, off));
+                    int levels = Chance(0.45f) ? 2 : 1;
+                    for (int lv = 0; lv < levels; lv++)
+                    {
+                        var box = Prim.Box(root, Vector3.zero, new Vector3(2.45f, 2.6f, 6f), cols[RI(0, cols.Length)], true, "화물 컨테이너");
+                        box.transform.position = pos + Vector3.up * (1.3f + lv * 2.6f);
+                        box.transform.rotation = Quaternion.Euler(0, alongX ? 0 : 90, 0);
+                        box.AddComponent<Occluder>();
+                    }
+                }
+                if (alongX) OccupyRect(center, width + 2f, 8f);
+                else OccupyRect(center, 8f, width + 2f);
+                MapRects.Add(alongX ? new Rect(center.x - width / 2, center.z - 3f, width, 6f) : new Rect(center.x - 3f, center.z - width / 2, 6f, width));
+                // 더미 옆 상자와 적 위치
+                var side = alongX ? new Vector3(0, 0, Chance(0.5f) ? 4.6f : -4.6f) : new Vector3(Chance(0.5f) ? 4.6f : -4.6f, 0, 0);
+                if (Chance(0.4f))
+                    LootContainer.CreateCrate(root, center + side + new Vector3(R(-2, 2), 0.05f, R(-2, 2)) * 0.5f, R(0, 360),
+                        Chance(0.35f) ? ContainerKind.Weapons : ContainerKind.Junk, m_Rng, Map.LootRichness);
+                m_EnemySpots.Add(center + side * 1.6f);
+            }
+
+            // 크레인 둘 (장식)
+            for (int i = 0; i < 2; i++)
+            {
+                var p = new Vector3(R(-50, 50), 0, i == 0 ? -62f : 62f);
+                var root = new GameObject("크레인").transform;
+                root.SetParent(t, false);
+                root.position = p;
+                var yellow = new Color(0.85f, 0.65f, 0.15f);
+                for (int l = 0; l < 4; l++)
+                {
+                    var leg = new Vector3(l < 2 ? -3.5f : 3.5f, 6f, l % 2 == 0 ? -2.5f : 2.5f);
+                    Prim.Box(root, leg, new Vector3(0.6f, 12f, 0.6f), yellow, true, "다리");
+                }
+                Prim.Box(root, new Vector3(0, 12.4f, 0), new Vector3(9f, 0.9f, 6f), yellow * 0.9f, false, "몸체");
+                Prim.Box(root, new Vector3(0, 13.2f, i == 0 ? 10f : -10f), new Vector3(1.2f, 0.8f, 26f), yellow, false, "팔");
+                root.gameObject.AddComponent<Occluder>();
+                OccupyRect(p, 9f, 7f);
             }
         }
 
