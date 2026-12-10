@@ -46,6 +46,7 @@ namespace Dollcov.Core.Profile
         public long earned;
         public long xp;
         public long operatorReady;
+        public int[] skills = new int[4];
         public List<string> traderIds = new List<string>();
         public List<long> traderSpent = new List<long>();
         public int[] stations = new int[4];
@@ -66,6 +67,7 @@ namespace Dollcov.Core.Profile
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
                 kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
+                skills = (int[])p.SkillXp.Clone(),
             };
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
@@ -102,6 +104,8 @@ namespace Dollcov.Core.Profile
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
+            if (s.skills != null)
+                for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
             if (s.traderIds != null && s.traderSpent != null)
                 for (int i = 0; i < s.traderIds.Count && i < s.traderSpent.Count; i++) p.TraderSpent[s.traderIds[i]] = s.traderSpent[i];
             if (s.stations != null)

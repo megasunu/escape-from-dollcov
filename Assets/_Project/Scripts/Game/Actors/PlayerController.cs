@@ -2,6 +2,7 @@ using System;
 using Dollcov.Core.Health;
 using Dollcov.Core.Items;
 using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -28,7 +29,9 @@ namespace Dollcov.Game
         float m_Weight, m_NextWeigh;
         /// <summary>들고 있는 무게(킬로그램). 0.5초마다 다시 잰다.</summary>
         public float CarriedWeight => m_Weight;
-        public bool Overloaded => m_Weight > Loadout.HeavyLimit;
+        public bool Overloaded => m_Weight > Loadout.HeavyLimit + m_CarryBonus;
+        /// <summary>느려지기 시작하는 무게 (힘 능력치 반영).</summary>
+        public float LightLimit => Loadout.LightLimit + m_CarryBonus;
         public bool IsSprinting { get; private set; }
         public const float MaxStamina = 100f;
         /// <summary>달리기 체력. 다 쓰면 25까지 회복될 때까지 달릴 수 없다.</summary>
@@ -42,7 +45,13 @@ namespace Dollcov.Game
         public int KillXp;
 
         public ItemInstance UsingItem { get; private set; }
-        public float UseProgress => UsingItem == null ? 0f : Mathf.Clamp01(1f - (m_UseEnd - Time.time) / UsingItem.Def.Medical.UseTime);
+        public float UseProgress => UsingItem == null ? 0f : Mathf.Clamp01(1f - (m_UseEnd - Time.time) / Mathf.Max(0.05f, m_UseDuration));
+        float m_UseDuration;
+
+        public PlayerProfile Profile { get; private set; }
+        /// <summary>이번 출격에서 쌓은 능력치 경험치 (끝날 때 프로필에 더한다).</summary>
+        public readonly float[] SkillGain = new float[Skills.Count];
+        float m_StaminaMul = 1f, m_CarryBonus, m_MedicMul = 1f, m_SpreadMul = 1f;
 
         public LootContainer FocusContainer { get; private set; }
 
@@ -117,6 +126,11 @@ namespace Dollcov.Game
         void Init(PlayerProfile profile)
         {
             Team = Team.Player;
+            Profile = profile;
+            m_StaminaMul = Skills.StaminaDrainMul(profile);
+            m_CarryBonus = Skills.ExtraCarry(profile);
+            m_MedicMul = Skills.MedicTimeMul(profile);
+            m_SpreadMul = Skills.SpreadMul(profile);
             Loadout = profile.Loadout;
             Health = new HealthModel { Metabolism = true };
             m_Cc = GetComponent<CharacterController>();
@@ -217,8 +231,9 @@ namespace Dollcov.Game
             if (wantSprint && IsCrouching) SetCrouch(false);
             if (wantSprint)
             {
-                float heavy = 1f + Mathf.Max(0f, m_Weight - Loadout.LightLimit) / 18f;
-                Stamina = Mathf.Max(0f, Stamina - 15f * heavy * dt);
+                float heavy = 1f + Mathf.Max(0f, m_Weight - LightLimit) / 18f;
+                Stamina = Mathf.Max(0f, Stamina - 15f * heavy * m_StaminaMul * dt);
+                SkillGain[(int)SkillType.Endurance] += dt;
                 if (Stamina <= 0f) { Exhausted = true; Sfx.Play2D(Sfx.Breath, 0.5f); }
             }
             else
@@ -232,7 +247,8 @@ namespace Dollcov.Game
             bool slow = !InputBlocked && GameInput.Walk;
             float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);
             speed *= Health.MovementMultiplier;
-            speed *= Loadout.WeightSpeedFactor(m_Weight);
+            speed *= Loadout.WeightSpeedFactor(m_Weight - m_CarryBonus);
+            if (m_Weight > LightLimit && input.sqrMagnitude > 0.01f) SkillGain[(int)SkillType.Strength] += dt * 0.6f;
             if (UsingItem != null) speed *= 0.5f;
             if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
 
@@ -343,7 +359,7 @@ namespace Dollcov.Game
             {
                 var s = gun.Stats;
                 float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
-                float spreadMul = Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f);
+                float spreadMul = m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f);
                 Ballistics.Fire(this, FireOrigin, AimPoint, s, spreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
                 var muzzle = Visual.Muzzle.position;
                 Fx.MuzzleFlash(muzzle);
@@ -354,7 +370,11 @@ namespace Dollcov.Game
             }
         }
 
-        void OnShotHit(ShotHit hit) => ShotLanded?.Invoke(hit);
+        void OnShotHit(ShotHit hit)
+        {
+            if (hit.Victim != null) SkillGain[(int)SkillType.Marksman] += hit.Headshot ? 8f : 4f;
+            ShotLanded?.Invoke(hit);
+        }
 
         // ── 자세, 손전등, 투척 ──────────────────
 
@@ -491,7 +511,8 @@ namespace Dollcov.Game
             }
             CurrentGun?.CancelReload();
             UsingItem = it;
-            m_UseEnd = Time.time + it.Def.Medical.UseTime;
+            m_UseDuration = it.Def.Medical.UseTime * m_MedicMul;
+            m_UseEnd = Time.time + m_UseDuration;
             Notice.Show(it.Def.Name + " 사용 중…", 1.2f);
             return true;
         }
@@ -499,6 +520,7 @@ namespace Dollcov.Game
         void FinishUsing()
         {
             var it = UsingItem;
+            if (it != null && it.Def.Category == ItemCategory.Medical) SkillGain[(int)SkillType.Medic] += 15f;
             UsingItem = null;
             bool usedUp = MedicalLogic.Apply(Health, it);
             if (usedUp) it.Owner?.Remove(it);

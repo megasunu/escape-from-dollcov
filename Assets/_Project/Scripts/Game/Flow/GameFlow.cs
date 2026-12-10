@@ -243,6 +243,15 @@ namespace Dollcov.Game
             Profile.AddXp(xp);
             o.XpGained = (int)xp;
             o.LeveledUp = Profile.Level > levelBefore;
+            // 능력치 경험치 (죽어도 쌓인다)
+            if (m_World != null && m_World.Player != null)
+            {
+                var ups = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < Skills.Count; i++)
+                    if (Skills.Add(Profile, (SkillType)i, Mathf.RoundToInt(m_World.Player.SkillGain[i])))
+                        ups.Add(Skills.Names[i] + " " + Skills.LevelOf(Profile, (SkillType)i) + "단계");
+                o.SkillUps = string.Join(", ", ups);
+            }
             QuestLogic.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills, o.BossKills);
             QuestLogic.Refresh(Profile);
 

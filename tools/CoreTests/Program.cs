@@ -33,6 +33,7 @@ static class Program
         SecureTests();
         AmmoTests();
         InsuranceTests();
+        SkillTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -411,6 +412,18 @@ static class Program
             back += Insurance.ResolveDeath(q, ins, new Random(i), null).Count;
         }
         Check(back > 90 && back < 150, "보험 반환 확률 " + back + "/200");
+    }
+
+    static void SkillTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        Check(Skills.LevelOf(p, SkillType.Endurance) == 0, "능력치 0단계 시작");
+        Check(Skills.Add(p, SkillType.Endurance, Skills.XpFor(2)) && Skills.LevelOf(p, SkillType.Endurance) == 2, "능력치 상승");
+        Check(Skills.StaminaDrainMul(p) < 1f, "지구력 효과");
+        Skills.Add(p, SkillType.Marksman, 999999);
+        Check(Skills.LevelOf(p, SkillType.Marksman) == Skills.MaxLevel && Skills.Progress(p, SkillType.Marksman) == 1f, "능력치 최대");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(Skills.LevelOf(r, SkillType.Endurance) == 2 && Skills.LevelOf(r, SkillType.Marksman) == Skills.MaxLevel, "능력치 저장");
     }
 
     static void LootTests()

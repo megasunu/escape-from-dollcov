@@ -564,6 +564,19 @@ namespace Dollcov.Game
         {
             var area = PreviewArea(W, H);
             var s = P.Stats;
+            // 능력치
+            var sr = new Rect(area.x + 20, area.y + 20, area.width - 40, 170);
+            UiStyle.PanelBox(sr, "능력치 (쓸수록 오릅니다)");
+            for (int i = 0; i < Skills.Count; i++)
+            {
+                var st = (SkillType)i;
+                float y = sr.y + 44 + i * 30;
+                int lv = Skills.LevelOf(P, st);
+                GUI.Label(new Rect(sr.x + 16, y, 120, 26), Skills.Names[i], UiStyle.Small);
+                GUI.Label(new Rect(sr.x + 130, y, 70, 26), lv + "단계", UiStyle.Small);
+                UiStyle.Bar(new Rect(sr.x + 200, y + 9, 160, 10), Skills.Progress(P, st), new Color(0.6f, 0.8f, 1f), new Color(0, 0, 0, 0.6f));
+                GUI.Label(new Rect(sr.x + 375, y, sr.width - 390, 26), "<color=#aaa>" + Skills.Effects[i] + " ×" + lv + "</color>", UiStyle.Tiny);
+            }
             var r = new Rect(area.x + 20, area.yMax - 150, area.width - 40, 130);
             UiStyle.PanelBox(r, P.Name + " 의 기록");
             float rate = s.Raids > 0 ? s.Survived * 100f / s.Raids : 0;
@@ -715,6 +728,7 @@ namespace Dollcov.Game
                 (o.Survived
                     ? $"가지고 나온 가치 {UiStyle.Money(o.ValueOut)}  (<color=#{(o.ValueOut >= o.ValueIn ? "7f7" : "f77")}>{(o.ValueOut - o.ValueIn >= 0 ? "+" : "")}{(o.ValueOut - o.ValueIn):N0}</color>)"
                     : o.Operator ? "<color=#aaa>보급 장비만 잃었습니다 — 내 장비는 무사합니다</color>" : "<color=#f77>가져간 장비를 모두 잃었습니다 (보안 상자 제외)</color>");
+            if (!string.IsNullOrEmpty(o.SkillUps)) body += $"\n<color=#bdf>능력치 상승: {o.SkillUps}</color>";
             if (o.InsuranceTotal > 0) body += $"\n<color=#8cf>보험: {o.InsuranceTotal}개 중 {o.InsuranceBack}개를 돌려받아 창고에 넣었습니다</color>";
             if (o.Operator && o.Survived) body += "\n<color=#7f7>가져온 물건을 모두 창고에 넣었습니다</color>" + (o.OperatorSold > 0 ? $" (자리가 없어 {UiStyle.Money(o.OperatorSold)}에 판매)" : "");
             body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");

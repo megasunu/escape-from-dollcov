@@ -29,6 +29,8 @@ namespace Dollcov.Game
         public long OperatorSold;
         /// <summary>보험으로 돌려받은 물건 수 / 보험에 들었던 물건 수.</summary>
         public int InsuranceBack, InsuranceTotal;
+        /// <summary>이번 출격에서 단계가 오른 능력치 이름들.</summary>
+        public string SkillUps;
     }
 
     /// <summary>

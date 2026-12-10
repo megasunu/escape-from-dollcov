@@ -406,7 +406,7 @@ namespace Dollcov.Game
         void DrawStance(float W, float H)
         {
             int nades = Profile.Loadout.CountCarried("thr_frag");
-            string text = (Player.Overloaded ? "<color=#f66>과적</color>   " : Player.CarriedWeight > Loadout.LightLimit ? "<color=#fc6>무거움</color>   " : "") +
+            string text = (Player.Overloaded ? "<color=#f66>과적</color>   " : Player.CarriedWeight > Player.LightLimit ? "<color=#fc6>무거움</color>   " : "") +
                           (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
                           $"수류탄 {nades}";
