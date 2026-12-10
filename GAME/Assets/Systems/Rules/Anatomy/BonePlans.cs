@@ -43,6 +43,10 @@ namespace Dollcov.Core.Anatomy
         public V3 A, B, C, C1, C2, R;
         public float R0, R1, Flat = 1f, T0, T1;
         public int Axis = 1;
+        /// <summary>덩어리의 각진 정도 (0 매끈한 타원, 1 거의 상자). -1 이면 뼈 종류에 맞춰 자동.</summary>
+        public float Box = -1f;
+        /// <summary>겉면 울퉁불퉁함 (0~1). -1 이면 자동.</summary>
+        public float Rough = -1f;
         public float PolarMin, PolarMax, AzMin, AzMax;
 
         public IEnumerable<string> Names

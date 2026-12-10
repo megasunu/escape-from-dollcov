@@ -48,6 +48,7 @@ namespace Dollcov.Game
         /// <summary>뼈 하나의 곡면. tones 에는 부분 모델마다의 색 종류가 들어간다.</summary>
         public static Mesh Build(BoneDef b, BonePlan plan, List<PieceTone> tones)
         {
+            BoneMesher.plan = plan;
             var fr = MakeFrame(b, plan.Frame);
             var byTone = new Dictionary<PieceTone, List<CombineInstance>>();
             foreach (var p in plan.Pieces)
@@ -87,13 +88,24 @@ namespace Dollcov.Game
             return mesh;
         }
 
+        static BonePlan plan;
+
         static Mesh PieceMesh(BoneDef b, Piece p, Frame fr)
         {
             int res = Resolution;
             switch (p.Kind)
             {
                 case PieceKind.Ellipsoid:
-                    return Ellipsoid(fr.P(p.A), fr.D(p.R.X, 0, 0), fr.D(0, p.R.Y, 0), fr.D(0, 0, p.R.Z), res, res * 2 / 3);
+                    {
+                        // 매끈한 계란 모양을 피한다: 뼈 종류에 따라 각지게, 겉면은 울퉁불퉁하게, 짧은뼈는 관절면을 평평하게
+                        float box = p.Box, rough = p.Rough;
+                        bool shortBone = b.Shape == BoneShape.Short || b.Shape == BoneShape.Sesamoid || ((b.Group == "손" || b.Group == "발") && plan.Frame == PieceFrame.World);
+                        if (p.Tone == PieceTone.Dark) { box = 0f; rough = 0f; }
+                        if (box < 0f) box = shortBone ? 0.55f : p.Tone == PieceTone.Tooth ? 0.35f : b.Group == "머리뼈" ? 0.15f : 0.25f;
+                        if (rough < 0f) rough = p.Tone == PieceTone.Cartilage ? 0.1f : shortBone ? 0.7f : 0.4f;
+                        int seed = (p.Landmarks ?? "").GetHashCode() ^ (int)(p.A.X * 9973f) ^ (int)(p.A.Y * 7919f) ^ (int)(p.A.Z * 6007f);
+                        return Lump(fr.P(p.A), fr.D(p.R.X, 0, 0), fr.D(0, p.R.Y, 0), fr.D(0, 0, p.R.Z), res, res * 2 / 3, box, rough, seed, shortBone);
+                    }
                 case PieceKind.Tube:
                     {
                         var a = fr.P(p.A); var c = fr.P(p.B);
@@ -163,6 +175,96 @@ namespace Dollcov.Game
             m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0);
             FixWinding(m, c);
             return m;
+        }
+
+        static float SPow(float v, float e) => Mathf.Sign(v) * Mathf.Pow(Mathf.Abs(v), e);
+
+        /// <summary>
+        /// 뼈 덩어리: 초타원체(각진 정도 box) + 겉면 울퉁불퉁함(rough) + 짧은뼈는 관절면(±y, ±z 방향)을 평평하게 깎음.
+        /// </summary>
+        static Mesh Lump(Vector3 c, Vector3 ax, Vector3 ay, Vector3 az, int lon, int lat, float box, float rough, int seed, bool facets)
+        {
+            float e = Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(box));
+            var rng = new System.Random(seed);
+            // 울퉁불퉁함: 방향에 대한 몇 개의 사인 물결 합
+            var waves = new Vector4[5];
+            for (int i = 0; i < waves.Length; i++)
+            {
+                var k = new Vector3((float)rng.NextDouble() * 2f - 1f, (float)rng.NextDouble() * 2f - 1f, (float)rng.NextDouble() * 2f - 1f).normalized;
+                waves[i] = new Vector4(k.x, k.y, k.z, (float)rng.NextDouble() * 6.28f);
+            }
+            // 관절면: 위·아래와 앞쪽 한 면을 평평하게
+            var faces = new List<(Vector3 dir, float cut)>();
+            if (facets)
+            {
+                faces.Add((Vector3.up, 0.72f + (float)rng.NextDouble() * 0.1f));
+                faces.Add((Vector3.down, 0.72f + (float)rng.NextDouble() * 0.1f));
+                faces.Add((new Vector3((float)rng.NextDouble() - 0.5f, 0, 1f).normalized, 0.8f));
+            }
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            for (int i = 0; i <= lat; i++)
+            {
+                float th = i / (float)lat * Mathf.PI;
+                for (int j = 0; j <= lon; j++)
+                {
+                    float ph = j / (float)lon * Mathf.PI * 2f;
+                    float st = Mathf.Sin(th), ct = Mathf.Cos(th);
+                    var d = new Vector3(SPow(st, e) * SPow(Mathf.Cos(ph), e), SPow(ct, e), SPow(st, e) * SPow(Mathf.Sin(ph), e));
+                    var dn = new Vector3(st * Mathf.Cos(ph), ct, st * Mathf.Sin(ph));
+                    float scale = 1f;
+                    if (rough > 0f)
+                    {
+                        float nz = 0f;
+                        for (int w = 0; w < waves.Length; w++)
+                            nz += Mathf.Sin(Vector3.Dot(dn, new Vector3(waves[w].x, waves[w].y, waves[w].z)) * (3f + w * 2.3f) + waves[w].w) / (1f + w * 0.6f);
+                        scale += rough * 0.045f * nz;
+                    }
+                    foreach (var f in faces)
+                    {
+                        float s = Vector3.Dot(dn, f.dir);
+                        if (s > f.cut) scale *= Mathf.Lerp(1f, f.cut / s, 0.85f);
+                    }
+                    d *= scale;
+                    v.Add(c + ax * d.x + ay * d.y + az * d.z);
+                }
+            }
+            for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    int a = i * (lon + 1) + j, b2 = a + lon + 1;
+                    t.Add(a); t.Add(b2); t.Add(a + 1);
+                    t.Add(a + 1); t.Add(b2); t.Add(b2 + 1);
+                }
+            var m = new Mesh();
+            m.SetVertices(v); m.SetTriangles(t, 0);
+            FixWinding(m, c);
+            m.RecalculateNormals();
+            SmoothDuplicates(m);
+            return m;
+        }
+
+        /// <summary>같은 자리 정점(극점·이음새)의 법선을 평균낸다.</summary>
+        static void SmoothDuplicates(Mesh m)
+        {
+            var v = m.vertices;
+            var n = m.normals;
+            var groups = new Dictionary<Vector3Int, List<int>>();
+            for (int i = 0; i < v.Length; i++)
+            {
+                var k = new Vector3Int(Mathf.RoundToInt(v[i].x * 200000f), Mathf.RoundToInt(v[i].y * 200000f), Mathf.RoundToInt(v[i].z * 200000f));
+                if (!groups.TryGetValue(k, out var l)) groups[k] = l = new List<int>();
+                l.Add(i);
+            }
+            foreach (var g in groups.Values)
+            {
+                if (g.Count < 2) continue;
+                var sum = Vector3.zero;
+                foreach (int i in g) sum += n[i];
+                sum.Normalize();
+                foreach (int i in g) n[i] = sum;
+            }
+            m.normals = n;
         }
 
         static Mesh Torus(Vector3 c, Vector3 axis, float big, float thick, int seg, int side)
