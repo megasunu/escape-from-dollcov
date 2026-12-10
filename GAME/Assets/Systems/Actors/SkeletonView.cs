@@ -8,6 +8,7 @@ namespace Dollcov.Game
     /// 사람 뼈대 206개를 하나씩 만들어 관절로 이어 붙인다 (HumanSkeleton 자료).
     /// 뼈마다 물체가 하나씩 있고, 자식 뼈는 부모 뼈의 관절 자리에 매달려 함께 움직인다.
     /// 관절은 종류별 색 구슬로 표시한다. 개발용 보기 (꾸미기 화면의 "뼈대 보기").
+    /// 층을 바꾸면 뼈 위에 근육(BodyLibrary), 그 위에 피부를 입힌 해부 모형을 보여 준다.
     /// </summary>
     public class SkeletonView : MonoBehaviour
     {
@@ -127,7 +128,88 @@ namespace Dollcov.Game
             var mats = new Material[tones.Count];
             for (int i = 0; i < mats.Length; i++) mats[i] = ToneMat(tones[i]);
             g.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            m_BoneShapes.Add(g);
             for (int i = 0; i < mesh.subMeshCount; i++) Triangles += (int)mesh.GetIndexCount(i) / 3;
+        }
+
+        // ── 층: 뼈 → 근육 → 피부 ─────────────────────────────────────────────────
+
+        /// <summary>보여 줄 층. 근육 층은 뼈 위에 근육을, 피부 층은 그 위를 덮은 피부(와 얼굴)를 보여 준다.</summary>
+        public enum Layer { Bone, Muscle, Skin }
+
+        public Layer Current { get; private set; } = Layer.Bone;
+        GameObject m_MuscleRoot, m_SkinRoot;
+        readonly List<GameObject> m_BoneShapes = new List<GameObject>();
+        public int MuscleCount { get; private set; }
+        public int MuscleTriangles { get; private set; }
+        public int SkinTriangles { get; private set; }
+
+        public void SetLayer(Layer layer)
+        {
+            if (layer == Current && (layer == Layer.Bone || (layer == Layer.Muscle ? m_MuscleRoot : m_SkinRoot) != null)) return;
+            Current = layer;
+            if (layer != Layer.Bone && m_MuscleRoot == null) BuildMuscles();
+            if (layer == Layer.Skin && m_SkinRoot == null) BuildSkin();
+            foreach (var g in m_BoneShapes) if (g != null) g.SetActive(layer != Layer.Skin);
+            if (m_MuscleRoot != null) m_MuscleRoot.SetActive(layer == Layer.Muscle);
+            if (m_SkinRoot != null) m_SkinRoot.SetActive(layer == Layer.Skin);
+        }
+
+        void BuildMuscles()
+        {
+            m_MuscleRoot = new GameObject("근육");
+            m_MuscleRoot.transform.SetParent(transform, false);
+            var mesh = BodyLibrary.CombinedMuscles(out int tris);
+            m_MuscleRoot.AddComponent<MeshFilter>().sharedMesh = mesh;
+            m_MuscleRoot.AddComponent<MeshRenderer>().sharedMaterial =
+                Mats.Toon(Color.white, 0.0012f, 0.5f, false, false, true, 0.3f, new Color(0.3f, 0.06f, 0.07f));
+            MuscleCount = BodyLibrary.Muscles.Count;
+            MuscleTriangles = tris;
+        }
+
+        static int FaceOrder(string name)
+        {
+            if (name.Contains("EyeWhite")) return 1;
+            if (name.Contains("EyeIris")) return 2;
+            if (name.Contains("EyeHighlight")) return 3;
+            if (name.Contains("FaceMouth")) return 1;
+            if (name.Contains("FaceEyeline")) return 4;
+            if (name.Contains("FaceEyelash")) return 5;
+            if (name.Contains("FaceBrow")) return 5;
+            return 2;
+        }
+
+        void BuildSkin()
+        {
+            m_SkinRoot = new GameObject("피부");
+            m_SkinRoot.transform.SetParent(transform, false);
+            var skinMats = new Dictionary<string, Material>();
+            foreach (var part in BodyLibrary.Skin)
+            {
+                if (part.Name.Contains("EyeExtra")) continue; // 특수 효과용 (보통 숨김)
+                var g = new GameObject(part.Name);
+                g.transform.SetParent(m_SkinRoot.transform, false);
+                g.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+                var tex = BodyLibrary.Texture(part.Texture);
+                Material mat;
+                if (part.Name.EndsWith("_SKIN"))
+                {
+                    string key = part.Texture ?? "";
+                    if (!skinMats.TryGetValue(key, out mat))
+                    {
+                        mat = new Material(Mats.Toon(Color.white, 0.0014f, 0f, true, false, false, 0.35f, new Color(0.45f, 0.24f, 0.22f)));
+                        if (tex != null) mat.SetTexture("_MainTex", tex);
+                        skinMats[key] = mat;
+                    }
+                }
+                else
+                {
+                    mat = new Material(FacePaint.Material(tex != null ? tex : Texture2D.whiteTexture));
+                    mat.renderQueue = 3000 + FaceOrder(part.Name);
+                }
+                g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                SkinTriangles += (int)part.Mesh.GetIndexCount(0) / 3;
+            }
         }
 
         /// <summary>뼈 물체 (가까이 보기 카메라가 쓴다).</summary>
@@ -142,8 +224,10 @@ namespace Dollcov.Game
 
         void Update()
         {
-            foreach (var mk in m_Markers) if (mk != null && mk.activeSelf != Animate) mk.SetActive(Animate);
-            if (!Animate)
+            // 근육·피부는 휴식 자세로 고정된 모양이라 뼈 층에서만 움직인다
+            bool anim = Animate && Current == Layer.Bone;
+            foreach (var mk in m_Markers) if (mk != null && mk.activeSelf != anim) mk.SetActive(anim);
+            if (!anim)
             {
                 foreach (var kv in m_Rest) m_Bones[kv.Key].localRotation = kv.Value;
                 return;

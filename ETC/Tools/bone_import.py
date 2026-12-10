@@ -130,37 +130,57 @@ def closest(a, b):
     return best[0], near.mean(0), best[2]
 
 
-def main():
-    if len(sys.argv) < 4:
-        print(__doc__); return 1
-    obj_dir, elem_path, skel_path = sys.argv[1:4]
+def load_elem(elem_path):
+    """부위 이름 → OBJ 조각 이름 목록."""
     elem = {}
     for line in open(elem_path, encoding="utf-8").read().splitlines()[1:]:
         _, n, fj = line.split("\t")
         elem.setdefault(n, []).append(fj)
-    skel = json.load(open(skel_path, encoding="utf-8"))
-    bones = skel["bones"]
+    return elem
 
+
+def load_part(obj_dir, files):
+    """OBJ 조각들을 합쳐 게임 축(아직 원래 크기)으로 바꾼다."""
+    vs, fs, off = [], [], 0
+    for fj in files:
+        v, f = load_obj(os.path.join(obj_dir, fj + ".obj"))
+        vs.append(v); fs.append(f + off); off += len(v)
+    return to_game(np.concatenate(vs)), np.concatenate(fs)[:, [0, 2, 1]]
+
+
+def load_bones(obj_dir, elem, bones):
     raw = {}
     for b in bones:
         name = bp_name(b["id"])
         if name is None or name not in elem: continue
-        vs, fs, off = [], [], 0
-        for fj in elem[name]:
-            v, f = load_obj(os.path.join(obj_dir, fj + ".obj"))
-            vs.append(v); fs.append(f + off); off += len(v)
-        raw[b["id"]] = (to_game(np.concatenate(vs)), np.concatenate(fs)[:, [0, 2, 1]])
+        raw[b["id"]] = load_part(obj_dir, elem[name])
+    return raw
 
-    # 키 맞추기: 발바닥 = 0, 정수리 = GAME_HEIGHT
+
+def frame(raw):
+    """키 맞추기: 발바닥 = 0, 정수리 = GAME_HEIGHT. (원점, 배율)을 돌려준다. 근육·피부도 같은 값을 쓴다."""
     allv = np.concatenate([v for v, _ in raw.values()])
     lo, hi = allv[:, 1].min(), allv[:, 1].max()
     s = GAME_HEIGHT / (hi - lo)
     cx = (allv[:, 0].max() + allv[:, 0].min()) * 0.5
     spine = np.concatenate([raw[k][0] for k in raw if k[0] in "tl" and k[1:].isdigit()])
     cz = spine[:, 2].mean() + 0.03 / s
+    return np.array([cx, lo, cz]), s
+
+
+def main():
+    if len(sys.argv) < 4:
+        print(__doc__); return 1
+    obj_dir, elem_path, skel_path = sys.argv[1:4]
+    elem = load_elem(elem_path)
+    skel = json.load(open(skel_path, encoding="utf-8"))
+    bones = skel["bones"]
+
+    raw = load_bones(obj_dir, elem, bones)
+    origin, s = frame(raw)
     meshes = {}
     for k, (v, f) in raw.items():
-        v = (v - np.array([cx, lo, cz])) * s
+        v = (v - origin) * s
         diag = np.linalg.norm(v.max(0) - v.min(0))
         budget = int(np.clip(diag * 10000, 300, 3500))
         meshes[k] = decimate(v, f, budget)

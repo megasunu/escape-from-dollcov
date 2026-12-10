@@ -5,6 +5,7 @@ Shader "Dollcov/Toon"
     Properties
     {
         _Color ("기본 색", Color) = (1,1,1,1)
+        _MainTex ("그림 (피부 등, 없으면 흰색)", 2D) = "white" {}
         _ShadeColor ("그늘 색 (곱함)", Color) = (0.75,0.66,0.78,1)
         _OutlineColor ("외곽선 색", Color) = (0.2,0.13,0.16,1)
         _Outline ("외곽선 굵기", Float) = 0.003
@@ -33,8 +34,10 @@ Shader "Dollcov/Toon"
 
             fixed4 _Color, _ShadeColor;
             half _Rim, _Gloss, _HairBand, _UseVColor, _Step, _Terminator;
+            sampler2D _MainTex;
+            float4 _MainTex_ST;
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -43,6 +46,7 @@ Shader "Dollcov/Toon"
                 fixed4 vc : TEXCOORD2;
                 SHADOW_COORDS(3)
                 UNITY_FOG_COORDS(4)
+                float2 uv : TEXCOORD5;
             };
 
             v2f vert (appdata v)
@@ -52,6 +56,7 @@ Shader "Dollcov/Toon"
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.vc = v.color;
+                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 TRANSFER_SHADOW(o);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -62,7 +67,7 @@ Shader "Dollcov/Toon"
                 float3 n = normalize(i.n);
                 float3 l = normalize(_WorldSpaceLightPos0.xyz);
                 float3 v = normalize(_WorldSpaceCameraPos - i.wp);
-                float3 base = _Color.rgb * lerp(float3(1,1,1), i.vc.rgb, _UseVColor);
+                float3 base = _Color.rgb * lerp(float3(1,1,1), i.vc.rgb, _UseVColor) * tex2D(_MainTex, i.uv).rgb;
 
                 float sh = SHADOW_ATTENUATION(i);
                 float halfL = (dot(n, l) * 0.5 + 0.5) * lerp(0.55, 1.0, sh);

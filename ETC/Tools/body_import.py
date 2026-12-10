@@ -1,0 +1,723 @@
+#!/usr/bin/env python3
+"""뼈대 위에 근육과 피부를 입히는 도구 (해부 모형: 뼈 → 근육 → 피부).
+
+자료
+  근육: BodyParts3D 4.0 (isa_BP3D_4.0_obj_99.zip, isa_element_parts.txt)
+        (c) The Database Center for Life Science, CC Attribution 4.0 International
+        https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+  피부: VRoid 기본 여성 몸 (Base_Female.vrm, VRoid 프로젝트, CC0)
+        https://opengameart.org/content/vroid-studio-cc0-models
+
+하는 일
+  1. 뼈와 똑같은 좌표·배율로 근육 조각을 가져와 근육별로 합치고 줄인다.
+  2. 기본 여성 몸의 관절(엉덩이·무릎·어깨·손가락 마디 …)을 게임 뼈대의 실제 관절 자리로 옮기고,
+     피부 무게(어느 정점이 어느 마디를 따르는지)로 피부 전체를 뼈대에 맞게 늘이고 돌린다.
+  3. 피부 밖으로 튀어나온 근육은 피부 안쪽으로 밀어 넣고, 뼈가 튀어나오는 곳은 피부를 부풀린다.
+  4. 결과를 씀:
+       GAME/Assets/Art/Body/Resources/HumanBody.bytes   (근육 + 피부 + 피부·얼굴 그림 PNG, 이진)
+       GAME/Assets/Systems/Rules/Anatomy/HumanBodyInfo.cs (근육 수, 삼각형 수)
+
+사용법
+  python3 ETC/Tools/body_import.py <partof OBJ 폴더> <partof_element_parts.txt> <isa OBJ 폴더> <isa_element_parts.txt> \\
+                                   <skeleton.json> <Base_Female.vrm>
+"""
+import collections, io, json, os, re, struct, sys
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bone_import import ROOT, load_elem, load_part, load_bones, frame, decimate  # noqa: E402
+from vrm_read import VRM  # noqa: E402
+
+OUT_DIR = os.path.join(ROOT, "GAME", "Assets", "Art", "Body", "Resources")
+OUT_BYTES = os.path.join(OUT_DIR, "HumanBody.bytes")
+OUT_CS = os.path.join(ROOT, "GAME", "Assets", "Systems", "Rules", "Anatomy", "HumanBodyInfo.cs")
+POSE_CS = os.path.join(ROOT, "GAME", "Assets", "Systems", "Rules", "Anatomy", "HumanSkeletonPose.cs")
+BONES_BYTES = os.path.join(ROOT, "GAME", "Assets", "Art", "Bones", "Resources", "HumanBones.bytes")
+
+MUSCLE_GROUPS = {"muscle organ", "head of muscle organ", "zone of muscle organ"}
+# 몸속 깊이 있어 겉모양과 상관없는 근육 무리 (후두·인두·혀·눈알·회음)
+MUSCLE_SKIP = {"muscle of larynx", "extra-ocular muscle", "muscle of pharynx", "muscle of tongue",
+               "muscle of soft palate", "muscle of perineum", "muscle of pelvic diaphragm", "intrinsic muscle of larynx",
+               "muscle of auditory ossicle"}
+SKIN_MARGIN = 0.0025   # 근육이 피부 안쪽으로 들어가 있어야 하는 최소 깊이 (미터)
+BONE_MARGIN = 0.0015   # 뼈 위 피부 최소 두께
+
+
+# ── 뼈대 자료 읽기 ───────────────────────────────────────────────────────────
+
+def read_pose():
+    s = open(POSE_CS, encoding="utf-8").read()
+    num = r"(-?[\d.]+)f"
+    v3 = r"new V3\(%s, %s, %s\)" % (num, num, num)
+    bones, joints = {}, {}
+    for m in re.finditer(r'\["([a-z0-9_]+)"\] = \(%s, %s, %s\)' % (v3, v3, num), s):
+        g = [float(x) for x in m.groups()[1:]]
+        bones[m.group(1)] = (np.array(g[0:3]), np.array(g[3:6]), g[6])
+    for m in re.finditer(r'\["([a-z0-9_>]+)"\] = %s,' % v3, s):
+        joints[m.group(1)] = np.array([float(x) for x in m.groups()[1:]])
+    return bones, joints
+
+
+def read_bone_meshes():
+    out = {}
+    b = open(BONES_BYTES, "rb").read()
+    assert b[:4] == b"DCBN"
+    n = struct.unpack_from("<i", b, 4)[0]
+    o = 8
+    for _ in range(n):
+        ln = struct.unpack_from("<i", b, o)[0]; o += 4
+        bid = b[o:o + ln].decode(); o += ln
+        vc, ic = struct.unpack_from("<ii", b, o); o += 8
+        v = np.frombuffer(b, "<f4", vc * 3, o).reshape(-1, 3).astype(np.float64); o += vc * 12
+        dt = "<u2" if vc < 65536 else "<u4"
+        f = np.frombuffer(b, dt, ic, o).reshape(-1, 3).astype(np.int64); o += ic * np.dtype(dt).itemsize
+        out[bid] = (v, f)
+    return out
+
+
+# ── 근육 ────────────────────────────────────────────────────────────────────
+
+def load_muscles(obj_dir, elem_path, origin, s):
+    rows = [l.split("\t") for l in open(elem_path, encoding="utf-8").read().splitlines()[1:]]
+    cnt = collections.Counter(r[1] for r in rows)
+    names_of = collections.defaultdict(set)
+    for _, n, f in rows: names_of[f].add(n)
+    picked = collections.defaultdict(list)
+    for f, names in names_of.items():
+        if not (names & MUSCLE_GROUPS) or (names & MUSCLE_SKIP): continue
+        specific = sorted(names, key=lambda n: (cnt[n], -len(n)))[0]
+        picked[specific].append(f)
+    muscles = {}
+    for name, files in sorted(picked.items()):
+        v, f = load_part(obj_dir, files)
+        v = (v - origin) * s
+        diag = np.linalg.norm(v.max(0) - v.min(0))
+        budget = int(np.clip(diag * 2600, 100, 1100))
+        muscles[name] = decimate(v, f, budget)
+    return muscles
+
+
+# ── 피부 맞추기 ──────────────────────────────────────────────────────────────
+
+G = np.array([1.0, 1.0, -1.0])  # VRM(glTF, 앞 = -z) → 게임 (앞 = +z)
+
+
+def basis(a, ref):
+    e1 = a / np.linalg.norm(a)
+    e2 = ref - (ref @ e1) * e1
+    if np.linalg.norm(e2) < 1e-6:
+        e2 = np.cross(e1, [1.0, 0, 0]) if abs(e1[0]) < 0.9 else np.cross(e1, [0, 0, 1.0])
+    e2 /= np.linalg.norm(e2)
+    return np.stack([e1, e2, np.cross(e1, e2)], 1)   # 열 = 축
+
+
+def min_rot(a, b):
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b)
+    v = np.cross(a, b); c = a @ b
+    if np.linalg.norm(v) < 1e-9: return np.eye(3)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1 + c)
+
+
+def rot_lerp(R0, R1, t):
+    """두 회전 사이 (구면 보간)."""
+    def q(R):
+        w = np.sqrt(max(0, 1 + R[0, 0] + R[1, 1] + R[2, 2])) / 2
+        x = np.copysign(np.sqrt(max(0, 1 + R[0, 0] - R[1, 1] - R[2, 2])) / 2, R[2, 1] - R[1, 2])
+        y = np.copysign(np.sqrt(max(0, 1 - R[0, 0] + R[1, 1] - R[2, 2])) / 2, R[0, 2] - R[2, 0])
+        z = np.copysign(np.sqrt(max(0, 1 - R[0, 0] - R[1, 1] + R[2, 2])) / 2, R[1, 0] - R[0, 1])
+        return np.array([w, x, y, z])
+    a, b = q(R0), q(R1)
+    if a @ b < 0: b = -b
+    r = a * (1 - t) + b * t; r /= np.linalg.norm(r)
+    w, x, y, z = r
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def landmarks(vrm, bm):
+    """머리 맞추기용 표지: 실제 머리뼈(눈확 가운데 높이, 턱끝, 코뼈 끝)와 기본 몸 얼굴(턱끝, 코끝)."""
+    lac = np.concatenate([bm[k][0] for k in ("lacrimal_l", "lacrimal_r") if k in bm])
+    mand = bm["mandible"][0]
+    nasal = np.concatenate([bm[k][0] for k in ("nasal_l", "nasal_r") if k in bm])
+    face = None
+    for nd in vrm.j["nodes"]:
+        if nd.get("name") == "Face":
+            pr = vrm.j["meshes"][nd["mesh"]]["primitives"]
+            face = np.concatenate([vrm.acc(q["attributes"]["POSITION"]) for q in pr]) * G
+    front = face[face[:, 2] > np.percentile(face[:, 2], 50)]
+    return {"eye_y": float(lac[:, 1].mean()), "menton_y": float(mand[:, 1].min()), "face_z": float(nasal[:, 2].max()),
+            "chin_y_v": float(front[:, 1].min()), "face_z_v": float(face[:, 2].max())}
+
+
+class SkinFit:
+    """VRM 마디 → 게임 뼈대 관절. 마디마다 (목표 위치, 3x3 변환)을 만든다."""
+
+    def __init__(self, vrm, bones, joints, radial, land):
+        self.v = vrm
+        self.radial = radial
+        self.land = land
+        self.node = {nd["name"]: i for i, nd in enumerate(vrm.j["nodes"])}
+        self.P = {n: vrm.pos(i) * G for n, i in self.node.items()}
+        self.T = self.targets(bones, joints)
+        self.A = {}
+        self.build()
+
+    def p(self, n): return self.P[n]
+
+    def targets(self, B, J):
+        T = {}
+        sides = (("L", "_l"), ("R", "_r"))
+        for S, x in sides:
+            T[f"J_Bip_{S}_UpperLeg"] = J[f"hipbone{x}>femur{x}"]
+            T[f"J_Bip_{S}_LowerLeg"] = J[f"femur{x}>tibia{x}"]
+            T[f"J_Bip_{S}_Foot"] = J[f"tibia{x}>talus{x}"]
+            T[f"J_Bip_{S}_ToeBase"] = np.mean([J[f"metatarsal{i}{x}>toe{i}_1{x}"] for i in range(1, 6)], 0)
+            T[f"J_Bip_{S}_ToeBase_end"] = np.mean([B[f"toe1_2{x}"][1]] + [B[f"toe{i}_3{x}"][1] for i in range(2, 6)], 0)
+            T[f"J_Bip_{S}_UpperArm"] = J[f"scapula{x}>humerus{x}"]
+            T[f"J_Bip_{S}_LowerArm"] = (J[f"humerus{x}>ulna{x}"] + J[f"humerus{x}>radius{x}"]) * 0.5
+            T[f"J_Bip_{S}_Hand"] = (J[f"radius{x}>scaphoid{x}"] + J[f"radius{x}>lunate{x}"]) * 0.5
+            for k, f in (("Index", 2), ("Middle", 3), ("Ring", 4), ("Little", 5)):
+                T[f"J_Bip_{S}_{k}1"] = J[f"metacarpal{f}{x}>phalanx{f}_1{x}"]
+                T[f"J_Bip_{S}_{k}2"] = J[f"phalanx{f}_1{x}>phalanx{f}_2{x}"]
+                T[f"J_Bip_{S}_{k}3"] = J[f"phalanx{f}_2{x}>phalanx{f}_3{x}"]
+                T[f"J_Bip_{S}_{k}3_end"] = B[f"phalanx{f}_3{x}"][1]
+            T[f"J_Bip_{S}_Thumb1"] = J[f"trapezium{x}>metacarpal1{x}"] * 0.6 + J[f"metacarpal1{x}>phalanx1_1{x}"] * 0.4
+            T[f"J_Bip_{S}_Thumb2"] = J[f"metacarpal1{x}>phalanx1_1{x}"]
+            T[f"J_Bip_{S}_Thumb3"] = J[f"phalanx1_1{x}>phalanx1_2{x}"]
+            T[f"J_Bip_{S}_Thumb3_end"] = B[f"phalanx1_2{x}"][1]
+        # 몸통: 골반 가운데(엉덩관절 사이) ~ 어깨 가운데(어깨관절 사이) 비율로 옮기고, 앞뒤 깊이는 원래 몸을 따른다
+        pm, PM = self.mid("UpperLeg", T)
+        sm, SM = self.mid("UpperArm", T)
+        h, H = self.p("J_Bip_C_Head"), J["c1>occipital"]
+        T["J_Bip_C_Head"] = H
+        for n in ("J_Bip_C_Hips", "J_Bip_C_Spine", "J_Bip_C_Chest", "J_Bip_C_UpperChest", "J_Bip_L_Shoulder", "J_Bip_R_Shoulder"):
+            q = self.p(n)
+            t = (q[1] - pm[1]) / (sm[1] - pm[1])
+            base, Base = pm + t * (sm - pm), PM + t * (SM - PM)
+            T[n] = Base + (q - base)
+        for S, x in sides:  # 빗장뼈 안쪽 끝 너비를 따른다
+            T[f"J_Bip_{S}_Shoulder"][0] = J[f"sternum>clavicle{x}"][0] * 1.4
+        for n, dz in self.radial.get("ShiftZ", {}).items():  # 몸통 마디를 앞뒤로 옮김 (등 쪽 살 두께)
+            T["J_Bip_C_" + n] = T["J_Bip_C_" + n] + np.array([0, 0, dz])
+        q = self.p("J_Bip_C_Neck")
+        t = (q[1] - sm[1]) / (h[1] - sm[1])
+        T["J_Bip_C_Neck"] = SM + t * (H - SM) + (q - (sm + t * (h - sm)))
+        return T
+
+    def mid(self, k, T):
+        a = (self.p(f"J_Bip_L_{k}") + self.p(f"J_Bip_R_{k}")) * 0.5
+        b = (T[f"J_Bip_L_{k}"] + T[f"J_Bip_R_{k}"]) * 0.5
+        return a, b
+
+    CHAIN = {}
+
+    def child(self, n):
+        for c in ("2", "3", "3_end"):
+            pass
+        m = re.match(r"J_Bip_([LR])_(Index|Middle|Ring|Little|Thumb)(\d)$", n)
+        if m:
+            k = int(m.group(3))
+            return f"J_Bip_{m.group(1)}_{m.group(2)}{k + 1}" if k < 3 else n + "_end"
+        m = re.match(r"J_Bip_([LR])_(\w+)$", n)
+        if m:
+            S, k = m.groups()
+            nxt = {"Shoulder": "UpperArm", "UpperArm": "LowerArm", "LowerArm": "Hand", "Hand": "Middle1",
+                   "UpperLeg": "LowerLeg", "LowerLeg": "Foot", "Foot": "ToeBase", "ToeBase": "ToeBase_end"}.get(k)
+            return f"J_Bip_{S}_{nxt}" if nxt else None
+        return {"J_Bip_C_Hips": "J_Bip_C_Spine", "J_Bip_C_Spine": "J_Bip_C_Chest", "J_Bip_C_Chest": "J_Bip_C_UpperChest",
+                "J_Bip_C_UpperChest": "J_Bip_C_Neck", "J_Bip_C_Neck": "J_Bip_C_Head"}.get(n)
+
+    def seg(self, n, c, ref_v, ref_t, twist=1.0, radial=(1.0, 1.0)):
+        a, b = self.p(c) - self.p(n), self.T[c] - self.T[n]
+        Bv, Bt = basis(a, ref_v), basis(b, ref_t)
+        R = Bt @ Bv.T
+        if twist < 1.0: R = rot_lerp(min_rot(a, b), R, twist)
+        sa = np.linalg.norm(b) / np.linalg.norm(a)
+        Bv2 = basis(a, ref_v)
+        A = R @ (Bv2 @ np.diag([sa, radial[0], radial[1]]) @ Bv2.T)
+        return A
+
+    def build(self):
+        fwd = np.array([0, 0, 1.0])
+        for S in "LR":
+            hv = self.p(f"J_Bip_{S}_Index1") - self.p(f"J_Bip_{S}_Little1")
+            ht = self.T[f"J_Bip_{S}_Index1"] - self.T[f"J_Bip_{S}_Little1"]
+            r = self.radial
+            for k in ("UpperLeg", "LowerLeg"):
+                n = f"J_Bip_{S}_{k}"; self.A[n] = self.seg(n, self.child(n), fwd, fwd, radial=r.get(k, (1, 1)))
+            for k in ("Foot", "ToeBase"):
+                n = f"J_Bip_{S}_{k}"; up = np.array([0, 1.0, 0])
+                self.A[n] = self.seg(n, self.child(n), up, up, radial=r.get(k, (1, 1)))
+            n = f"J_Bip_{S}_Shoulder"; self.A[n] = self.seg(n, self.child(n), fwd, fwd, radial=r.get("Shoulder", (1, 1)))
+            n = f"J_Bip_{S}_UpperArm"; self.A[n] = self.seg(n, self.child(n), hv, ht, twist=0.5, radial=r.get("UpperArm", (1, 1)))
+            n = f"J_Bip_{S}_LowerArm"; self.A[n] = self.seg(n, self.child(n), hv, ht, radial=r.get("LowerArm", (1, 1)))
+            n = f"J_Bip_{S}_Hand"; self.A[n] = self.seg(n, self.child(n), hv, ht, radial=r.get("Hand", (1, 1)))
+            for k in ("Index", "Middle", "Ring", "Little", "Thumb"):
+                for i in (1, 2, 3):
+                    n = f"J_Bip_{S}_{k}{i}"
+                    self.A[n] = self.seg(n, self.child(n), hv, ht, radial=r.get("Finger", (1, 1)))
+        for n in ("J_Bip_C_Hips", "J_Bip_C_Spine", "J_Bip_C_Chest", "J_Bip_C_UpperChest", "J_Bip_C_Neck"):
+            self.A[n] = self.seg(n, self.child(n), fwd, fwd, radial=self.radial.get(n[8:], (1, 1)))
+        # 머리: 애니메이션 얼굴의 눈높이·턱끝을 실제 머리뼈의 눈확 가운데·턱끝에 맞춘다 (세로 배율과 위치),
+        # 가로·앞뒤는 머리뼈를 감싸도록 배율을 준다. 얼굴 앞면은 코뼈 끝보다 조금 앞.
+        L = self.land
+        eye_v = (self.p("J_Adj_L_FaceEye")[1] + self.p("J_Adj_R_FaceEye")[1]) * 0.5
+        sy = (L["eye_y"] - L["menton_y"]) / (eye_v - L["chin_y_v"])
+        hs = self.radial.get("Head", (1.0, 1.0))
+        A = np.diag([sy * hs[0], sy, sy * hs[1]])
+        hp = self.p("J_Bip_C_Head")
+        t = np.zeros(3)
+        t[0] = 0.0
+        t[1] = L["eye_y"] - sy * (eye_v - hp[1])
+        t[2] = L["face_z"] + 0.012 - A[2, 2] * (L["face_z_v"] - hp[2])
+        self.A["J_Bip_C_Head"] = A
+        self.T["J_Bip_C_Head"] = t
+        # 나머지 마디(눈, 가슴, 치마, 끝 마디, 뿌리)는 부모를 따른다
+        for n, i in self.node.items():
+            if n in self.A: continue
+            j = i
+            while j in self.v.parent and self.v.j["nodes"][j]["name"] not in self.A:
+                j = self.v.parent[j]
+            pn = self.v.j["nodes"][j]["name"]
+            if pn not in self.A: pn = "J_Bip_C_Hips"
+            self.A[n] = self.A[pn]
+            if n not in self.T: self.T[n] = self.T[pn] + self.A[pn] @ (self.P[n] - self.P[pn])
+
+    def apply(self, pos, nrm, joints, weights, skin):
+        names = [self.v.j["nodes"][i]["name"] for i in self.v.j["skins"][skin]["joints"]]
+        out = np.zeros_like(pos); on = np.zeros_like(nrm)
+        for k in range(4):
+            for ji in np.unique(joints[:, k]):
+                m = (joints[:, k] == ji) & (weights[:, k] > 0)
+                if not m.any(): continue
+                n = names[ji]
+                A = self.A[n]
+                w = weights[m, k][:, None]
+                out[m] += w * (self.T[n] + (pos[m] - self.P[n]) @ A.T)
+                on[m] += w * (nrm[m] @ np.linalg.inv(A))
+        on /= np.linalg.norm(on, axis=1, keepdims=True) + 1e-12
+        return out, on
+
+
+def load_skin(vrm, fit):
+    """피부·얼굴 부분을 뼈대에 맞춰 돌려준다: [(재질 이름, 그림 번호, 반투명?, V, N, UV, F)]."""
+    parts = []
+    for ni, nd in enumerate(vrm.j["nodes"]):
+        if "mesh" not in nd: continue
+        mesh = vrm.j["meshes"][nd["mesh"]]
+        for pr in mesh["primitives"]:
+            mat = vrm.j["materials"][pr["material"]]
+            mname = mat["name"]
+            if not (mname.endswith("_SKIN") or "_EYE" in mname or "Face" in mname): continue
+            at = pr["attributes"]
+            pos = vrm.acc(at["POSITION"]).astype(np.float64) * G
+            nrm = vrm.acc(at["NORMAL"]).astype(np.float64) * G
+            uv = vrm.acc(at["TEXCOORD_0"]).astype(np.float64)
+            jn = vrm.acc(at["JOINTS_0"]).astype(np.int64)
+            wt = vrm.acc(at["WEIGHTS_0"]).astype(np.float64)
+            wt /= wt.sum(1, keepdims=True) + 1e-12
+            F = vrm.acc(pr["indices"]).reshape(-1, 3).astype(np.int64)
+            used = np.unique(F)
+            remap = -np.ones(len(pos), np.int64); remap[used] = np.arange(len(used))
+            pos, nrm, uv, jn, wt, F = pos[used], nrm[used], uv[used], jn[used], wt[used], remap[F]
+            V, N = fit.apply(pos, nrm, jn, wt, nd["skin"])
+            # 감는 방향: 면 방향이 정점 법선과 같도록
+            fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+            if (np.einsum("ij,ij->i", fn, N[F].mean(1)) < 0).mean() > 0.5: F = F[:, [0, 2, 1]]
+            tex = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index", -1)
+            img = vrm.j["textures"][tex]["source"] if tex >= 0 else -1
+            blend = mat.get("alphaMode", "OPAQUE") != "OPAQUE"
+            parts.append((mname, img, blend, V, N, uv, F))
+            names = [vrm.j["nodes"][i]["name"] for i in vrm.j["skins"][nd["skin"]]["joints"]]
+            dom = np.array([names[j] for j in jn[np.arange(len(jn)), wt.argmax(1)]])
+            TORSO_MASKS.append(np.isin(dom, ["J_Bip_C_Hips", "J_Bip_C_Spine", "J_Bip_C_Chest", "J_Bip_C_UpperChest"]))
+            GROUPS.append(np.array([skin_group(n) for n in dom]))
+    return parts
+
+
+TORSO_MASKS = []  # load_skin 이 부분마다 채운다: 몸통 마디를 가장 많이 따르는 정점
+GROUPS = []       # 정점마다 몸 부위 (trunk, head, arm_l, arm_r, leg_l, leg_r)
+
+
+def skin_group(joint):
+    m = re.match(r"J_\w+?_([LR])_(\w+)", joint)
+    if m:
+        S, k = m.groups()
+        if re.match(r"(UpperArm|LowerArm|Hand|Index|Middle|Ring|Little|Thumb)", k): return "arm_" + S.lower()
+        if re.match(r"(UpperLeg|LowerLeg|Foot|Toe|Skirt)", k): return "leg_" + S.lower()
+        if k.startswith("FaceEye"): return "head"
+        return "trunk"
+    return "head" if "Head" in joint else "trunk"
+
+
+def bone_group(bid):
+    base = re.sub(r"_[lr]$", "", bid); side = bid[-1] if bid[-2:] in ("_l", "_r") else ""
+    arm = ("humerus", "radius", "ulna", "scaphoid", "lunate", "triquetrum", "pisiform", "trapezium", "trapezoid",
+           "capitate", "hamate", "metacarpal", "phalanx")
+    leg = ("femur", "patella", "tibia", "fibula", "talus", "calcaneus", "navicular", "cuboid", "cuneiform", "metatarsal", "toe")
+    head = ("occipital", "frontal", "parietal", "temporal", "sphenoid", "ethmoid", "vomer", "mandible", "maxilla", "nasal",
+            "lacrimal", "zygomatic", "palatine", "concha", "malleus", "incus", "stapes")
+    if base.startswith(arm): return ("arm_" + side,)
+    if base.startswith(leg): return ("leg_" + side,)
+    if base.startswith(head): return ("head",)
+    if base == "hipbone": return ("trunk", "leg_" + side)
+    if base in ("c1", "c2", "hyoid"): return ("trunk", "head")
+    return ("trunk",)
+
+
+# ── 자료에 없는 근육 채우기 ──────────────────────────────────────────────────
+# BodyParts3D 4.0 에는 넓은등근·배곧은근·깨물근·관자근이 없다. 넓은 판 모양 근육은 피부 안쪽 면을,
+# 턱 근육은 머리뼈 겉면을 본떠 두께를 준 판으로 만든다.
+
+def shell(V, N, F, vmask, inset, thick):
+    """정점 표시(vmask) 안의 면을 법선 반대쪽으로 inset 만큼 들인 판(두께 thick)으로 만든다 (닫힌 곡면)."""
+    fm = vmask[F].all(1)
+    if not fm.any(): return None
+    F = F[fm]
+    used = np.unique(F); remap = -np.ones(len(V), np.int64); remap[used] = np.arange(len(used))
+    F = remap[F]; V = V[used]; N = N[used]
+    outer = V - N * inset
+    inner = V - N * (inset + thick)
+    n = len(V)
+    faces = [F, F[:, [0, 2, 1]] + n]
+    edges = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    key = np.sort(edges, 1)
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    border = edges[cnt[inv.reshape(-1)] == 1]
+    if len(border):
+        a, b = border[:, 0], border[:, 1]
+        faces.append(np.stack([b, a, a + n], 1)); faces.append(np.stack([b, a + n, b + n], 1))
+    return np.concatenate([outer, inner]), np.concatenate(faces)
+
+
+def vertex_normals(v, f):
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    n = np.zeros_like(v)
+    for k in range(3): np.add.at(n, f[:, k], fn)
+    return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+
+
+def missing_muscles(parts, bm):
+    out = {}
+    body = [(p, m) for p, m in zip(parts, TORSO_MASKS) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    t7 = bm["t7"][0][:, 1].mean(); crest = bm["hipbone_r"][0][:, 1].max()
+    pubis = bm["hipbone_r"][0][np.abs(bm["hipbone_r"][0][:, 0]) < 0.03][:, 1].max()
+    xiph = bm["sternum"][0][:, 1].min()
+    for side, sx in (("left", -1), ("right", 1)):
+        lat, rect = [], []
+        for (name, img, blend, V, N, uv, F), torso in body:
+            x = V[:, 0] * sx
+            # 넓은등근: 등과 옆구리, 엉덩뼈 능선 ~ 일곱째 등뼈, 옆으로 갈수록 겨드랑이까지 올라간다
+            top = t7 + np.clip((x - 0.03) / 0.12, 0, 1) * 0.05
+            m = torso & (x > 0.012) & (V[:, 1] > crest - 0.03) & (V[:, 1] < top) & (N[:, 2] < 0.35) & (x < 0.2)
+            r = shell(V, N, F, m, 0.004, 0.006)
+            if r: lat.append(r)
+            # 배곧은근: 두덩뼈 ~ 칼돌기 위 (다섯째 갈비 연골), 가운데선에서 6cm
+            m = torso & (x > 0.004) & (x < 0.06) & (V[:, 1] > pubis) & (V[:, 1] < xiph + 0.05) & (N[:, 2] > 0.45)
+            r = shell(V, N, F, m, 0.004, 0.008)
+            if r: rect.append(r)
+        for nm, lst in (("latissimus dorsi", lat), ("rectus abdominis", rect)):
+            if not lst: continue
+            vs, fs, off = [], [], 0
+            for v, f in lst: vs.append(v); fs.append(f + off); off += len(v)
+            out[f"{side} {nm}"] = (np.concatenate(vs), np.concatenate(fs))
+        # 관자근: 머리뼈 옆면 (광대활 위 ~ 관자선), 겉으로 2~6mm
+        sk = [k for k in ("frontal", "parietal" + ("_l" if sx < 0 else "_r"), "temporal" + ("_l" if sx < 0 else "_r"), "sphenoid")]
+        vs, fs, off = [], [], 0
+        zy = bm["zygomatic" + ("_l" if sx < 0 else "_r")][0]
+        arch = zy[:, 1].max() - 0.02
+        for k in sk:
+            v, f = bm[k]; n = vertex_normals(v, f)
+            m = (v[:, 0] * sx > 0.03) & (n[:, 0] * sx > 0.45) & (v[:, 1] > arch) & (v[:, 1] < arch + 0.075) & (v[:, 2] > -0.05) & (v[:, 2] < 0.06)
+            r = shell(v, -n, f, m, 0.002, 0.004)  # -n: 겉으로
+            if r: vs.append(r[0]); fs.append(r[1] + off); off += len(r[0])
+        if vs: out[f"{side} temporalis"] = (np.concatenate(vs), np.concatenate(fs))
+        # 깨물근: 아래턱가지 바깥면 + 광대활 아랫면을 감싸는 덩어리
+        from scipy.spatial import ConvexHull
+        md = bm["mandible"][0]
+        ram = md[(md[:, 0] * sx > 0.035) & (md[:, 2] < 0.05) & (md[:, 1] > md[:, 1].min() + 0.012)]
+        zl = zy[(zy[:, 1] < zy[:, 1].min() + 0.012) & (zy[:, 2] < 0.065)]
+        pts = np.concatenate([ram, zl])
+        if len(pts) > 8:
+            c = pts.mean(0)
+            pts = pts + (pts - c) * 0.08 + np.array([sx * 0.004, 0, 0])
+            h = ConvexHull(pts)
+            f = h.simplices.copy()
+            fn = np.cross(pts[f[:, 1]] - pts[f[:, 0]], pts[f[:, 2]] - pts[f[:, 0]])
+            flip = ((pts[f].mean(1) - c) * fn).sum(1) < 0
+            f[flip] = f[flip][:, [0, 2, 1]]
+            u = np.unique(f); rm = -np.ones(len(pts), np.int64); rm[u] = np.arange(len(u))
+            out[f"{side} masseter"] = (pts[u], rm[f])
+    return out
+
+
+# ── 피부 안팎 판정 ───────────────────────────────────────────────────────────
+
+class Surface:
+    """피부 곡면 위 촘촘한 점과 바깥 방향. 점이 피부 안쪽으로 얼마나 들어가 있는지(+) 잰다."""
+
+    def __init__(self, parts, groups=None, want=None):
+        from scipy.spatial import cKDTree
+        pts, nrs = [], []
+        for pi, (name, img, blend, V, N, uv, F) in enumerate(parts):
+            if not name.endswith("_SKIN"): continue
+            if want is not None:
+                F = F[np.isin(groups[pi][F], want).all(1)]
+                if not len(F): continue
+            T = V[F]
+            fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = np.linalg.norm(fn, axis=1)
+            fn /= area[:, None] + 1e-12
+            for a, b in ((1 / 3, 1 / 3), (0.6, 0.2), (0.2, 0.6), (0.2, 0.2), (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (0.5, 0.5), (0.5, 0.0), (0.0, 0.5)):
+                pts.append(T[:, 0] * (1 - a - b) + T[:, 1] * a + T[:, 2] * b); nrs.append(fn)
+        self.p = np.concatenate(pts); self.n = np.concatenate(nrs)
+        self.tree = cKDTree(self.p)
+
+    def depth(self, x, k=6):
+        """피부 안쪽 깊이 (음수면 피부 밖)와 가장 가까운 피부 점, 바깥 방향."""
+        d, i = self.tree.query(x, k=k)
+        nn = self.n[i].mean(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12
+        q = self.p[i[:, 0]]
+        return ((q - x) * nn).sum(1), q, nn
+
+
+def push_inside(v, surf, margin):
+    """피부 밖(또는 너무 가까운) 정점을 피부 안쪽으로 민다."""
+    dep, q, nn = surf.depth(v)
+    bad = dep < margin
+    v = v.copy()
+    v[bad] = v[bad] + nn[bad] * (dep[bad] - margin)[:, None]
+    return v, int(bad.sum())
+
+
+def smooth_push(v, f, surf, margin, iters=3):
+    """민 자리가 울퉁불퉁하지 않게 이웃 평균과 섞어 가며 몇 번 반복."""
+    total = 0
+    for _ in range(iters):
+        v, n = push_inside(v, surf, margin)
+        total = max(total, n)
+        if n == 0: break
+        acc = np.zeros_like(v); cnt = np.zeros(len(v))
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            np.add.at(acc, f[:, a], v[f[:, b]]); np.add.at(cnt, f[:, a], 1)
+            np.add.at(acc, f[:, b], v[f[:, a]]); np.add.at(cnt, f[:, b], 1)
+        avg = acc / np.maximum(cnt, 1)[:, None]
+        dep, _, _ = surf.depth(v)
+        near = dep < margin * 3
+        v[near] = v[near] * 0.5 + avg[near] * 0.5
+    v, n = push_inside(v, surf, margin)
+    return v, total
+
+
+def bone_margin(bid):
+    """뼈 위 살 두께 (미터): 갈비·어깨뼈·척추 뒤는 근육이 두껍고, 빗장뼈·정강이·머리뼈는 얇다."""
+    base = re.sub(r"_[lr]$", "", bid)
+    if base.startswith("rib") or base == "scapula": return 0.014
+    if base[0] in "tl" and base[1:].isdigit(): return 0.012
+    if base in ("hipbone", "sacrum", "femur", "humerus"): return 0.008
+    if base in ("clavicle", "sternum", "tibia", "patella", "ulna"): return 0.0025
+    return 0.003
+
+
+GROUP_NAMES = ("trunk", "head", "arm_l", "arm_r", "leg_l", "leg_r")
+
+
+def grouped_points(meshes, group_of):
+    """부위 이름 → 그 부위에 드는 뼈 이름 목록."""
+    out = {}
+    for g in GROUP_NAMES:
+        ks = [k for k in meshes if g in group_of(k)]
+        if ks: out[g] = ks
+    return out
+
+
+def bone_reach(bid):
+    """부풀림이 퍼지는 거리: 손·발·얼굴은 좁게, 몸통은 넓게."""
+    g = bone_group(bid)[0]
+    base = re.sub(r"_[lr]$", "", bid)
+    if base.startswith(("metacarpal", "phalanx", "scaphoid", "lunate", "triquetrum", "pisiform", "trapez", "capitate", "hamate",
+                        "toe", "metatarsal")): return 0.012
+    if g == "head": return 0.025
+    if g == "trunk": return 0.06
+    return 0.035
+
+
+def weld(parts):
+    """피부 부분들의 정점을 위치로 묶는다 (부분 경계가 벌어지지 않게). (전체 위치, 부분별 전체 번호, 이웃 목록)."""
+    allv = np.concatenate([p[3] for p in parts])
+    key = np.round(allv / 2e-4).astype(np.int64)
+    _, gid, = np.unique(key, axis=0, return_inverse=True)[:2]
+    gid = gid.reshape(-1)
+    ids, off = [], 0
+    for p in parts:
+        ids.append(gid[off:off + len(p[3])]); off += len(p[3])
+    n = gid.max() + 1
+    edges = []
+    for p, g in zip(parts, ids):
+        F = g[p[6]]
+        edges += [F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]
+    e = np.concatenate(edges); e = np.concatenate([e, e[:, ::-1]])
+    return n, ids, e
+
+
+def inflate_over_bones(parts, bone_meshes, iters=5, smooth=12):
+    """뼈 위 살이 모자란 곳: 같은 부위 피부를 법선 방향으로 부풀린다 (뼈는 진짜이므로 피부가 맞춘다).
+    부풀림 양은 피부 전체에 걸쳐 이웃과 고르게 섞어 경계가 찢어지거나 울퉁불퉁하지 않게 한다."""
+    from scipy.spatial import cKDTree
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    skin_idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") or "_EYE" in p[0] or "Face" in p[0]]
+    n, ids, e = weld([out[i] for i in skin_idx])
+    deg = np.bincount(e[:, 0], minlength=n).astype(np.float64)
+    groups = GROUP_NAMES
+    for it in range(iters):
+        push = np.zeros(n)   # 전체 정점별 바깥으로 밀 양
+        for g, keys in grouped_points(bone_meshes, bone_group).items():
+            pts = np.concatenate([bone_meshes[k][0] for k in keys])
+            marg = np.concatenate([np.full(len(bone_meshes[k][0]), bone_margin(k)) for k in keys])
+            reach = np.concatenate([np.full(len(bone_meshes[k][0]), bone_reach(k)) for k in keys])
+            surf = Surface([tuple(p) for p in out], GROUPS, [g])
+            dep, q, nn = surf.depth(pts)
+            bad = dep < marg
+            if bad.sum() < 10: continue
+            tree = cKDTree(pts[bad]); need = np.minimum((marg - dep)[bad], 0.03); rch = reach[bad]
+            for si, pi in enumerate(skin_idx):
+                sel = GROUPS[pi] == g
+                if not sel.any(): continue
+                d, i = tree.query(out[pi][3][sel], k=32, distance_upper_bound=0.06)
+                ok = np.isfinite(d); i = np.where(ok, i, 0)
+                t = 1 - np.clip(np.where(ok, d, 1.0) / rch[i], 0, 1)
+                val = (need[i] * t * t * (3 - 2 * t)).max(1)
+                gi = ids[si][sel]
+                np.maximum.at(push, gi, val)
+        if push.max() < 5e-4: break
+        for _ in range(smooth):  # 이웃 평균과 섞되, 필요한 양보다 줄지는 않게
+            avg = np.bincount(e[:, 0], weights=push[e[:, 1]], minlength=n) / np.maximum(deg, 1)
+            push = np.maximum(push * 0.5 + avg * 0.5, push * 0.85)
+        for si, pi in enumerate(skin_idx):
+            out[pi][3] += out[pi][4] * push[ids[si]][:, None] * 0.7
+    # 모양이 바뀌었으니 피부 법선을 다시 (묶은 정점 기준이라 그림 경계에서도 매끈하다)
+    acc = np.zeros((n, 3))
+    for si, pi in enumerate(skin_idx):
+        V, F = out[pi][3], out[pi][6]
+        if not out[pi][0].endswith("_SKIN"): continue
+        fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        for k in range(3): np.add.at(acc, ids[si][F[:, k]], fn)
+    acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12
+    for si, pi in enumerate(skin_idx):
+        if not out[pi][0].endswith("_SKIN"): continue
+        nn = acc[ids[si]]
+        ok = (nn * out[pi][4]).sum(1) > 0.2
+        out[pi][4] = np.where(ok[:, None], nn, out[pi][4])
+    return [tuple(p) for p in out], int((push > 1e-4).sum())
+
+
+# ── 쓰기 ────────────────────────────────────────────────────────────────────
+
+def png_bytes(vrm, img, size):
+    """그림을 줄여 PNG 바이트로 (자료 파일 안에 넣는다: 저장소의 큰 파일 저장소를 쓰지 않으려고)."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(vrm.image(img)))
+    im.load()
+    if max(im.size) > size:
+        im = im.resize((size, size * im.size[1] // im.size[0]), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def main():
+    if len(sys.argv) < 7:
+        print(__doc__); return 1
+    part_dir, part_elem, isa_dir, isa_elem, skel_path, vrm_path = sys.argv[1:7]
+    skel = json.load(open(skel_path, encoding="utf-8"))
+    raw = load_bones(part_dir, load_elem(part_elem), skel["bones"])
+    origin, s = frame(raw)
+    del raw
+    B, J = read_pose()
+    bone_meshes = read_bone_meshes()
+
+    muscles = load_muscles(isa_dir, isa_elem, origin, s)
+    print("근육 %d개 (조각 합침), 삼각형 %d개" % (len(muscles), sum(len(f) for _, f in muscles.values())))
+
+    vrm = VRM(vrm_path)
+    radial = json.loads(os.environ.get("BODY_RADIAL", "{}")) or RADIAL
+    fit = SkinFit(vrm, B, J, radial, landmarks(vrm, bone_meshes))
+    parts = load_skin(vrm, fit)
+
+    # 뼈가 튀어나온 곳은 피부를 부풀림 (머리뼈·무릎·팔꿈치 등)
+    bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
+    parts, moved = inflate_over_bones(parts, bone_meshes)
+    surf = Surface(parts)
+    dep, _, _ = surf.depth(bone_pts)
+    print("피부 부풀림 정점 %d, 아직 밖에 있는 뼈 정점 %d / %d" % (moved, int((dep < 0).sum()), len(bone_pts)))
+
+    # 자료에 없는 근육 (넓은등근·배곧은근·관자근·깨물근)
+    extra = missing_muscles(parts, bone_meshes)
+    for k, (v, f) in extra.items():
+        muscles[k] = decimate(v, f, 900)
+    print("채운 근육:", ", ".join(sorted(extra)))
+
+    # 근육은 피부 안으로
+    pushed = 0
+    for k, (v, f) in list(muscles.items()):
+        v2, n = smooth_push(v, f, surf, SKIN_MARGIN)
+        muscles[k] = (v2, f); pushed += n
+    print("피부 안으로 민 근육 정점 %d" % pushed)
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    images, pngs = {}, {}
+    for name, img, blend, V, N, uv, F in parts:
+        if img < 0 or img in images: continue
+        base = vrm.j["images"][img]["name"].replace("F00_000_00_", "").replace("F00_001_01_", "")
+        fn = "BodySkin_" + re.sub(r"[^A-Za-z0-9_]", "", base)
+        size = 1024 if "Body" in base or base.startswith("Face_00") else 512
+        images[img] = fn
+        pngs[fn] = png_bytes(vrm, img, size)
+
+    tri_m = tri_s = 0
+    with open(OUT_BYTES, "wb") as out:
+        out.write(b"DCBD")
+        out.write(struct.pack("<i", len(muscles)))
+        for name, (v, f) in muscles.items():
+            nb = name.encode(); out.write(struct.pack("<i", len(nb))); out.write(nb)
+            out.write(struct.pack("<ii", len(v), f.size))
+            out.write(v.astype("<f4").tobytes())
+            out.write(f.astype("<u2").reshape(-1).tobytes())
+            tri_m += len(f)
+        out.write(struct.pack("<i", len(parts)))
+        for name, img, blend, V, N, uv, F in parts:
+            for t in (name, images.get(img, "")):
+                tb = t.encode(); out.write(struct.pack("<i", len(tb))); out.write(tb)
+            out.write(struct.pack("<iii", 1 if blend else 0, len(V), F.size))
+            out.write(V.astype("<f4").tobytes()); out.write(N.astype("<f4").tobytes())
+            uv2 = uv.copy(); uv2[:, 1] = 1 - uv2[:, 1]
+            out.write(uv2.astype("<f4").tobytes())
+            out.write(F.astype("<u2").reshape(-1).tobytes())
+            tri_s += len(F)
+        out.write(struct.pack("<i", len(pngs)))
+        for fn, data in pngs.items():
+            tb = fn.encode(); out.write(struct.pack("<i", len(tb))); out.write(tb)
+            out.write(struct.pack("<i", len(data))); out.write(data)
+
+    lines = ["// 자동 생성 파일 (ETC/Tools/body_import.py). 직접 고치지 마세요.",
+             "namespace Dollcov.Core.Anatomy", "{",
+             "    /// <summary>해부 모형(근육·피부) 자료 요약.</summary>",
+             "    public static class HumanBodyInfo", "    {",
+             "        public const int MuscleCount = %d;" % len(muscles),
+             "        public const int MuscleTriangles = %d;" % tri_m,
+             "        public const int SkinTriangles = %d;" % tri_s,
+             "    }", "}", ""]
+    open(OUT_CS, "w", encoding="utf-8").write("\n".join(lines))
+    print("근육 %d개 · 삼각형 %d, 피부 부분 %d개 · 삼각형 %d, 파일 %.1fMB" %
+          (len(muscles), tri_m, len(parts), tri_s, os.path.getsize(OUT_BYTES) / 1e6))
+    return 0
+
+
+# 마디별 굵기 배율 (뼈 방향과 직각인 두 방향). 실제 뼈대가 기본 몸보다 어깨·골반이 커서 피부를 조금 넓힌다.
+RADIAL = {"Hips": [1.12, 1.04], "Spine": [1.4, 1.2], "Chest": [1.5, 1.32], "UpperChest": [1.45, 1.2], "Neck": [1.12, 1.12],
+          "Shoulder": [1.15, 1.15], "UpperArm": [1.18, 1.18], "LowerArm": [1.06, 1.06], "UpperLeg": [1.05, 1.05],
+          "LowerLeg": [1.1, 1.06], "Foot": [1.1, 1.1], "Head": [1.12, 1.2]}
+
+if __name__ == "__main__":
+    sys.exit(main())

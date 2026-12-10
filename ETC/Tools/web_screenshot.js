@@ -46,6 +46,11 @@ const LOOKS_STEPS = [
   ['click', 811, 1149], ['wait', 2500], ['shot', 'looks_13_skeleton_foot'],   // 뼈대 발
   ['click', 866, 1149], ['wait', 2500], ['shot', 'looks_14_skeleton_pelvis'], // 뼈대 골반
   ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_15_skeleton_side'],   // 뼈대 옆
+  ['click', 646, 1149], ['click', 737, 1114], ['wait', 7000], ['shot', 'looks_16_muscle'],      // 층: 근육
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_17_muscle_side'],                         // 근육 옆
+  ['click', 646, 1149], ['click', 817, 1114], ['wait', 6000], ['shot', 'looks_18_skin'],        // 층: 피부
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_19_skin_head'],                           // 피부 머리
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_20_skin_side'],                           // 피부 옆
 ];
 
 (async () => {

@@ -192,7 +192,14 @@ namespace Dollcov.Game
                 m_BodyEd.SkeletonLikeness = m_Skeleton.Likeness;
                 m_BodyEd.SkeletonReal = m_Skeleton.RealBones;
             }
-            if (m_Skeleton != null) m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
+            if (m_Skeleton != null)
+            {
+                m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
+                m_Skeleton.SetLayer(m_BodyEd.Layer);
+                m_BodyEd.MuscleCount = m_Skeleton.MuscleCount;
+                m_BodyEd.MuscleTriangles = m_Skeleton.MuscleTriangles;
+                m_BodyEd.SkinTriangles = m_Skeleton.SkinTriangles;
+            }
             if (!skel && m_Skeleton != null) { Destroy(m_Skeleton.gameObject); m_Skeleton = null; }
             if (m_Preview.gameObject.activeSelf == skel) m_Preview.gameObject.SetActive(!skel);
 

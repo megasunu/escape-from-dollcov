@@ -28,6 +28,11 @@ namespace Dollcov.Game
         public bool Anatomy;
         /// <summary>개발용: 인형 대신 사람 뼈대 206개와 관절을 보여 준다.</summary>
         public bool Skeleton;
+        /// <summary>뼈대 보기의 층: 뼈 → 근육 → 피부.</summary>
+        public SkeletonView.Layer Layer = SkeletonView.Layer.Bone;
+        static readonly string[] s_Layers = { "뼈", "근육", "피부" };
+        /// <summary>근육 층에서 만든 근육 수·삼각형 수 (화면에 적는다).</summary>
+        public int MuscleCount, MuscleTriangles, SkinTriangles;
         /// <summary>뼈대 보기에서 만든 뼈·관절 수 (화면에 적는다).</summary>
         public int SkeletonBones, SkeletonJoints, SkeletonTriangles;
         public float SkeletonLikeness;
@@ -632,11 +637,15 @@ namespace Dollcov.Game
             UiStyle.Fill(r, new Color(0.04f, 0.04f, 0.05f, 0.7f));
             string[] views = { "전신", "얼굴", "손" };
             float bw = 90;
-            GUI.Label(new Rect(r.x + 12, r.y + 12, 60, 26), "보기", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 12, r.y + 12, 60, 26), Skeleton ? "층" : "보기", UiStyle.Small);
             for (int i = 0; i < 3; i++)
             {
                 var b = new Rect(r.x + 64 + i * (bw + 6), r.y + 8, bw, 34);
-                if (GUI.Button(b, views[i], (int)Focus == i ? UiStyle.TabOn : UiStyle.Tab)) Focus = (View)i;
+                if (Skeleton)
+                {
+                    if (GUI.Button(b, s_Layers[i], (int)Layer == i ? UiStyle.TabOn : UiStyle.Tab)) Layer = (SkeletonView.Layer)i;
+                }
+                else if (GUI.Button(b, views[i], (int)Focus == i ? UiStyle.TabOn : UiStyle.Tab)) Focus = (View)i;
             }
             if (Skeleton)
             {
@@ -646,8 +655,13 @@ namespace Dollcov.Game
                     var b = new Rect(r.x + 64 + i * 66, r.y + 52, 62, 30);
                     if (GUI.Button(b, "<size=15>" + s_SkelViews[i] + "</size>", (int)SkelFocus == i ? UiStyle.TabOn : UiStyle.Tab)) SkelFocus = (SkelView)i;
                 }
+                string info = Layer == SkeletonView.Layer.Bone
+                    ? "실제 모형 " + SkeletonReal + "개 · 삼각형 " + SkeletonTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)"
+                    : Layer == SkeletonView.Layer.Muscle
+                    ? "근육 " + MuscleCount + "개 · 삼각형 " + MuscleTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)"
+                    : "피부 삼각형 " + SkinTriangles.ToString("N0") + "\n자료: VRoid 기본 여성 몸 (CC0)";
                 GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 40),
-                    "<size=12><color=#99a>실제 모형 " + SkeletonReal + "개 · 삼각형 " + SkeletonTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)</color></size>", UiStyle.Small);
+                    "<size=12><color=#99a>" + info + "</color></size>", UiStyle.Small);
             }
             else
             {
