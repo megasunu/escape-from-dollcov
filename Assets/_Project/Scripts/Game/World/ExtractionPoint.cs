@@ -55,10 +55,10 @@ namespace Dollcov.Game
         public void SetActive(bool active)
         {
             Active = active;
-            var col = active ? new Color(0.2f, 0.9f, 0.3f) : new Color(0.6f, 0.2f, 0.2f);
+            var col = !active ? new Color(0.6f, 0.2f, 0.2f) : Conditional ? new Color(1f, 0.8f, 0.2f) : new Color(0.2f, 0.9f, 0.3f);
             if (m_Beacon != null) m_Beacon.GetComponent<Renderer>().sharedMaterial = Mats.Get(col);
             var l = GetComponentInChildren<Light>();
-            if (l != null) l.enabled = active;
+            if (l != null) { l.enabled = active; if (Conditional) l.color = new Color(1f, 0.85f, 0.35f); }
         }
 
         public bool Inside(Vector3 p)
