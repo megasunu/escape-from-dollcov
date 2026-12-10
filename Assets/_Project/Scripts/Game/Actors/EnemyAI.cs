@@ -39,6 +39,8 @@ namespace Dollcov.Game
         public bool IsBoss => Kind == EnemyKind.Boss;
         /// <summary>호위 대상. 살아 있으면 그 곁을 맴돈다.</summary>
         public EnemyAI Leader;
+        /// <summary>지도를 넓게 돌아다니는 분대장.</summary>
+        public bool Roamer;
         public State Current { get; private set; }
 
         NavMeshAgent m_Agent;
@@ -381,9 +383,19 @@ namespace Dollcov.Game
             if (Leader != null && !Leader.IsDead)
             {
                 // 호위: 우두머리 곁을 지킨다
+                // 우두머리가 싸우기 시작하면 그쪽으로 달려간다
+                if (Leader.Current == State.Combat) { Investigate(Leader.m_LastKnown + Random.insideUnitSphere * 3f); return; }
                 m_Home = Leader.transform.position;
                 m_PatrolRadius = 4.5f;
                 if ((transform.position - m_Home).sqrMagnitude > 7f * 7f) { SetDestination(m_Home + Random.insideUnitSphere * 3f); return; }
+            }
+            if (Roamer && Arrived)
+            {
+                // 분대장: 잠깐 멈췄다가 지도 다른 곳으로 이동
+                m_WaitUntil = Time.time + Random.Range(2f, 7f);
+                m_Home = new Vector3(Random.Range(-55f, 55f), 0, Random.Range(-55f, 55f));
+                SetDestination(m_Home);
+                return;
             }
             if (Arrived)
             {

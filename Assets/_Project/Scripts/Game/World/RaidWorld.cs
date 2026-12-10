@@ -245,6 +245,29 @@ namespace Dollcov.Game
                 if (boss != null) Enemies.Add(boss);
             }
 
+            // 떠돌이 분대: 분대장 하나와 대원 둘이 지도를 넓게 돌아다닌다
+            int squads = Map.Danger >= 3 ? 2 : 1;
+            for (int sq = 0; sq < squads; sq++)
+            {
+                Vector3 at = spawn;
+                for (int tries = 0; tries < 30; tries++)
+                {
+                    var c = m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
+                    if (Vector3.Distance(c, spawn) > 55f) { at = c; break; }
+                }
+                if (at == spawn) continue;
+                var lead = EnemyAI.Spawn(t, at, m_Rng, EnemyKind.Soldier);
+                if (lead == null) continue;
+                lead.Roamer = true;
+                Enemies.Add(lead);
+                for (int g = 0; g < 2; g++)
+                {
+                    var off = Quaternion.Euler(0, g * 120f + 120f, 0) * Vector3.forward * 2f;
+                    var mate = EnemyAI.Spawn(t, at + off, m_Rng, g == 0 ? EnemyKind.Soldier : EnemyKind.Rusher);
+                    if (mate != null) { mate.Leader = lead; Enemies.Add(mate); }
+                }
+            }
+
             // 우두머리 인형사와 호위 둘 (확률)
             if (m_Rng.NextDouble() < Map.BossChance)
             {
