@@ -57,7 +57,7 @@ namespace Dollcov.Game
             Tiny.wordWrap = false;
             Small.wordWrap = true;
 
-            Button = new GUIStyle(GUI.skin.button) { font = s_Font, fontSize = 18 };
+            Button = new GUIStyle(GUI.skin.button) { font = s_Font, fontSize = 18, richText = true };
             SetBg(Button, new Color(0.2f, 0.21f, 0.25f, 0.95f), new Color(0.3f, 0.31f, 0.37f, 0.95f), new Color(0.98f, 0.62f, 0.75f, 0.95f));
             Button.normal.textColor = Button.hover.textColor = Color.white;
             Button.active.textColor = Color.black;
