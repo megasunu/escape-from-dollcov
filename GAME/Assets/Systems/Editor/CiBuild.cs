@@ -20,6 +20,7 @@ namespace Dollcov.EditorTools
             Debug.Log($"[돌코프 빌드] 대상 {target}, 경로 {path}");
 
             ProjectSetup.EnsureScene();
+            ProjectSetup.EnsureBuildShaders();
 
             PlayerSettings.productName = "Escape from Dollcov";
             PlayerSettings.companyName = "Dollcov Team";
@@ -32,6 +33,8 @@ namespace Dollcov.EditorTools
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
                 PlayerSettings.WebGL.decompressionFallback = true;
                 PlayerSettings.WebGL.dataCaching = true;
+                // 실행 중에 코드로 붙이는 기능(충돌체 등)이 잘려 나가지 않게 엔진 기능 자르기를 끈다 (link.xml 도 함께 지킴)
+                PlayerSettings.stripEngineCode = false;
                 PlayerSettings.defaultWebScreenWidth = 1600;
                 PlayerSettings.defaultWebScreenHeight = 900;
                 opts.target = BuildTarget.WebGL;

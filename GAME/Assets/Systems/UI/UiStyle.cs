@@ -40,8 +40,9 @@ namespace Dollcov.Game
         {
             if (s_Ready && s_Font != null) return;
             s_Ready = true;
-            // 한글을 표시할 수 있는 시스템 글꼴을 고른다
-            s_Font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "NanumGothic", "Noto Sans CJK KR", "Noto Sans KR", "Gulim", "Arial" }, 16);
+            // 게임에 넣어 둔 한글 글꼴(나눔고딕, Art/Fonts/Resources)을 먼저 쓴다. 브라우저판에는 컴퓨터 글꼴이 없다.
+            s_Font = Resources.Load<Font>("NanumGothic");
+            if (s_Font == null) s_Font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "NanumGothic", "Noto Sans CJK KR", "Noto Sans KR", "Gulim", "Arial" }, 16);
 
             Label = Make(18, Color.white);
             Small = Make(15, new Color(0.9f, 0.9f, 0.92f));

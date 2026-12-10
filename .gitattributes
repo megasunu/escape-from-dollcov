@@ -58,6 +58,8 @@
 # 대용량 파일 관리: 글꼴과 기타
 *.ttf  filter=lfs diff=lfs merge=lfs -text
 *.otf  filter=lfs diff=lfs merge=lfs -text
+# 게임에 넣는 글꼴은 저장소 압축 파일로 받아도 바로 쓰이도록 대용량 관리에서 뺀다
+GAME/Assets/Art/Fonts/**/*.ttf -filter -diff -merge -text
 *.dll  filter=lfs diff=lfs merge=lfs -text
 *.so   filter=lfs diff=lfs merge=lfs -text
 *.bank filter=lfs diff=lfs merge=lfs -text
