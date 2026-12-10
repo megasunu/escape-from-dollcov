@@ -167,6 +167,8 @@ namespace Dollcov.Core.Profile
         public readonly Dictionary<string, long> TraderSpent = new Dictionary<string, long>();
         /// <summary>능력치 경험치 (Skills 참고).</summary>
         public readonly int[] SkillXp = new int[4];
+        /// <summary>지난 출격 장비 목록 (다시 사기용).</summary>
+        public readonly List<KitEntry> LastKit = new List<KitEntry>();
 
         /// <summary>경험치로 계산한 등급 (1부터).</summary>
         public int Level => LevelForXp(Experience);

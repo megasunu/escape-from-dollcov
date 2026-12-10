@@ -217,6 +217,7 @@ namespace Dollcov.Game
             else
             {
                 m_Held = null;
+                Rebuy.Remember(Profile);
                 HideoutLogic.GiveRaidSupplies(Profile);
             }
             m_Cam.fieldOfView = 50f;

@@ -44,6 +44,8 @@ namespace Dollcov.Game
         int m_ShownLook = -1;
         bool m_AsOperator;
         int m_TraderIndex;
+        Rebuy.PlanResult m_RebuyPlan;
+        float m_RebuyPlanAt;
         ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
@@ -526,6 +528,30 @@ namespace Dollcov.Game
             UiStyle.PanelBox(r, "출격 장비  (죽으면 잃습니다)");
             float x = r.x + 20, y = r.y + 56;
             LoadoutPanel.Draw(m_Inv, lo, x, y, false);
+
+            // 지난 출격 장비 다시 사기 (총이 하나도 없을 때)
+            if (P.LastKit.Count > 0 && lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null)
+            {
+                if (m_RebuyPlan == null || Time.unscaledTime > m_RebuyPlanAt + 1f)
+                {
+                    m_RebuyPlan = Rebuy.Plan(P, Flow.Traders);
+                    m_RebuyPlanAt = Time.unscaledTime;
+                }
+                var plan = m_RebuyPlan;
+                var br = new Rect(r.x + 20, r.yMax - 118, r.width - 40, 44);
+                string label = $"지난 장비 다시 사기  {UiStyle.Money(plan.Total)}" + (plan.Missing.Count > 0 ? $"  (못 사는 것 {plan.Missing.Count}개)" : "");
+                if (GUI.Button(br, label, UiStyle.Button))
+                {
+                    if (plan.Total > P.Money) Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    else if (Rebuy.Execute(P, plan))
+                    {
+                        Notice.Show("지난 장비를 다시 샀습니다" + (plan.Missing.Count > 0 ? " (못 산 것: " + string.Join(", ", plan.Missing) + ")" : ""), UiStyle.Good, 5f);
+                        Sfx.Play2D(Sfx.Pickup);
+                        Flow.SaveNow();
+                    }
+                    m_RebuyPlan = null;
+                }
+            }
 
             GUI.Label(new Rect(r.x + 20, r.yMax - 64, r.width - 40, 56),
                 $"장비 가치 {UiStyle.Money(lo.TotalValue())}\n<color=#aaa>Ctrl+클릭: 창고 ↔ 장비 빠른 이동 · 끄는 중 R: 회전 · 우클릭: 메뉴</color>", UiStyle.Small);

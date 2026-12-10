@@ -35,6 +35,7 @@ static class Program
         InsuranceTests();
         SkillTests();
         SortTests();
+        RebuyTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -441,6 +442,30 @@ static class Program
         var tight = new GridInventory(2, 1);
         tight.TryAdd(ItemDatabase.Create("wpn_p9"));
         Check(tight.Sort() && tight.Items.Count == 1, "꽉 찬 격자 정리");
+    }
+
+    static void RebuyTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var gun = p.Loadout.Get(EquipSlot.Secondary);
+        gun.Attach(ItemDatabase.Create("att_comp"));
+        Rebuy.Remember(p);
+        Check(p.LastKit.Exists(k => k.Slot == (int)EquipSlot.Secondary) && p.LastKit.Exists(k => k.AttachTo >= 0), "장비 목록 기억");
+        p.Loadout.LoseOnDeath();
+        p.Experience = PlayerProfile.XpForLevel(3);
+        p.Money = 1_000_000;
+        var traders = Trader.CreateAll();
+        var plan = Rebuy.Plan(p, traders);
+        Check(plan.Total > 0 && plan.Lines.Count > 0, "다시 사기 계획");
+        long before = p.Money;
+        Check(Rebuy.Execute(p, plan) && p.Money == before - plan.Total, "다시 사기 실행");
+        var g2 = p.Loadout.Get(EquipSlot.Secondary);
+        Check(g2 != null && g2.Def.Id == gun.Def.Id && g2.GetAttachment(AttachmentSlot.Muzzle) != null, "총과 부착물 복구");
+        Check(p.Loadout.CountCarried("ammo_9") >= 45, "탄 복구");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.LastKit.Count == p.LastKit.Count, "장비 목록 저장");
+        p.Money = 0;
+        Check(!Rebuy.Execute(p, Rebuy.Plan(p, traders)), "돈 부족 시 안 삼");
     }
 
     static void LootTests()

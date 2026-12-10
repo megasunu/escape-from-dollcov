@@ -24,6 +24,15 @@ namespace Dollcov.Core.Profile
     }
 
     [Serializable]
+    public class KitSave
+    {
+        public int slot;
+        public int att;
+        public string id;
+        public int count;
+    }
+
+    [Serializable]
     public class QuestSave
     {
         public string id;
@@ -47,6 +56,7 @@ namespace Dollcov.Core.Profile
         public long xp;
         public long operatorReady;
         public int[] skills = new int[4];
+        public List<KitSave> kit = new List<KitSave>();
         public List<string> traderIds = new List<string>();
         public List<long> traderSpent = new List<long>();
         public int[] stations = new int[4];
@@ -71,6 +81,7 @@ namespace Dollcov.Core.Profile
             };
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
+            foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, id = k.Id, count = k.Count });
             foreach (var kv in p.TraderSpent) { s.traderIds.Add(kv.Key); s.traderSpent.Add(kv.Value); }
             foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
             foreach (var it in p.Loadout.Secure.Items) Write(s.items, it, "secure");
@@ -104,6 +115,9 @@ namespace Dollcov.Core.Profile
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
+            if (s.kit != null)
+                foreach (var k in s.kit)
+                    if (ItemDatabase.Get(k.id) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = k.id, Count = Math.Max(1, k.count) });
             if (s.skills != null)
                 for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
             if (s.traderIds != null && s.traderSpent != null)
