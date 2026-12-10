@@ -50,6 +50,7 @@ namespace Dollcov.Game
         ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
+        float m_LastPreviewDrag = -10f;
 
         PlayerProfile P => Flow.Profile;
 
@@ -106,7 +107,13 @@ namespace Dollcov.Game
             var bag = lo.Get(EquipSlot.Backpack);
             if (bag != m_ShownBag) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
 
-            if (!m_DraggingPreview) m_PreviewYaw += Time.deltaTime * 12f;
+            // 평소엔 카메라 쪽을 보며 살짝 몸을 흔들고, 끌어서 돌린 뒤 3초가 지나면 천천히 정면으로 돌아온다
+            if (m_DraggingPreview) m_LastPreviewDrag = Time.unscaledTime;
+            else if (Time.unscaledTime - m_LastPreviewDrag > 3f)
+            {
+                float sway = Mathf.Sin(Time.unscaledTime * 0.5f) * 18f;
+                m_PreviewYaw = Mathf.LerpAngle(m_PreviewYaw, sway, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f));
+            }
             m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
         }
 
