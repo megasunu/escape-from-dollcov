@@ -20,8 +20,8 @@ namespace Dollcov.Game
 
         float m_Yaw = 45f;
         float m_TargetYaw = 45f;
-        float m_Zoom = 0.72f;
-        float m_TargetZoom = 0.72f;
+        float m_Zoom = 0.64f;
+        float m_TargetZoom = 0.64f;
         Vector3 m_Pivot;
         Vector3 m_PivotVel;
         float m_Shake;
