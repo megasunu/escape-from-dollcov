@@ -24,6 +24,7 @@ static class Program
         ProfileTests();
         TraderTests();
         LootTests();
+        MedicalTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -115,6 +116,32 @@ static class Program
         Check(price > 0 && item.Owner == null, "판매");
         p.Money = 0;
         Check(t.Buy(p, offer) == Trader.BuyResult.NoMoney, "돈 부족");
+    }
+
+    static void MedicalTests()
+    {
+        var h = new HealthModel();
+        var bandage = ItemDatabase.Create("med_bandage");
+        Check(!MedicalLogic.IsUseful(h, bandage, out _), "건강할 때 붕대 불필요");
+        h[BodyPartType.LeftArm].Bleeding = BleedLevel.Light;
+        h[BodyPartType.Chest].Bleeding = BleedLevel.Light;
+        Check(MedicalLogic.IsUseful(h, bandage, out _), "출혈 시 붕대 필요");
+        Check(MedicalLogic.Apply(h, bandage) && !h.IsBleeding, "붕대로 모든 가벼운 출혈 지혈");
+        h[BodyPartType.Stomach].Bleeding = BleedLevel.Heavy;
+        Check(!MedicalLogic.IsUseful(h, ItemDatabase.Create("med_bandage"), out _), "붕대로 심한 출혈 불가");
+        Check(MedicalLogic.IsUseful(h, ItemDatabase.Create("med_tourniquet"), out _), "지혈대로 심한 출혈");
+        var kit = ItemDatabase.Create("med_kit");
+        var rng = new Random(3);
+        h.ApplyDamage(BodyPartType.Chest, 40, () => (float)rng.NextDouble(), false);
+        float before = kit.Durability;
+        Check(!MedicalLogic.Apply(h, kit) && kit.Durability < before, "구급상자 치료량 소모");
+        var surgery = ItemDatabase.Create("med_surgery");
+        h.ApplyDamage(BodyPartType.RightLeg, 200, () => 1f, false);
+        Check(h[BodyPartType.RightLeg].Destroyed && MedicalLogic.IsUseful(h, surgery, out _), "파괴 부위 수술 가능");
+        Check(!MedicalLogic.Apply(h, surgery) && !h[BodyPartType.RightLeg].Destroyed && surgery.UsesLeft == 1, "수술 1회 사용");
+        var pk = ItemDatabase.Create("med_painkiller");
+        MedicalLogic.Apply(h, pk);
+        Check(h.HasPainkiller && pk.UsesLeft == 3, "진통제");
     }
 
     static void LootTests()
