@@ -444,6 +444,12 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), e.Active ? UiStyle.Good : UiStyle.Bad);
                 GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (e.Active ? "" : " (폐쇄)"), UiStyle.Center);
             }
+            if (World.Drop != null)
+            {
+                var dp = ToMap(World.Drop.transform.position);
+                UiStyle.Fill(new Rect(dp.x - 7, dp.y - 7, 14, 14), new Color(1f, 0.45f, 0.25f));
+                GUI.Label(new Rect(dp.x - 100, dp.y + 7, 200, 24), World.Drop.Landed ? "보급품" : "보급품 (낙하 중)", UiStyle.Center);
+            }
             if (World.Cache != null)
             {
                 var cp = ToMap(World.Cache.transform.position);

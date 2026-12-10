@@ -39,6 +39,9 @@ namespace Dollcov.Game
         public bool HasBoss { get; private set; }
         /// <summary>이번 판의 잠긴 보급고 (없을 수도 있음).</summary>
         public LootContainer Cache { get; private set; }
+        /// <summary>이번 판의 보급품 (아직 안 떨어졌으면 null).</summary>
+        public Airdrop Drop { get; private set; }
+        float m_DropAt = -1f;
 
         public const float HalfSize = 75f;
         public const float ExtractSeconds = 7f;
@@ -79,6 +82,8 @@ namespace Dollcov.Game
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             w.Generate(profile, cam);
+            // 보급품 투하: 판의 30~60% 지점에서 (75% 확률)
+            w.m_DropAt = w.m_Rng.NextDouble() < 0.75 ? w.Duration * w.R(0.3f, 0.6f) : -1f;
             return w;
         }
 
@@ -540,6 +545,21 @@ namespace Dollcov.Game
             if (data != null) m_Nav = NavMesh.AddNavMeshData(data);
         }
 
+        void SpawnAirdrop()
+        {
+            for (int tries = 0; tries < 60; tries++)
+            {
+                var p = new Vector3(R(-HalfSize + 12, HalfSize - 12), 0, R(-HalfSize + 12, HalfSize - 12));
+                if (!NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas)) continue;
+                if (Physics.Raycast(hit.position + Vector3.up * 0.5f, Vector3.up, 60f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) continue; // 지붕 아래 제외
+                if (Vector3.Distance(hit.position, Player.transform.position) < 25f) continue;
+                Drop = Airdrop.Create(transform, hit.position, m_Rng, 2f * Map.LootRichness);
+                Notice.Show("보급품이 투하됩니다! 붉은 연기를 찾으세요 (지도 M)", new Color(1f, 0.6f, 0.3f), 6f);
+                Sfx.Play2D(Sfx.Beep, 0.8f);
+                return;
+            }
+        }
+
         // ── 진행 관리 ────────────────────────────
 
         void Update()
@@ -559,6 +579,12 @@ namespace Dollcov.Game
                 m_DeathTimer -= dt;
                 if (m_DeathTimer <= 0f) End(false, "사망");
                 return;
+            }
+
+            if (Drop == null && m_DropAt > 0f && Duration - TimeLeft >= m_DropAt)
+            {
+                m_DropAt = -1f;
+                SpawnAirdrop();
             }
 
             ExtractionPoint inside = null;
