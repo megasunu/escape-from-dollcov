@@ -185,10 +185,9 @@ namespace Dollcov.Game
                 var c = cover ? top : m_SkinColor;
                 if (sh == "shoulders_square") Piece(PrimitiveType.Cube, Model, pos, new Vector3(0.085f, 0.065f, 0.085f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨세모근", 0f, !cover);
                 else Piece(PrimitiveType.Sphere, Model, pos, Vector3.one * (sh == "shoulders_narrow" ? 0.078f : 0.088f) * w, c, cover ? 0.1f : m_SkinSmooth, "어깨세모근", 0f, !cover);
-                // 쇄골: 목 밑에서 어깨 끝으로 (맨살일 때만 보임)
-                if (!cover)
+                // 쇄골: 목 밑에서 어깨 끝으로 (옷·몸 덮개 아래 살짝 도드라짐)
                 {
-                    var cb = Piece(PrimitiveType.Capsule, Model, new Vector3(s * 0.055f * w, sk.T(1.275f), 0.05f * w), new Vector3(0.014f, 0.045f * w, 0.014f), m_SkinColor, m_SkinSmooth, "쇄골", 0f, true);
+                    var cb = Piece(PrimitiveType.Capsule, Model, new Vector3(s * 0.055f * w, sk.T(1.272f), 0.046f * w), new Vector3(0.013f, 0.045f * w, 0.013f), top, 0.1f, "쇄골");
                     cb.transform.localRotation = Quaternion.Euler(0, s * -12f, s * 82f);
                 }
             }
