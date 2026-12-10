@@ -41,6 +41,7 @@ namespace Dollcov.Game
         DollVisual m_Preview;
         Transform m_PreviewHolder;
         int m_PreviewHair = -1, m_PreviewOutfit = -1;
+        int m_ShownLook = -1;
         ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
@@ -82,11 +83,13 @@ namespace Dollcov.Game
                 m_PreviewHair = P.HairColorIndex;
                 m_PreviewOutfit = P.OutfitColorIndex;
                 m_ShownWeapon = m_ShownArmor = m_ShownBag = null;
+                m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
             }
             var lo = P.Loadout;
             var weapon = lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
-            if (weapon != m_ShownWeapon) { m_ShownWeapon = weapon; m_Preview.SetWeapon(weapon?.Def); }
+            int look = weapon?.AttachVersion ?? 0;
+            if (weapon != m_ShownWeapon || look != m_ShownLook) { m_ShownWeapon = weapon; m_ShownLook = look; m_Preview.SetWeapon(weapon?.Def, weapon); }
             var armor = lo.Get(EquipSlot.Armor);
             if (armor != m_ShownArmor) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
             var bag = lo.Get(EquipSlot.Backpack);

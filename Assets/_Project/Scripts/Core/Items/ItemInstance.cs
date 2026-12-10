@@ -31,6 +31,8 @@ namespace Dollcov.Core.Items
         WeaponStats m_Effective;
         int m_EffectiveVersion = -1;
         int m_AttachVersion;
+        /// <summary>부착물이 바뀔 때마다 늘어난다 (겉모습 갱신용).</summary>
+        public int AttachVersion => m_AttachVersion;
 
         /// <summary>부착물을 반영한 실제 무기 성능. 무기가 아니면 null.</summary>
         public WeaponStats Weapon

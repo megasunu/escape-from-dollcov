@@ -179,7 +179,10 @@ namespace Dollcov.Game
         }
 
         /// <summary>들고 있는 총의 모양을 바꾼다.</summary>
-        public void SetWeapon(ItemDefinition def)
+        public void SetWeapon(ItemDefinition def) => SetWeapon(def, null);
+
+        /// <summary>총을 든 모습. 물건을 주면 부착물도 그린다.</summary>
+        public void SetWeapon(ItemDefinition def, ItemInstance inst)
         {
             for (int i = m_Gun.transform.childCount - 1; i >= 0; i--)
             {
@@ -203,7 +206,29 @@ namespace Dollcov.Game
             Prim.Box(m_Gun.transform, new Vector3(0, -thick * 0.9f, 0.02f), new Vector3(0.04f, 0.1f, 0.05f), col * 0.8f, false, "손잡이");
             if (def.Height >= 2)
                 Prim.Box(m_Gun.transform, new Vector3(0, -thick, length * 0.35f), new Vector3(0.04f, 0.12f, 0.06f), col * 0.7f, false, "탄창");
-            Muzzle.localPosition = new Vector3(0, 0, length - 0.06f);
+            float muzzleZ = length - 0.06f;
+            if (inst?.Attachments != null)
+            {
+                var dark = Mats.Hex(0x26262A);
+                var muzzle = inst.GetAttachment(AttachmentSlot.Muzzle);
+                if (muzzle != null)
+                {
+                    float ml = muzzle.Def.Id == "att_suppressor" ? 0.2f : 0.07f;
+                    float mt = muzzle.Def.Id == "att_suppressor" ? 0.05f : 0.042f;
+                    Prim.Box(m_Gun.transform, new Vector3(0, 0, muzzleZ + ml * 0.5f), new Vector3(mt, mt, ml), dark, false, "총구");
+                    muzzleZ += ml;
+                }
+                var optic = inst.GetAttachment(AttachmentSlot.Optic);
+                if (optic != null)
+                {
+                    float ol = optic.Def.Width >= 2 ? 0.16f : 0.07f;
+                    Prim.Box(m_Gun.transform, new Vector3(0, thick * 0.5f + 0.03f, length * 0.3f), new Vector3(0.035f, 0.045f, ol), dark, false, "조준기");
+                }
+                var mag = inst.GetAttachment(AttachmentSlot.Magazine);
+                if (mag != null)
+                    Prim.Box(m_Gun.transform, new Vector3(0, -thick - 0.05f, length * 0.35f), new Vector3(0.042f, 0.2f, 0.065f), dark, false, "확장탄창");
+            }
+            Muzzle.localPosition = new Vector3(0, 0, muzzleZ);
             ApplyArmPose(m_Recoil);
         }
 

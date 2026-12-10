@@ -24,7 +24,12 @@ namespace Dollcov.Game
         public Gun CurrentGun { get; private set; }
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
+        int m_GunLook;
         public bool IsSprinting { get; private set; }
+        public const float MaxStamina = 100f;
+        /// <summary>달리기 체력. 다 쓰면 25까지 회복될 때까지 달릴 수 없다.</summary>
+        public float Stamina { get; private set; } = MaxStamina;
+        public bool Exhausted { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool FlashlightOn { get; private set; }
         public int Kills;
@@ -128,7 +133,13 @@ namespace Dollcov.Game
                 CurrentGun?.CancelReload();
                 m_GunItem = want;
                 CurrentGun = want != null && want.Def.Weapon != null ? new Gun(want) : null;
-                Visual.SetWeapon(want?.Def);
+                Visual.SetWeapon(want?.Def, want);
+                m_GunLook = want?.AttachVersion ?? 0;
+            }
+            else if (want != null && want.AttachVersion != m_GunLook)
+            {
+                m_GunLook = want.AttachVersion;
+                Visual.SetWeapon(want.Def, want);
             }
             var armor = Loadout.Get(EquipSlot.Armor);
             if (armor != m_ArmorShown)
@@ -191,8 +202,19 @@ namespace Dollcov.Game
             Vector3 right = Cam != null ? Cam.FlatRight : Vector3.right;
             Vector3 dir = fwd * input.y + right * input.x;
 
-            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null;
+            bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted;
             if (wantSprint && IsCrouching) SetCrouch(false);
+            if (wantSprint)
+            {
+                Stamina = Mathf.Max(0f, Stamina - 15f * dt);
+                if (Stamina <= 0f) { Exhausted = true; Sfx.Play2D(Sfx.Breath, 0.5f); }
+            }
+            else
+            {
+                float regen = input.sqrMagnitude > 0.01f ? 9f : 16f;
+                Stamina = Mathf.Min(MaxStamina, Stamina + regen * dt);
+                if (Exhausted && Stamina >= 25f) Exhausted = false;
+            }
             IsSprinting = wantSprint;
             bool slow = !InputBlocked && GameInput.Walk;
             float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);

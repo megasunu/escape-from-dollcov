@@ -385,6 +385,14 @@ namespace Dollcov.Game
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
                           $"수류탄 {nades}";
             GUI.Label(new Rect(W - 360, H - 160, 340, 26), text, UiStyle.RightLabel);
+
+            // 달리기 체력
+            if (Player.Stamina < PlayerController.MaxStamina - 0.5f)
+            {
+                var sr = new Rect(W / 2 - 110, H - 46, 220, 8);
+                UiStyle.Bar(sr, Player.Stamina / PlayerController.MaxStamina,
+                    Player.Exhausted ? UiStyle.Bad : new Color(0.85f, 0.85f, 0.6f), new Color(0, 0, 0, 0.55f));
+            }
         }
 
         void DrawMap(float W, float H)

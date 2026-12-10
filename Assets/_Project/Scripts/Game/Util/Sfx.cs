@@ -10,7 +10,7 @@ namespace Dollcov.Game
     public static class Sfx
     {
         public static AudioClip Pistol, Smg, Shotgun, Rifle, Dmr, Hit, Ricochet, Empty, ReloadStart, ReloadEnd,
-            Step, Beep, Pickup, Death, Heal, UiClick, Explosion, Swish, Throw;
+            Step, Beep, Pickup, Death, Heal, UiClick, Explosion, Swish, Throw, Breath;
 
         static readonly List<AudioSource> s_Pool = new List<AudioSource>();
         static Transform s_Root;
@@ -42,6 +42,12 @@ namespace Dollcov.Game
             Explosion = Make("explosion", 1.4f, t => Mathf.Clamp((N() * Mathf.Exp(-t * 4f) + Mathf.Sin(t * 2 * Mathf.PI * 45f * (1f - t * 0.4f)) * Mathf.Exp(-t * 3f)) * 1.1f, -1f, 1f));
             Swish = Make("swish", 0.2f, t => N() * Mathf.Sin(Mathf.PI * t / 0.2f) * 0.35f);
             Throw = Make("throw", 0.15f, t => N() * Mathf.Exp(-t * 20f) * 0.3f + Click(t, N(), 0.02f));
+            // 숨찬 소리: 들숨 날숨 두 번
+            Breath = Make("breath", 1.3f, t =>
+            {
+                float env = Mathf.Max(0f, Mathf.Sin(Mathf.PI * (t % 0.65f) / 0.65f));
+                return N() * env * env * 0.18f;
+            });
             UiClick = Make("ui", 0.04f, t => Mathf.Sin(t * 2 * Mathf.PI * 1500f) * Mathf.Exp(-t * 90f) * 0.25f);
         }
 

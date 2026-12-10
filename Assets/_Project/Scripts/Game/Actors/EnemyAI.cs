@@ -140,6 +140,16 @@ namespace Dollcov.Game
             if (weaponId != null)
             {
                 m_Weapon = ItemDatabase.Create(weaponId);
+                // 정예와 저격수는 부착물을 단 총을 든다 (쓰러뜨리면 그대로 얻는다)
+                if (kind == EnemyKind.Sniper) m_Weapon.Attach(ItemDatabase.Create("att_scope"));
+                if (kind == EnemyKind.Elite)
+                {
+                    m_Weapon.Attach(ItemDatabase.Create(Random.value < 0.5f ? "att_suppressor" : "att_comp"));
+                    m_Weapon.Attach(ItemDatabase.Create("att_dot"));
+                }
+                else if (kind == EnemyKind.Soldier && Random.value < 0.12f)
+                    m_Weapon.Attach(ItemDatabase.Create("att_comp"));
+                m_Weapon.OverflowAmmo = 0;
                 m_Gun = new Gun(m_Weapon);
             }
 
@@ -155,7 +165,7 @@ namespace Dollcov.Game
             }
 
             Visual = DollVisual.Build(transform, this, DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite), kind == EnemyKind.Elite || rng.Next(2) == 0);
-            Visual.SetWeapon(m_Weapon?.Def);
+            Visual.SetWeapon(m_Weapon?.Def, m_Weapon);
             Visual.SetBlade(kind == EnemyKind.Rusher);
             Visual.SetArmor(m_Armor != null, m_Armor?.Def);
             Visual.SetHelmet(m_Helmet != null, m_Helmet?.Def);
