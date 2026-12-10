@@ -214,6 +214,21 @@ namespace Dollcov.Game
             amb.Play();
             if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas)) spawn = spawnHit.position;
 
+            // 철사 덫
+            int traps = Map.Danger >= 3 ? 6 : 3, placed = 0;
+            for (int tries = 0; tries < 80 && placed < traps; tries++)
+            {
+                var c = new Vector3(R(-HalfSize + 8, HalfSize - 8), 0, R(-HalfSize + 8, HalfSize - 8));
+                if (Vector3.Distance(c, spawn) < 25f) continue;
+                if (!NavMesh.SamplePosition(c, out var ch, 2f, NavMesh.AllAreas)) continue;
+                var dir = Quaternion.Euler(0, R(0, 180), 0) * Vector3.forward;
+                Vector3 a = ch.position - dir * 1.4f, b = ch.position + dir * 1.4f;
+                if (!NavMesh.SamplePosition(a, out var ah, 0.4f, NavMesh.AllAreas) || !NavMesh.SamplePosition(b, out var bh, 0.4f, NavMesh.AllAreas)) continue;
+                if (Physics.Linecast(ah.position + Vector3.up * 0.25f, bh.position + Vector3.up * 0.25f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) continue;
+                Tripwire.Create(t, ah.position, bh.position);
+                placed++;
+            }
+
             // 플레이어
             Player = PlayerController.Spawn(spawn, Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg, profile);
             Player.transform.SetParent(t, true);
@@ -794,6 +809,8 @@ namespace Dollcov.Game
                 m_DropAt = -1f;
                 SpawnAirdrop();
             }
+
+            for (int i = 0; i < Tripwire.Live.Count; i++) Tripwire.Live[i].Check(Player.transform.position, Player.IsCrouching);
 
             ExtractionPoint inside = null;
             BlockedExtract = null;
