@@ -92,7 +92,11 @@ Mods/
 | `stations` | `workbench`, `storage`, `infirmary`, `training`, `generator` | 불가 (효과가 코드) | `Data/Hideout/BaseHideout.cs` |
 | `containers` | `junk`, `weapons`, `medical`, `safe`, `enemybody` | 불가 | `Data/Loot/BaseContainers.cs` |
 | `enemies` | `soldier`, `rusher`, `sniper`, `elite`, `boss`, `bomber` | 불가 (행동이 코드) | `Data/Enemies/BaseEnemies.cs` |
-| `hair`, `eyes`, `outfits` | `pink`, `blue`, `navy` | 가능 | `Data/Appearance/BaseLooks.cs` |
+| `hair`, `eyes`, `outfits`, `skin`, `lips`, `sclera`, `nails` | `pink`, `blue`, `navy`, `fair`, `rose`, `white`, `red` | 가능 | `Data/Appearance/BaseLooks.cs` |
+| `body_shapes` | `front_straight`, `eyes_round`, `twin` | 가능 (생김새는 복사한 모양을 따름) | `Data/Appearance/BaseBody.cs` |
+| `nail_patterns`, `nail_finishes`, `nail_charms` | `french`, `glitter`, `gem` | 가능 | `Data/Appearance/BaseBody.cs` |
+
+적의 몸 모습은 `enemies` 표의 `Body` 칸으로 고칩니다. 예) `"Field": "Body.Pools[hair_back]", "Value": "buns:2, twin:1"`, `"Field": "Body.ColorPools[hair]", "Value": "#F2E09E"`.
 
 칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Rarity`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
 

@@ -211,19 +211,20 @@ BodyRegion       부위 아이디 (위 표의 아이디)
 BodyZone         가림 구역 (6장)
 BodyColor        공용 색 자리 (5장)
 
-BodyShape        모양 하나
+BodyRegion       부위 하나 (코드에 고정: BodyRegions.All)
+  Id, Name, Group
+  Params         조절할 수 있는 수치와 범위 (예: eyes.size 0.85~1.2). 모양이 바뀌어도 같은 수치를 쓴다
+
+BodyShape        모양 하나 (자료: Data/Appearance/BaseBody.cs, 모드 표 body_shapes)
   Id, Name, Region
-  Shape          겉모습 참조 (지금은 기본 도형 조립 이름, 나중엔 모델 경로)
-  Colors         받는 색 자리 목록
-  Params         조절할 수 있는 수치와 범위 (예: 크기 0.9~1.1)
-  Builds         지원하는 체격
-  Tags           player, enemy, boss_only, locked 등
+  Tags           player(플레이어가 고름), enemy(적이 씀), locked(잠김, 나중 단계)
+                 겉모습은 Systems/Actors/DollVisual.Body.cs 가 이름표를 보고 만든다
 
 BodyPreset       한 캐릭터의 완성된 육체 (저장되는 것)
   Shapes         부위 → 모양 아이디 (팔다리는 좌우 같음)
   Params         부위.수치 → 값
   Colors         색 자리 → 색 (0xRRGGBB)
-  Proportions    키, 머리 크기, 체격, 팔 길이, 다리 길이
+  (체형은 build 부위의 모양(마름·보통·탄탄)과 body.height·body.head·body.arm·body.leg 수치)
   OddEye         오드아이 켬/끔
   IrisRight      오른쪽 눈동자 (색, 둘째 색, 무늬). OddEye 가 꺼져 있으면 비움
   Nails          손가락 10개 → 손톱 꾸밈
@@ -235,15 +236,17 @@ NailArt          손톱 하나의 꾸밈
   Finish         마감 아이디
   Charm          붙이는 장식 아이디 (비우면 없음)
 
-BodyRule         적이 육체를 뽑는 규칙
-  Fixed          반드시 이 모양 (종류 구분용)
-  Pools          부위 → (모양 아이디, 가중치) 목록
-  ColorPools     색 자리 → 고를 수 있는 색 목록
-  Forbidden      못 쓰는 모양·색
+BodyRule         적이 육체를 뽑는 규칙 (모드에서 고치기 쉽게 글자로 적는다)
+  Fixed          부위 → 반드시 이 모양 (종류 구분용)
+  Pools          부위 → "모양:가중치, 모양:가중치"
+  ColorPools     색 자리 → "#RRGGBB, #RRGGBB"
+  ParamPools     수치 → "최소~최대"
+  RightIris      오드아이 오른쪽 눈동자 "색,둘째색,무늬" (저격 인형의 기계 눈)
 ```
 
 - 모양 목록은 `Data/Appearance/BaseBody.cs`, 적 규칙은 `Data/Enemies` 의 각 적 정의에 `Body` 필드로 붙인다.
-- 모드 표 이름: `body_shapes`, `body_rules`, `nail_patterns`, `nail_finishes`, `nail_charms` 를 더한다. 기존 `hair`, `eyes` 색 표는 그대로 둔다.
+- 모드 표 이름: `body_shapes`, `nail_patterns`, `nail_finishes`, `nail_charms`, 색 표 `skin`, `lips`, `sclera`, `nails` 를 더했다.
+  적 규칙은 기존 `enemies` 표의 `Body.Pools[hair_back]` 같은 칸으로 고친다. 기존 `hair`, `eyes` 색 표는 그대로 둔다.
 - 의상 쪽 `CostumePreset` 은 따로 두고, 한 캐릭터 = `BodyPreset` + `CostumePreset` 으로 묶는다.
 
 ## 8. 화면 층 (유니티)
@@ -297,10 +300,12 @@ BodyRule         적이 육체를 뽑는 규칙
 
 ## 13. 작업 순서
 
+> 1~7번은 기본 도형으로 만들어 두었다. 8번은 정식 미술 단계에서 한다.
+
 1. **규칙 층**: `BodyRegion`, `BodyShape`, `BodyPreset`, 등록부, 모드 표, 자동 검사 (`ETC/Tools/CoreTests`).
 2. **기존 외형 옮기기**: 머리 모양 5개와 색을 모양 자료로 옮기고 저장 변환을 넣는다. 겉모습은 지금과 똑같아야 한다.
 3. **뼈대 나누기**: 팔꿈치·무릎 관절을 더하고, `DollVisual` 을 뼈대 / 육체 붙이기로 나눈다. 판정은 그대로인지 검사한다.
-4. **부위 채우기**: 표의 부위를 기본 도형으로 하나씩 채운다 (부위마다 최소 2개).
+4. **부위 채우기**: 표의 부위를 기본 도형으로 하나씩 채운다 (부위마다 최소 2개. 자동 검사가 확인한다).
 5. **피부**: 재질, 관절 표현, 표식, 전투 중 손상 표시.
 6. **적 규칙**: `EnemyPalette` 를 `BodyRule` 로 바꾸고 적 종류별 규칙을 자료로 쓴다.
 7. **꾸미기 화면**: 탭 4개, 손톱 꾸미기 창, 무작위, 저장 칸.
