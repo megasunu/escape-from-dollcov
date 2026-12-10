@@ -1,0 +1,59 @@
+# 유니티 생성 폴더
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 자산 상점 도구
+/[Aa]ssets/AssetStoreTools*
+
+# 편집기 자동 생성
+/[Aa]ssets/Plugins/Editor/JetBrains*
+.vs/
+.vscode/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 충돌 정리 잔여물
+sysinfo.txt
+*.orig
+*.orig.meta
+
+# 빌드 결과
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# 스팀 개발용 앱 번호 파일 (각자 컴퓨터에서 생성)
+steam_appid.txt
+
+# 운영체제
+.DS_Store
+Thumbs.db
+desktop.ini
