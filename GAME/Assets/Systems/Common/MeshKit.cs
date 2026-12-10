@@ -181,7 +181,9 @@ namespace Dollcov.Game
                 r.Add(new Vector2(width * 0.5f * prof, thick * 0.5f * Mathf.Lerp(1f, 0.5f, t)));
                 // 뿌리(짙음) → 가운데(본색) → 끝(끝색)
                 var cc = Color.Lerp(root, md, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.4f, t)));
-                col.Add(Color.Lerp(cc, tip, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t))));
+                var tc = Color.Lerp(cc, tip, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t)));
+                tc.a = Mathf.Lerp(1f, 0.1f, Mathf.Pow(t, 1.6f)); // 외곽선 굵기 (끝으로 갈수록 가늘게)
+                col.Add(tc);
             }
             var m = Loft(c, r, 10, col, side, true, false);
             return Store(key, m);

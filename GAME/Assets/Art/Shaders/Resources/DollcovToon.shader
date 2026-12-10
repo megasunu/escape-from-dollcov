@@ -108,11 +108,12 @@ Shader "Dollcov/Toon"
             #include "UnityCG.cginc"
 
             fixed4 _OutlineColor;
-            half _Outline;
+            half _Outline, _UseVColor;
 
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; UNITY_FOG_COORDS(0) };
 
-            v2f vert (appdata_base v)
+            v2f vert (appdata v)
             {
                 v2f o;
                 float4 p = UnityObjectToClipPos(v.vertex);
@@ -121,7 +122,8 @@ Shader "Dollcov/Toon"
                 float len = length(off);
                 off = len > 1e-5 ? off / len : float2(0, 0);
                 off.x *= _ScreenParams.y / _ScreenParams.x;
-                p.xy += off * _Outline * p.w;
+                // 정점 색의 알파로 굵기를 줄인다 (머리카락 끝이 뭉치지 않게)
+                p.xy += off * _Outline * lerp(1.0, v.color.a, _UseVColor) * p.w;
                 o.pos = p;
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
