@@ -21,18 +21,20 @@ namespace Dollcov.Game
         /// <summary>그린 영역의 아래쪽 y를 돌려준다.</summary>
         public static float Draw(InventoryUI inv, Loadout lo, float x, float y, bool showKeys)
         {
-            inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 96), showKeys ? "주무기 (1)" : "주무기");
-            inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 96), showKeys ? "보조무기 (2)" : "보조무기");
-            y += 108;
+            inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 100), showKeys ? "주무기 (1)" : "주무기");
+            inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 100), showKeys ? "보조무기 (2)" : "보조무기");
+            y += 110;
             inv.DrawSlot(EquipSlot.Helmet, new Rect(x, y, 120, 120), "방탄모");
             inv.DrawSlot(EquipSlot.Armor, new Rect(x + 130, y, 150, 120), "방탄조끼");
             inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 290, y, 150, 120), "배낭");
-            y += 158;
+            y += 128;
+            // 무게는 따로 한 줄에 적는다 (아래 칸 이름과 겹치지 않게)
             float kg = lo.TotalWeight();
             string col = kg > Loadout.HeavyLimit ? "f66" : kg > Loadout.LightLimit ? "fc6" : "aaa";
-            GUI.Label(new Rect(x + 240, y - 30, 300, 24),
+            GUI.Label(new Rect(x, y, 520, 22),
                 $"<color=#{col}>무게 {kg:0.0} / {Loadout.LightLimit:0}kg</color>" + (kg > Loadout.HeavyLimit ? " <color=#f66>(달리기 불가)</color>" : kg > Loadout.LightLimit ? " <color=#fc6>(느려짐)</color>" : ""),
-                UiStyle.Tiny);
+                UiStyle.Small);
+            y += 54;
             inv.DrawGrid(lo.Pockets, new Vector2(x, y), "주머니");
             inv.DrawGrid(lo.Secure, new Vector2(x + 240, y), "<color=#8cf>보안 상자</color> <color=#888>(죽어도 남음)</color>");
             y += lo.Secure.Height * InventoryUI.Cell + 40;

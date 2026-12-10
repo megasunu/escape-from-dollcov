@@ -20,7 +20,7 @@ namespace Dollcov.Game
         public static readonly Color Warn = new Color(1f, 0.8f, 0.4f);
         public static readonly Color Muted = new Color(0.65f, 0.66f, 0.7f);
 
-        public static GUIStyle TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel;
+        public static GUIStyle TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight;
         static Font s_Font;
         static bool s_Ready;
         static readonly Dictionary<Color, Texture2D> s_Tex = new Dictionary<Color, Texture2D>();
@@ -56,6 +56,7 @@ namespace Dollcov.Game
             RightLabel = Make(18, Color.white);
             RightLabel.alignment = TextAnchor.MiddleRight;
             Tiny.wordWrap = false;
+            TinyRight = new GUIStyle(Tiny) { alignment = TextAnchor.MiddleRight };
             Small.wordWrap = true;
 
             Button = new GUIStyle(GUI.skin.button) { font = s_Font, fontSize = 18, richText = true };

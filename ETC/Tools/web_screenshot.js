@@ -11,6 +11,9 @@ require('fs').mkdirSync(out, { recursive: true });
 const STEPS = [
   ['shot', '1_title'],
   ['click', 241, 376], ['wait', 4000], ['shot', '2_hideout'],   // 은신처로
+  ['click', 828, 29], ['wait', 1500], ['shot', '2b_looks'],     // 외형 탭
+  ['click', 931, 29], ['wait', 1500], ['shot', '2c_records'],   // 기록 탭
+  ['click', 415, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
   ['click', 1475, 29], ['wait', 2000], ['shot', '3_maps'],      // 출격 ▶
   ['click', 293, 731], ['wait', 20000], ['shot', '4_raid'],     // 외곽 공장지대로 출격
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],

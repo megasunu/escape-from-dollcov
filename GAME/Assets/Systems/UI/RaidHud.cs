@@ -302,11 +302,15 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(1f, 1f, 0.97f, Mathf.Clamp01((Player.BlindUntil - Time.time) / 1.2f) * 0.97f));
 
             DrawDamageNumbers();
-            DrawTopBar(W);
-            DrawHealth(H);
-            DrawWeapon(W, H);
-            DrawThrowSelect(W, H);
-            DrawCenter(W, H);
+            // 가방을 열면 위쪽 정보 상자들이 가방 창과 겹치므로 감춘다
+            if (!m_InventoryOpen)
+            {
+                DrawTopBar(W);
+                DrawHealth(H);
+                DrawWeapon(W, H);
+                DrawThrowSelect(W, H);
+                DrawCenter(W, H);
+            }
             Notice.Draw(W, H * 0.7f);
 
             if (m_MapOpen && !m_InventoryOpen) DrawMap(W, H);
@@ -414,7 +418,7 @@ namespace Dollcov.Game
             string loadedId = AmmoLogic.LoadedId(gun.Item);
             int reserve = Profile.Loadout.CountCarried(loadedId);
             var ammoCol = gun.Item.LoadedAmmo == 0 ? UiStyle.Bad : Color.white;
-            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 42, 200, 40), $"{gun.Item.LoadedAmmo} <size=20>/ {reserve}</size>", UiStyle.Title, ammoCol);
+            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 44, 200, 60), $"{gun.Item.LoadedAmmo} <size=20>/ {reserve}</size>", UiStyle.Title, ammoCol);
             string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
             GUI.Label(new Rect(r.x + 200, r.y + 52, 130, 24), slot, UiStyle.Small);
             GUI.Label(new Rect(r.x + 200, r.y + 76, 140, 24), (def.Weapon.Automatic ? "자동 · " : "반자동 · ") + (ItemDatabase.Get(loadedId)?.ShortName ?? ""), UiStyle.Small);
@@ -480,7 +484,7 @@ namespace Dollcov.Game
         string ThrowText(int kind, int count)
         {
             string name = PlayerController.ThrowKindNames[kind] + " " + count;
-            return Player.ThrowKind == kind ? "<color=#fd6><b>▶" + name + "</b></color>" : "<color=#999>" + name + "</color>";
+            return Player.ThrowKind == kind ? "<color=#fd6><b>▶" + name + "</b></color>" : "<color=#bbb>" + name + "</color>";
         }
 
         /// <summary>투척 키를 누르고 있는 동안 고르기 창.</summary>
@@ -535,7 +539,10 @@ namespace Dollcov.Game
                           (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
                           ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes);
-            GUI.Label(new Rect(W - 360, H - 160, 340, 26), text, UiStyle.RightLabel);
+            // 밝은 바닥 위에서도 읽히도록 반투명 띠를 깐다
+            var tr = new Rect(W - 360, H - 162, 340, 28);
+            UiStyle.Fill(tr, new Color(0.05f, 0.05f, 0.07f, 0.72f));
+            GUI.Label(new Rect(tr.x, tr.y + 1, tr.width - 10, 26), text, UiStyle.RightLabel);
 
             // 달리기 체력
             if (Player.Stamina < PlayerController.MaxStamina - 0.5f)
@@ -661,8 +668,10 @@ namespace Dollcov.Game
             float C = InventoryUI.Cell;
 
             var left = new Rect(40, 60, 560, H - 120);
-            UiStyle.PanelBox(left, "내 장비  (Tab 닫기 · Ctrl+클릭 빠른 이동 · 끄는 중 R 회전 · 우클릭 메뉴)");
-            float x = left.x + 20, y = left.y + 56;
+            UiStyle.PanelBox(left, "내 장비");
+            GUI.Label(new Rect(left.x + 100, left.y + 4, left.width - 112, 28),
+                "<color=#aab>Tab 닫기 · Ctrl+클릭 빠른 이동 · 끄는 중 R 회전 · 우클릭 메뉴</color>", UiStyle.TinyRight);
+            float x = left.x + 20, y = left.y + 50;
             LoadoutPanel.Draw(m_Inv, lo, x, y, true);
 
             if (m_Looting != null && m_Looting.Grid != null)
@@ -675,7 +684,10 @@ namespace Dollcov.Game
             }
             else
             {
-                GUI.Label(new Rect(W - 520, 70, 480, 60), "상자 앞에서 F를 누르면 이곳에 내용물이 보입니다.", UiStyle.Small);
+                var hint = new Rect(W - 460, 60, 420, 64);
+                UiStyle.PanelBox(hint);
+                GUI.Label(new Rect(hint.x + 16, hint.y + 10, hint.width - 32, hint.height - 16),
+                    $"<color=#aab>상자나 쓰러진 적 앞에서 <b>{K(GameInput.Action.Interact)}</b>를 누르면 이곳에 내용물이 보입니다.</color>", UiStyle.Small);
             }
             m_Inv.EndFrame();
         }

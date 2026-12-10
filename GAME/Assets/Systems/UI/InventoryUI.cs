@@ -280,12 +280,16 @@ namespace Dollcov.Game
             if (acceptHover)
                 UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) || (it != null && it.Def.Weapon != null && m_Drag.Def.Attachment != null) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
 
+            // 칸 이름은 위쪽 띠에 따로 적고, 물건은 그 아래에 그려 글자가 겹치지 않게 한다
+            const float LabelH = 20f;
+            UiStyle.Fill(new Rect(r.x + 1, r.y + 1, r.width - 2, LabelH - 1), new Color(0, 0, 0, 0.35f));
+            var body = new Rect(r.x, r.y + LabelH, r.width, r.height - LabelH);
             if (it != null && it != m_Drag)
             {
                 // 칸 안에 비율을 지켜 맞춘다
-                float s = Mathf.Min((r.width - 8) / (it.Def.Width * Cell), (r.height - 8) / (it.Def.Height * Cell), 1f);
+                float s = Mathf.Min((body.width - 8) / (it.Def.Width * Cell), (body.height - 8) / (it.Def.Height * Cell), 1f);
                 var ir = new Rect(0, 0, it.Def.Width * Cell * s, it.Def.Height * Cell * s);
-                ir.center = r.center;
+                ir.center = body.center;
                 DrawItem(it, ir, false);
                 if (r.Contains(mouse))
                 {
@@ -312,7 +316,7 @@ namespace Dollcov.Game
                     }
                 }
             }
-            GUI.Label(new Rect(r.x + 6, r.y + 2, r.width, 20), label, UiStyle.Tiny);
+            GUI.Label(new Rect(r.x + 6, r.y + 2, r.width - 8, LabelH - 2), "<color=#aab>" + label + "</color>", UiStyle.Tiny);
 
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && r.Contains(mouse))
             {

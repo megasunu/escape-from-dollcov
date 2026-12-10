@@ -19,6 +19,7 @@ namespace Dollcov.Game
             Quests,
             Stations,
             Looks,
+            Records,
         }
 
         public GameFlow Flow;
@@ -270,8 +271,10 @@ namespace Dollcov.Game
                 case Tab.Quests: DrawQuests(W, H); break;
                 case Tab.Stations: DrawStations(W, H); break;
                 case Tab.Looks: DrawLooks(W, H); break;
+                case Tab.Records: DrawRecords(W, H); break;
             }
-            DrawStash(W, H);
+            // 외형 탭에서는 창고 대신 외형 창을 오른쪽에 두어 캐릭터가 가려지지 않게 한다
+            if (m_Tab != Tab.Looks) DrawStash(W, H);
             HandlePreviewDrag(W, H);
             Notice.Draw(W, H - 140);
             m_Inv.EndFrame();
@@ -290,11 +293,11 @@ namespace Dollcov.Game
 
             int ready = 0;
             foreach (var q in P.Quests) if (q.Status == QuestStatus.ReadyToClaim) ready++;
-            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", "외형" };
+            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", "외형", "기록" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(520 + i * 132, 14, 124, 42), tabs[i], style))
+                if (GUI.Button(new Rect(440 + i * 124, 14, 116, 42), tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
@@ -303,8 +306,8 @@ namespace Dollcov.Game
 
             // 등급과 경험치
             long cur = PlayerProfile.XpForLevel(P.Level), next = PlayerProfile.XpForLevel(P.Level + 1);
-            GUI.Label(new Rect(1200, 8, 300, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
-            UiStyle.Bar(new Rect(1200, 40, 300, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+            GUI.Label(new Rect(W - 600, 8, 300, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
+            UiStyle.Bar(new Rect(W - 600, 40, 300, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
 
             if (GUI.Button(new Rect(W - 280, 10, 260, 52), "출격 ▶", UiStyle.BigButton))
             {
@@ -590,7 +593,7 @@ namespace Dollcov.Game
             var lo = P.Loadout;
             var r = new Rect(24, 90, 560, H - 110);
             UiStyle.PanelBox(r, "출격 장비  (죽으면 잃습니다)");
-            float x = r.x + 20, y = r.y + 56;
+            float x = r.x + 20, y = r.y + 50;
             LoadoutPanel.Draw(m_Inv, lo, x, y, false);
 
             // 지난 출격 장비 다시 사기 (총이 하나도 없을 때)
@@ -655,10 +658,24 @@ namespace Dollcov.Game
             if (e.type == EventType.MouseUp) m_DraggingPreview = false;
         }
 
+        /// <summary>창고 탭 가운데: 캐릭터가 잘 보이도록 위쪽에 짧은 요약만 적는다.</summary>
         void DrawCharacterInfo(float W, float H)
         {
             var area = PreviewArea(W, H);
             var s = P.Stats;
+            float rate = s.Raids > 0 ? s.Survived * 100f / s.Raids : 0;
+            var r = new Rect(area.x + 20, area.y + 14, area.width - 40, 64);
+            UiStyle.Fill(r, new Color(0.05f, 0.05f, 0.07f, 0.6f));
+            GUI.Label(new Rect(r.x, r.y + 6, r.width, 28), $"<b>{P.Name}</b>   <color=#aaa>출격 {s.Raids} · 생존 {rate:0}% · 처치 {s.Kills}</color>", UiStyle.Center);
+            GUI.Label(new Rect(r.x, r.y + 36, r.width, 22), "<color=#99a>끌어서 돌려 보기 · 능력치와 업적은 [기록] 탭</color>", UiStyle.Center);
+        }
+
+        /// <summary>기록 탭: 능력치, 업적, 전적.</summary>
+        void DrawRecords(float W, float H)
+        {
+            var area = PreviewArea(W, H);
+            var s = P.Stats;
+            UiStyle.Fill(new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20), new Color(0.04f, 0.04f, 0.05f, 0.75f));
             // 능력치
             var sr = new Rect(area.x + 20, area.y + 20, area.width - 40, 170);
             UiStyle.PanelBox(sr, "능력치 (쓸수록 오릅니다)");
@@ -687,16 +704,16 @@ namespace Dollcov.Game
                 bool got = P.Achievements.Contains(a.Id);
                 var cell = new Rect(ar.x + 16 + (i % 2) * colW, ar.y + 44 + (i / 2) * rowH, colW - 8, rowH);
                 string mark = got ? "<color=#fd6>★</color>" : "<color=#555>☆</color>";
-                string name = got ? a.Name : "<color=#888>" + a.Name + "</color>";
-                GUI.Label(cell, $"{mark} {name}  <color=#999>{a.Description}</color>", UiStyle.Tiny);
+                string name = got ? "<b>" + a.Name + "</b>" : "<color=#bbb>" + a.Name + "</color>";
+                GUI.Label(cell, $"{mark} {name}\n<color=#999>{a.Description}</color>", UiStyle.Tiny);
             }
 
             var r = new Rect(area.x + 20, area.yMax - 150, area.width - 40, 130);
-            UiStyle.PanelBox(r, P.Name + " 의 기록");
+            UiStyle.PanelBox(r, P.Name + "의 기록");
             float rate = s.Raids > 0 ? s.Survived * 100f / s.Raids : 0;
             GUI.Label(new Rect(r.x + 16, r.y + 44, r.width - 32, 80),
                 $"출격 {s.Raids}회 · 생존 {s.Survived}회 ({rate:0}%) · 사망 {s.Deaths}회 · 처치 {s.Kills}\n" +
-                $"누적 수익 {UiStyle.Money(s.TotalEarned)}\n<color=#aaa>캐릭터를 끌어서 돌려 볼 수 있습니다</color>",
+                $"누적 수익 {UiStyle.Money(s.TotalEarned)}",
                 UiStyle.Small);
         }
 
@@ -778,8 +795,9 @@ namespace Dollcov.Game
         void DrawLooks(float W, float H)
         {
             var area = PreviewArea(W, H);
-            var r = new Rect(area.x + 20, area.yMax - 410, area.width - 40, 390);
-            UiStyle.PanelBox(r, "외형");
+            // 캐릭터가 가운데에 잘 보이도록 외형 창은 오른쪽(창고 자리)에 둔다
+            var r = new Rect(W - 700, 90, 680, 390);
+            UiStyle.PanelBox(r, "외형  <color=#99a><size=14>가운데 캐릭터를 끌어서 돌려 보기</size></color>");
             // 머리 모양 · 눈 색 · 장식 (위쪽 세 줄)
             float oy = r.y + 236;
             GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "머리 모양", UiStyle.Label);
