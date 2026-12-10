@@ -633,11 +633,15 @@ def main():
     skel = json.load(open(skel_path, encoding="utf-8"))
     raw = load_bones(part_dir, load_elem(part_elem), skel["bones"])
     origin, s = frame(raw)
+    # 뼈에 쓴 것과 같은 애니메이션 비율 변형 (변형 전 뼈 위치로 만든다)
+    from proportion import Warp
+    warp = Warp({k: (v - origin) * s for k, (v, f) in raw.items()})
     del raw
     B, J = read_pose()
     bone_meshes = read_bone_meshes()
 
     muscles = load_muscles(isa_dir, isa_elem, origin, s)
+    muscles = {k: (warp(v), f) for k, (v, f) in muscles.items()}
     print("근육 %d개 (조각 합침), 삼각형 %d개" % (len(muscles), sum(len(f) for _, f in muscles.values())))
 
     vrm = VRM(vrm_path)
@@ -715,8 +719,8 @@ def main():
 
 
 # 마디별 굵기 배율 (뼈 방향과 직각인 두 방향). 실제 뼈대가 기본 몸보다 어깨·골반이 커서 피부를 조금 넓힌다.
-RADIAL = {"Hips": [1.12, 1.04], "Spine": [1.4, 1.2], "Chest": [1.5, 1.32], "UpperChest": [1.45, 1.2], "Neck": [1.12, 1.12],
-          "Shoulder": [1.15, 1.15], "UpperArm": [1.18, 1.18], "LowerArm": [1.06, 1.06], "UpperLeg": [1.05, 1.05],
+RADIAL = {"Hips": [1.12, 1.04], "Spine": [1.32, 1.1], "Chest": [1.42, 1.18], "UpperChest": [1.38, 1.1], "Neck": [1.12, 1.12],
+          "Shoulder": [1.08, 1.08], "UpperArm": [1.14, 1.14], "LowerArm": [1.06, 1.06], "UpperLeg": [1.05, 1.05],
           "LowerLeg": [1.1, 1.06], "Foot": [1.1, 1.1], "Head": [1.12, 1.2]}
 
 if __name__ == "__main__":

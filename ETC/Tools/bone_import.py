@@ -185,6 +185,11 @@ def main():
         budget = int(np.clip(diag * 10000, 300, 3500))
         meshes[k] = decimate(v, f, budget)
 
+    # 애니메이션 비율: 어깨·가슴통을 좁힌다 (ETC/Tools/proportion.py, 근육·피부도 같은 변형)
+    from proportion import Warp, arm_side
+    warp = Warp({k: v for k, (v, f) in meshes.items()})
+    meshes = {k: (warp(v, arm_side(k) or "trunk"), f) for k, (v, f) in meshes.items()}
+
     # 관절 위치와 뼈 시작·끝점
     joints = {}
     for j in skel["joints"]:
