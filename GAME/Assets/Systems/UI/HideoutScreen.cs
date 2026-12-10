@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Appearance;
 using Dollcov.Core.Items;
 using Dollcov.Core.Profile;
 using Dollcov.Core.Progress;
@@ -41,8 +42,13 @@ namespace Dollcov.Game
 
         DollVisual m_Preview;
         Transform m_PreviewHolder;
-        int m_PreviewHair = -1, m_PreviewOutfit = -1, m_PreviewLook = -1;
+        string m_PreviewKey;
         int m_ShownLook = -1;
+        BodyEditor m_BodyEd;
+        Camera m_Cam;
+        Vector3 m_CamBasePos;
+        Quaternion m_CamBaseRot;
+        float m_CamBaseFov;
         bool m_AsOperator;
         int m_TraderIndex;
         Rebuy.PlanResult m_RebuyPlan;
@@ -65,11 +71,20 @@ namespace Dollcov.Game
                 return "<color=#9c9>판매가 " + UiStyle.Money(b.SellPriceOf(it)) + " (" + b.Name + ")</color>";
             };
             Cursor.visible = true;
+            m_BodyEd = new BodyEditor(() => P, Flow.SaveNow, () => m_ConfirmReset = true);
+            m_Cam = Camera.main;
+            if (m_Cam != null)
+            {
+                m_CamBasePos = m_Cam.transform.position;
+                m_CamBaseRot = m_Cam.transform.rotation;
+                m_CamBaseFov = m_Cam.fieldOfView;
+            }
         }
 
         void OnDestroy()
         {
             if (m_PreviewHolder != null) Destroy(m_PreviewHolder.gameObject);
+            m_BodyEd?.SaveIfDirty();
         }
 
         public void ShowResult(RaidOutcome o) => m_Result = o;
@@ -78,40 +93,73 @@ namespace Dollcov.Game
         {
             m_Inv.Loadout = P.Loadout;
             UpdatePreview();
+            m_BodyEd.Tick();
+            if (m_Tab != Tab.Looks) m_BodyEd.SaveIfDirty();
+            UpdateCamera();
+        }
+
+        /// <summary>외형 탭에서는 보기(전신·얼굴·손)에 맞춰 카메라를 옮긴다.</summary>
+        void UpdateCamera()
+        {
+            if (m_Cam == null || m_Preview == null) return;
+            Vector3 pos = m_CamBasePos;
+            Quaternion rot = m_CamBaseRot;
+            float fov = m_CamBaseFov;
+            bool looks = m_Tab == Tab.Looks && !HideUi && !m_Result.HasValue;
+            if (looks && m_BodyEd.Focus != BodyEditor.View.Full)
+            {
+                Vector3 target;
+                float dist;
+                if (m_BodyEd.Focus == BodyEditor.View.Face) { target = m_Preview.Head.position + new Vector3(0, -0.01f, 0); dist = 0.95f; fov = 26f; }
+                else { target = (m_Preview.HandLeft.position + m_Preview.HandRight.position) * 0.5f + new Vector3(0, -0.035f, 0); dist = 0.62f; fov = 28f; }
+                var fwd = PreviewRoot != null ? PreviewRoot.forward : Vector3.forward;
+                pos = target + fwd * dist + Vector3.up * 0.02f;
+                rot = Quaternion.LookRotation(target - pos);
+            }
+            float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * 7f);
+            m_Cam.transform.position = Vector3.Lerp(m_Cam.transform.position, pos, k);
+            m_Cam.transform.rotation = Quaternion.Slerp(m_Cam.transform.rotation, rot, k);
+            m_Cam.fieldOfView = Mathf.Lerp(m_Cam.fieldOfView, fov, k);
         }
 
         void UpdatePreview()
         {
             if (PreviewRoot == null) return;
-            int face = P.HairStyleIndex * 10000 + P.EyeColorIndex * 100 + P.AccessoryIndex;
-            if (m_Preview == null || m_PreviewHair != P.HairColorIndex || m_PreviewOutfit != P.OutfitColorIndex || m_PreviewLook != face)
+            bool looks = m_Tab == Tab.Looks;
+            bool bare = looks && m_BodyEd.Bare;
+            string key = P.Body.ToText() + "|" + P.OutfitColorIndex + "|" + P.AccessoryIndex + "|" + bare + "|" + BodyDatabase.Version + "|" + LookDatabase.Version;
+            if (m_Preview == null || m_PreviewKey != key)
             {
                 if (m_PreviewHolder != null) Destroy(m_PreviewHolder.gameObject);
                 m_PreviewHolder = new GameObject("미리보기").transform;
                 m_PreviewHolder.SetParent(PreviewRoot, false);
-                m_Preview = DollVisual.Build(m_PreviewHolder, null, DollVisual.PlayerPalette(P.HairColorIndex, P.OutfitColorIndex, P.HairStyleIndex, P.EyeColorIndex, P.AccessoryIndex), true);
+                m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
+                var costume = DollVisual.PlayerPalette(P.OutfitColorIndex, P.AccessoryIndex);
+                costume.Bare = bare;
+                m_Preview = DollVisual.Build(m_PreviewHolder, null, P.Body, costume);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
-                m_PreviewHair = P.HairColorIndex;
-                m_PreviewOutfit = P.OutfitColorIndex;
-                m_PreviewLook = face;
+                m_PreviewKey = key;
                 m_ShownWeapon = m_ShownArmor = m_ShownBag = null;
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
             }
+            // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
-            var weapon = lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
-            int look = weapon?.AttachVersion ?? 0;
+            var weapon = looks ? null : lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
+            int look = (weapon?.AttachVersion ?? 0) + (looks ? 100000 : 0);
             if (weapon != m_ShownWeapon || look != m_ShownLook) { m_ShownWeapon = weapon; m_ShownLook = look; m_Preview.SetWeapon(weapon?.Def, weapon); }
-            var armor = lo.Get(EquipSlot.Armor);
-            if (armor != m_ShownArmor) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
-            var bag = lo.Get(EquipSlot.Backpack);
-            if (bag != m_ShownBag) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
+            var armor = looks ? null : lo.Get(EquipSlot.Armor);
+            if (armor != m_ShownArmor || (armor == null && looks)) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
+            var bag = looks ? null : lo.Get(EquipSlot.Backpack);
+            if (bag != m_ShownBag || (bag == null && looks)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
+            m_Preview.ShowHands(looks && m_BodyEd.ShowHands);
 
             // 평소엔 카메라 쪽을 보며 살짝 몸을 흔들고, 끌어서 돌린 뒤 3초가 지나면 천천히 정면으로 돌아온다
+            // 얼굴·손 보기에서는 흔들지 않고 정면을 본다
             if (m_DraggingPreview) m_LastPreviewDrag = Time.unscaledTime;
             else if (Time.unscaledTime - m_LastPreviewDrag > 3f)
             {
-                float sway = Mathf.Sin(Time.unscaledTime * 0.5f) * 18f;
+                float sway = looks && m_BodyEd.Focus != BodyEditor.View.Full ? 0f : Mathf.Sin(Time.unscaledTime * 0.5f) * 18f;
                 m_PreviewYaw = Mathf.LerpAngle(m_PreviewYaw, sway, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f));
             }
             m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
@@ -269,7 +317,7 @@ namespace Dollcov.Game
 
             m_Inv.BeginFrame();
             DrawTopBar(W);
-            DrawLoadout(H);
+            if (m_Tab != Tab.Looks) DrawLoadout(H);
 
             switch (m_Tab)
             {
@@ -651,7 +699,7 @@ namespace Dollcov.Game
         void HandlePreviewDrag(float W, float H)
         {
             var e = Event.current;
-            var area = PreviewArea(W, H);
+            var area = m_Tab == Tab.Looks ? new Rect(680, 80, W - 680 - 620, H - 230) : PreviewArea(W, H);
             if (m_Tab != Tab.Stash && m_Tab != Tab.Looks) return;
             if (e.type == EventType.MouseDown && e.button == 0 && area.Contains(e.mousePosition) && !m_Inv.IsDragging && !m_Inv.MenuOpen)
             {
@@ -799,63 +847,7 @@ namespace Dollcov.Game
             GUI.EndScrollView();
         }
 
-        void DrawLooks(float W, float H)
-        {
-            var area = PreviewArea(W, H);
-            // 캐릭터가 가운데에 잘 보이도록 외형 창은 오른쪽(창고 자리)에 둔다
-            var r = new Rect(W - 700, 90, 680, 390);
-            UiStyle.PanelBox(r, "외형  <color=#99a><size=14>가운데 캐릭터를 끌어서 돌려 보기</size></color>");
-            // 머리 모양 · 눈 색 · 장식 (위쪽 세 줄)
-            float oy = r.y + 236;
-            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "머리 모양", UiStyle.Label);
-            for (int i = 0; i < DollVisual.HairStyleNames.Length; i++)
-            {
-                var b = new Rect(r.x + 120 + i * 104, oy, 98, 32);
-                if (GUI.Button(b, DollVisual.HairStyleNames[i], UiStyle.Button)) { P.HairStyleIndex = i; Flow.SaveNow(); }
-                if (P.HairStyleIndex == i) UiStyle.Frame(b, UiStyle.Accent, 2);
-            }
-            oy += 40;
-            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "눈 색", UiStyle.Label);
-            for (int i = 0; i < DollVisual.EyeColors.Length; i++)
-            {
-                var b = new Rect(r.x + 120 + i * 58, oy, 50, 32);
-                UiStyle.Fill(b, DollVisual.EyeColors[i]);
-                if (P.EyeColorIndex == i) UiStyle.Frame(b, Color.white, 3);
-                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) { P.EyeColorIndex = i; Flow.SaveNow(); }
-            }
-            oy += 40;
-            GUI.Label(new Rect(r.x + 16, oy + 4, 120, 26), "장식", UiStyle.Label);
-            for (int i = 0; i < DollVisual.AccessoryNames.Length; i++)
-            {
-                var b = new Rect(r.x + 120 + i * 104, oy, 98, 32);
-                if (GUI.Button(b, DollVisual.AccessoryNames[i], UiStyle.Button)) { P.AccessoryIndex = i; Flow.SaveNow(); }
-                if (P.AccessoryIndex == i) UiStyle.Frame(b, UiStyle.Accent, 2);
-            }
-            GUI.Label(new Rect(r.x + 16, r.y + 46, 120, 26), "머리색", UiStyle.Label);
-            for (int i = 0; i < DollVisual.HairColors.Length; i++)
-            {
-                var b = new Rect(r.x + 120 + i * 58, r.y + 44, 50, 34);
-                UiStyle.Fill(b, DollVisual.HairColors[i]);
-                if (P.HairColorIndex == i) UiStyle.Frame(b, Color.white, 3);
-                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) { P.HairColorIndex = i; Flow.SaveNow(); }
-            }
-            GUI.Label(new Rect(r.x + 120, r.y + 82, 400, 24), DollVisual.HairColorNames[P.HairColorIndex % DollVisual.HairColorNames.Length], UiStyle.Small);
-
-            GUI.Label(new Rect(r.x + 16, r.y + 120, 120, 26), "옷", UiStyle.Label);
-            for (int i = 0; i < DollVisual.OutfitColors.Length; i++)
-            {
-                var b = new Rect(r.x + 120 + i * 58, r.y + 118, 50, 34);
-                UiStyle.Fill(b, DollVisual.OutfitColors[i]);
-                if (P.OutfitColorIndex == i) UiStyle.Frame(b, Color.white, 3);
-                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) { P.OutfitColorIndex = i; Flow.SaveNow(); }
-            }
-            GUI.Label(new Rect(r.x + 120, r.y + 156, 400, 24), DollVisual.OutfitColorNames[P.OutfitColorIndex % DollVisual.OutfitColorNames.Length], UiStyle.Small);
-
-            GUI.Label(new Rect(r.x + 16, r.y + 194, 120, 26), "이름", UiStyle.Label);
-            var newName = GUI.TextField(new Rect(r.x + 120, r.y + 192, 240, 32), P.Name, 12, UiStyle.TextField);
-            if (newName != P.Name) P.Name = newName;
-            if (GUI.Button(new Rect(r.xMax - 200, r.y + 192, 180, 32), "처음부터 다시", UiStyle.Button)) m_ConfirmReset = true;
-        }
+        void DrawLooks(float W, float H) => m_BodyEd.Draw(W, H);
 
         void DrawConfirmReset(float W, float H)
         {

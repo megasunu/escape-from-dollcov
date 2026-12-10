@@ -159,7 +159,9 @@ namespace Dollcov.Game
             }
 
             var palette = kind == EnemyKind.Boss ? DollVisual.BossPalette() : DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite);
-            Visual = DollVisual.Build(transform, this, palette, kind == EnemyKind.Elite || kind == EnemyKind.Boss || rng.Next(2) == 0);
+            // 육체는 적 종류의 규칙으로 뽑는다 (종류를 구분하는 모습은 고정). 멀리서 보이므로 작은 부위는 생략
+            var body = EnemyDatabase.Get(kind).Body?.Roll(rng);
+            Visual = DollVisual.Build(transform, this, body, palette, false);
             if (kind == EnemyKind.Boss) Visual.Model.localScale *= 1.12f;
             Visual.SetWeapon(m_Weapon?.Def, m_Weapon);
             Visual.SetBlade(kind == EnemyKind.Rusher);

@@ -8,170 +8,149 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 기본 도형으로 만든 임시 미소녀 인형 모델. 3단계(미술)에서 정식 모델로 교체한다.
-    /// 부위별 판정 충돌체와 걷기 동작, 장비 겉모습을 담당한다.
+    /// 이 파일: 뼈대(관절), 판정 충돌체 7개, 장비 겉모습, 동작.
+    /// DollVisual.Body.cs: 뼈대에 육체 부위(BodyPreset)와 임시 의상을 붙인다.
+    /// 판정 충돌체는 보이지 않고 크기가 고정이라 체형을 바꿔도 맞는 크기는 같다.
     /// </summary>
-    public class DollVisual : MonoBehaviour
+    public partial class DollVisual : MonoBehaviour
     {
+        /// <summary>임시 의상 (의상·장신구 체계가 생기기 전까지). 육체는 BodyPreset 이 맡는다.</summary>
         public struct Palette
         {
-            public Color Skin, Hair, Outfit, OutfitAccent, Legs, Eyes, Shoes;
-            /// <summary>머리 모양 (HairStyleNames). -1이면 Build의 양갈래 여부를 따른다.</summary>
-            public int HairStyle;
+            public Color Outfit, OutfitAccent, Legs, Shoes;
             /// <summary>장식 (AccessoryNames). 0은 없음.</summary>
             public int Accessory;
+            /// <summary>의상 대신 기본 몸 덮개만 입힌다 (꾸미기 화면에서 몸 모양 확인용).</summary>
+            public bool Bare;
         }
 
-        public static readonly string[] HairStyleNames = { "양갈래", "포니테일", "단발", "긴 생머리", "똥머리" };
         public static readonly string[] AccessoryNames = { "없음", "큰 리본", "고양이 귀", "안경", "꽃 머리핀" };
         // 색 목록은 Data/Appearance 에 있다 (모드로 더할 수 있음). 화면에서 자주 읽으므로 바뀔 때만 다시 만든다.
         static int s_LookVersion = -1;
-        static Color[] s_Eye, s_Hair, s_Outfit;
-        static string[] s_EyeN, s_HairN, s_OutfitN;
+        static Color[] s_Outfit;
+        static string[] s_OutfitN;
 
         static void EnsureLooks()
         {
-            if (s_LookVersion == LookDatabase.Version && s_Hair != null) return;
+            if (s_LookVersion == LookDatabase.Version && s_Outfit != null) return;
             s_LookVersion = LookDatabase.Version;
-            Load(LookSlot.Eyes, out s_Eye, out s_EyeN, 0x4C8CF2);
-            Load(LookSlot.Hair, out s_Hair, out s_HairN, 0xFAA8C7);
-            Load(LookSlot.Outfit, out s_Outfit, out s_OutfitN, 0x384061);
+            var list = LookDatabase.Colors(LookSlot.Outfit);
+            if (list.Count == 0) { s_Outfit = new[] { Mats.Hex(0x384061) }; s_OutfitN = new[] { "기본" }; return; }
+            s_Outfit = new Color[list.Count];
+            s_OutfitN = new string[list.Count];
+            for (int i = 0; i < list.Count; i++) { s_Outfit[i] = Mats.Hex(list[i].Rgb); s_OutfitN[i] = list[i].Name; }
         }
 
-        static void Load(LookSlot slot, out Color[] colors, out string[] names, int fallback)
-        {
-            var list = LookDatabase.Colors(slot);
-            if (list.Count == 0) { colors = new[] { Mats.Hex(fallback) }; names = new[] { "기본" }; return; }
-            colors = new Color[list.Count];
-            names = new string[list.Count];
-            for (int i = 0; i < list.Count; i++) { colors[i] = Mats.Hex(list[i].Rgb); names[i] = list[i].Name; }
-        }
-
-        public static Color[] EyeColors { get { EnsureLooks(); return s_Eye; } }
-        public static string[] EyeColorNames { get { EnsureLooks(); return s_EyeN; } }
-        public static Color[] HairColors { get { EnsureLooks(); return s_Hair; } }
-        public static string[] HairColorNames { get { EnsureLooks(); return s_HairN; } }
         public static Color[] OutfitColors { get { EnsureLooks(); return s_Outfit; } }
         public static string[] OutfitColorNames { get { EnsureLooks(); return s_OutfitN; } }
 
-        public static Palette PlayerPalette(int hair, int outfit, int style = 0, int eyes = 0, int accessory = 0)
+        public static Palette PlayerPalette(int outfit, int accessory = 0)
         {
             var o = OutfitColors[Mathf.Abs(outfit) % OutfitColors.Length];
             return new Palette
             {
-                HairStyle = Mathf.Abs(style) % HairStyleNames.Length,
                 Accessory = Mathf.Abs(accessory) % AccessoryNames.Length,
-                Skin = new Color(1f, 0.89f, 0.82f),
-                Hair = HairColors[Mathf.Abs(hair) % HairColors.Length],
                 Outfit = o,
                 OutfitAccent = Color.Lerp(o, Color.black, 0.35f),
                 Legs = new Color(0.12f, 0.12f, 0.14f),
-                Eyes = EyeColors[Mathf.Abs(eyes) % EyeColors.Length],
                 Shoes = new Color(0.2f, 0.12f, 0.1f),
             };
         }
 
-        /// <summary>우두머리 인형사: 검은 드레스, 금발, 보랏빛 눈.</summary>
+        /// <summary>우두머리 인형사: 검은 드레스에 금빛 장식, 큰 리본.</summary>
         public static Palette BossPalette()
         {
-            var outfit = new Color(0.12f, 0.08f, 0.16f);
             return new Palette
             {
-                HairStyle = 4,
                 Accessory = 1,
-                Skin = new Color(0.95f, 0.93f, 0.92f),
-                Hair = new Color(0.95f, 0.8f, 0.35f),
-                Outfit = outfit,
+                Outfit = new Color(0.12f, 0.08f, 0.16f),
                 OutfitAccent = new Color(0.75f, 0.6f, 0.2f),
                 Legs = new Color(0.08f, 0.08f, 0.1f),
-                Eyes = new Color(0.75f, 0.3f, 1f),
                 Shoes = new Color(0.05f, 0.05f, 0.05f),
             };
         }
 
         public static Palette EnemyPalette(System.Random rng, bool elite)
         {
-            float g = 0.75f + (float)rng.NextDouble() * 0.2f;
             var outfit = elite ? new Color(0.35f, 0.08f, 0.1f) : new Color(0.3f + (float)rng.NextDouble() * 0.2f, 0.3f, 0.3f);
             return new Palette
             {
-                HairStyle = -1,
-                Skin = new Color(g, g * 0.97f, g * 0.95f), // 도자기 피부
-                Hair = elite ? new Color(0.9f, 0.9f, 0.92f) : new Color(0.25f + (float)rng.NextDouble() * 0.3f, 0.2f, 0.2f),
                 Outfit = outfit,
                 OutfitAccent = Color.Lerp(outfit, Color.black, 0.4f),
                 Legs = new Color(0.2f, 0.2f, 0.2f),
-                Eyes = new Color(1f, 0.15f, 0.1f), // 붉은 눈
                 Shoes = new Color(0.1f, 0.1f, 0.1f),
             };
         }
 
         public Transform Model { get; private set; }
         public Transform Muzzle { get; private set; }
+        /// <summary>머리 뼈 (꾸미기 화면 카메라가 얼굴을 비출 때 쓴다).</summary>
+        public Transform Head => m_Head;
+        public Transform HandLeft => m_WristL;
+        public Transform HandRight => m_WristR;
         public readonly List<Hitbox> Hitboxes = new List<Hitbox>();
 
-        Transform m_LegL, m_LegR, m_ArmL, m_ArmR;
+        Transform m_LegL, m_LegR, m_KneeL, m_KneeR, m_ArmL, m_ArmR, m_ElbowL, m_ElbowR, m_WristL, m_WristR, m_Head;
         GameObject m_Gun, m_Armor, m_Backpack, m_Helmet, m_Blade;
+        float m_BackpackY;
         float m_Crouch;
         float m_CrouchTarget;
         float m_Phase;
         float m_Speed;
         bool m_Dead;
         bool m_Armed = true;
+        bool m_ShowHands;
         float m_Recoil;
         /// <summary>맞았을 때 몸이 밀리는 기울기 (모델 기준 축과 각도).</summary>
         Vector3 m_FlinchAxis = Vector3.right;
         float m_Flinch;
         Vector3 m_DeathAxis = Vector3.right;
         float m_DeathT;
+        Actor m_Owner;
 
-        public static DollVisual Build(Transform parent, Actor owner, Palette p, bool twinTails)
+        /// <summary>
+        /// 인형을 만든다. detail 이 false 면 손가락·손톱·주근깨 같은 작은 부위를 생략한다 (멀리서만 보이는 적).
+        /// </summary>
+        public static DollVisual Build(Transform parent, Actor owner, BodyPreset body, Palette costume, bool detail = true)
         {
             var root = new GameObject("인형 모델");
             root.transform.SetParent(parent, false);
             var v = root.AddComponent<DollVisual>();
-            v.Construct(owner, p, twinTails);
+            v.Construct(owner, body ?? BodyPreset.PlayerDefault(), costume, detail);
             return v;
         }
 
-        void Construct(Actor owner, Palette p, bool twinTails)
+        void Construct(Actor owner, BodyPreset body, Palette p, bool detail)
         {
             Model = transform;
+            m_Owner = owner;
+            var sk = Skeleton.From(body);
 
-            // 다리 (엉덩이 관절 기준으로 흔들림)
-            m_LegL = Pivot("왼다리 관절", new Vector3(-0.09f, 0.78f, 0f));
-            m_LegR = Pivot("오른다리 관절", new Vector3(0.09f, 0.78f, 0f));
-            Part(PrimitiveType.Capsule, m_LegL, new Vector3(0, -0.38f, 0), new Vector3(0.12f, 0.36f, 0.12f), p.Legs, owner, BodyPartType.LeftLeg);
-            Part(PrimitiveType.Capsule, m_LegR, new Vector3(0, -0.38f, 0), new Vector3(0.12f, 0.36f, 0.12f), p.Legs, owner, BodyPartType.RightLeg);
-            Prim.Box(m_LegL, new Vector3(0, -0.74f, 0.03f), new Vector3(0.11f, 0.07f, 0.18f), p.Shoes, false);
-            Prim.Box(m_LegR, new Vector3(0, -0.74f, 0.03f), new Vector3(0.11f, 0.07f, 0.18f), p.Shoes, false);
+            // ── 뼈대 ─────────────────────────────
+            m_LegL = Pivot("왼다리 관절", Model, new Vector3(-sk.HipX, sk.HipY, 0f));
+            m_LegR = Pivot("오른다리 관절", Model, new Vector3(sk.HipX, sk.HipY, 0f));
+            m_KneeL = Pivot("왼무릎", m_LegL, new Vector3(0, -sk.Thigh, 0));
+            m_KneeR = Pivot("오른무릎", m_LegR, new Vector3(0, -sk.Thigh, 0));
+            m_ArmL = Pivot("왼팔 관절", Model, new Vector3(-sk.ShoulderX, sk.T(1.26f), 0f));
+            m_ArmR = Pivot("오른팔 관절", Model, new Vector3(sk.ShoulderX, sk.T(1.26f), 0f));
+            m_ElbowL = Pivot("왼팔꿈치", m_ArmL, new Vector3(0, -sk.UpperArm, 0));
+            m_ElbowR = Pivot("오른팔꿈치", m_ArmR, new Vector3(0, -sk.UpperArm, 0));
+            m_WristL = Pivot("왼손목", m_ElbowL, new Vector3(0, -sk.Forearm, 0));
+            m_WristR = Pivot("오른손목", m_ElbowR, new Vector3(0, -sk.Forearm, 0));
+            m_Head = Pivot("머리", Model, new Vector3(0, sk.HeadY, 0));
+            m_Head.localScale = Vector3.one * sk.HeadScale;
 
-            // 치마 (배 판정)
-            Part(PrimitiveType.Cylinder, Model, new Vector3(0, 0.77f, 0), new Vector3(0.42f, 0.09f, 0.36f), p.OutfitAccent, owner, BodyPartType.Stomach);
-            Prim.Make(PrimitiveType.Cylinder, Model, new Vector3(0, 0.71f, 0), new Vector3(0.46f, 0.03f, 0.4f), p.OutfitAccent, false);
+            // ── 판정 (보이지 않음, 크기 고정) ─────────────────────────────
+            Part(PrimitiveType.Capsule, m_LegL, new Vector3(0, -0.38f, 0), new Vector3(0.12f, 0.36f, 0.12f), owner, BodyPartType.LeftLeg);
+            Part(PrimitiveType.Capsule, m_LegR, new Vector3(0, -0.38f, 0), new Vector3(0.12f, 0.36f, 0.12f), owner, BodyPartType.RightLeg);
+            Part(PrimitiveType.Cylinder, Model, new Vector3(0, sk.T(0.77f), 0), new Vector3(0.42f, 0.09f, 0.36f), owner, BodyPartType.Stomach);
+            Part(PrimitiveType.Capsule, Model, new Vector3(0, sk.T(1.07f), 0), new Vector3(0.3f, 0.24f, 0.22f), owner, BodyPartType.Chest);
+            Part(PrimitiveType.Sphere, Model, new Vector3(0, sk.HeadY, 0), new Vector3(0.3f, 0.3f, 0.3f), owner, BodyPartType.Head);
+            Part(PrimitiveType.Capsule, m_ArmL, new Vector3(0, -0.21f, 0), new Vector3(0.085f, 0.21f, 0.085f), owner, BodyPartType.LeftArm);
+            Part(PrimitiveType.Capsule, m_ArmR, new Vector3(0, -0.21f, 0), new Vector3(0.085f, 0.21f, 0.085f), owner, BodyPartType.RightArm);
 
-            // 몸통 (가슴 판정)
-            Part(PrimitiveType.Capsule, Model, new Vector3(0, 1.07f, 0), new Vector3(0.3f, 0.24f, 0.22f), p.Outfit, owner, BodyPartType.Chest);
-            // 리본
-            Prim.Box(Model, new Vector3(0, 1.24f, 0.11f), new Vector3(0.12f, 0.06f, 0.03f), new Color(0.85f, 0.15f, 0.25f), false);
-
-            // 머리 (머리 판정)
-            Part(PrimitiveType.Sphere, Model, new Vector3(0, 1.47f, 0), new Vector3(0.3f, 0.3f, 0.3f), p.Skin, owner, BodyPartType.Head);
-            Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.505f, -0.035f), new Vector3(0.335f, 0.335f, 0.335f), p.Hair, false, "머리카락");
-            Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.565f, 0.03f), new Vector3(0.31f, 0.18f, 0.28f), p.Hair, false, "앞머리");
-            int style = p.HairStyle >= 0 ? p.HairStyle : (twinTails ? 0 : 2);
-            BuildHair(style, p.Hair);
-            BuildAccessory(p.Accessory, p.Hair);
-            // 눈
-            Prim.Make(PrimitiveType.Sphere, Model, new Vector3(-0.055f, 1.465f, 0.138f), new Vector3(0.05f, 0.07f, 0.03f), p.Eyes, false, "눈");
-            Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.055f, 1.465f, 0.138f), new Vector3(0.05f, 0.07f, 0.03f), p.Eyes, false, "눈");
-
-            // 팔 (총을 겨누는 자세)
-            m_ArmL = Pivot("왼팔 관절", new Vector3(-0.19f, 1.26f, 0f));
-            m_ArmR = Pivot("오른팔 관절", new Vector3(0.19f, 1.26f, 0f));
-            Part(PrimitiveType.Capsule, m_ArmL, new Vector3(0, -0.21f, 0), new Vector3(0.085f, 0.21f, 0.085f), p.Outfit, owner, BodyPartType.LeftArm);
-            Part(PrimitiveType.Capsule, m_ArmR, new Vector3(0, -0.21f, 0), new Vector3(0.085f, 0.21f, 0.085f), p.Outfit, owner, BodyPartType.RightArm);
-            Prim.Make(PrimitiveType.Sphere, m_ArmL, new Vector3(0, -0.42f, 0), Vector3.one * 0.08f, p.Skin, false, "손");
-            Prim.Make(PrimitiveType.Sphere, m_ArmR, new Vector3(0, -0.42f, 0), Vector3.one * 0.08f, p.Skin, false, "손");
+            // ── 육체와 임시 의상 ─────────────────────────────
+            BuildBody(body, p, sk, detail);
 
             // 총
             m_Gun = new GameObject("총");
@@ -179,11 +158,13 @@ namespace Dollcov.Game
             var muzzle = new GameObject("총구");
             muzzle.transform.SetParent(m_Gun.transform, false);
             Muzzle = muzzle.transform;
+            m_GunY = sk.T(1.12f);
 
             // 장비 겉모습
-            m_Armor = Prim.Box(Model, new Vector3(0, 1.08f, 0), new Vector3(0.36f, 0.34f, 0.28f), new Color(0.3f, 0.36f, 0.28f), false, "방탄조끼");
-            m_Backpack = Prim.Box(Model, new Vector3(0, 1.1f, -0.2f), new Vector3(0.3f, 0.34f, 0.16f), new Color(0.4f, 0.34f, 0.24f), false, "배낭");
-            m_Helmet = Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.56f, -0.01f), new Vector3(0.36f, 0.26f, 0.37f), new Color(0.3f, 0.34f, 0.28f), false, "방탄모");
+            m_Armor = Prim.Box(Model, new Vector3(0, sk.T(1.08f), 0), new Vector3(0.36f * sk.Width, 0.34f, 0.28f * sk.Width), new Color(0.3f, 0.36f, 0.28f), false, "방탄조끼");
+            m_BackpackY = sk.T(1.1f);
+            m_Backpack = Prim.Box(Model, new Vector3(0, m_BackpackY, -0.2f), new Vector3(0.3f, 0.34f, 0.16f), new Color(0.4f, 0.34f, 0.24f), false, "배낭");
+            m_Helmet = Prim.Make(PrimitiveType.Sphere, m_Head, new Vector3(0, 0.09f, -0.01f), new Vector3(0.36f, 0.26f, 0.37f), new Color(0.3f, 0.34f, 0.28f), false, "방탄모");
             m_Armor.SetActive(false);
             m_Backpack.SetActive(false);
             m_Helmet.SetActive(false);
@@ -192,87 +173,20 @@ namespace Dollcov.Game
             ApplyArmPose(0f);
         }
 
-        void BuildHair(int style, Color hair)
-        {
-            switch (style)
-            {
-                case 0: // 양갈래
-                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.3f, -0.11f), new Vector3(0.26f, 0.2f, 0.1f), hair, false, "뒷머리");
-                    var tl = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(-0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), hair, false, "양갈래");
-                    tl.transform.localRotation = Quaternion.Euler(0, 0, -14f);
-                    var tr = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0.19f, 1.36f, -0.06f), new Vector3(0.09f, 0.21f, 0.09f), hair, false, "양갈래");
-                    tr.transform.localRotation = Quaternion.Euler(0, 0, 14f);
-                    break;
-                case 1: // 포니테일
-                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.58f, -0.17f), new Vector3(0.09f, 0.09f, 0.09f), hair * 0.85f, false, "묶음");
-                    var pony = Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.38f, -0.22f), new Vector3(0.1f, 0.2f, 0.1f), hair, false, "포니테일");
-                    pony.transform.localRotation = Quaternion.Euler(18f, 0, 0);
-                    break;
-                case 2: // 단발
-                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.42f, -0.04f), new Vector3(0.35f, 0.22f, 0.33f), hair, false, "단발");
-                    break;
-                case 3: // 긴 생머리
-                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.22f, -0.12f), new Vector3(0.3f, 0.3f, 0.1f), hair, false, "긴 머리");
-                    break;
-                default: // 똥머리 (위로 둥글게 묶음)
-                    Prim.Make(PrimitiveType.Capsule, Model, new Vector3(0, 1.32f, -0.11f), new Vector3(0.24f, 0.16f, 0.09f), hair, false, "뒷머리");
-                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(-0.1f, 1.67f, -0.04f), new Vector3(0.12f, 0.12f, 0.12f), hair, false, "똥머리");
-                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.1f, 1.67f, -0.04f), new Vector3(0.12f, 0.12f, 0.12f), hair, false, "똥머리");
-                    break;
-            }
-        }
+        float m_GunY = 1.12f;
 
-        void BuildAccessory(int acc, Color hair)
-        {
-            switch (acc)
-            {
-                case 1: // 큰 리본
-                    var red = new Color(0.9f, 0.2f, 0.3f);
-                    var l = Prim.Box(Model, new Vector3(-0.07f, 1.66f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
-                    l.transform.localRotation = Quaternion.Euler(0, 0, 20f);
-                    var r = Prim.Box(Model, new Vector3(0.07f, 1.66f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
-                    r.transform.localRotation = Quaternion.Euler(0, 0, -20f);
-                    Prim.Box(Model, new Vector3(0, 1.66f, -0.06f), new Vector3(0.04f, 0.05f, 0.04f), red * 0.8f, false, "리본 매듭");
-                    break;
-                case 2: // 고양이 귀
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        var ear = Prim.Box(Model, new Vector3(0.1f * s, 1.66f, 0f), new Vector3(0.07f, 0.09f, 0.03f), hair, false, "고양이 귀");
-                        ear.transform.localRotation = Quaternion.Euler(0, 0, -25f * s + 45f);
-                        var inner = Prim.Box(ear.transform, new Vector3(0, -0.05f, 0.55f), new Vector3(0.6f, 0.6f, 0.2f), new Color(1f, 0.75f, 0.8f), false, "귀 안쪽");
-                        _ = inner;
-                    }
-                    break;
-                case 3: // 안경
-                    var frame = new Color(0.15f, 0.12f, 0.12f);
-                    for (int s = -1; s <= 1; s += 2)
-                        Prim.Make(PrimitiveType.Cylinder, Model, new Vector3(0.055f * s, 1.465f, 0.152f), new Vector3(0.075f, 0.004f, 0.075f), frame, false, "안경알")
-                            .transform.localRotation = Quaternion.Euler(90, 0, 0);
-                    Prim.Box(Model, new Vector3(0, 1.47f, 0.153f), new Vector3(0.04f, 0.008f, 0.008f), frame, false, "안경 다리");
-                    break;
-                case 4: // 꽃 머리핀
-                    var petal = new Color(1f, 0.85f, 0.4f);
-                    for (int i = 0; i < 5; i++)
-                    {
-                        float a = i * 72f * Mathf.Deg2Rad;
-                        Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.13f + Mathf.Cos(a) * 0.025f, 1.6f + Mathf.Sin(a) * 0.025f, 0.08f), Vector3.one * 0.03f, petal, false, "꽃잎");
-                    }
-                    Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0.13f, 1.6f, 0.085f), Vector3.one * 0.025f, new Color(0.95f, 0.5f, 0.2f), false, "꽃술");
-                    break;
-            }
-        }
-
-        Transform Pivot(string name, Vector3 pos)
+        static Transform Pivot(string name, Transform parent, Vector3 pos)
         {
             var t = new GameObject(name).transform;
-            t.SetParent(Model, false);
+            t.SetParent(parent, false);
             t.localPosition = pos;
             return t;
         }
 
-        void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Color c, Actor owner, BodyPartType part)
+        void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Actor owner, BodyPartType part)
         {
-            var go = Prim.Make(type, parent, pos, scale, c, true, HealthModel.PartNames[(int)part]);
+            var go = Prim.Make(type, parent, pos, scale, Color.white, true, "판정 " + HealthModel.PartNames[(int)part]);
+            go.GetComponent<Renderer>().enabled = false;
             var col = go.GetComponent<Collider>();
             col.isTrigger = true;
             var hb = go.AddComponent<Hitbox>();
@@ -296,7 +210,7 @@ namespace Dollcov.Game
             m_Gun.SetActive(m_Armed);
             if (!m_Armed)
             {
-                m_Gun.transform.localPosition = new Vector3(0.12f, 1.1f, 0.3f);
+                m_Gun.transform.localPosition = new Vector3(0.12f, m_GunY - 0.02f, 0.3f);
                 Muzzle.localPosition = new Vector3(0, 0, 0.2f);
                 ApplyArmPose(m_Recoil);
                 return;
@@ -304,7 +218,7 @@ namespace Dollcov.Game
             float length = 0.18f + def.Width * 0.13f;
             float thick = def.Height >= 2 ? 0.09f : 0.065f;
             var col = Mats.Hex(def.Color);
-            m_Gun.transform.localPosition = new Vector3(0.1f, 1.12f, 0.3f);
+            m_Gun.transform.localPosition = new Vector3(0.1f, m_GunY, 0.3f);
             Prim.Box(m_Gun.transform, new Vector3(0, 0, length * 0.5f - 0.08f), new Vector3(0.05f, thick, length), col, false, "총몸");
             Prim.Box(m_Gun.transform, new Vector3(0, -thick * 0.9f, 0.02f), new Vector3(0.04f, 0.1f, 0.05f), col * 0.8f, false, "손잡이");
             if (def.Height >= 2)
@@ -341,10 +255,12 @@ namespace Dollcov.Game
             if (on && def != null) m_Armor.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
         }
 
+        /// <summary>방탄모: 바보털을 숨기고 앞머리를 눌린 모양으로 바꾼다.</summary>
         public void SetHelmet(bool on, ItemDefinition def = null)
         {
             m_Helmet.SetActive(on);
             if (on && def != null) m_Helmet.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
+            ApplyHatHiding(on);
         }
 
         GameObject m_HeldNade;
@@ -355,7 +271,7 @@ namespace Dollcov.Game
         {
             if (color.HasValue && m_HeldNade == null)
             {
-                m_HeldNade = Prim.Make(PrimitiveType.Sphere, m_ArmR, new Vector3(0, -0.47f, 0.03f), Vector3.one * 0.12f, color.Value, false, "든 투척물");
+                m_HeldNade = Prim.Make(PrimitiveType.Sphere, m_WristR, new Vector3(0, -0.06f, 0.03f), Vector3.one * 0.12f, color.Value, false, "든 투척물");
             }
             if (m_HeldNade != null)
             {
@@ -371,8 +287,8 @@ namespace Dollcov.Game
             if (on && m_Blade == null)
             {
                 m_Blade = new GameObject("가위");
-                m_Blade.transform.SetParent(m_ArmR, false);
-                m_Blade.transform.localPosition = new Vector3(0, -0.45f, 0.05f);
+                m_Blade.transform.SetParent(m_WristR, false);
+                m_Blade.transform.localPosition = new Vector3(0, -0.04f, 0.05f);
                 var a = Prim.Box(m_Blade.transform, new Vector3(0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.75f, 0.75f, 0.8f), false, "날");
                 a.transform.localRotation = Quaternion.Euler(0, 0, 6f);
                 var b = Prim.Box(m_Blade.transform, new Vector3(-0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.7f, 0.7f, 0.75f), false, "날");
@@ -394,9 +310,12 @@ namespace Dollcov.Game
             if (!on) return;
             float s = def != null && def.Backpack != null && def.Backpack.GridWidth >= 5 ? 1.25f : 1f;
             m_Backpack.transform.localScale = new Vector3(0.3f * s, 0.34f * s, 0.16f * s);
-            m_Backpack.transform.localPosition = new Vector3(0, 1.1f, -0.18f - 0.04f * s);
+            m_Backpack.transform.localPosition = new Vector3(0, m_BackpackY, -0.18f - 0.04f * s);
             if (def != null) m_Backpack.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
         }
+
+        /// <summary>꾸미기 화면: 두 손을 얼굴 앞으로 들어 손등(손톱)을 보여 준다.</summary>
+        public void ShowHands(bool on) => m_ShowHands = on;
 
         /// <summary>이동 속도(미터/초)를 알려 주면 걷기 동작을 한다.</summary>
         public void SetMoveSpeed(float speed) => m_Speed = speed;
@@ -427,7 +346,19 @@ namespace Dollcov.Game
 
         void ApplyArmPose(float recoil)
         {
-            if (m_HeldNade != null && m_HeldNade.activeSelf)
+            Quaternion elbowL = Quaternion.identity, elbowR = Quaternion.identity;
+            Quaternion wristL = Quaternion.identity, wristR = Quaternion.identity;
+            if (m_ShowHands)
+            {
+                // 위팔은 앞아래로, 아래팔은 위로 접어 손이 턱 아래에 오게 하고, 손등이 앞을 보게 손목을 돌린다
+                float breathe = Mathf.Sin(Time.unscaledTime * 1.6f) * 2f;
+                m_ArmL.localRotation = Quaternion.Euler(-40f + breathe, 20f, 0f);
+                m_ArmR.localRotation = Quaternion.Euler(-40f + breathe, -20f, 0f);
+                elbowL = elbowR = Quaternion.Euler(-125f, 0, 0);
+                wristL = Quaternion.Euler(0, -90f, 0);
+                wristR = Quaternion.Euler(0, 90f, 0);
+            }
+            else if (m_HeldNade != null && m_HeldNade.activeSelf)
             {
                 // 조준: 팔을 머리 위 뒤로 / 그냥 들기: 앞으로 살짝
                 m_ArmR.localRotation = m_NadeAiming ? Quaternion.Euler(-160f + recoil * 120f, 0, 8f) : Quaternion.Euler(-55f + recoil * 40f, -6f, 4f);
@@ -450,11 +381,18 @@ namespace Dollcov.Game
                 float s = Mathf.Sin(m_Phase) * Mathf.Clamp01(m_Speed / 3f) * 28f;
                 m_ArmR.localRotation = Quaternion.Euler(-s, 0, 6f);
                 m_ArmL.localRotation = Quaternion.Euler(s, 0, -6f);
+                // 걸을 때 팔꿈치를 살짝 굽힌다
+                elbowL = elbowR = Quaternion.Euler(-8f - Mathf.Clamp01(m_Speed / 3f) * 14f, 0, 0);
             }
+            m_ElbowL.localRotation = elbowL;
+            m_ElbowR.localRotation = elbowR;
+            m_WristL.localRotation = wristL;
+            m_WristR.localRotation = wristR;
         }
 
         void Update()
         {
+            UpdateWounds();
             if (m_Dead)
             {
                 m_DeathT = Mathf.Min(1f, m_DeathT + Time.deltaTime * 2.5f);
@@ -468,6 +406,9 @@ namespace Dollcov.Game
             float swing = Mathf.Sin(m_Phase) * 32f * amount;
             m_LegL.localRotation = Quaternion.Euler(swing, 0, 0);
             m_LegR.localRotation = Quaternion.Euler(-swing, 0, 0);
+            // 다리가 뒤로 갈 때 무릎을 굽힌다
+            m_KneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Sin(m_Phase - 1.2f)) * 38f * amount, 0, 0);
+            m_KneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Sin(m_Phase - 1.2f)) * 38f * amount, 0, 0);
             float bob = Mathf.Abs(Mathf.Sin(m_Phase)) * 0.035f * amount;
             // 다리를 제외한 몸통을 살짝 들썩이게: 모델 전체를 올리면 발이 뜨므로 작게만
             Model.localPosition = new Vector3(0, bob * 0.5f, 0);

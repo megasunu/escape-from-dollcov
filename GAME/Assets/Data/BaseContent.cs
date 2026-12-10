@@ -19,6 +19,7 @@ namespace Dollcov.Data
             BaseHideout.Register();
             BaseTraders.Register();
             BaseLooks.Register();
+            BaseBody.Register();
         }
     }
 }

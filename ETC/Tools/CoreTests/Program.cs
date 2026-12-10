@@ -51,6 +51,7 @@ static class Program
         ProgressTests();
         ContentTests();
         ModTests();
+        BodyTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -688,5 +689,124 @@ static class Program
         // 다시 불러오면 원래대로
         BaseContent.Register();
         Check(ItemDatabase.Get("wpn_mk_gold") == null && ItemDatabase.Get("wpn_ar").Name != "황금 소총" && QuestDatabase.Get("q_final") != null, "다시 불러오면 기본 자료로 돌아감");
+    }
+
+    static void BodyTests()
+    {
+        // 부위마다 플레이어가 고를 모양이 둘 이상, 이름표는 겹치지 않음
+        var seen = new HashSet<string>();
+        foreach (var s in BodyDatabase.All) Check(seen.Add(s.Id), "모양 이름표 겹침 없음: " + s.Id);
+        foreach (var r in BodyRegions.All) Check(BodyDatabase.ShapesOf(r.Id, true).Count >= 2, "부위마다 모양 2개 이상: " + r.Id);
+        foreach (var s in BodyDatabase.All) Check(BodyRegions.Get(s.Region) != null, "모양의 부위가 있음: " + s.Id);
+
+        // 저장 글자 왕복
+        var b = BodyPreset.PlayerDefault();
+        b.SetShape(BodyRegions.Eyes, "eyes_sharp");
+        b.SetParam("eyes.size", 1.1f);
+        b.SetParam("eyes.size2", 3f);
+        b.SetParam("body.height", 9f);
+        b.Colors[BodyColors.HairTip] = 0x8CBFFA;
+        var q = BodyPreset.Parse(b.ToText());
+        Check(q.Shape(BodyRegions.Eyes) == "eyes_sharp", "눈 모양 보존");
+        Check(Math.Abs(q.Param("eyes.size") - 1.1f) < 0.001f, "수치 보존");
+        Check(Math.Abs(q.Param("body.height") - 1.05f) < 0.001f, "수치는 범위 안으로");
+        Check(q.HairTipColor == 0x8CBFFA && q.HairColor == 0xFAA8C7, "머리색·끝색 보존");
+        Check(q.Shape(BodyRegions.Nose) == "nose_dot", "고르지 않은 부위는 기본 모양");
+        Check(BodyPreset.Parse("s.eyes=없는모양;zz=1;n99=x").Shape(BodyRegions.Eyes) == "eyes_round", "모르는 모양·칸은 기본값");
+
+        // 오드아이
+        b = BodyPreset.PlayerDefault();
+        Check(!b.OddEye && b.IrisRightEffective.Color == b.IrisLeft.Color, "기본은 양쪽 같은 눈");
+        b.SetIris(1, 0xF2BF40);
+        Check(b.IrisLeft.Color == 0xF2BF40, "오드아이가 꺼져 있으면 양쪽이 함께 바뀜");
+        b.SetOddEye(true);
+        Check(b.OddEye && b.IrisRight.Color == 0xF2BF40, "켜면 오른쪽이 왼쪽을 복사");
+        b.SetIris(1, 0x4CBF73, pattern: "heart");
+        Check(b.IrisLeft.Color == 0xF2BF40 && b.IrisRightEffective.Color == 0x4CBF73 && b.IrisRightEffective.Pattern == "heart", "오른쪽만 바뀜");
+        q = BodyPreset.Parse(b.ToText());
+        Check(q.OddEye && q.IrisRightEffective.Color == 0x4CBF73 && q.IrisRightEffective.Pattern == "heart", "오드아이 저장 보존");
+        b.SwapIris();
+        Check(b.IrisLeft.Color == 0x4CBF73 && b.IrisLeft.Pattern == "heart" && b.IrisRightEffective.Color == 0xF2BF40, "좌우 바꾸기");
+        b.SetOddEye(false);
+        Check(!b.OddEye && b.IrisRight == null && b.IrisRightEffective.Color == b.IrisLeft.Color, "끄면 왼쪽으로 합쳐짐");
+        Check(!BodyPreset.Parse(b.ToText()).OddEye, "끈 상태 저장");
+
+        // 손톱
+        b = BodyPreset.PlayerDefault();
+        var art = new NailArt { Base = 0xE0283C, Pattern = "french", PatternColor = 0xFFFFFF, Finish = "glitter", Charm = "gem" };
+        b.Nails[BodyPreset.Finger(0, 2)] = art.Clone();
+        Check(b.Nails[BodyPreset.Finger(0, 1)].Base < 0, "다른 손가락은 그대로");
+        b.MirrorNails(0);
+        Check(b.Nails[BodyPreset.Finger(1, 2)].SameAs(art) && b.Nails[BodyPreset.Finger(1, 1)].Base < 0, "반대 손에 거울 복사");
+        b.PaintHand(1, new NailArt { Base = 0x1E1E24 });
+        Check(b.Nails[BodyPreset.Finger(1, 4)].Base == 0x1E1E24 && b.Nails[BodyPreset.Finger(0, 2)].SameAs(art), "한 손만 칠하기");
+        q = BodyPreset.Parse(b.ToText());
+        bool same = true;
+        for (int i = 0; i < BodyPreset.FingerCount; i++) same &= q.Nails[i].SameAs(b.Nails[i]);
+        Check(same, "열 손가락 꾸밈 저장 보존");
+        b.PaintAll(art);
+        same = true;
+        for (int i = 0; i < BodyPreset.FingerCount; i++) same &= b.Nails[i].SameAs(art);
+        Check(same, "모두 칠하기");
+
+        // 적 식별 규칙
+        b = BodyPreset.PlayerDefault();
+        Check(b.PlayerViolation() == null && b.EnemyMarks == 0, "기본 몸은 괜찮음");
+        b.SetShape(BodyRegions.SkinMat, "porcelain");
+        Check(b.PlayerViolation() == null, "적 상징 하나는 괜찮음");
+        b.SetShape(BodyRegions.Joints, "ball");
+        Check(b.PlayerViolation() != null, "적 상징 둘은 안 됨");
+        b = BodyPreset.PlayerDefault();
+        b.SetShape(BodyRegions.Iris, "glow");
+        b.Colors[BodyColors.Iris] = 0xFF2619;
+        b.SetShape(BodyRegions.Knee, "knee_ball");
+        Check(b.PlayerViolation() != null, "붉게 빛나는 눈 + 구체 관절 무릎도 안 됨");
+        b.Colors[BodyColors.Iris] = 0x4C8CF2;
+        Check(b.PlayerViolation() == null, "파랗게 빛나는 눈은 괜찮음");
+        b = BodyPreset.PlayerDefault();
+        b.SetOddEye(true);
+        b.SetIris(1, pattern: "mech");
+        Check(b.PlayerViolation() != null, "적 전용 모양(기계 눈)은 안 됨");
+        Check(BodyDatabase.ShapesOf(BodyRegions.Iris, true).TrueForAll(s => s.Id != "mech"), "적 전용 모양은 목록에 없음");
+
+        // 적 규칙
+        var rng = new Random(7);
+        var soldier = EnemyDatabase.Get(EnemyKind.Soldier).Body.Roll(rng);
+        Check(soldier.EnemyMarks == 3, "인형 병사는 적 상징 셋");
+        var sniper = EnemyDatabase.Get(EnemyKind.Sniper).Body.Roll(rng);
+        Check(sniper.OddEye && sniper.IrisRightEffective.Pattern == "mech" && sniper.IrisLeft.Pattern == "glow", "저격 인형은 한쪽 기계 눈");
+        var boss1 = EnemyDatabase.Get(EnemyKind.Boss).Body.Roll(new Random(1));
+        var boss2 = EnemyDatabase.Get(EnemyKind.Boss).Body.Roll(new Random(2));
+        Check(boss1.ToText() == boss2.ToText() && boss1.Shape(BodyRegions.HairBack) == "buns", "인형사는 모두 고정");
+        Check(EnemyDatabase.Get(EnemyKind.Bomber).Body.Roll(rng).Shape(BodyRegions.SkinMat) == "cloth", "폭탄 인형은 천 피부");
+        var a1 = EnemyDatabase.Get(EnemyKind.Soldier).Body.Roll(new Random(5)).ToText();
+        var a2 = EnemyDatabase.Get(EnemyKind.Soldier).Body.Roll(new Random(5)).ToText();
+        Check(a1 == a2, "같은 씨앗값이면 같은 모습 (협동 동기화)");
+
+        // 예전 저장 파일
+        var legacy = BodyPreset.FromLegacy(4, 3, 2);
+        Check(legacy.HairColor == 0x403338 && legacy.Shape(BodyRegions.HairBack) == "long" && legacy.IrisLeft.Color == 0xE64C59, "예전 번호를 육체로 변환");
+        var p = PlayerProfile.CreateNew();
+        var save = ProfileSerializer.ToSave(p);
+        save.body = null;
+        save.hair = 1; save.hairStyle = 4; save.eyes = 4;
+        var loaded = ProfileSerializer.FromSave(save);
+        Check(loaded.Body.Shape(BodyRegions.HairBack) == "buns" && loaded.Body.HairColor == 0xF2E09E, "예전 저장 파일 불러오기");
+        p.Body.SetShape(BodyRegions.Mouth, "mouth_fang");
+        p.BodySlots[2] = p.Body.ToText();
+        loaded = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(loaded.Body.Shape(BodyRegions.Mouth) == "mouth_fang" && loaded.BodySlots[2] == p.BodySlots[2] && loaded.BodySlots[0] == null, "육체와 저장 칸 보존");
+
+        // 모드
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "body_shapes", From = "front_straight", Id = "front_hime" }) == null, "모양 복사");
+        Check(DataPatcher.Apply(new ModPatch { Op = "set", Table = "body_shapes", Id = "front_hime", Field = "Name", Value = "공주 앞머리" }) == null
+              && BodyDatabase.Get("front_hime").Region == BodyRegions.HairFront, "모양 이름 바꾸기");
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "nails", From = "red", Id = "wine" }) == null && LookDatabase.Get(LookSlot.Nail, "wine") != null, "매니큐어 색 더하기");
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = BodyDatabase.NailPatterns, From = "star", Id = "moon" }) == null, "손톱 무늬 더하기");
+        Check(DataPatcher.Apply(new ModPatch { Op = "set", Table = "enemies", Id = "soldier", Field = "Body.Pools[hair_back]", Value = "buns:1" }) == null
+              && EnemyDatabase.Get(EnemyKind.Soldier).Body.Roll(new Random(3)).Shape(BodyRegions.HairBack) == "buns", "적 몸 규칙 고치기");
+        Check(DataPatcher.Apply(new ModPatch { Op = "remove", Table = "body_shapes", Id = "front_hime" }) == null, "모양 지우기");
+        ContentRegistry.ClearAll();
+        BaseContent.Register();
     }
 }

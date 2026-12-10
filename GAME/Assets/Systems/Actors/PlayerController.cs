@@ -137,7 +137,7 @@ namespace Dollcov.Game
             Loadout = profile.Loadout;
             Health = new HealthModel { Metabolism = true };
             m_Cc = GetComponent<CharacterController>();
-            Visual = DollVisual.Build(transform, this, DollVisual.PlayerPalette(profile.HairColorIndex, profile.OutfitColorIndex, profile.HairStyleIndex, profile.EyeColorIndex, profile.AccessoryIndex), true);
+            Visual = DollVisual.Build(transform, this, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.AccessoryIndex));
             ActiveSlot = Loadout.Get(EquipSlot.Primary) != null ? EquipSlot.Primary : EquipSlot.Secondary;
             SyncEquipment();
         }

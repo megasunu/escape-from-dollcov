@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더>
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks]   (looks: 외형 꾸미기 화면만 찍기)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -21,6 +21,23 @@ const STEPS = [
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
 ];
 
+// 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준)
+const LOOKS_STEPS = [
+  ['click', 241, 376], ['wait', 4000],                          // 은신처로
+  ['click', 828, 29], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
+  ['click', 737, 814], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
+  ['click', 132, 543], ['wait', 800],                           // 오드아이 켜기
+  ['click', 1256, 366], ['wait', 2000], ['shot', 'looks_3_oddeye'], // 오른쪽 눈동자 황금
+  ['click', 157, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
+  ['click', 630, 853], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
+  ['click', 330, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
+  ['click', 416, 128], ['wait', 1500],                          // 손톱 탭
+  ['click', 1511, 364], ['wait', 2500], ['shot', 'looks_7_nails'], // 손톱 무작위
+  ['click', 71, 128], ['wait', 800],                            // 머리 탭
+  ['click', 1500, 727], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
+  ['click', 657, 814], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
+];
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
@@ -34,7 +51,7 @@ const STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of STEPS) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });

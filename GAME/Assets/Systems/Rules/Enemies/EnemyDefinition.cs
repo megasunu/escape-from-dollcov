@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Appearance;
 
 namespace Dollcov.Core.Enemies
 {
@@ -45,6 +46,8 @@ namespace Dollcov.Core.Enemies
         public float LootRichness = 1f;
         /// <summary>들고 나오는 총과 그 가중치. 비우면 맨손(근접·자폭).</summary>
         public List<WeaponChance> Weapons = new List<WeaponChance>();
+        /// <summary>육체를 뽑는 규칙 (종류를 구분하는 모습은 고정, 나머지는 무작위).</summary>
+        public BodyRule Body = new BodyRule();
 
         /// <summary>0~99 사이 값으로 총을 고른다.</summary>
         public string PickWeapon(int roll100)

@@ -23,6 +23,7 @@ namespace Dollcov.Core
             HideoutDatabase.Clear();
             TraderDatabase.Clear();
             LookDatabase.Clear();
+            BodyDatabase.Clear();
         }
     }
 }

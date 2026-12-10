@@ -2,7 +2,7 @@ using Dollcov.Core.Appearance;
 
 namespace Dollcov.Data
 {
-    /// <summary>기본 외형 색 목록. 머리 모양과 장식은 모양을 코드가 만들기 때문에 Systems/Actors/DollVisual 에 있다.</summary>
+    /// <summary>기본 외형 색 목록. 육체 모양은 BaseBody, 장식은 모양을 코드가 만들기 때문에 Systems/Actors/DollVisual 에 있다.</summary>
     public static class BaseLooks
     {
         static void C(LookSlot slot, string id, string name, int rgb)
@@ -29,6 +29,36 @@ namespace Dollcov.Data
             C(LookSlot.Outfit, "black", "검은 제복", 0x26262B);
             C(LookSlot.Outfit, "olive", "국방색 전투복", 0x6B7A52);
             C(LookSlot.Outfit, "wine", "자주 제복", 0x9E2E38);
+
+            C(LookSlot.Skin, "fair", "밝은", 0xFFE3D1);
+            C(LookSlot.Skin, "pale", "창백한", 0xF4EEEC);
+            C(LookSlot.Skin, "peach", "복숭아", 0xF7CDB4);
+            C(LookSlot.Skin, "tan", "그을린", 0xD9A47E);
+            C(LookSlot.Skin, "brown", "갈색", 0x9C6848);
+            C(LookSlot.Skin, "deep", "짙은", 0x6B4532);
+            C(LookSlot.Skin, "porcelain", "도자기 흰색", 0xE8E6EA);
+
+            C(LookSlot.Lips, "rose", "장밋빛", 0xD9727F);
+            C(LookSlot.Lips, "coral", "산호", 0xF08A6E);
+            C(LookSlot.Lips, "nude", "살구", 0xC98C80);
+            C(LookSlot.Lips, "cherry", "체리", 0xB0203A);
+            C(LookSlot.Lips, "plum", "자두", 0x7A2F4F);
+
+            C(LookSlot.Sclera, "white", "흰색", 0xFFFFFF);
+            C(LookSlot.Sclera, "ivory", "상아색", 0xF3EEDC);
+            C(LookSlot.Sclera, "black", "검은 흰자", 0x1C1A20);
+
+            C(LookSlot.Nail, "red", "빨강", 0xE0283C);
+            C(LookSlot.Nail, "pink", "분홍", 0xF79AC0);
+            C(LookSlot.Nail, "coral", "산호", 0xFF7F66);
+            C(LookSlot.Nail, "nude", "누드 베이지", 0xE7C2AE);
+            C(LookSlot.Nail, "white", "흰색", 0xF8F8F8);
+            C(LookSlot.Nail, "black", "검정", 0x1E1E24);
+            C(LookSlot.Nail, "navy", "남색", 0x2B3A78);
+            C(LookSlot.Nail, "mint", "민트", 0x8FE3C8);
+            C(LookSlot.Nail, "lilac", "연보라", 0xC7A6F2);
+            C(LookSlot.Nail, "gold", "금색", 0xE8C25A);
+            C(LookSlot.Nail, "silver", "은색", 0xC9CED6);
         }
     }
 }

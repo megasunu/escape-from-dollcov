@@ -7,6 +7,14 @@ namespace Dollcov.Core.Appearance
         Hair,
         Eyes,
         Outfit,
+        /// <summary>피부색</summary>
+        Skin,
+        /// <summary>입술색</summary>
+        Lips,
+        /// <summary>흰자색</summary>
+        Sclera,
+        /// <summary>매니큐어 색</summary>
+        Nail,
     }
 
     /// <summary>외형 꾸미기에서 고를 수 있는 색 하나.</summary>

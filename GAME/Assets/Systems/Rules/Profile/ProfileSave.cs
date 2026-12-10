@@ -51,6 +51,9 @@ namespace Dollcov.Core.Profile
         public int hairStyle;
         public int eyes;
         public int accessory;
+        /// <summary>육체 (BodyPreset.ToText). 비어 있으면 예전 저장 파일이므로 hair·hairStyle·eyes 를 옮긴다.</summary>
+        public string body;
+        public List<string> bodySlots = new List<string>();
         public int raids;
         public int survived;
         public int deaths;
@@ -101,6 +104,8 @@ namespace Dollcov.Core.Profile
                 restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
+                body = p.Body.ToText(),
+                bodySlots = new List<string>(p.BodySlots),
             };
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
@@ -136,6 +141,11 @@ namespace Dollcov.Core.Profile
                 HairColorIndex = s.hair, OutfitColorIndex = s.outfit,
                 HairStyleIndex = s.hairStyle, EyeColorIndex = s.eyes, AccessoryIndex = s.accessory,
             };
+            p.Body = string.IsNullOrEmpty(s.body)
+                ? Dollcov.Core.Appearance.BodyPreset.FromLegacy(s.hair, s.hairStyle, s.eyes)
+                : Dollcov.Core.Appearance.BodyPreset.Parse(s.body);
+            if (s.bodySlots != null)
+                for (int i = 0; i < s.bodySlots.Count && i < p.BodySlots.Length; i++) p.BodySlots[i] = string.IsNullOrEmpty(s.bodySlots[i]) ? null : s.bodySlots[i];
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;

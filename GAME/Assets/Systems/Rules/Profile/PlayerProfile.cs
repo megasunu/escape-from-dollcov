@@ -232,12 +232,17 @@ namespace Dollcov.Core.Profile
         }
         public readonly Loadout Loadout = new Loadout();
         public readonly ProfileStats Stats = new ProfileStats();
-        /// <summary>캐릭터 외형 선택 번호.</summary>
-        public int HairColorIndex;
+        /// <summary>의상 색과 장식 번호 (의상·장신구 체계가 생기기 전까지 쓰는 임시 방식).</summary>
         public int OutfitColorIndex;
+        public int AccessoryIndex;
+        /// <summary>예전 저장 파일의 머리색·머리 모양·눈 색 번호. 처음 불러올 때 Body 로 옮긴다.</summary>
+        public int HairColorIndex;
         public int HairStyleIndex;
         public int EyeColorIndex;
-        public int AccessoryIndex;
+        /// <summary>육체 (머리, 상체, 하체, 피부·체형, 손톱).</summary>
+        public Dollcov.Core.Appearance.BodyPreset Body = Dollcov.Core.Appearance.BodyPreset.PlayerDefault();
+        /// <summary>육체 저장 칸 3개 (BodyPreset.ToText). 비면 빈 칸.</summary>
+        public readonly string[] BodySlots = new string[3];
 
         public static PlayerProfile CreateNew()
         {

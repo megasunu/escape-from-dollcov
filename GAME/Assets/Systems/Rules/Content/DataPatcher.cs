@@ -32,7 +32,8 @@ namespace Dollcov.Core
     public static class DataPatcher
     {
         /// <summary>모드가 고칠 수 있는 표 이름.</summary>
-        public static readonly string[] Tables = { "items", "maps", "quests", "traders", "recipes", "stations", "containers", "enemies", "hair", "eyes", "outfits" };
+        public static readonly string[] Tables = { "items", "maps", "quests", "traders", "recipes", "stations", "containers", "enemies", "hair", "eyes", "outfits",
+            "skin", "lips", "sclera", "nails", "body_shapes", BodyDatabase.NailPatterns, BodyDatabase.NailFinishes, BodyDatabase.NailCharms };
 
         /// <summary>적용한다. 실패하면 이유를, 성공하면 null 을 돌려준다.</summary>
         public static string Apply(ModPatch p)
@@ -93,6 +94,14 @@ namespace Dollcov.Core
                 case "hair": return LookDatabase.Get(LookSlot.Hair, id);
                 case "eyes": return LookDatabase.Get(LookSlot.Eyes, id);
                 case "outfits": return LookDatabase.Get(LookSlot.Outfit, id);
+                case "skin": return LookDatabase.Get(LookSlot.Skin, id);
+                case "lips": return LookDatabase.Get(LookSlot.Lips, id);
+                case "sclera": return LookDatabase.Get(LookSlot.Sclera, id);
+                case "nails": return LookDatabase.Get(LookSlot.Nail, id);
+                case "body_shapes": return BodyDatabase.Get(id);
+                case BodyDatabase.NailPatterns:
+                case BodyDatabase.NailFinishes:
+                case BodyDatabase.NailCharms: return BodyDatabase.Option(table, id);
             }
             return null;
         }
@@ -109,6 +118,14 @@ namespace Dollcov.Core
                 case "hair": LookDatabase.Register(LookSlot.Hair, (ColorOption)o); return null;
                 case "eyes": LookDatabase.Register(LookSlot.Eyes, (ColorOption)o); return null;
                 case "outfits": LookDatabase.Register(LookSlot.Outfit, (ColorOption)o); return null;
+                case "skin": LookDatabase.Register(LookSlot.Skin, (ColorOption)o); return null;
+                case "lips": LookDatabase.Register(LookSlot.Lips, (ColorOption)o); return null;
+                case "sclera": LookDatabase.Register(LookSlot.Sclera, (ColorOption)o); return null;
+                case "nails": LookDatabase.Register(LookSlot.Nail, (ColorOption)o); return null;
+                case "body_shapes": BodyDatabase.Register((BodyShape)o); return null;
+                case BodyDatabase.NailPatterns:
+                case BodyDatabase.NailFinishes:
+                case BodyDatabase.NailCharms: BodyDatabase.RegisterOption(table, (NamedOption)o); return null;
             }
             return $"{table} 표는 새 항목을 더할 수 없음";
         }
@@ -122,6 +139,15 @@ namespace Dollcov.Core
                 case "quests": return QuestDatabase.Remove(id);
                 case "traders": return TraderDatabase.Remove(id);
                 case "recipes": return HideoutDatabase.RemoveRecipe(id);
+                // 부위마다 모양이 하나는 남아야 한다
+                case "body_shapes":
+                    {
+                        var sh = BodyDatabase.Get(id);
+                        return sh != null && BodyDatabase.ShapesOf(sh.Region, false).Count > 1 && BodyDatabase.Remove(id);
+                    }
+                case BodyDatabase.NailPatterns:
+                case BodyDatabase.NailFinishes:
+                case BodyDatabase.NailCharms: return BodyDatabase.Options(table).Count > 1 && BodyDatabase.RemoveOption(table, id);
             }
             return false;
         }
