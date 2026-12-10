@@ -585,7 +585,7 @@ namespace Dollcov.Game
 
         void DrawHelp(float W)
         {
-            var r = new Rect(W / 2 - 330, 16, 660, 156);
+            var r = new Rect(W / 2 - 380, 16, 760, 196);
             UiStyle.PanelBox(r);
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
