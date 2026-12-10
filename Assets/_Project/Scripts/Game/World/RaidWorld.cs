@@ -186,6 +186,14 @@ namespace Dollcov.Game
             for (int i = 0; i < exits.Count; i++) exits[i].SetActive(i != closed);
 
             BuildNavMesh();
+
+            // 배경 소리
+            var amb = gameObject.AddComponent<AudioSource>();
+            amb.clip = Sfx.Ambience(Map.Night ? 1 : Map.Layout == MapLayout.Port ? 2 : 0);
+            amb.loop = true;
+            amb.spatialBlend = 0f;
+            amb.volume = Map.Night ? 0.35f : 0.28f;
+            amb.Play();
             if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas)) spawn = spawnHit.position;
 
             // 플레이어

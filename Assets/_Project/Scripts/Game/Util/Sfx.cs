@@ -65,6 +65,78 @@ namespace Dollcov.Game
             return (noise * 0.6f + Mathf.Sin(d * 2 * Mathf.PI * 2000f) * 0.4f) * Mathf.Exp(-d * 150f) * 0.6f;
         }
 
+        static AudioClip s_Wind, s_Night, s_Waves;
+
+        /// <summary>배경 소리 (처음 쓸 때 만든다). kind: 0 바람, 1 밤 풀벌레, 2 파도</summary>
+        public static AudioClip Ambience(int kind)
+        {
+            var rng = new System.Random(77 + kind);
+            float N() => (float)(rng.NextDouble() * 2 - 1);
+            switch (kind)
+            {
+                case 1:
+                    if (s_Night == null)
+                    {
+                        float brown = 0;
+                        s_Night = MakeLoop("night", 6f, t =>
+                        {
+                            brown = Mathf.Clamp(brown + N() * 0.02f, -1f, 1f) * 0.995f;
+                            // 풀벌레: 빠르게 떨리는 고음이 끊어졌다 이어진다
+                            float gate = Mathf.Sin(t * 2 * Mathf.PI * 1.6f) > 0.2f ? 1f : 0f;
+                            float trill = Mathf.Sin(t * 2 * Mathf.PI * 30f) > 0f ? 1f : 0f;
+                            float chirp = Mathf.Sin(t * 2 * Mathf.PI * 4300f) * gate * trill * 0.05f;
+                            float chirp2 = Mathf.Sin(t * 2 * Mathf.PI * 3700f) * (Mathf.Sin(t * 2 * Mathf.PI * 0.9f + 1f) > 0.5f ? 1f : 0f) * trill * 0.03f;
+                            return brown * 0.15f + chirp + chirp2;
+                        });
+                    }
+                    return s_Night;
+                case 2:
+                    if (s_Waves == null)
+                    {
+                        float lp = 0;
+                        s_Waves = MakeLoop("waves", 8f, t =>
+                        {
+                            lp += (N() - lp) * 0.04f;
+                            float swell = 0.35f + 0.65f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 2 * Mathf.PI / 4f)), 2f);
+                            return Mathf.Clamp(lp * swell * 4f, -1f, 1f);
+                        });
+                    }
+                    return s_Waves;
+                default:
+                    if (s_Wind == null)
+                    {
+                        float lp = 0;
+                        s_Wind = MakeLoop("wind", 8f, t =>
+                        {
+                            lp += (N() - lp) * 0.015f;
+                            float gust = 0.55f + 0.45f * Mathf.Sin(t * 2 * Mathf.PI / 8f) * Mathf.Sin(t * 2 * Mathf.PI / 2.6f + 0.7f);
+                            return Mathf.Clamp(lp * gust * 6f, -1f, 1f);
+                        });
+                    }
+                    return s_Wind;
+            }
+        }
+
+        /// <summary>끝과 처음이 자연스럽게 이어지는 반복 소리.</summary>
+        static AudioClip MakeLoop(string name, float seconds, Func<float, float> f)
+        {
+            int n = Mathf.CeilToInt(seconds * Rate);
+            int fade = Rate / 2;
+            var raw = new float[n + fade];
+            for (int i = 0; i < raw.Length; i++) raw[i] = f(i / (float)Rate);
+            var data = new float[n];
+            for (int i = 0; i < n; i++) data[i] = raw[i];
+            // 끝부분을 처음에 겹쳐 이음매를 없앤다
+            for (int i = 0; i < fade; i++)
+            {
+                float k = i / (float)fade;
+                data[i] = raw[i] * k + raw[n + i] * (1f - k);
+            }
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         static AudioClip Make(string name, float seconds, Func<float, float> f)
         {
             int n = Mathf.CeilToInt(seconds * Rate);
