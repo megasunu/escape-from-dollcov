@@ -28,6 +28,8 @@ ETC/
 ## 문서
 - [개발 계획안](ETC/Docs/Plan/development-plan.md)
 - [게임 기획 기본 문서](ETC/Docs/Design/game-design.md)
+- [인간형 캐릭터 육체 분할 계획](ETC/Docs/Design/character-parts.md)
+- [의상·장신구 계획 (초안)](ETC/Docs/Design/costume-parts.md)
 - [모드 만드는 법](ETC/Docs/Tech/modding.md)
 - [저장소에서 빌드하고 실행하기](ETC/Docs/Tech/online-build.md)
 - [기술 선택 기록](ETC/Docs/Tech/tech-decisions.md)
