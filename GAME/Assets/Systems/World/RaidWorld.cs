@@ -117,6 +117,8 @@ namespace Dollcov.Game
             var concrete = new Color(0.55f, 0.54f, 0.5f);
 
             Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅");
+            // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음)
+            Prim.Box(t, new Vector3(0, -0.53f, 0), new Vector3(700f, 1f, 700f), Color.Lerp(grass, Color.black, 0.35f), false, "바깥 땅");
 
             // 도로 (칸 사이) — 공장 지도만
             foreach (float c in Map.Layout == MapLayout.Factory ? new[] { -23f, 23f } : new float[0])
