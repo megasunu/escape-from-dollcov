@@ -103,6 +103,7 @@ namespace Dollcov.Game
                 else if (e.Kind == EnemyKind.Elite) { EliteKills++; xp = 600; }
                 else if (e.Kind == EnemyKind.Sniper) xp = 160;
                 else if (e.Kind == EnemyKind.Rusher) xp = 80;
+                else if (e.Kind == EnemyKind.Bomber) xp = 90;
             }
             KillXp += xp;
         }

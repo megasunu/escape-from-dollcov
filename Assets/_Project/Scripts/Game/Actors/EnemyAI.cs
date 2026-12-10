@@ -18,6 +18,8 @@ namespace Dollcov.Game
         Elite,
         /// <summary>우두머리 "인형사". 정예 호위를 거느린다.</summary>
         Boss,
+        /// <summary>등에 폭탄을 메고 달려와 터지는 인형. 쓰러뜨려도 터진다.</summary>
+        Bomber,
     }
 
     /// <summary>
@@ -89,6 +91,7 @@ namespace Dollcov.Game
                 case EnemyKind.Elite: name = "정예 인형"; break;
                 case EnemyKind.Boss: name = "인형사"; break;
                 case EnemyKind.Rusher: name = "가위 인형"; break;
+                case EnemyKind.Bomber: name = "폭탄 인형"; break;
                 case EnemyKind.Sniper: name = "저격 인형"; break;
                 default: name = "인형 병사"; break;
             }
@@ -129,6 +132,7 @@ namespace Dollcov.Game
                 case EnemyKind.Boss: hp = 2.4f; m_ViewRange = 50f; m_DamageMul = 0.9f; m_Skill = 1.1f; m_CombatSpeed = 3.0f; m_Grenades = 3; break;
                 case EnemyKind.Elite: hp = 1.25f; m_ViewRange = 46f; m_DamageMul = 0.85f; m_Skill = 1f; m_CombatSpeed = 3.2f; m_Grenades = 2; break;
                 case EnemyKind.Rusher: hp = 0.6f; m_ViewRange = 30f; m_DamageMul = 1f; m_Skill = 0.8f; m_CombatSpeed = 4.9f; break;
+                case EnemyKind.Bomber: hp = 0.5f; m_ViewRange = 32f; m_DamageMul = 1f; m_Skill = 0.8f; m_CombatSpeed = 4.4f; break;
                 case EnemyKind.Sniper: hp = 0.7f; m_ViewRange = 62f; m_DamageMul = 0.75f; m_Skill = 0.9f; m_CombatSpeed = 2.4f; break;
                 default: hp = 0.75f; m_ViewRange = 36f; m_DamageMul = 0.65f; m_Skill = 0.55f + (float)rng.NextDouble() * 0.25f; m_CombatSpeed = 3.2f; break;
             }
@@ -143,6 +147,7 @@ namespace Dollcov.Game
                 case EnemyKind.Boss: weaponId = roll < 70 ? "wpn_ar" : "wpn_sg"; break;
                 case EnemyKind.Sniper: weaponId = roll < 60 ? "wpn_dmr" : "wpn_bolt"; break;
                 case EnemyKind.Rusher: weaponId = null; break;
+                case EnemyKind.Bomber: weaponId = null; break;
                 default:
                     if (roll < 32) weaponId = "wpn_p9";
                     else if (roll < 44) weaponId = "wpn_mp";
@@ -200,6 +205,7 @@ namespace Dollcov.Game
             if (kind == EnemyKind.Boss) Visual.Model.localScale *= 1.12f;
             Visual.SetWeapon(m_Weapon?.Def, m_Weapon);
             Visual.SetBlade(kind == EnemyKind.Rusher);
+            if (kind == EnemyKind.Bomber) BuildBombPack();
             Visual.SetArmor(m_Armor != null, m_Armor?.Def);
             Visual.SetHelmet(m_Helmet != null, m_Helmet?.Def);
 
@@ -295,7 +301,7 @@ namespace Dollcov.Game
         {
             if (IsDead || Current == State.Combat) return;
             Current = State.Investigate;
-            m_Agent.speed = Kind == EnemyKind.Rusher ? 3.4f : 2.6f;
+            m_Agent.speed = Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber ? 3.4f : 2.6f;
             m_Agent.updateRotation = true;
             SetDestination(pos);
             m_StateUntil = Time.time + 20f;
@@ -305,7 +311,7 @@ namespace Dollcov.Game
         {
             Current = State.Combat;
             m_Agent.speed = m_CombatSpeed;
-            m_Agent.updateRotation = Kind == EnemyKind.Rusher;
+            m_Agent.updateRotation = Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber;
             m_ReactAt = Time.time + reaction * GameSettings.EnemyReactionMul;
             m_SightTime = 0f;
             m_NextStrafe = Time.time + Random.Range(0.5f, 1.5f);
@@ -344,6 +350,7 @@ namespace Dollcov.Game
                 m_NextThink = Time.time + 0.15f;
                 Think();
             }
+            if (Kind == EnemyKind.Bomber) { UpdateBombFuse(); if (IsDead) return; }
 
             m_Gun?.Tick();
             if (m_TargetVisible) m_SightTime += dt; else m_SightTime = 0f;
@@ -435,6 +442,11 @@ namespace Dollcov.Game
             if (Kind == EnemyKind.Rusher)
             {
                 UpdateRusher();
+                return;
+            }
+            if (Kind == EnemyKind.Bomber)
+            {
+                UpdateBomber();
                 return;
             }
 
@@ -553,6 +565,62 @@ namespace Dollcov.Game
             }
         }
 
+        // ── 폭탄 인형 ────────────────────────────
+        float m_FuseAt = -1f;
+        float m_NextBeep;
+        bool m_Exploded;
+        Light m_BombLight;
+
+        void BuildBombPack()
+        {
+            var pack = Prim.Box(transform, new Vector3(0, 1.1f, -0.26f), new Vector3(0.36f, 0.42f, 0.18f), new Color(0.55f, 0.15f, 0.12f), false, "폭탄");
+            Prim.Box(pack.transform, new Vector3(0, 0.62f, 0), new Vector3(0.3f, 0.12f, 0.3f), new Color(0.2f, 0.2f, 0.2f), false, "기폭 장치");
+            var lg = new GameObject("깜빡이");
+            lg.transform.SetParent(pack.transform, false);
+            lg.transform.localPosition = new Vector3(0, 0.8f, 0);
+            m_BombLight = lg.AddComponent<Light>();
+            m_BombLight.type = LightType.Point;
+            m_BombLight.color = new Color(1f, 0.15f, 0.1f);
+            m_BombLight.range = 3f;
+            m_BombLight.intensity = 0f;
+        }
+
+        void UpdateBomber()
+        {
+            Vector3 to = m_Target.transform.position - transform.position;
+            float dist = new Vector3(to.x, 0, to.z).magnitude;
+            if (m_FuseAt < 0f)
+            {
+                if (!m_TargetVisible && Time.time - m_LastSeen > 6f) { EnterSearch(); return; }
+                SetDestination(m_TargetVisible ? m_Target.transform.position : m_LastKnown);
+                if (dist < 2.6f && m_TargetVisible && Time.time >= m_ReactAt)
+                {
+                    m_FuseAt = Time.time + 0.9f;
+                    m_NextBeep = 0f;
+                }
+            }
+        }
+
+        void UpdateBombFuse()
+        {
+            if (m_Exploded || IsDead) return;
+            if (m_BombLight != null)
+                m_BombLight.intensity = m_FuseAt > 0f ? (Mathf.Repeat(Time.time * 8f, 1f) < 0.5f ? 3f : 0f)
+                    : Current == State.Combat ? (Mathf.Repeat(Time.time * 2f, 1f) < 0.3f ? 1.5f : 0f) : 0f;
+            if (m_FuseAt < 0f) return;
+            if (Time.time >= m_NextBeep) { m_NextBeep = Time.time + 0.18f; Sfx.Play(Sfx.Beep, transform.position, 0.9f, 0f, 30f); }
+            if (Time.time >= m_FuseAt) Detonate();
+        }
+
+        void Detonate()
+        {
+            if (m_Exploded) return;
+            m_Exploded = true;
+            if (m_BombLight != null) m_BombLight.intensity = 0f;
+            Grenade.Blast(this, transform.position + Vector3.up * 0.9f, 115f, 4.8f);
+            if (!IsDead) TakeHit(BodyPartType.Head, 9999f, 1f, this, ChestPosition, Vector3.up);
+        }
+
         void TryShoot(float dist)
         {
             if (Time.time < m_ReactAt || Time.time < m_NextShot) return;
@@ -618,6 +686,7 @@ namespace Dollcov.Game
         protected override void OnDeath(Actor killer)
         {
             Noise.Emitted -= OnNoise;
+            if (Kind == EnemyKind.Bomber && !m_Exploded) Detonate();
             if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
             m_Agent.enabled = false;
             var body = GetComponent<CapsuleCollider>();
@@ -625,7 +694,7 @@ namespace Dollcov.Game
 
             var loot = gameObject.AddComponent<LootContainer>();
             var rng = new System.Random(GetInstanceID() ^ (int)(Time.time * 1000));
-            string lootName = Kind == EnemyKind.Boss ? "인형사의 잔해" : Kind == EnemyKind.Elite ? "정예 인형 잔해" : Kind == EnemyKind.Rusher ? "가위 인형 잔해" : Kind == EnemyKind.Sniper ? "저격 인형 잔해" : "인형 잔해";
+            string lootName = Kind == EnemyKind.Boss ? "인형사의 잔해" : Kind == EnemyKind.Elite ? "정예 인형 잔해" : Kind == EnemyKind.Rusher ? "가위 인형 잔해" : Kind == EnemyKind.Bomber ? "폭탄 인형 잔해" : Kind == EnemyKind.Sniper ? "저격 인형 잔해" : "인형 잔해";
             float richness = Kind == EnemyKind.Boss ? 3f : Kind == EnemyKind.Elite ? 2f : Kind == EnemyKind.Sniper ? 1.3f : 1f;
             if (RaidWorld.Current != null) richness *= RaidWorld.Current.Map.LootRichness;
             loot.Init(ContainerKind.EnemyBody, rng, richness, true, lootName);
@@ -636,6 +705,7 @@ namespace Dollcov.Game
                 loot.Grid.TryAdd(ItemDatabase.Create(AmmoLogic.LoadedId(m_Weapon), Random.Range(8, 36)));
             }
             if (Kind == EnemyKind.Rusher) loot.Grid.TryAdd(ItemDatabase.Create("mat_joint", Random.Range(1, 3)));
+            if (Kind == EnemyKind.Bomber) loot.Grid.TryAdd(ItemDatabase.Create("mat_powder", Random.Range(1, 3)));
             if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));

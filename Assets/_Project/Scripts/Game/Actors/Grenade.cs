@@ -91,23 +91,29 @@ namespace Dollcov.Game
                 }
                 return;
             }
+            Blast(m_Owner, c, m_Stats.Damage, m_Stats.Radius);
+        }
+
+        /// <summary>폭발: 소리, 효과, 반경 안 대상에게 파편 피해.</summary>
+        public static void Blast(Actor owner, Vector3 c, float damage, float radius)
+        {
             Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
-            Noise.Emit(c, 70f, m_Owner);
-            Fx.Explosion(c, m_Stats.Radius);
+            Noise.Emit(c, 70f, owner);
+            Fx.Explosion(c, radius);
 
             foreach (var a in Actor.All.ToArray())
             {
                 if (a == null || a.IsDead) continue;
                 float d = Vector3.Distance(c, a.ChestPosition);
-                if (d > m_Stats.Radius) continue;
+                if (d > radius) continue;
                 if (!Ballistics.ClearLine(c, a.ChestPosition) && !Ballistics.ClearLine(c, a.transform.position + Vector3.up * 0.4f)) continue;
-                float dmg = m_Stats.Damage * (1f - d / m_Stats.Radius) + 8f;
+                float dmg = damage * (1f - d / radius) + 8f;
                 // 파편이 여러 부위에 나뉘어 박힌다
                 BodyPartType[] parts = { BodyPartType.Chest, BodyPartType.Stomach, BodyPartType.LeftLeg, BodyPartType.RightLeg, BodyPartType.LeftArm, BodyPartType.RightArm };
                 for (int i = 0; i < 3 && !a.IsDead; i++)
                 {
                     var part = parts[Random.Range(0, parts.Length)];
-                    a.TakeHit(part, dmg / 3f, 0.2f, m_Owner, a.ChestPosition, (a.ChestPosition - c).normalized);
+                    a.TakeHit(part, dmg / 3f, 0.2f, owner, a.ChestPosition, (a.ChestPosition - c).normalized);
                 }
             }
         }

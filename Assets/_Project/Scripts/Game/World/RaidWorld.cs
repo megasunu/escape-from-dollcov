@@ -228,6 +228,7 @@ namespace Dollcov.Game
             var kinds = new List<EnemyKind>();
             for (int i = 0; i < Map.Rushers; i++) kinds.Add(EnemyKind.Rusher);
             for (int i = 0; i < Map.Snipers; i++) kinds.Add(EnemyKind.Sniper);
+            for (int i = 0; i < (Map.Danger >= 3 ? 2 : 1); i++) kinds.Add(EnemyKind.Bomber);
             while (kinds.Count < Map.Enemies) kinds.Add(EnemyKind.Soldier);
             Shuffle(kinds);
             int k = 0;
