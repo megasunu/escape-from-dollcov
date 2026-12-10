@@ -30,19 +30,7 @@ namespace Dollcov.Game
             rb.angularDamping = 1f;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
-            // 목표 지점까지 포물선으로 던질 속도
-            Vector3 to = target - from;
-            Vector3 flat = new Vector3(to.x, 0, to.z);
-            float dist = Mathf.Min(flat.magnitude, stats.ThrowRange);
-            if (flat.sqrMagnitude < 0.01f) flat = owner.transform.forward;
-            flat = flat.normalized;
-            float angle = 35f * Mathf.Deg2Rad;
-            float g = -Physics.gravity.y;
-            float h = to.y;
-            float denom = 2f * Mathf.Cos(angle) * Mathf.Cos(angle) * (dist * Mathf.Tan(angle) - h);
-            float speed = denom > 0.01f ? Mathf.Sqrt(g * dist * dist / denom) : 9f;
-            speed = Mathf.Clamp(speed, 3f, 18f);
-            rb.linearVelocity = (flat * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle)) * speed;
+            rb.linearVelocity = LaunchVelocity(from, target, stats.ThrowRange, owner.transform.forward);
             rb.angularVelocity = Random.insideUnitSphere * 8f;
 
             var gr = go.AddComponent<Grenade>();
@@ -52,6 +40,46 @@ namespace Dollcov.Game
             Live.Add(gr);
             Sfx.Play(Sfx.Throw, from, 0.7f);
             return gr;
+        }
+
+        /// <summary>목표 지점까지 35도 포물선으로 던질 속도 (사거리 제한).</summary>
+        public static Vector3 LaunchVelocity(Vector3 from, Vector3 target, float range, Vector3 fallbackForward)
+        {
+            Vector3 to = target - from;
+            Vector3 flat = new Vector3(to.x, 0, to.z);
+            float dist = Mathf.Min(flat.magnitude, range);
+            if (flat.sqrMagnitude < 0.01f) flat = fallbackForward;
+            flat.y = 0;
+            flat = flat.normalized;
+            float angle = 35f * Mathf.Deg2Rad;
+            float g = -Physics.gravity.y;
+            float h = to.y;
+            float denom = 2f * Mathf.Cos(angle) * Mathf.Cos(angle) * (dist * Mathf.Tan(angle) - h);
+            float speed = denom > 0.01f ? Mathf.Sqrt(g * dist * dist / denom) : 9f;
+            speed = Mathf.Clamp(speed, 3f, 18f);
+            return (flat * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle)) * speed;
+        }
+
+        /// <summary>날아갈 길을 미리 계산한다 (조준 표시용). 마지막 점이 떨어지는 곳.</summary>
+        public static int Predict(Vector3 from, Vector3 velocity, Vector3[] points)
+        {
+            float dt = 0.04f;
+            Vector3 p = from, v = velocity;
+            points[0] = p;
+            int n = 1;
+            for (; n < points.Length; n++)
+            {
+                Vector3 next = p + v * dt;
+                v += Physics.gravity * dt;
+                if (Physics.Linecast(p, next, out var hit, Layers.ShotMask, QueryTriggerInteraction.Ignore))
+                {
+                    points[n] = hit.point;
+                    return n + 1;
+                }
+                p = next;
+                points[n] = p;
+            }
+            return n;
         }
 
         void OnDestroy() => Live.Remove(this);

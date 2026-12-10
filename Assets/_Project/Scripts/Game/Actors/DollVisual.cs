@@ -343,6 +343,24 @@ namespace Dollcov.Game
             if (on && def != null) m_Helmet.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
         }
 
+        GameObject m_HeldNade;
+        bool m_NadeAiming;
+
+        /// <summary>투척물을 손에 든 모습 (null이면 내려놓음). 조준 중이면 팔을 뒤로 젖힌다.</summary>
+        public void SetHeldThrowable(Color? color, bool aiming)
+        {
+            if (color.HasValue && m_HeldNade == null)
+            {
+                m_HeldNade = Prim.Make(PrimitiveType.Sphere, m_ArmR, new Vector3(0, -0.47f, 0.03f), Vector3.one * 0.12f, color.Value, false, "든 투척물");
+            }
+            if (m_HeldNade != null)
+            {
+                m_HeldNade.SetActive(color.HasValue);
+                if (color.HasValue) m_HeldNade.GetComponent<Renderer>().sharedMaterial = Mats.Get(color.Value);
+            }
+            m_NadeAiming = aiming;
+        }
+
         /// <summary>근접 무기(큰 가위)를 든 모습.</summary>
         public void SetBlade(bool on)
         {
@@ -392,7 +410,13 @@ namespace Dollcov.Game
 
         void ApplyArmPose(float recoil)
         {
-            if (m_Blade != null && m_Blade.activeSelf)
+            if (m_HeldNade != null && m_HeldNade.activeSelf)
+            {
+                // 조준: 팔을 머리 위 뒤로 / 그냥 들기: 앞으로 살짝
+                m_ArmR.localRotation = m_NadeAiming ? Quaternion.Euler(-160f + recoil * 120f, 0, 8f) : Quaternion.Euler(-55f + recoil * 40f, -6f, 4f);
+                m_ArmL.localRotation = Quaternion.Euler(m_NadeAiming ? -70f : -20f, 20f, -6f);
+            }
+            else if (m_Blade != null && m_Blade.activeSelf)
             {
                 m_ArmR.localRotation = Quaternion.Euler(-30f - recoil * 50f, 0, 10f);
                 float s2 = Mathf.Sin(m_Phase) * Mathf.Clamp01(m_Speed / 3f) * 28f;

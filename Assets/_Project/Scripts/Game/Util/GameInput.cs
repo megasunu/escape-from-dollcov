@@ -45,6 +45,8 @@ namespace Dollcov.Game
         public static bool FireHeld => Input.GetMouseButton(0);
         public static bool FirePressed => Input.GetMouseButtonDown(0);
         public static bool RotateDragHeld => Input.GetMouseButton(2);
+        /// <summary>우클릭을 누르고 있음 (투척 조준).</summary>
+        public static bool AimHeld => Input.GetMouseButton(1);
         /// <summary>카메라 확대. 투척 키를 누르고 있는 동안은 투척물 고르기에 쓰므로 0.</summary>
         public static float Zoom => ThrowHeld ? 0f : Input.mouseScrollDelta.y;
         public static float Scroll => Input.mouseScrollDelta.y;
@@ -87,7 +89,7 @@ namespace Dollcov.Game
         {
             "재장전 / 고장 손보기", "탄 종류 바꾸기", "줍기 / 상자 열기", "가방", "달리기", "천천히 걷기", "카메라 왼쪽 회전", "카메라 오른쪽 회전",
             "주무기", "보조무기", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
-            "카메라 가운데로", "앉기", "투척 (누른 채 휠 또는 1·2·3으로 종류 고르기)", "손전등", "지도",
+            "카메라 가운데로", "앉기", "투척물 들기 (누른 채 휠 또는 1·2·3으로 종류 고르기)", "손전등", "지도",
         };
 
         static readonly KeyCode[] s_Defaults =

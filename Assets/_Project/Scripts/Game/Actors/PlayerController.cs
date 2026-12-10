@@ -154,13 +154,22 @@ namespace Dollcov.Game
                 CurrentGun?.CancelReload();
                 m_GunItem = want;
                 CurrentGun = want != null && want.Def.Weapon != null ? new Gun(want) : null;
-                Visual.SetWeapon(want?.Def, want);
+                if (!GrenadeInHand) Visual.SetWeapon(want?.Def, want);
                 m_GunLook = want?.AttachVersion ?? 0;
             }
             else if (want != null && want.AttachVersion != m_GunLook)
             {
                 m_GunLook = want.AttachVersion;
-                Visual.SetWeapon(want.Def, want);
+                if (!GrenadeInHand) Visual.SetWeapon(want.Def, want);
+            }
+            // 투척물을 든 모습
+            int nadeShow = GrenadeInHand ? ThrowKind : -1;
+            if (nadeShow != m_NadeShown || GrenadeAiming != m_NadeAimShown)
+            {
+                if ((nadeShow >= 0) != (m_NadeShown >= 0)) Visual.SetWeapon(nadeShow >= 0 ? null : m_GunItem?.Def, m_GunItem);
+                m_NadeShown = nadeShow;
+                m_NadeAimShown = GrenadeAiming;
+                Visual.SetHeldThrowable(nadeShow >= 0 ? NadeColors[nadeShow] : (Color?)null, GrenadeAiming);
             }
             var armor = Loadout.Get(EquipSlot.Armor);
             if (armor != m_ArmorShown)
@@ -333,9 +342,10 @@ namespace Dollcov.Game
             var gun = CurrentGun;
             if (!InputBlocked)
             {
-                if (!m_ThrowHolding && GameInput.Slot1) SetActiveSlot(EquipSlot.Primary);
-                if (!m_ThrowHolding && GameInput.Slot2) SetActiveSlot(EquipSlot.Secondary);
+                if (!m_ThrowHolding && GameInput.Slot1) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary); }
+                if (!m_ThrowHolding && GameInput.Slot2) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Secondary); }
             }
+            UpdateGrenadeHand();
             if (gun == null) return;
 
             if (gun.Tick()) Sfx.Play(Sfx.ReloadEnd, transform.position, 0.6f);
@@ -359,7 +369,8 @@ namespace Dollcov.Game
                 else if (TryReload(next)) Notice.Show(ItemDatabase.Get(next).Name + "으로 바꿔 넣습니다");
             }
 
-            bool canShoot = !IsSprinting && UsingItem == null;
+            if (m_HoldFireUntilRelease && !GameInput.FireHeld) m_HoldFireUntilRelease = false;
+            bool canShoot = !IsSprinting && UsingItem == null && !GrenadeInHand && !m_HoldFireUntilRelease;
             bool fired = gun.Trigger(canShoot && GameInput.FireHeld, canShoot && GameInput.FirePressed, out bool clicked);
             if (clicked)
             {
@@ -437,7 +448,123 @@ namespace Dollcov.Game
         bool m_ThrowHolding, m_ThrowChanged;
         float m_ThrowPressedAt;
 
-        /// <summary>투척 키: 짧게 누르면 던지고, 누른 채 휠이나 1·2·3으로 종류를 바꾼다 (바꿨으면 놓아도 던지지 않음).</summary>
+        /// <summary>투척물을 손에 들고 있음 (좌클릭으로 던짐).</summary>
+        public bool GrenadeInHand { get; private set; }
+        /// <summary>우클릭으로 투척 조준 중.</summary>
+        public bool GrenadeAiming { get; private set; }
+        static readonly Color[] NadeColors = { new Color(0.3f, 0.36f, 0.2f), new Color(0.45f, 0.48f, 0.48f), new Color(0.78f, 0.78f, 0.69f) };
+        int m_NadeShown = -1;
+        /// <summary>던진 클릭으로 총이 바로 쏘지 않게, 버튼을 뗄 때까지 사격을 막는다.</summary>
+        bool m_HoldFireUntilRelease;
+        bool m_NadeAimShown;
+        LineRenderer m_ArcLine;
+        GameObject m_ArcMark;
+        readonly Vector3[] m_ArcPoints = new Vector3[90];
+
+        ItemInstance FindThrowable(int kind) =>
+            Loadout.FindCarried(i => i.Def.Throwable != null && (i.Def.Throwable.Smoke ? 1 : i.Def.Throwable.Flash ? 2 : 0) == kind);
+
+        /// <summary>투척 키를 짧게 눌렀을 때: 들기 / 내려놓기.</summary>
+        void ToggleGrenadeHand()
+        {
+            if (GrenadeInHand) { GrenadeInHand = false; return; }
+            if (UsingItem != null) return;
+            if (FindThrowable(ThrowKind) == null)
+            {
+                // 고른 종류가 없으면 가진 다른 종류로
+                for (int k = 0; k < 3; k++)
+                    if (FindThrowable(k) != null) { ThrowKind = k; break; }
+                if (FindThrowable(ThrowKind) == null) { Notice.Show("던질 것이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
+            }
+            CurrentGun?.CancelReload();
+            GrenadeInHand = true;
+            Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
+        }
+
+        Vector3 ThrowFrom => transform.position + Vector3.up * 1.5f + transform.forward * 0.4f;
+
+        void UpdateGrenadeHand()
+        {
+            GrenadeAiming = false;
+            if (GrenadeInHand && (InputBlocked || IsDead || UsingItem != null)) { if (UsingItem != null) GrenadeInHand = false; ShowArc(false, null); return; }
+            if (!GrenadeInHand) { ShowArc(false, null); return; }
+            var it = FindThrowable(ThrowKind);
+            if (it == null) { GrenadeInHand = false; ShowArc(false, null); return; }
+            GrenadeAiming = GameInput.AimHeld && !IsSprinting;
+            ShowArc(GrenadeAiming, it.Def.Throwable);
+            if (GameInput.FirePressed && Time.time >= m_NextThrow) ThrowNow(it, GrenadeAiming);
+        }
+
+        /// <summary>조준 중이면 날아갈 길과 떨어질 곳을 보여 준다.</summary>
+        void ShowArc(bool on, ThrowableStats stats)
+        {
+            if (!on)
+            {
+                if (m_ArcLine != null) m_ArcLine.enabled = false;
+                if (m_ArcMark != null) m_ArcMark.SetActive(false);
+                return;
+            }
+            if (m_ArcLine == null)
+            {
+                var go = new GameObject("투척 궤적");
+                go.transform.SetParent(transform.parent, false);
+                m_ArcLine = go.AddComponent<LineRenderer>();
+                m_ArcLine.sharedMaterial = new Material(Mats.Unlit);
+                m_ArcLine.startColor = new Color(1f, 0.9f, 0.4f, 0.9f);
+                m_ArcLine.endColor = new Color(1f, 0.6f, 0.3f, 0.5f);
+                m_ArcLine.startWidth = 0.05f;
+                m_ArcLine.endWidth = 0.05f;
+                m_ArcLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                m_ArcMark = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                UnityEngine.Object.DestroyImmediate(m_ArcMark.GetComponent<Collider>());
+                m_ArcMark.name = "떨어질 곳";
+                m_ArcMark.transform.SetParent(transform.parent, false);
+                var mr = m_ArcMark.GetComponent<Renderer>();
+                mr.sharedMaterial = new Material(Mats.Unlit) { color = new Color(1f, 0.5f, 0.2f, 0.28f) };
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var target = AimPoint;
+            target.y = transform.position.y;
+            var v = Grenade.LaunchVelocity(ThrowFrom, target, stats.ThrowRange, transform.forward);
+            int n = Grenade.Predict(ThrowFrom, v, m_ArcPoints);
+            m_ArcLine.enabled = true;
+            m_ArcLine.positionCount = n;
+            m_ArcLine.SetPositions(m_ArcPoints);
+            float r = stats.Smoke || stats.Flash ? Mathf.Min(stats.Radius, 5f) : stats.Radius;
+            m_ArcMark.SetActive(true);
+            m_ArcMark.transform.position = m_ArcPoints[n - 1] + Vector3.up * 0.03f;
+            m_ArcMark.transform.localScale = new Vector3(r * 2f, 0.01f, r * 2f);
+        }
+
+        /// <summary>던진다. 조준하지 않고 던지면 떨어지는 곳이 조금 흩어진다.</summary>
+        void ThrowNow(ItemInstance it, bool aimed)
+        {
+            m_NextThrow = Time.time + 0.8f;
+            var stats = it.Def.Throwable;
+            if (it.Count > 1) { it.Count--; it.Owner?.MarkChanged(); }
+            else it.Owner?.Remove(it);
+            Vector3 target = AimPoint;
+            target.y = transform.position.y;
+            if (!aimed)
+            {
+                float d = Vector3.Distance(transform.position, target);
+                var off = UnityEngine.Random.insideUnitCircle * (0.8f + d * 0.18f);
+                target += new Vector3(off.x, 0, off.y);
+            }
+            Grenade.Throw(this, ThrowFrom, target, stats);
+            Visual.Kick();
+            GrenadeInHand = false;
+            m_HoldFireUntilRelease = true;
+            ShowArc(false, null);
+        }
+
+        void OnDestroy()
+        {
+            if (m_ArcLine != null) Destroy(m_ArcLine.gameObject);
+            if (m_ArcMark != null) Destroy(m_ArcMark);
+        }
+
+        /// <summary>투척 키: 짧게 누르면 투척물을 들거나 내려놓고, 누른 채 휠이나 1·2·3으로 종류를 바꾼다.</summary>
         void UpdateThrowSelect()
         {
             if (GameInput.ThrowHeld)
@@ -460,24 +587,13 @@ namespace Dollcov.Game
             else if (m_ThrowHolding)
             {
                 m_ThrowHolding = false;
-                if (!m_ThrowChanged) TryThrow(ThrowKind);
-                else Notice.Show(ThrowKindNames[ThrowKind] + " 선택", new Color(0.8f, 0.9f, 1f), 1.2f);
+                if (!m_ThrowChanged) ToggleGrenadeHand();
+                else
+                {
+                    Notice.Show(ThrowKindNames[ThrowKind] + " 선택", new Color(0.8f, 0.9f, 1f), 1.2f);
+                    if (GrenadeInHand && FindThrowable(ThrowKind) == null) GrenadeInHand = false;
+                }
             }
-        }
-
-        void TryThrow(int kind)
-        {
-            if (Time.time < m_NextThrow || UsingItem != null) return;
-            var it = Loadout.FindCarried(i => i.Def.Throwable != null && (i.Def.Throwable.Smoke ? 1 : i.Def.Throwable.Flash ? 2 : 0) == kind);
-            if (it == null) { Notice.Show(kind == 1 ? "연막탄이 없습니다" : kind == 2 ? "섬광탄이 없습니다" : "수류탄이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
-            m_NextThrow = Time.time + 1f;
-            var stats = it.Def.Throwable;
-            if (it.Count > 1) { it.Count--; it.Owner?.MarkChanged(); }
-            else it.Owner?.Remove(it);
-            Vector3 target = AimPoint;
-            target.y = transform.position.y;
-            Grenade.Throw(this, transform.position + Vector3.up * 1.5f + transform.forward * 0.4f, target, stats);
-            Visual.Kick();
         }
 
         public bool TryReload(string prefer = null)
