@@ -99,6 +99,14 @@ namespace Dollcov.Game
             UpdateCamera();
         }
 
+        static Vector3 SkelPoint(string a, string b, float t)
+        {
+            var A = Dollcov.Core.Anatomy.HumanSkeleton.Get(a); var B = Dollcov.Core.Anatomy.HumanSkeleton.Get(b);
+            if (A == null || B == null) return new Vector3(0, 0.8f, 0);
+            var pa = new Vector3(A.Center.X, A.Center.Y, A.Center.Z); var pb = new Vector3(B.Center.X, B.Center.Y, B.Center.Z);
+            return Vector3.Lerp(pa, pb, t);
+        }
+
         /// <summary>외형 탭에서는 보기(전신·얼굴·손)에 맞춰 카메라를 옮긴다.</summary>
         void UpdateCamera()
         {
@@ -113,10 +121,10 @@ namespace Dollcov.Game
                 Vector3 local; float dist;
                 switch (m_BodyEd.SkelFocus)
                 {
-                    case BodyEditor.SkelView.Head: local = new Vector3(0, 1.46f, 0); dist = 0.7f; fov = 28f; break;
-                    case BodyEditor.SkelView.Hand: local = new Vector3(0.19f, 0.82f, 0.01f); dist = 0.38f; fov = 28f; break;
-                    case BodyEditor.SkelView.Foot: local = new Vector3(0.08f, 0.04f, 0.04f); dist = 0.42f; fov = 28f; break;
-                    default: local = new Vector3(0, 0.8f, 0); dist = 0.85f; fov = 28f; break;
+                    case BodyEditor.SkelView.Head: local = SkelPoint("frontal", "temporal_r", 0.5f) + new Vector3(0, -0.03f, 0); dist = 0.75f; fov = 28f; break;
+                    case BodyEditor.SkelView.Hand: local = SkelPoint("capitate_r", "metacarpal3_r", 1f) + new Vector3(0, -0.03f, 0); dist = 0.4f; fov = 28f; break;
+                    case BodyEditor.SkelView.Foot: local = SkelPoint("talus_r", "metatarsal2_r", 0.6f); dist = 0.45f; fov = 28f; break;
+                    default: local = SkelPoint("sacrum", "hipbone_r", 0.5f) + new Vector3(0, -0.04f, 0); dist = 0.85f; fov = 28f; break;
                 }
                 var target = PreviewRoot.TransformPoint(local);
                 var dir = m_BodyEd.SkelFocus == BodyEditor.SkelView.Hand ? (PreviewRoot.forward + PreviewRoot.right * 0.9f).normalized
@@ -182,6 +190,7 @@ namespace Dollcov.Game
                 m_BodyEd.SkeletonJoints = m_Skeleton.JointCount;
                 m_BodyEd.SkeletonTriangles = m_Skeleton.Triangles;
                 m_BodyEd.SkeletonLikeness = m_Skeleton.Likeness;
+                m_BodyEd.SkeletonReal = m_Skeleton.RealBones;
             }
             if (m_Skeleton != null) m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
             if (!skel && m_Skeleton != null) { Destroy(m_Skeleton.gameObject); m_Skeleton = null; }

@@ -31,6 +31,7 @@ namespace Dollcov.Game
         /// <summary>뼈대 보기에서 만든 뼈·관절 수 (화면에 적는다).</summary>
         public int SkeletonBones, SkeletonJoints, SkeletonTriangles;
         public float SkeletonLikeness;
+        public int SkeletonReal;
         public bool ShowHands => Tab == TabNails;
 
         public const int TabNails = 4, TabCostume = 5;
@@ -646,7 +647,7 @@ namespace Dollcov.Game
                     if (GUI.Button(b, "<size=15>" + s_SkelViews[i] + "</size>", (int)SkelFocus == i ? UiStyle.TabOn : UiStyle.Tab)) SkelFocus = (SkelView)i;
                 }
                 GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 40),
-                    "<size=12><color=#99a>삼각형 " + SkeletonTriangles.ToString("N0") + "개\n닮음(해부 표지) " + (SkeletonLikeness * 100f).ToString("0") + "%</color></size>", UiStyle.Small);
+                    "<size=12><color=#99a>실제 모형 " + SkeletonReal + "개 · 삼각형 " + SkeletonTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)</color></size>", UiStyle.Small);
             }
             else
             {

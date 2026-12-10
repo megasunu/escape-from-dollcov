@@ -91,6 +91,9 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>실제 뼈 모형으로 만든 뼈 수.</summary>
+        public int RealBones { get; private set; }
+
         /// <summary>전체 삼각형 수 (다각형 수).</summary>
         public int Triangles { get; private set; }
         /// <summary>해부 표지 갖춤 비율 평균 (닮음 점수).</summary>
@@ -101,10 +104,20 @@ namespace Dollcov.Game
         /// <summary>뼈 하나: 조각 계획을 고해상도 곡면으로 만들어 뼈 물체에 붙인다.</summary>
         void BuildBone(BoneDef b, Transform t)
         {
-            var plan = BonePlans.Get(b.Id);
-            if (plan == null) return;
+            Mesh mesh;
             var tones = new List<PieceTone>();
-            var mesh = BoneMesher.Build(b, plan, tones);
+            if (BoneLibrary.TryGet(b.Id, out mesh))
+            {
+                // 실제 뼈 모형 (BodyParts3D)
+                tones.Add(PieceTone.Bone);
+                RealBones++;
+            }
+            else
+            {
+                var plan = BonePlans.Get(b.Id);
+                if (plan == null) return;
+                mesh = BoneMesher.Build(b, plan, tones);
+            }
             var g = new GameObject(b.Name + " 모양");
             g.transform.SetParent(t, false);
             // 곡면은 뼈대 기준 좌표로 만들었으므로 뼈대 원점에 맞춘다
@@ -150,7 +163,7 @@ namespace Dollcov.Game
                 float curl = (Mathf.Sin(s * 1.7f + side * 1.3f) * 0.5f + 0.5f) * 40f;   // 손가락 쥐었다 펴기
                 for (int f = 2; f <= 5; f++)
                     for (int i = 1; i <= 3; i++)
-                        Rot("phalanx" + f + "_" + i + x, new Vector3(0, 0, -m * curl * (i == 1 ? 0.8f : 1f)));
+                        Rot("phalanx" + f + "_" + i + x, new Vector3(-curl * (i == 1 ? 0.8f : 1f), 0, 0)); // 손바닥(앞) 쪽으로 굽힘
                 Rot("femur" + x, new Vector3(Mathf.Sin(s * 1.3f + side * Mathf.PI) * 10f, 0, 0)); // 엉덩관절
                 Rot("tibia" + x, new Vector3(Mathf.Max(0f, Mathf.Sin(s * 1.3f + side * Mathf.PI + 1f)) * 18f, 0, 0)); // 무릎
             }

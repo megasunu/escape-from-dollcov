@@ -132,6 +132,30 @@ namespace Dollcov.Core.Anatomy
             s_Joints = new List<JointDef>();
             BuildAxial();
             for (int s = 0; s < 2; s++) BuildLimbs(s == 0 ? Side.Left : Side.Right);
+            ApplyRealPose();
+        }
+
+        /// <summary>
+        /// 실제 뼈 모형(BodyParts3D)에서 계산한 뼈 위치·관절 위치로 바꾼다 (HumanSkeletonPose, 도구가 만든 자료).
+        /// 손으로 적은 위치는 자료가 없을 때만 쓰인다.
+        /// </summary>
+        static void ApplyRealPose()
+        {
+            foreach (var b in s_Bones)
+            {
+                if (!HumanSkeletonPose.Bones.TryGetValue(b.Id, out var p)) continue;
+                b.Head = p.head;
+                b.Tail = p.tail;
+                b.Width = p.width;
+                b.Thick = p.width;
+                b.C1 = p.head + (p.tail - p.head) * 0.33f;
+                b.C2 = p.head + (p.tail - p.head) * 0.66f;
+            }
+            foreach (var j in s_Joints)
+            {
+                if (HumanSkeletonPose.Joints.TryGetValue(j.ParentBone + ">" + j.ChildBone, out var at)) j.Position = at;
+                else j.Position = s_Bones.Find(x => x.Id == j.ChildBone).Head;
+            }
         }
 
         static BoneDef Add(string id, string name, string group, Side side, string parent, BoneShape shape, V3 head, V3 tail, float width, float thick = 0f)
