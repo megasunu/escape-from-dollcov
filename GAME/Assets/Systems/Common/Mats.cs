@@ -75,8 +75,8 @@ namespace Dollcov.Game
             m.SetColor("_OutlineColor", lc);
             m.SetFloat("_Outline", outline);
             m.SetFloat("_Gloss", gloss);
-            m.SetFloat("_Rim", rim);
-            m.SetFloat("_HairBand", hair ? 0.35f : 0f);
+            m.SetFloat("_Rim", skin ? rim * 0.45f : hair ? rim * 0.6f : rim);
+            m.SetFloat("_HairBand", hair ? 0.45f : 0f);
             m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
             m.SetFloat("_Step", skin ? 0.34f : 0.46f);
             s_ToonCache[key] = m;

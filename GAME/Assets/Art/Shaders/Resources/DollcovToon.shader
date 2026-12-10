@@ -81,8 +81,10 @@ Shader "Dollcov/Toon"
 
                 // 머리카락 빛 고리: 위쪽을 향한 면에 가는 밝은 띠
                 float band = dot(n, normalize(v + float3(0, 1.4, 0)));
-                col += smoothstep(0.84, 0.88, band) * (1.0 - smoothstep(0.92, 0.95, band)) * _HairBand * (0.4 + 0.6 * lit);
+                col += base * smoothstep(0.86, 0.89, band) * (1.0 - smoothstep(0.91, 0.94, band)) * _HairBand * (0.4 + 0.6 * lit);
 
+                // 너무 하얗게 날아가지 않도록 기본 색의 1.25배까지만
+                col = min(col, max(base * 1.25, base + 0.12));
                 fixed4 c = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
