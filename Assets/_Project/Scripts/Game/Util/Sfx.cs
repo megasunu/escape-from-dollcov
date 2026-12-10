@@ -10,7 +10,7 @@ namespace Dollcov.Game
     public static class Sfx
     {
         public static AudioClip Pistol, Smg, Shotgun, Rifle, Dmr, Hit, Ricochet, Empty, ReloadStart, ReloadEnd,
-            Step, Beep, Pickup, Death, Heal, UiClick;
+            Step, Beep, Pickup, Death, Heal, UiClick, Explosion, Swish, Throw;
 
         static readonly List<AudioSource> s_Pool = new List<AudioSource>();
         static Transform s_Root;
@@ -39,6 +39,9 @@ namespace Dollcov.Game
             Pickup = Make("pickup", 0.12f, t => Mathf.Sin(t * 2 * Mathf.PI * (600f + t * 3000f)) * Mathf.Exp(-t * 18f) * 0.3f);
             Death = Make("death", 0.6f, t => (Mathf.Sin(t * 2 * Mathf.PI * (300f - t * 380f)) * 0.4f + N() * 0.15f) * Mathf.Exp(-t * 5f));
             Heal = Make("heal", 0.4f, t => Mathf.Sin(t * 2 * Mathf.PI * (440f + 220f * Mathf.Floor(t * 8f))) * Mathf.Exp(-t * 4f) * 0.2f);
+            Explosion = Make("explosion", 1.4f, t => Mathf.Clamp((N() * Mathf.Exp(-t * 4f) + Mathf.Sin(t * 2 * Mathf.PI * 45f * (1f - t * 0.4f)) * Mathf.Exp(-t * 3f)) * 1.1f, -1f, 1f));
+            Swish = Make("swish", 0.2f, t => N() * Mathf.Sin(Mathf.PI * t / 0.2f) * 0.35f);
+            Throw = Make("throw", 0.15f, t => N() * Mathf.Exp(-t * 20f) * 0.3f + Click(t, N(), 0.02f));
             UiClick = Make("ui", 0.04f, t => Mathf.Sin(t * 2 * Mathf.PI * 1500f) * Mathf.Exp(-t * 90f) * 0.25f);
         }
 

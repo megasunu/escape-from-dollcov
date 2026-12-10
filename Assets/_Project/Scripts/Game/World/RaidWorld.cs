@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Dollcov.Core.Loot;
 using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -12,7 +13,13 @@ namespace Dollcov.Game
         public bool Survived;
         public string Reason;
         public int Kills;
+        public int EliteKills;
+        public int KillXp;
+        public string MapId;
+        public string MapName;
         public float TimeSpent;
+        public int XpGained;
+        public bool LeveledUp;
         public int ValueIn;
         public int ValueOut;
     }
@@ -27,8 +34,12 @@ namespace Dollcov.Game
         public const float HalfSize = 75f;
         public const float ExtractSeconds = 7f;
 
-        public string MapName = "돌코프 외곽 공장지대";
+        public MapDefinition Map { get; private set; }
+        public string MapName => Map.Name;
+        public bool IsNight => Map != null && Map.Night;
         public float Duration = 20f * 60f;
+        /// <summary>지도 화면에 그릴 건물·구역 사각형 (x, z 평면).</summary>
+        public readonly List<Rect> MapRects = new List<Rect>();
         public float TimeLeft { get; private set; }
         public PlayerController Player { get; private set; }
         public readonly List<ExtractionPoint> Extractions = new List<ExtractionPoint>();
@@ -49,12 +60,14 @@ namespace Dollcov.Game
         int m_ValueIn;
         int m_LastBeep;
 
-        public static RaidWorld Build(int seed, PlayerProfile profile, TopDownCamera cam)
+        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam)
         {
             var go = new GameObject("전장");
             var w = go.AddComponent<RaidWorld>();
             Current = w;
+            w.Map = map;
             w.m_Rng = new System.Random(seed);
+            w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             w.Generate(profile, cam);
             return w;
@@ -81,8 +94,8 @@ namespace Dollcov.Game
 
             Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅");
 
-            // 도로 (칸 사이)
-            foreach (float c in new[] { -23f, 23f })
+            // 도로 (칸 사이) — 공장 지도만
+            foreach (float c in Map.Layout == MapLayout.Factory ? new[] { -23f, 23f } : new float[0])
             {
                 Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로");
                 Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로");
@@ -93,14 +106,18 @@ namespace Dollcov.Game
             // 외곽 담장
             BuildFence(t, concrete);
 
-            // 3×3 구역
-            for (int gx = -1; gx <= 1; gx++)
-            for (int gz = -1; gz <= 1; gz++)
+            if (Map.Layout == MapLayout.Residential) BuildResidential();
+            else
             {
-                var center = new Vector3(gx * 46f, 0, gz * 46f);
-                if (gx == 0 && gz == 0) BuildFactory(center);
-                else if (Chance(0.72f)) BuildHouse(center + new Vector3(R(-4, 4), 0, R(-4, 4)), R(12, 19), R(10, 15));
-                else BuildYard(center);
+                // 3×3 구역
+                for (int gx = -1; gx <= 1; gx++)
+                for (int gz = -1; gz <= 1; gz++)
+                {
+                    var center = new Vector3(gx * 46f, 0, gz * 46f);
+                    if (gx == 0 && gz == 0) BuildFactory(center);
+                    else if (Chance(0.72f)) BuildHouse(center + new Vector3(R(-4, 4), 0, R(-4, 4)), R(12, 19), R(10, 15));
+                    else BuildYard(center);
+                }
             }
 
             // 흩어진 엄폐물과 나무
@@ -119,7 +136,7 @@ namespace Dollcov.Game
             {
                 var p = new Vector3(R(-HalfSize + 6, HalfSize - 6), 0, R(-HalfSize + 6, HalfSize - 6));
                 if (Blocked(p, 1.5f)) continue;
-                LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f);
+                LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f * Map.LootRichness);
                 Occupy(p, 1.5f);
             }
 
@@ -132,7 +149,7 @@ namespace Dollcov.Game
             {
                 if (s == spawnSide) continue;
                 var p = SidePoint(s, 68f, R(-45, 45));
-                var e = ExtractionPoint.Create(t, p, sideNames[s]);
+                var e = ExtractionPoint.Create(t, FreeSpot(p), sideNames[s]);
                 exits.Add(e);
                 Extractions.Add(e);
             }
@@ -151,17 +168,27 @@ namespace Dollcov.Game
             m_ValueIn = profile.Loadout.TotalValue();
 
             // 적 배치
-            int count = 13;
             Shuffle(m_EnemySpots);
+            var kinds = new List<EnemyKind>();
+            for (int i = 0; i < Map.Rushers; i++) kinds.Add(EnemyKind.Rusher);
+            for (int i = 0; i < Map.Snipers; i++) kinds.Add(EnemyKind.Sniper);
+            while (kinds.Count < Map.Enemies) kinds.Add(EnemyKind.Soldier);
+            Shuffle(kinds);
+            int k = 0;
             foreach (var p in m_EnemySpots)
             {
-                if (Enemies.Count >= count) break;
+                if (k >= kinds.Count) break;
                 if (Vector3.Distance(p, spawn) < 40f) continue;
-                var e = EnemyAI.Spawn(t, p, m_Rng, false);
-                if (e != null) Enemies.Add(e);
+                var e = EnemyAI.Spawn(t, p, m_Rng, kinds[k]);
+                if (e != null) { Enemies.Add(e); k++; }
             }
-            var boss = EnemyAI.Spawn(t, m_EliteSpot, m_Rng, true);
-            if (boss != null) Enemies.Add(boss);
+            for (int i = 0; i < Map.Elites; i++)
+            {
+                var spot = i == 0 ? m_EliteSpot : m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
+                if (i > 0 && Vector3.Distance(spot, spawn) < 40f) continue;
+                var boss = EnemyAI.Spawn(t, spot, m_Rng, EnemyKind.Elite);
+                if (boss != null) Enemies.Add(boss);
+            }
         }
 
         Vector3 SidePoint(int side, float dist, float along)
@@ -191,7 +218,8 @@ namespace Dollcov.Game
         {
             var r = new Rect(p.x - half, p.z - half, half * 2, half * 2);
             foreach (var o in m_Occupied) if (o.Overlaps(r)) return true;
-            // 도로 위는 비워 둔다 (차는 예외로 두지 않음)
+            // 도로 위는 비워 둔다
+            if (Map.Layout == MapLayout.Factory)
             foreach (float c in new[] { -23f, 23f })
                 if (Mathf.Abs(p.x - c) < 4f + half || Mathf.Abs(p.z - c) < 4f + half) return true;
             return false;
@@ -243,6 +271,7 @@ namespace Dollcov.Game
             float h = 3.2f;
             Color wallC = Color.Lerp(new Color(0.62f, 0.58f, 0.52f), new Color(0.5f, 0.42f, 0.38f), (float)m_Rng.NextDouble());
             OccupyRect(center, w + 4, d + 4);
+            MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
 
             Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.42f, 0.38f, 0.34f), true, "바닥");
 
@@ -289,7 +318,18 @@ namespace Dollcov.Game
                 var p = center + new Vector3(R(-w / 2 + 1.2f, w / 2 - 1.2f), 0.1f, R(-d / 2 + 1.5f, d / 2 - 1.5f));
                 int roll = RI(0, 100);
                 var kind = roll < 45 ? ContainerKind.Junk : roll < 70 ? ContainerKind.Medical : roll < 93 ? ContainerKind.Weapons : ContainerKind.Safe;
-                LootContainer.CreateCrate(root, p, R(0, 360), kind, m_Rng, 1f);
+                LootContainer.CreateCrate(root, p, R(0, 360), kind, m_Rng, Map.LootRichness);
+            }
+            if (Map.Night)
+            {
+                var lampGo = new GameObject("전등");
+                lampGo.transform.SetParent(root, false);
+                lampGo.transform.position = center + Vector3.up * (h - 0.4f);
+                var lamp = lampGo.AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.color = new Color(1f, 0.75f, 0.45f);
+                lamp.range = Mathf.Max(w, d) * 0.6f;
+                lamp.intensity = Chance(0.5f) ? 1.2f : 0f;
             }
 
             m_EnemySpots.Add(center + new Vector3(R(-w / 4, w / 4), 0, R(-d / 4, d / 4)));
@@ -304,6 +344,7 @@ namespace Dollcov.Game
             float w = 28f, d = 22f, h = 5f;
             var wallC = new Color(0.45f, 0.47f, 0.5f);
             OccupyRect(center, w + 4, d + 4);
+            MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
 
             Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.38f, 0.38f, 0.4f), true, "바닥");
             Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
@@ -358,6 +399,7 @@ namespace Dollcov.Game
             var root = new GameObject("적치장").transform;
             root.SetParent(transform, false);
             OccupyRect(center, 26, 26);
+            MapRects.Add(new Rect(center.x - 12, center.z - 12, 24, 24));
             Color[] cols = { new Color(0.6f, 0.25f, 0.2f), new Color(0.2f, 0.35f, 0.55f), new Color(0.3f, 0.45f, 0.3f), new Color(0.7f, 0.55f, 0.2f) };
             int n = RI(3, 6);
             for (int i = 0; i < n; i++)
@@ -372,6 +414,42 @@ namespace Dollcov.Game
                 LootContainer.CreateCrate(root, center + new Vector3(R(-11, 11), 0, R(-11, 11)), R(0, 360),
                     Chance(0.3f) ? ContainerKind.Weapons : ContainerKind.Junk, m_Rng, 1f);
             m_EnemySpots.Add(center + new Vector3(R(-6, 6), 0, R(-6, 6)));
+        }
+
+        /// <summary>주거 구역: 작은 집이 격자로 늘어선 골목.</summary>
+        void BuildResidential()
+        {
+            int n = 0;
+            for (int gx = -2; gx <= 2; gx++)
+            for (int gz = -2; gz <= 2; gz++)
+            {
+                var center = new Vector3(gx * 28f + R(-2, 2), 0, gz * 28f + R(-2, 2));
+                if (gx == 0 && gz == 0)
+                {
+                    BuildHouse(center, 16f, 13f);
+                    m_EliteSpot = center;
+                    // 중앙 집에는 금고
+                    LootContainer.CreateCrate(transform, center + new Vector3(-5f, 0.1f, 4f), 0, ContainerKind.Safe, m_Rng, 1.5f);
+                }
+                else if (Chance(0.85f)) BuildHouse(center, R(9, 13), R(8, 11));
+                else BuildYard(center);
+                n++;
+            }
+            // 골목 담장 몇 개
+            for (int i = 0; i < 14; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 5, HalfSize - 5), 0, R(-HalfSize + 5, HalfSize - 5));
+                if (Blocked(p, 3f)) continue;
+                var wall = Wall(transform, p, p + Quaternion.Euler(0, RI(0, 2) * 90, 0) * Vector3.forward * R(4, 8), 1.6f, 0.25f, new Color(0.6f, 0.55f, 0.5f));
+                Occupy(p, 3f);
+                _ = wall;
+            }
+        }
+
+        Vector3 FreeSpot(Vector3 p)
+        {
+            for (int i = 0; i < 12 && Blocked(p, 3f); i++) p += new Vector3(R(-4, 4), 0, R(-4, 4));
+            return p;
         }
 
         void BuildTree(Vector3 p)
@@ -466,6 +544,10 @@ namespace Dollcov.Game
                 Survived = survived,
                 Reason = reason,
                 Kills = Player != null ? Player.Kills : 0,
+                EliteKills = Player != null ? Player.EliteKills : 0,
+                KillXp = Player != null ? Player.KillXp : 0,
+                MapId = Map.Id,
+                MapName = Map.Name,
                 TimeSpent = Duration - Mathf.Max(0f, TimeLeft),
                 ValueIn = m_ValueIn,
                 ValueOut = survived && Player != null ? Player.Loadout.TotalValue() : 0,

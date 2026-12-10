@@ -1,4 +1,5 @@
 using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -75,10 +76,22 @@ namespace Dollcov.Game
             SaveSystem.Save(Profile);
         }
 
-        void SetLighting(bool raid)
+        void SetLighting(bool raid, bool night = false)
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            if (raid)
+            if (raid && night)
+            {
+                m_Sun.intensity = 0.12f;
+                m_Sun.color = new Color(0.55f, 0.65f, 1f);
+                RenderSettings.ambientLight = new Color(0.07f, 0.08f, 0.12f);
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = new Color(0.03f, 0.04f, 0.07f);
+                RenderSettings.fogStartDistance = 18f;
+                RenderSettings.fogEndDistance = 70f;
+                m_Cam.backgroundColor = new Color(0.03f, 0.04f, 0.07f);
+            }
+            else if (raid)
             {
                 m_Sun.intensity = 1.15f;
                 m_Sun.color = new Color(1f, 0.95f, 0.86f);
@@ -163,7 +176,7 @@ namespace Dollcov.Game
 
         // ── 출격 ────────────────────────────────
 
-        public void StartRaid()
+        public void StartRaid(MapDefinition map)
         {
             if (m_Hideout != null) Destroy(m_Hideout);
             if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
@@ -171,21 +184,34 @@ namespace Dollcov.Game
             m_HideoutRoot = null;
             Notice.Clear();
 
-            SetLighting(true);
+            SetLighting(true, map.Night);
+            HideoutLogic.GiveRaidSupplies(Profile);
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
-            m_World = RaidWorld.Build(seed, Profile, m_TopDown);
+            m_World = RaidWorld.Build(seed, map, Profile, m_TopDown);
+            if (map.Night) m_World.Player.SetFlashlight(true);
             m_World.Ended += OnRaidEnded;
             m_Hud = gameObject.AddComponent<RaidHud>();
             m_Hud.World = m_World;
             m_Hud.Profile = Profile;
-            Notice.Show("작전 시작 — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
+            Notice.Show(map.Name + " — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
         }
 
         void OnRaidEnded(RaidOutcome o)
         {
+            // 경험치: 처치 + 생존 보너스 + 가치 보너스, 훈련실 배율
+            long xp = o.KillXp;
+            if (o.Survived) xp += 400 + System.Math.Max(0, o.ValueOut - o.ValueIn) / 200;
+            xp = (long)(xp * HideoutLogic.XpMultiplier(Profile));
+            int levelBefore = Profile.Level;
+            Profile.AddXp(xp);
+            o.XpGained = (int)xp;
+            o.LeveledUp = Profile.Level > levelBefore;
+            QuestLogic.OnRaidEnded(Profile, o.MapId, o.Survived, o.Kills, o.EliteKills);
+            QuestLogic.Refresh(Profile);
+
             var s = Profile.Stats;
             s.Raids++;
             s.Kills += o.Kills;

@@ -4,6 +4,7 @@ using Dollcov.Core.Health;
 using Dollcov.Core.Items;
 using Dollcov.Core.Loot;
 using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
 
 // 게임 규칙 자동 검사. 유니티 없이 실행된다.
 static class Program
@@ -25,6 +26,7 @@ static class Program
         TraderTests();
         LootTests();
         MedicalTests();
+        ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -142,6 +144,62 @@ static class Program
         var pk = ItemDatabase.Create("med_painkiller");
         MedicalLogic.Apply(h, pk);
         Check(h.HasPainkiller && pk.UsesLeft == 3, "진통제");
+    }
+
+    static void ProgressTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        Check(p.Level == 1, "시작 등급 1");
+        Check(QuestLogic.StateOf(p, "q_first_steps").Status == QuestStatus.Active, "첫 임무 열림");
+        Check(QuestLogic.StateOf(p, "q_cull").Status == QuestStatus.Locked, "다음 임무 잠김");
+        QuestLogic.OnRaidEnded(p, "factory", true, 2, 0);
+        Check(QuestLogic.StateOf(p, "q_first_steps").Status == QuestStatus.ReadyToClaim, "귀환 임무 달성");
+        long money = p.Money;
+        Check(QuestLogic.Claim(p, QuestDatabase.Get("q_first_steps")) && p.Money > money, "보상 수령");
+        Check(QuestLogic.StateOf(p, "q_cull").Status == QuestStatus.Active, "후속 임무 열림");
+        Check(QuestLogic.StateOf(p, "q_foreman").Status == QuestStatus.Locked, "선행 미완료 잠김");
+        p.Stash.TryAdd(ItemDatabase.Create("val_dollhead"));
+        p.Stash.TryAdd(ItemDatabase.Create("val_dollhead"));
+        Check(QuestLogic.Deliver(p, QuestDatabase.Get("q_heads")) == 2, "납품 2개");
+        Check(QuestLogic.StateOf(p, "q_heads").Progress == 2, "납품 진행");
+        // 지도 지정 임무는 다른 지도에서 안 셈
+        p.Experience = PlayerProfile.XpForLevel(6);
+        QuestLogic.Refresh(p);
+        QuestLogic.OnRaidEnded(p, "factory", true, 5, 0);
+        QuestLogic.Claim(p, QuestDatabase.Get("q_cull"));
+        QuestLogic.Refresh(p);
+        QuestLogic.OnRaidEnded(p, "residential", false, 0, 1);
+        Check(QuestLogic.StateOf(p, "q_foreman").Progress == 0, "다른 지도 정예 처치 무시");
+        QuestLogic.OnRaidEnded(p, "factory", false, 0, 1);
+        Check(QuestLogic.StateOf(p, "q_foreman").Status == QuestStatus.ReadyToClaim, "정예 처치");
+
+        Check(PlayerProfile.LevelForXp(0) == 1 && PlayerProfile.LevelForXp(PlayerProfile.XpForLevel(3)) == 3, "등급 계산");
+
+        // 시설과 제작
+        var q = PlayerProfile.CreateNew();
+        q.Money = 1000000;
+        Check(HideoutLogic.Upgrade(q, StationType.Workbench) == HideoutLogic.Result.NoItems, "재료 부족");
+        q.Stash.TryAdd(ItemDatabase.Create("mat_bolts", 5));
+        Check(HideoutLogic.Upgrade(q, StationType.Workbench) == HideoutLogic.Result.Ok, "작업대 1단계");
+        var recipe = HideoutDatabase.Recipes[0];
+        Check(HideoutLogic.Craft(q, recipe) == HideoutLogic.Result.NoItems, "제작 재료 부족");
+        q.Stash.TryAdd(ItemDatabase.Create("mat_powder", 2));
+        int before = q.Stash.CountOf(recipe.OutputId);
+        Check(HideoutLogic.Craft(q, recipe) == HideoutLogic.Result.Ok && q.Stash.CountOf(recipe.OutputId) == before + recipe.OutputCount, "제작 성공");
+        Check(HideoutLogic.Upgrade(q, StationType.Storage) == HideoutLogic.Result.LowLevel, "등급 부족");
+        q.Experience = PlayerProfile.XpForLevel(2);
+        q.Stash.TryAdd(ItemDatabase.Create("mat_bolts", 5));
+        int h = q.Stash.Height;
+        Check(HideoutLogic.Upgrade(q, StationType.Storage) == HideoutLogic.Result.Ok && q.Stash.Height == h + 8, "창고 확장");
+
+        var save = ProfileSerializer.ToSave(q);
+        var r = ProfileSerializer.FromSave(save);
+        Check(r.Stash.Height == q.Stash.Height && r.StationLevels[0] == 1 && r.Experience == q.Experience, "시설·경험치 저장");
+        Check(r.Stash.Items.Count == q.Stash.Items.Count, "확장 창고 물건 보존");
+
+        // 방탄모 칸
+        Check(Loadout.Accepts(EquipSlot.Helmet, ItemDatabase.Get("hel_light")) && !Loadout.Accepts(EquipSlot.Armor, ItemDatabase.Get("hel_light")), "방탄모 칸");
+        foreach (var m in MapDatabase.All) Check(m.Enemies > 0, "지도 " + m.Id);
     }
 
     static void LootTests()

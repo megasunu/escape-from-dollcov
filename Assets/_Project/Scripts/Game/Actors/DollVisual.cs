@@ -76,7 +76,9 @@ namespace Dollcov.Game
         public readonly List<Hitbox> Hitboxes = new List<Hitbox>();
 
         Transform m_LegL, m_LegR, m_ArmL, m_ArmR;
-        GameObject m_Gun, m_Armor, m_Backpack;
+        GameObject m_Gun, m_Armor, m_Backpack, m_Helmet, m_Blade;
+        float m_Crouch;
+        float m_CrouchTarget;
         float m_Phase;
         float m_Speed;
         bool m_Dead;
@@ -148,8 +150,10 @@ namespace Dollcov.Game
             // 장비 겉모습
             m_Armor = Prim.Box(Model, new Vector3(0, 1.08f, 0), new Vector3(0.36f, 0.34f, 0.28f), new Color(0.3f, 0.36f, 0.28f), false, "방탄조끼");
             m_Backpack = Prim.Box(Model, new Vector3(0, 1.1f, -0.2f), new Vector3(0.3f, 0.34f, 0.16f), new Color(0.4f, 0.34f, 0.24f), false, "배낭");
+            m_Helmet = Prim.Make(PrimitiveType.Sphere, Model, new Vector3(0, 1.56f, -0.01f), new Vector3(0.36f, 0.26f, 0.37f), new Color(0.3f, 0.34f, 0.28f), false, "방탄모");
             m_Armor.SetActive(false);
             m_Backpack.SetActive(false);
+            m_Helmet.SetActive(false);
 
             SetWeapon(null);
             ApplyArmPose(0f);
@@ -209,6 +213,35 @@ namespace Dollcov.Game
             if (on && def != null) m_Armor.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
         }
 
+        public void SetHelmet(bool on, ItemDefinition def = null)
+        {
+            m_Helmet.SetActive(on);
+            if (on && def != null) m_Helmet.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
+        }
+
+        /// <summary>근접 무기(큰 가위)를 든 모습.</summary>
+        public void SetBlade(bool on)
+        {
+            if (on && m_Blade == null)
+            {
+                m_Blade = new GameObject("가위");
+                m_Blade.transform.SetParent(m_ArmR, false);
+                m_Blade.transform.localPosition = new Vector3(0, -0.45f, 0.05f);
+                var a = Prim.Box(m_Blade.transform, new Vector3(0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.75f, 0.75f, 0.8f), false, "날");
+                a.transform.localRotation = Quaternion.Euler(0, 0, 6f);
+                var b = Prim.Box(m_Blade.transform, new Vector3(-0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.7f, 0.7f, 0.75f), false, "날");
+                b.transform.localRotation = Quaternion.Euler(0, 0, -6f);
+                Prim.Make(PrimitiveType.Cylinder, m_Blade.transform, Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), new Color(0.6f, 0.1f, 0.15f), false, "손잡이");
+            }
+            if (m_Blade != null) m_Blade.SetActive(on);
+        }
+
+        /// <summary>웅크리기 자세.</summary>
+        public void SetCrouch(bool on) => m_CrouchTarget = on ? 1f : 0f;
+
+        /// <summary>근접 공격 동작.</summary>
+        public void Swing() => m_Recoil = 1.6f;
+
         public void SetBackpack(bool on, ItemDefinition def = null)
         {
             m_Backpack.SetActive(on);
@@ -235,7 +268,13 @@ namespace Dollcov.Game
 
         void ApplyArmPose(float recoil)
         {
-            if (m_Armed)
+            if (m_Blade != null && m_Blade.activeSelf)
+            {
+                m_ArmR.localRotation = Quaternion.Euler(-30f - recoil * 50f, 0, 10f);
+                float s2 = Mathf.Sin(m_Phase) * Mathf.Clamp01(m_Speed / 3f) * 28f;
+                m_ArmL.localRotation = Quaternion.Euler(s2, 0, -6f);
+            }
+            else if (m_Armed)
             {
                 m_ArmR.localRotation = Quaternion.Euler(-82f + recoil * 12f, -8f, 0f);
                 m_ArmL.localRotation = Quaternion.Euler(-78f + recoil * 10f, 28f, 0f);
@@ -267,6 +306,8 @@ namespace Dollcov.Game
             float bob = Mathf.Abs(Mathf.Sin(m_Phase)) * 0.035f * amount;
             // 다리를 제외한 몸통을 살짝 들썩이게: 모델 전체를 올리면 발이 뜨므로 작게만
             Model.localPosition = new Vector3(0, bob * 0.5f, 0);
+            m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, Time.deltaTime * 6f);
+            Model.localScale = new Vector3(1f, Mathf.Lerp(1f, 0.68f, m_Crouch), 1f);
             m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * 9f);
             ApplyArmPose(m_Recoil);
         }

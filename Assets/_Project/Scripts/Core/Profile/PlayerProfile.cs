@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dollcov.Core.Items;
+using Dollcov.Core.Progress;
 
 namespace Dollcov.Core.Profile
 {
@@ -10,6 +11,7 @@ namespace Dollcov.Core.Profile
         Secondary,
         Armor,
         Backpack,
+        Helmet,
     }
 
     /// <summary>
@@ -17,7 +19,7 @@ namespace Dollcov.Core.Profile
     /// </summary>
     public sealed class Loadout
     {
-        public readonly ItemInstance[] Slots = new ItemInstance[4];
+        public readonly ItemInstance[] Slots = new ItemInstance[5];
         public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
 
         public ItemInstance Get(EquipSlot s) => Slots[(int)s];
@@ -30,7 +32,8 @@ namespace Dollcov.Core.Profile
             {
                 case EquipSlot.Primary: return def.Weapon != null;
                 case EquipSlot.Secondary: return def.Weapon != null && def.Width <= 2;
-                case EquipSlot.Armor: return def.Armor != null;
+                case EquipSlot.Armor: return def.Armor != null && !def.ProtectsHead;
+                case EquipSlot.Helmet: return def.Armor != null && def.ProtectsHead;
                 case EquipSlot.Backpack: return def.Backpack != null;
                 default: return false;
             }
@@ -124,7 +127,52 @@ namespace Dollcov.Core.Profile
 
         public string Name = "대원";
         public long Money;
-        public readonly GridInventory Stash = new GridInventory(StashWidth, StashHeight, "창고");
+        public GridInventory Stash { get; private set; } = new GridInventory(StashWidth, StashHeight, "창고");
+        public long Experience;
+        public readonly List<QuestState> Quests = new List<QuestState>();
+        public readonly int[] StationLevels = new int[4];
+
+        /// <summary>경험치로 계산한 등급 (1부터).</summary>
+        public int Level => LevelForXp(Experience);
+
+        public static long XpForLevel(int level)
+        {
+            // 2등급 1000, 3등급 2500, 4등급 4500 … (점점 늘어남)
+            long total = 0;
+            for (int l = 2; l <= level; l++) total += 500 + 500L * (l - 1);
+            return total;
+        }
+
+        public static int LevelForXp(long xp)
+        {
+            int lv = 1;
+            while (lv < 30 && xp >= XpForLevel(lv + 1)) lv++;
+            return lv;
+        }
+
+        /// <summary>경험치를 더하고, 등급이 올랐으면 true.</summary>
+        public bool AddXp(long amount)
+        {
+            int before = Level;
+            Experience += System.Math.Max(0, amount);
+            return Level > before;
+        }
+
+        /// <summary>창고 시설 단계에 맞춰 창고 크기를 바꾼다. 물건 위치는 그대로 둔다.</summary>
+        public void ApplyStashSize()
+        {
+            int h = StashHeight + HideoutLogic.ExtraStashRows(StationLevels[(int)StationType.Storage]);
+            if (h == Stash.Height) return;
+            var old = Stash;
+            var grid = new GridInventory(StashWidth, h, "창고");
+            var items = new List<ItemInstance>(old.Items);
+            old.Clear();
+            var overflow = new List<ItemInstance>();
+            foreach (var it in items)
+                if (!grid.TryPlace(it, it.X, it.Y, it.Rotated)) overflow.Add(it);
+            foreach (var it in overflow) grid.TryAdd(it);
+            Stash = grid;
+        }
         public readonly Loadout Loadout = new Loadout();
         public readonly ProfileStats Stats = new ProfileStats();
         /// <summary>캐릭터 외형 선택 번호.</summary>
@@ -147,6 +195,9 @@ namespace Dollcov.Core.Profile
             p.Stash.TryAdd(ItemDatabase.Create("med_bandage"));
             p.Stash.TryAdd(ItemDatabase.Create("med_splint"));
             p.Stash.TryAdd(ItemDatabase.Create("med_painkiller"));
+            p.Stash.TryAdd(ItemDatabase.Create("thr_frag"));
+            p.Stash.TryAdd(ItemDatabase.Create("mat_cloth", 3));
+            QuestLogic.Refresh(p);
             return p;
         }
 

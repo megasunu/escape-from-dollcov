@@ -114,6 +114,21 @@ namespace Dollcov.Core.Items
                 Description = "가슴과 배를 보호한다. 방호 4등급.",
                 Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 65 } });
 
+            Add(new ItemDefinition { Id = "hel_light", Name = "경량 방탄모", ShortName = "경량모", Category = ItemCategory.Helmet,
+                Width = 2, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x4A5040, ProtectsHead = true,
+                Description = "머리를 보호한다. 방호 2등급.",
+                Armor = new ArmorStats { ArmorClass = 2, MaxDurability = 25 } });
+            Add(new ItemDefinition { Id = "hel_heavy", Name = "중장 방탄모", ShortName = "중장모", Category = ItemCategory.Helmet,
+                Width = 2, Height = 2, BasePrice = 34000, LootWeight = 2, Color = 0x2E3430, Rarity = ItemRarity.Rare, ProtectsHead = true,
+                Description = "머리를 단단히 보호한다. 방호 4등급.",
+                Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 40 } });
+
+            // ── 투척 ──────────────────────────────
+            Add(new ItemDefinition { Id = "thr_frag", Name = "파편 수류탄", ShortName = "수류탄", Category = ItemCategory.Throwable, MaxStack = 3,
+                BasePrice = 5500, LootWeight = 12, Color = 0x4A5A30, Rarity = ItemRarity.Uncommon,
+                Description = "G 키로 던진다. 2.6초 뒤 폭발.",
+                Throwable = new ThrowableStats { Damage = 130, Radius = 6.5f, Fuse = 2.6f, ThrowRange = 18f } });
+
             // ── 배낭 ──────────────────────────────
             Add(new ItemDefinition { Id = "bag_small", Name = "소형 배낭", ShortName = "소형배낭", Category = ItemCategory.Backpack,
                 Width = 3, Height = 3, BasePrice = 7000, LootWeight = 6, Color = 0x6A5A40,
@@ -152,6 +167,15 @@ namespace Dollcov.Core.Items
             Add(new ItemDefinition { Id = "mat_fuel", Name = "연료통", ShortName = "연료", Category = ItemCategory.Material,
                 Width = 2, Height = 2, BasePrice = 11000, LootWeight = 8, Color = 0xA02020, Rarity = ItemRarity.Uncommon,
                 Description = "무겁지만 값어치가 있다." });
+            Add(new ItemDefinition { Id = "mat_powder", Name = "화약 봉지", ShortName = "화약", Category = ItemCategory.Material,
+                MaxStack = 5, BasePrice = 2200, LootWeight = 18, Color = 0x505050,
+                Description = "탄과 수류탄 제작 재료." });
+            Add(new ItemDefinition { Id = "mat_cloth", Name = "깨끗한 천", ShortName = "천", Category = ItemCategory.Material,
+                MaxStack = 5, BasePrice = 700, LootWeight = 24, Color = 0xE0D8C8,
+                Description = "붕대 제작 재료." });
+            Add(new ItemDefinition { Id = "mat_chem", Name = "약품 병", ShortName = "약품", Category = ItemCategory.Material,
+                BasePrice = 4800, LootWeight = 12, Color = 0x50A0A0, Rarity = ItemRarity.Uncommon,
+                Description = "의료품 제작 재료." });
             Add(new ItemDefinition { Id = "mat_joint", Name = "인형 관절 부품", ShortName = "관절", Category = ItemCategory.Material,
                 MaxStack = 3, BasePrice = 3200, LootWeight = 20, Color = 0xD8C8C0,
                 Description = "정밀하게 깎은 구체 관절." });

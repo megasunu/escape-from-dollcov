@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dollcov.Core.Items;
+using Dollcov.Core.Progress;
 
 namespace Dollcov.Core.Profile
 {
@@ -21,6 +22,14 @@ namespace Dollcov.Core.Profile
     }
 
     [Serializable]
+    public class QuestSave
+    {
+        public string id;
+        public int progress;
+        public int status;
+    }
+
+    [Serializable]
     public class ProfileSave
     {
         public int version = 1;
@@ -33,6 +42,9 @@ namespace Dollcov.Core.Profile
         public int deaths;
         public int kills;
         public long earned;
+        public long xp;
+        public int[] stations = new int[4];
+        public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
     }
 
@@ -47,8 +59,10 @@ namespace Dollcov.Core.Profile
             {
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
-                kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
+                kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience,
+                stations = (int[])p.StationLevels.Clone(),
             };
+            foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
             foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
             for (int i = 0; i < p.Loadout.Slots.Length; i++)
@@ -76,6 +90,15 @@ namespace Dollcov.Core.Profile
             };
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
+            p.Experience = s.xp;
+            if (s.stations != null)
+                for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
+            p.ApplyStashSize();
+            if (s.quests != null)
+                foreach (var q in s.quests)
+                    if (QuestDatabase.Get(q.id) != null)
+                        p.Quests.Add(new QuestState { Id = q.id, Progress = q.progress, Status = (QuestStatus)q.status });
+            QuestLogic.Refresh(p);
 
             var byUid = new Dictionary<int, ItemInstance>();
             var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
@@ -102,7 +125,7 @@ namespace Dollcov.Core.Profile
                 else if (e.where == "pockets") target = p.Loadout.Pockets;
                 else if (e.where != null && e.where.StartsWith("slot:"))
                 {
-                    if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < 4
+                    if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < p.Loadout.Slots.Length
                         && Loadout.Accepts((EquipSlot)slot, it.Def))
                     {
                         p.Loadout.Equip((EquipSlot)slot, it);

@@ -9,6 +9,8 @@ namespace Dollcov.Core.Items
         Backpack,
         Valuable,
         Material,
+        Throwable,
+        Helmet,
     }
 
     public enum ItemRarity
@@ -43,6 +45,14 @@ namespace Dollcov.Core.Items
         /// <summary>방호 등급 1~6.</summary>
         public int ArmorClass;
         public float MaxDurability;
+    }
+
+    public sealed class ThrowableStats
+    {
+        public float Damage = 120f;
+        public float Radius = 6f;
+        public float Fuse = 2.6f;
+        public float ThrowRange = 18f;
     }
 
     public sealed class BackpackStats
@@ -87,6 +97,9 @@ namespace Dollcov.Core.Items
         public ArmorStats Armor;
         public BackpackStats Backpack;
         public MedicalStats Medical;
+        public ThrowableStats Throwable;
+        /// <summary>방어구일 때 머리 보호용인지.</summary>
+        public bool ProtectsHead;
 
         /// <summary>표시용 색상 (0xRRGGBB).</summary>
         public int Color = 0x808080;

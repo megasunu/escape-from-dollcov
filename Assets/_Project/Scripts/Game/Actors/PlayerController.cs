@@ -25,7 +25,11 @@ namespace Dollcov.Game
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
         public bool IsSprinting { get; private set; }
+        public bool IsCrouching { get; private set; }
+        public bool FlashlightOn { get; private set; }
         public int Kills;
+        public int EliteKills;
+        public int KillXp;
 
         public ItemInstance UsingItem { get; private set; }
         public float UseProgress => UsingItem == null ? 0f : Mathf.Clamp01(1f - (m_UseEnd - Time.time) / UsingItem.Def.Medical.UseTime);
@@ -38,13 +42,50 @@ namespace Dollcov.Game
 
         CharacterController m_Cc;
         ItemInstance m_GunItem;
-        ItemInstance m_ArmorShown, m_BackpackShown;
+        ItemInstance m_ArmorShown, m_BackpackShown, m_HelmetShown;
+        Light m_Flashlight;
+        float m_NextThrow;
         float m_VerticalVelocity;
         float m_UseEnd;
         float m_StepTimer;
         Vector3 m_Velocity;
 
-        protected override ItemInstance ArmorItem => Loadout?.Get(EquipSlot.Armor);
+        protected override ItemInstance ArmorFor(BodyPartType part)
+        {
+            if (Loadout == null) return null;
+            if (part == BodyPartType.Head) return Loadout.Get(EquipSlot.Helmet);
+            if (part == BodyPartType.Chest || part == BodyPartType.Stomach) return Loadout.Get(EquipSlot.Armor);
+            return null;
+        }
+
+        float BodyScale => IsCrouching ? 0.68f : 1f;
+        public float CurrentGunHeight => GunHeight * BodyScale;
+        public override Vector3 EyePosition => transform.position + Vector3.up * 1.47f * BodyScale;
+        public override Vector3 ChestPosition => transform.position + Vector3.up * 1.1f * BodyScale;
+
+        /// <summary>적에게 보이는 정도: 웅크리면 덜 보이고, 밤에는 손전등을 켜면 잘 보인다.</summary>
+        public override float Visibility
+        {
+            get
+            {
+                float v = IsCrouching ? 0.7f : 1f;
+                if (RaidWorld.Current != null && RaidWorld.Current.IsNight) v *= FlashlightOn ? 0.95f : 0.55f;
+                return v;
+            }
+        }
+
+        public void RegisterKill(Actor victim)
+        {
+            Kills++;
+            int xp = 100;
+            if (victim is EnemyAI e)
+            {
+                if (e.Kind == EnemyKind.Elite) { EliteKills++; xp = 600; }
+                else if (e.Kind == EnemyKind.Sniper) xp = 160;
+                else if (e.Kind == EnemyKind.Rusher) xp = 80;
+            }
+            KillXp += xp;
+        }
 
         public static PlayerController Spawn(Vector3 position, float yaw, PlayerProfile profile)
         {
@@ -95,6 +136,12 @@ namespace Dollcov.Game
                 m_ArmorShown = armor;
                 Visual.SetArmor(armor != null, armor?.Def);
             }
+            var helmet = Loadout.Get(EquipSlot.Helmet);
+            if (helmet != m_HelmetShown)
+            {
+                m_HelmetShown = helmet;
+                Visual.SetHelmet(helmet != null, helmet?.Def);
+            }
             var bag = Loadout.Get(EquipSlot.Backpack);
             if (bag != m_BackpackShown)
             {
@@ -124,6 +171,12 @@ namespace Dollcov.Game
             }
 
             SyncEquipment();
+            if (!InputBlocked)
+            {
+                if (GameInput.Crouch) SetCrouch(!IsCrouching);
+                if (GameInput.Flashlight) SetFlashlight(!FlashlightOn);
+                if (GameInput.Throw) TryThrow();
+            }
             UpdateMovement(dt);
             UpdateAim(dt);
             UpdateWeapon();
@@ -139,8 +192,10 @@ namespace Dollcov.Game
             Vector3 dir = fwd * input.y + right * input.x;
 
             bool wantSprint = !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null;
+            if (wantSprint && IsCrouching) SetCrouch(false);
             IsSprinting = wantSprint;
-            float speed = wantSprint ? SprintSpeed : (!InputBlocked && GameInput.Walk ? SlowSpeed : WalkSpeed);
+            bool slow = !InputBlocked && GameInput.Walk;
+            float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);
             speed *= Health.MovementMultiplier;
             if (UsingItem != null) speed *= 0.5f;
             if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
@@ -162,7 +217,7 @@ namespace Dollcov.Game
                 if (m_StepTimer <= 0f)
                 {
                     m_StepTimer = 0.38f;
-                    bool quiet = !wantSprint && GameInput.Walk;
+                    bool quiet = !wantSprint && (GameInput.Walk || IsCrouching);
                     if (!quiet)
                     {
                         Sfx.Play(Sfx.Step, transform.position, wantSprint ? 0.5f : 0.3f, 0.15f, 25f);
@@ -205,9 +260,9 @@ namespace Dollcov.Game
                 if (h.distance < best) { best = h.distance; bestPoint = h.point; found = true; }
             }
             if (found) return bestPoint;
-            var plane = new Plane(Vector3.up, transform.position + Vector3.up * GunHeight);
+            var plane = new Plane(Vector3.up, transform.position + Vector3.up * CurrentGunHeight);
             if (plane.Raycast(ray, out float enter)) return ray.GetPoint(enter);
-            return transform.position + transform.forward * 10f + Vector3.up * GunHeight;
+            return transform.position + transform.forward * 10f + Vector3.up * CurrentGunHeight;
         }
 
         Vector3 FireOrigin
@@ -215,7 +270,7 @@ namespace Dollcov.Game
             get
             {
                 // 벽에 붙어 있어도 벽을 뚫고 쏘지 않도록 몸 중심에서 쏜다.
-                return transform.position + Vector3.up * GunHeight;
+                return transform.position + Vector3.up * CurrentGunHeight;
             }
         }
 
@@ -246,7 +301,7 @@ namespace Dollcov.Game
             {
                 var s = gun.Stats;
                 float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
-                float spreadMul = Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f);
+                float spreadMul = Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f);
                 Ballistics.Fire(this, FireOrigin, AimPoint, s, spreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
                 var muzzle = Visual.Muzzle.position;
                 Fx.MuzzleFlash(muzzle);
@@ -257,10 +312,55 @@ namespace Dollcov.Game
             }
         }
 
-        void OnShotHit(ShotHit hit)
+        void OnShotHit(ShotHit hit) => ShotLanded?.Invoke(hit);
+
+        // ── 자세, 손전등, 투척 ──────────────────
+
+        public void SetCrouch(bool on)
         {
-            if (hit.Killed) Kills++;
-            ShotLanded?.Invoke(hit);
+            if (on == IsCrouching) return;
+            if (!on && Physics.SphereCast(transform.position + Vector3.up * 0.5f, 0.25f, Vector3.up, out _, 1.1f, Layers.ShotMask, QueryTriggerInteraction.Ignore))
+                return; // 머리 위가 막혀 있으면 못 일어남
+            IsCrouching = on;
+            m_Cc.height = on ? 1.2f : 1.7f;
+            m_Cc.center = new Vector3(0, on ? 0.6f : 0.85f, 0);
+            Visual.SetCrouch(on);
+        }
+
+        public void SetFlashlight(bool on)
+        {
+            FlashlightOn = on;
+            if (m_Flashlight == null)
+            {
+                var go = new GameObject("손전등");
+                go.transform.SetParent(transform, false);
+                go.transform.localPosition = new Vector3(0.1f, 1.2f, 0.3f);
+                go.transform.localRotation = Quaternion.Euler(8f, 0, 0);
+                m_Flashlight = go.AddComponent<Light>();
+                m_Flashlight.type = LightType.Spot;
+                m_Flashlight.range = 24f;
+                m_Flashlight.spotAngle = 55f;
+                m_Flashlight.intensity = 2.6f;
+                m_Flashlight.color = new Color(1f, 0.96f, 0.85f);
+                m_Flashlight.shadows = LightShadows.Soft;
+            }
+            m_Flashlight.enabled = on;
+            Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
+        }
+
+        void TryThrow()
+        {
+            if (Time.time < m_NextThrow || UsingItem != null) return;
+            var it = Loadout.FindCarried(i => i.Def.Throwable != null);
+            if (it == null) { Notice.Show("수류탄이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
+            m_NextThrow = Time.time + 1f;
+            var stats = it.Def.Throwable;
+            if (it.Count > 1) { it.Count--; it.Owner?.MarkChanged(); }
+            else it.Owner?.Remove(it);
+            Vector3 target = AimPoint;
+            target.y = transform.position.y;
+            Grenade.Throw(this, transform.position + Vector3.up * 1.5f + transform.forward * 0.4f, target, stats);
+            Visual.Kick();
         }
 
         public bool TryReload()

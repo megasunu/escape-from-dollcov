@@ -68,6 +68,21 @@ namespace Dollcov.Game
             Instance.m_Flashes.Add(new Flash { Go = go, Until = Time.time + 0.09f });
         }
 
+        public static void Explosion(Vector3 pos, float radius)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.position = pos;
+            go.transform.localScale = Vector3.one * radius * 0.6f;
+            go.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(1f, 0.75f, 0.35f));
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.7f, 0.4f);
+            l.range = radius * 3f;
+            l.intensity = 6f;
+            Instance.m_Flashes.Add(new Flash { Go = go, Until = Time.time + 0.18f });
+        }
+
         LineRenderer NewLine()
         {
             var go = new GameObject("궤적");

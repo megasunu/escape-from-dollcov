@@ -1,0 +1,46 @@
+using Dollcov.Core.Profile;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>장비 칸, 주머니, 배낭을 그리는 공용 화면 조각 (은신처·전투 공용).</summary>
+    public static class LoadoutPanel
+    {
+        public static string SlotName(EquipSlot s)
+        {
+            switch (s)
+            {
+                case EquipSlot.Primary: return "주무기";
+                case EquipSlot.Secondary: return "보조무기";
+                case EquipSlot.Armor: return "방탄조끼";
+                case EquipSlot.Helmet: return "방탄모";
+                default: return "배낭";
+            }
+        }
+
+        /// <summary>그린 영역의 아래쪽 y를 돌려준다.</summary>
+        public static float Draw(InventoryUI inv, Loadout lo, float x, float y, bool showKeys)
+        {
+            inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 96), showKeys ? "주무기 (1)" : "주무기");
+            inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 96), showKeys ? "보조무기 (2)" : "보조무기");
+            y += 108;
+            inv.DrawSlot(EquipSlot.Helmet, new Rect(x, y, 120, 120), "방탄모");
+            inv.DrawSlot(EquipSlot.Armor, new Rect(x + 130, y, 150, 120), "방탄조끼");
+            inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 290, y, 150, 120), "배낭");
+            y += 158;
+            inv.DrawGrid(lo.Pockets, new Vector2(x, y), "주머니");
+            y += InventoryUI.Cell + 40;
+            if (lo.BackpackGrid != null)
+            {
+                inv.DrawGrid(lo.BackpackGrid, new Vector2(x, y), lo.Get(EquipSlot.Backpack).Def.Name);
+                y += lo.BackpackGrid.Height * InventoryUI.Cell;
+            }
+            else
+            {
+                GUI.Label(new Rect(x, y - 20, 420, 30), "배낭을 장착하면 더 많이 챙길 수 있습니다", UiStyle.Small);
+                y += 20;
+            }
+            return y;
+        }
+    }
+}

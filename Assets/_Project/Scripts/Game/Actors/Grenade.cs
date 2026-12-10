@@ -1,0 +1,91 @@
+using Dollcov.Core.Health;
+using Dollcov.Core.Items;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>던진 수류탄. 시간이 지나면 터져 주변에 피해를 준다.</summary>
+    public class Grenade : MonoBehaviour
+    {
+        Actor m_Owner;
+        ThrowableStats m_Stats;
+        float m_ExplodeAt;
+        bool m_Done;
+
+        public static Vector3 Position(Grenade g) => g.transform.position;
+        public static readonly System.Collections.Generic.List<Grenade> Live = new System.Collections.Generic.List<Grenade>();
+
+        public static Grenade Throw(Actor owner, Vector3 from, Vector3 target, ThrowableStats stats)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "수류탄";
+            go.layer = Layers.IgnoreRaycast;
+            go.transform.position = from;
+            go.transform.localScale = Vector3.one * 0.14f;
+            go.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(0.3f, 0.36f, 0.2f));
+            if (RaidWorld.Current != null) go.transform.SetParent(RaidWorld.Current.transform, true);
+            var rb = go.AddComponent<Rigidbody>();
+            rb.mass = 0.4f;
+            rb.linearDamping = 0.2f;
+            rb.angularDamping = 1f;
+            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+
+            // 목표 지점까지 포물선으로 던질 속도
+            Vector3 to = target - from;
+            Vector3 flat = new Vector3(to.x, 0, to.z);
+            float dist = Mathf.Min(flat.magnitude, stats.ThrowRange);
+            if (flat.sqrMagnitude < 0.01f) flat = owner.transform.forward;
+            flat = flat.normalized;
+            float angle = 35f * Mathf.Deg2Rad;
+            float g = -Physics.gravity.y;
+            float h = to.y;
+            float denom = 2f * Mathf.Cos(angle) * Mathf.Cos(angle) * (dist * Mathf.Tan(angle) - h);
+            float speed = denom > 0.01f ? Mathf.Sqrt(g * dist * dist / denom) : 9f;
+            speed = Mathf.Clamp(speed, 3f, 18f);
+            rb.linearVelocity = (flat * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle)) * speed;
+            rb.angularVelocity = Random.insideUnitSphere * 8f;
+
+            var gr = go.AddComponent<Grenade>();
+            gr.m_Owner = owner;
+            gr.m_Stats = stats;
+            gr.m_ExplodeAt = Time.time + stats.Fuse;
+            Live.Add(gr);
+            Sfx.Play(Sfx.Throw, from, 0.7f);
+            return gr;
+        }
+
+        void OnDestroy() => Live.Remove(this);
+
+        void Update()
+        {
+            if (m_Done || Time.time < m_ExplodeAt) return;
+            m_Done = true;
+            Explode();
+            Destroy(gameObject);
+        }
+
+        void Explode()
+        {
+            Vector3 c = transform.position + Vector3.up * 0.2f;
+            Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
+            Noise.Emit(c, 70f, m_Owner);
+            Fx.Explosion(c, m_Stats.Radius);
+
+            foreach (var a in Actor.All.ToArray())
+            {
+                if (a == null || a.IsDead) continue;
+                float d = Vector3.Distance(c, a.ChestPosition);
+                if (d > m_Stats.Radius) continue;
+                if (!Ballistics.ClearLine(c, a.ChestPosition) && !Ballistics.ClearLine(c, a.transform.position + Vector3.up * 0.4f)) continue;
+                float dmg = m_Stats.Damage * (1f - d / m_Stats.Radius) + 8f;
+                // 파편이 여러 부위에 나뉘어 박힌다
+                BodyPartType[] parts = { BodyPartType.Chest, BodyPartType.Stomach, BodyPartType.LeftLeg, BodyPartType.RightLeg, BodyPartType.LeftArm, BodyPartType.RightArm };
+                for (int i = 0; i < 3 && !a.IsDead; i++)
+                {
+                    var part = parts[Random.Range(0, parts.Length)];
+                    a.TakeHit(part, dmg / 3f, 0.2f, m_Owner, a.ChestPosition, (a.ChestPosition - c).normalized);
+                }
+            }
+        }
+    }
+}

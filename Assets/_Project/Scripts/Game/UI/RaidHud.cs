@@ -18,6 +18,7 @@ namespace Dollcov.Game
         LootContainer m_Looting;
         bool m_InventoryOpen;
         bool m_Paused;
+        bool m_MapOpen;
         bool m_ShowHelp = true;
         float m_HelpUntil;
         float m_HitMarkerUntil;
@@ -64,7 +65,8 @@ namespace Dollcov.Game
             }
             if (m_Paused) return;
 
-            if (GameInput.Help) m_ShowHelp = !m_ShowHelp;
+            if (GameInput.Help) { m_ShowHelp = !m_ShowHelp; m_HelpUntil = Time.unscaledTime + 30f; }
+            if (GameInput.Map) m_MapOpen = !m_MapOpen;
             if (!Player.IsDead && GameInput.ToggleInventory)
             {
                 if (m_InventoryOpen) CloseInventory();
@@ -211,16 +213,7 @@ namespace Dollcov.Game
             return true;
         }
 
-        static string SlotName(EquipSlot s)
-        {
-            switch (s)
-            {
-                case EquipSlot.Primary: return "주무기";
-                case EquipSlot.Secondary: return "보조무기";
-                case EquipSlot.Armor: return "방어구";
-                default: return "배낭";
-            }
-        }
+        static string SlotName(EquipSlot s) => LoadoutPanel.SlotName(s);
 
         // ── 그리기 ──────────────────────────────
 
@@ -245,6 +238,7 @@ namespace Dollcov.Game
             DrawCenter(W, H);
             Notice.Draw(W, H * 0.7f);
 
+            if (m_MapOpen && !m_InventoryOpen) DrawMap(W, H);
             if (m_InventoryOpen) DrawInventory(W, H);
             else if (!m_Paused && !Player.IsDead) DrawCrosshair();
 
@@ -342,8 +336,49 @@ namespace Dollcov.Game
             string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
             GUI.Label(new Rect(r.x + 200, r.y + 52, 130, 24), slot, UiStyle.Small);
             GUI.Label(new Rect(r.x + 200, r.y + 76, 130, 24), def.Weapon.Automatic ? "자동" : "반자동", UiStyle.Small);
+            DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        void DrawStance(float W, float H)
+        {
+            int nades = Profile.Loadout.CountCarried("thr_frag");
+            string text = (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
+                          (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
+                          $"수류탄 {nades}";
+            GUI.Label(new Rect(W - 360, H - 160, 340, 26), text, UiStyle.RightLabel);
+        }
+
+        void DrawMap(float W, float H)
+        {
+            float size = Mathf.Min(W, H) - 200;
+            var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
+            UiStyle.Fill(new Rect(r.x - 10, r.y - 44, r.width + 20, r.height + 54), new Color(0.05f, 0.06f, 0.07f, 0.92f));
+            GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기)</color>", UiStyle.Label);
+            UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
+            float half = RaidWorld.HalfSize;
+            Vector2 ToMap(Vector3 p) => new Vector2(r.x + (p.x + half) / (half * 2) * r.width, r.y + (half - p.z) / (half * 2) * r.height);
+            foreach (var b in World.MapRects)
+            {
+                var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
+                var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
+                var rr = new Rect(a.x, a.y, c.x - a.x, c.y - a.y);
+                UiStyle.Fill(rr, new Color(0.5f, 0.48f, 0.44f));
+                UiStyle.Frame(rr, new Color(0, 0, 0, 0.5f));
+            }
+            foreach (var e in World.Extractions)
+            {
+                var p = ToMap(e.transform.position);
+                UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), e.Active ? UiStyle.Good : UiStyle.Bad);
+                GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (e.Active ? "" : " (폐쇄)"), UiStyle.Center);
+            }
+            var pp = ToMap(Player.transform.position);
+            UiStyle.Fill(new Rect(pp.x - 6, pp.y - 6, 12, 12), UiStyle.Accent);
+            var f = Player.transform.forward;
+            for (int i = 1; i <= 4; i++)
+                UiStyle.Fill(new Rect(pp.x + f.x * i * 5 - 2, pp.y - f.z * i * 5 - 2, 4, 4), UiStyle.Accent);
+            GUI.Label(new Rect(r.x + 8, r.y + 4, 40, 24), "북", UiStyle.Label);
         }
 
         void DrawCenter(float W, float H)
@@ -391,12 +426,13 @@ namespace Dollcov.Game
 
         void DrawHelp(float W)
         {
-            var r = new Rect(W / 2 - 330, 16, 660, 128);
+            var r = new Rect(W / 2 - 330, 16, 660, 156);
             UiStyle.PanelBox(r);
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 "<b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Ctrl</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>R</b> 재장전\n" +
                 "<b>Q/E</b> 카메라 회전 · <b>휠</b> 확대(최대로 당기면 캐릭터 근접) · <b>가운데 버튼 끌기</b> 자유 회전\n" +
                 "<b>F</b> 상자 뒤지기 · <b>Tab</b> 가방 · <b>1/2</b> 무기 교체 · <b>3</b> 지혈 <b>4</b> 부목 <b>5</b> 구급상자 <b>6</b> 진통제 <b>7</b> 수술\n" +
+                "<b>C</b> 웅크리기 · <b>G</b> 수류탄 · <b>L</b> 손전등 · <b>M</b> 지도\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);
         }
@@ -411,17 +447,7 @@ namespace Dollcov.Game
             var left = new Rect(40, 60, 560, H - 120);
             UiStyle.PanelBox(left, "내 장비  (Tab 닫기 · Ctrl+클릭 빠른 이동 · 끄는 중 R 회전 · 우클릭 메뉴)");
             float x = left.x + 20, y = left.y + 56;
-            m_Inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 96), "주무기 (1)");
-            m_Inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 96), "보조무기 (2)");
-            y += 108;
-            m_Inv.DrawSlot(EquipSlot.Armor, new Rect(x, y, 160, 130), "방어구");
-            m_Inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 170, y, 160, 130), "배낭");
-            m_Inv.DrawGrid(lo.Pockets, new Vector2(x + 345, y + 26), "주머니");
-            y += 170;
-            if (lo.BackpackGrid != null)
-                m_Inv.DrawGrid(lo.BackpackGrid, new Vector2(x, y), lo.Get(EquipSlot.Backpack).Def.Name);
-            else
-                GUI.Label(new Rect(x, y, 400, 30), "배낭이 없습니다", UiStyle.Small);
+            LoadoutPanel.Draw(m_Inv, lo, x, y, true);
 
             if (m_Looting != null && m_Looting.Grid != null)
             {

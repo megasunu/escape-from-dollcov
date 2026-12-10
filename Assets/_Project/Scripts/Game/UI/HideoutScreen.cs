@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Dollcov.Core.Items;
 using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -15,6 +16,8 @@ namespace Dollcov.Game
         {
             Stash,
             Trader,
+            Quests,
+            Stations,
             Looks,
         }
 
@@ -28,6 +31,10 @@ namespace Dollcov.Game
         RaidOutcome? m_Result;
         bool m_ConfirmReset;
         bool m_ConfirmNoWeapon;
+        bool m_ChoosingMap;
+        Vector2 m_QuestScroll;
+        Vector2 m_StationScroll;
+        MapDefinition m_SelectedMap;
 
         DollVisual m_Preview;
         Transform m_PreviewHolder;
@@ -185,16 +192,7 @@ namespace Dollcov.Game
             if (got == 0) Notice.Show("맞는 탄이 없습니다", UiStyle.Warn);
         }
 
-        static string SlotName(EquipSlot s)
-        {
-            switch (s)
-            {
-                case EquipSlot.Primary: return "주무기";
-                case EquipSlot.Secondary: return "보조무기";
-                case EquipSlot.Armor: return "방어구";
-                default: return "배낭";
-            }
-        }
+        static string SlotName(EquipSlot s) => LoadoutPanel.SlotName(s);
 
         // ── 그리기 ──────────────────────────────
 
@@ -217,6 +215,8 @@ namespace Dollcov.Game
             {
                 case Tab.Stash: DrawCharacterInfo(W, H); break;
                 case Tab.Trader: DrawTrader(W, H); break;
+                case Tab.Quests: DrawQuests(W, H); break;
+                case Tab.Stations: DrawStations(W, H); break;
                 case Tab.Looks: DrawLooks(W, H); break;
             }
             DrawStash(W, H);
@@ -224,6 +224,7 @@ namespace Dollcov.Game
             Notice.Draw(W, H - 140);
             m_Inv.EndFrame();
 
+            if (m_ChoosingMap) DrawMapChoice(W, H);
             if (m_ConfirmNoWeapon) DrawConfirmNoWeapon(W, H);
             if (m_ConfirmReset) DrawConfirmReset(W, H);
         }
@@ -235,29 +236,232 @@ namespace Dollcov.Game
             GUI.Label(new Rect(24, 12, 300, 44), "은신처", UiStyle.Title);
             GUI.Label(new Rect(200, 24, 380, 30), "<color=#e8c860>" + UiStyle.Money(P.Money) + "</color>", UiStyle.Large);
 
-            string[] tabs = { "창고", "상인", "외형" };
+            int ready = 0;
+            foreach (var q in P.Quests) if (q.Status == QuestStatus.ReadyToClaim) ready++;
+            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", "외형" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(560 + i * 150, 14, 140, 42), tabs[i], style))
+                if (GUI.Button(new Rect(520 + i * 132, 14, 124, 42), tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
                 }
             }
 
+            // 등급과 경험치
+            long cur = PlayerProfile.XpForLevel(P.Level), next = PlayerProfile.XpForLevel(P.Level + 1);
+            GUI.Label(new Rect(1200, 8, 300, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
+            UiStyle.Bar(new Rect(1200, 40, 300, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+
             if (GUI.Button(new Rect(W - 280, 10, 260, 52), "출격 ▶", UiStyle.BigButton))
             {
-                var lo = P.Loadout;
-                if (lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null) m_ConfirmNoWeapon = true;
-                else Launch();
+                m_ChoosingMap = true;
+                Sfx.Play2D(Sfx.UiClick);
             }
         }
 
         void Launch()
         {
             Flow.SaveNow();
-            Flow.StartRaid();
+            Flow.StartRaid(m_SelectedMap ?? MapDatabase.All[0]);
+        }
+
+        void DrawMapChoice(float W, float H)
+        {
+            UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.7f));
+            var maps = MapDatabase.All;
+            var r = new Rect(W / 2 - 620, H / 2 - 260, 1240, 520);
+            UiStyle.PanelBox(r, "출격할 지역을 고르세요");
+            float cw = (r.width - 80) / maps.Count;
+            for (int i = 0; i < maps.Count; i++)
+            {
+                var m = maps[i];
+                var c = new Rect(r.x + 20 + i * (cw + 20), r.y + 54, cw, r.height - 130);
+                bool locked = P.Level < m.RequiredLevel;
+                UiStyle.Fill(c, m.Night ? new Color(0.08f, 0.1f, 0.18f, 0.95f) : new Color(0.16f, 0.17f, 0.14f, 0.95f));
+                UiStyle.Frame(c, locked ? new Color(1, 1, 1, 0.1f) : UiStyle.Accent);
+                GUI.Label(new Rect(c.x + 16, c.y + 14, c.width - 32, 34), m.Name, UiStyle.Large);
+                string stars = new string('★', m.Danger) + new string('☆', 5 - m.Danger);
+                GUI.Label(new Rect(c.x + 16, c.y + 52, c.width - 32, 26), "위험도 <color=#f88>" + stars + "</color>", UiStyle.Label);
+                GUI.Label(new Rect(c.x + 16, c.y + 86, c.width - 32, 120), m.Description, UiStyle.Small);
+                GUI.Label(new Rect(c.x + 16, c.y + 210, c.width - 32, 90),
+                    $"제한 시간 {m.DurationMinutes:0}분\n적 약 {m.Enemies + m.Elites}기 · 정예 {m.Elites}\n전리품 {m.LootRichness * 100:0}%" + (m.Night ? "\n<color=#8af>밤: 손전등(L) 사용</color>" : ""),
+                    UiStyle.Small);
+                if (locked)
+                    GUI.Label(new Rect(c.x + 16, c.yMax - 50, c.width - 32, 30), $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
+                else if (GUI.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), "이곳으로 출격", UiStyle.BigButton))
+                {
+                    m_SelectedMap = m;
+                    m_ChoosingMap = false;
+                    var lo = P.Loadout;
+                    if (lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null) m_ConfirmNoWeapon = true;
+                    else Launch();
+                }
+            }
+            if (GUI.Button(new Rect(r.xMax - 200, r.yMax - 56, 180, 40), "취소", UiStyle.Button)) m_ChoosingMap = false;
+        }
+
+        static string RewardText(QuestDefinition q)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (q.RewardMoney > 0) sb.Append(q.RewardMoney.ToString("N0")).Append(" 크레딧");
+            if (q.RewardXp > 0) sb.Append(" · 경험치 ").Append(q.RewardXp);
+            foreach (var kv in q.RewardItems) sb.Append(" · ").Append(ItemDatabase.Get(kv.Key)?.Name).Append(kv.Value > 1 ? " ×" + kv.Value : "");
+            return sb.ToString();
+        }
+
+        void DrawQuests(float W, float H)
+        {
+            var area = PreviewArea(W, H);
+            var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
+            UiStyle.PanelBox(r, "임무 — " + Flow.Trader.Name);
+            var list = new List<QuestDefinition>();
+            int locked = 0;
+            foreach (var q in QuestDatabase.All)
+            {
+                var st = QuestLogic.StateOf(P, q.Id);
+                if (st.Status == QuestStatus.Locked) locked++;
+                else list.Add(q);
+            }
+            // 받을 보상 → 진행 중 → 완료 순
+            list.Sort((a, b) => Order(QuestLogic.StateOf(P, a.Id).Status).CompareTo(Order(QuestLogic.StateOf(P, b.Id).Status)));
+            float rowH = 128;
+            var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
+            var content = new Rect(0, 0, view.width - 20, list.Count * rowH + 40);
+            m_QuestScroll = GUI.BeginScrollView(view, m_QuestScroll, content);
+            for (int i = 0; i < list.Count; i++)
+            {
+                var q = list[i];
+                var st = QuestLogic.StateOf(P, q.Id);
+                var row = new Rect(0, i * rowH, content.width, rowH - 8);
+                UiStyle.Fill(row, new Color(1, 1, 1, st.Status == QuestStatus.Done ? 0.02f : 0.06f));
+                var col = st.Status == QuestStatus.ReadyToClaim ? UiStyle.Good : st.Status == QuestStatus.Done ? UiStyle.Muted : UiStyle.Accent;
+                UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), col);
+                string mapText = q.MapId != null ? " <color=#aaa>[" + MapDatabase.Get(q.MapId).Name + "]</color>" : "";
+                GUI.Label(new Rect(row.x + 14, row.y + 6, row.width - 200, 28), "<b>" + q.Title + "</b>" + mapText, UiStyle.Label);
+                GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 200, 24), q.Description, UiStyle.Small);
+                string progress = st.Status == QuestStatus.Done ? "<color=#888>완료</color>" : $"진행 {st.Progress} / {q.Count}";
+                GUI.Label(new Rect(row.x + 14, row.y + 60, row.width - 200, 24), progress, UiStyle.Small);
+                GUI.Label(new Rect(row.x + 14, row.y + 86, row.width - 200, 24), "<color=#e8c860>보상: " + RewardText(q) + "</color>", UiStyle.Tiny);
+                var btn = new Rect(row.xMax - 170, row.y + 38, 160, 42);
+                if (st.Status == QuestStatus.ReadyToClaim)
+                {
+                    if (GUI.Button(btn, "보상 받기", UiStyle.BigButton))
+                    {
+                        int lvBefore = P.Level;
+                        if (QuestLogic.Claim(P, q))
+                        {
+                            Notice.Show("임무 완료: " + q.Title, UiStyle.Good);
+                            if (P.Level > lvBefore) Notice.Show(P.Level + "등급이 되었습니다!", UiStyle.Accent, 4f);
+                            Sfx.Play2D(Sfx.Heal);
+                            Flow.SaveNow();
+                        }
+                        else Notice.Show("창고에 보상을 넣을 자리가 없습니다", UiStyle.Warn);
+                    }
+                }
+                else if (st.Status == QuestStatus.Active && q.Goal == QuestGoal.Deliver)
+                {
+                    int have = P.Stash.CountOf(q.ItemId);
+                    GUI.Label(new Rect(row.xMax - 170, row.y + 8, 160, 24), $"창고에 {have}개", UiStyle.Small);
+                    if (GUI.Button(btn, "납품", UiStyle.Button))
+                    {
+                        int got = QuestLogic.Deliver(P, q);
+                        Notice.Show(got > 0 ? $"{got}개 납품" : "창고에 물건이 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
+                        if (got > 0) Flow.SaveNow();
+                    }
+                }
+            }
+            if (locked > 0)
+                GUI.Label(new Rect(10, list.Count * rowH + 6, content.width, 30), $"<color=#888>잠긴 임무 {locked}개 — 임무를 끝내고 등급을 올리면 열립니다.</color>", UiStyle.Small);
+            GUI.EndScrollView();
+        }
+
+        static int Order(QuestStatus s) => s == QuestStatus.ReadyToClaim ? 0 : s == QuestStatus.Active ? 1 : 2;
+
+        string CostText(List<KeyValuePair<string, int>> items)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in items)
+            {
+                int have = P.Stash.CountOf(kv.Key);
+                if (sb.Length > 0) sb.Append(" · ");
+                sb.Append(have >= kv.Value ? "<color=#9e9>" : "<color=#f88>").Append(ItemDatabase.Get(kv.Key)?.Name)
+                  .Append(' ').Append(have).Append('/').Append(kv.Value).Append("</color>");
+            }
+            return sb.ToString();
+        }
+
+        void DrawStations(float W, float H)
+        {
+            var area = PreviewArea(W, H);
+            var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
+            UiStyle.PanelBox(r, "은신처 시설과 제작  (재료는 창고에서 꺼내 씁니다)");
+            var stations = HideoutDatabase.Stations;
+            var recipes = HideoutDatabase.Recipes;
+            float sh = 118, rh = 60;
+            var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
+            var content = new Rect(0, 0, view.width - 20, stations.Count * sh + 50 + recipes.Count * rh);
+            m_StationScroll = GUI.BeginScrollView(view, m_StationScroll, content);
+            float y = 0;
+            foreach (var st in stations)
+            {
+                int lv = HideoutLogic.LevelOf(P, st.Type);
+                var row = new Rect(0, y, content.width, sh - 8);
+                UiStyle.Fill(row, new Color(1, 1, 1, 0.05f));
+                GUI.Label(new Rect(row.x + 14, row.y + 6, 400, 28), $"<b>{st.Name}</b>  <color=#aaa>{lv} / {st.MaxLevel}단계</color>", UiStyle.Label);
+                GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 220, 24), st.Description, UiStyle.Small);
+                if (lv < st.MaxLevel)
+                {
+                    var next = st.Levels[lv];
+                    GUI.Label(new Rect(row.x + 14, row.y + 58, row.width - 220, 24), "다음 단계: " + next.Effect, UiStyle.Small);
+                    string lvText = P.Level >= next.RequiredPlayerLevel ? "" : $"<color=#f88>{next.RequiredPlayerLevel}등급 필요</color> · ";
+                    string money = (P.Money >= next.Money ? "<color=#e8c860>" : "<color=#f88>") + next.Money.ToString("N0") + "</color>";
+                    GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 220, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
+                    if (GUI.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), "개선", UiStyle.Button))
+                    {
+                        var res = HideoutLogic.Upgrade(P, st.Type);
+                        Notice.Show(ResultText(res, st.Name + " " + (lv + 1) + "단계 완성"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
+                        if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
+                    }
+                }
+                else GUI.Label(new Rect(row.x + 14, row.y + 58, 400, 24), "<color=#9e9>최고 단계</color>", UiStyle.Small);
+                y += sh;
+            }
+            int bench = HideoutLogic.LevelOf(P, StationType.Workbench);
+            GUI.Label(new Rect(10, y + 10, content.width, 30), "<b>제작</b>" + (bench == 0 ? "  <color=#f88>작업대를 먼저 만드세요</color>" : ""), UiStyle.Large);
+            y += 50;
+            foreach (var rc in recipes)
+            {
+                var row = new Rect(0, y, content.width, rh - 6);
+                UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
+                var outDef = ItemDatabase.Get(rc.OutputId);
+                bool unlocked = bench >= rc.WorkbenchLevel;
+                GUI.Label(new Rect(row.x + 14, row.y + 4, 360, 26), outDef.Name + (rc.OutputCount > 1 ? " ×" + rc.OutputCount : "") +
+                    (unlocked ? "" : $"  <color=#f88>작업대 {rc.WorkbenchLevel}단계</color>"), UiStyle.Label);
+                GUI.Label(new Rect(row.x + 14, row.y + 30, row.width - 200, 24), CostText(rc.Inputs), UiStyle.Tiny);
+                if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "제작", UiStyle.Button))
+                {
+                    var res = HideoutLogic.Craft(P, rc);
+                    Notice.Show(ResultText(res, outDef.Name + " 제작 완료"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
+                    if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
+                }
+                y += rh;
+            }
+            GUI.EndScrollView();
+        }
+
+        static string ResultText(HideoutLogic.Result r, string ok)
+        {
+            switch (r)
+            {
+                case HideoutLogic.Result.Ok: return ok;
+                case HideoutLogic.Result.NoMoney: return "돈이 부족합니다";
+                case HideoutLogic.Result.NoItems: return "재료가 부족합니다";
+                case HideoutLogic.Result.LowLevel: return "등급 또는 작업대 단계가 부족합니다";
+                case HideoutLogic.Result.NoSpace: return "창고에 자리가 없습니다";
+                default: return "이미 최고 단계입니다";
+            }
         }
 
         void DrawLoadout(float H)
@@ -266,17 +470,7 @@ namespace Dollcov.Game
             var r = new Rect(24, 90, 560, H - 110);
             UiStyle.PanelBox(r, "출격 장비  (죽으면 잃습니다)");
             float x = r.x + 20, y = r.y + 56;
-            m_Inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 96), "주무기");
-            m_Inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 96), "보조무기");
-            y += 108;
-            m_Inv.DrawSlot(EquipSlot.Armor, new Rect(x, y, 160, 130), "방어구");
-            m_Inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 170, y, 160, 130), "배낭");
-            m_Inv.DrawGrid(lo.Pockets, new Vector2(x + 345, y + 26), "주머니");
-            y += 170;
-            if (lo.BackpackGrid != null)
-                m_Inv.DrawGrid(lo.BackpackGrid, new Vector2(x, y), lo.Get(EquipSlot.Backpack).Def.Name);
-            else
-                GUI.Label(new Rect(x, y, 400, 30), "배낭을 장착하면 더 많이 챙길 수 있습니다", UiStyle.Small);
+            LoadoutPanel.Draw(m_Inv, lo, x, y, false);
 
             GUI.Label(new Rect(r.x + 20, r.yMax - 64, r.width - 40, 56),
                 $"장비 가치 {UiStyle.Money(lo.TotalValue())}\n<color=#aaa>Ctrl+클릭: 창고 ↔ 장비 빠른 이동 · 끄는 중 R: 회전 · 우클릭: 메뉴</color>", UiStyle.Small);
@@ -348,12 +542,18 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(row.x + 14, row.y + 4, 320, 24), name, UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 26, 360, 22), "<color=#aaa>" + def.Description + "</color>", UiStyle.Tiny);
                 bool afford = P.Money >= o.Price;
+                if (P.Level < o.RequiredLevel)
+                {
+                    GUI.Label(new Rect(row.xMax - 330, row.y + 12, 320, 26), $"<color=#f77>{o.RequiredLevel}등급부터 구매 가능</color>", UiStyle.RightLabel);
+                    continue;
+                }
                 GUI.Label(new Rect(row.xMax - 330, row.y + 12, 180, 26), (afford ? "<color=#e8c860>" : "<color=#a55>") + o.Price.ToString("N0") + "</color>", UiStyle.RightLabel);
                 if (GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
                 {
                     var res = Flow.Trader.Buy(P, o);
                     if (res == Trader.BuyResult.Ok) { Notice.Show(def.Name + " 구매 — 창고로 보냈습니다", UiStyle.Good); Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
                     else if (res == Trader.BuyResult.NoMoney) Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    else if (res == Trader.BuyResult.LowLevel) Notice.Show("등급이 부족합니다", UiStyle.Bad);
                     else Notice.Show("창고에 자리가 없습니다", UiStyle.Warn);
                 }
             }
@@ -434,7 +634,8 @@ namespace Dollcov.Game
                 (o.Survived
                     ? $"가지고 나온 가치 {UiStyle.Money(o.ValueOut)}  (<color=#{(o.ValueOut >= o.ValueIn ? "7f7" : "f77")}>{(o.ValueOut - o.ValueIn >= 0 ? "+" : "")}{(o.ValueOut - o.ValueIn):N0}</color>)"
                     : "<color=#f77>가져간 장비를 모두 잃었습니다</color>");
-            GUI.Label(new Rect(r.x + 120, r.y + 160, r.width - 240, 200), body, UiStyle.Label);
+            body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");
+            GUI.Label(new Rect(r.x + 120, r.y + 150, r.width - 240, 230), o.MapName + "\n" + body, UiStyle.Label);
             if (GUI.Button(new Rect(r.x + r.width / 2 - 150, r.yMax - 90, 300, 60), "은신처로", UiStyle.BigButton))
             {
                 m_Result = null;

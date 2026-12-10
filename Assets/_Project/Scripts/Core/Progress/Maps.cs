@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+
+namespace Dollcov.Core.Progress
+{
+    public enum MapLayout
+    {
+        /// <summary>가운데 큰 공장과 주변 건물</summary>
+        Factory,
+        /// <summary>작은 집이 빽빽한 주거 구역</summary>
+        Residential,
+    }
+
+    public sealed class MapDefinition
+    {
+        public string Id;
+        public string Name;
+        public string Description;
+        public MapLayout Layout;
+        public bool Night;
+        public float DurationMinutes = 20f;
+        public int Enemies = 13;
+        public int Elites = 1;
+        public int Rushers = 2;
+        public int Snipers = 1;
+        public float LootRichness = 1f;
+        public int RequiredLevel = 1;
+        /// <summary>1~5</summary>
+        public int Danger = 2;
+    }
+
+    public static class MapDatabase
+    {
+        static List<MapDefinition> s_Maps;
+
+        public static IReadOnlyList<MapDefinition> All
+        {
+            get
+            {
+                if (s_Maps == null) Build();
+                return s_Maps;
+            }
+        }
+
+        public static MapDefinition Get(string id)
+        {
+            foreach (var m in All) if (m.Id == id) return m;
+            return All[0];
+        }
+
+        static void Build()
+        {
+            s_Maps = new List<MapDefinition>
+            {
+                new MapDefinition
+                {
+                    Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Danger = 2,
+                    Description = "버려진 인형 공장과 창고들. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
+                    Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20,
+                },
+                new MapDefinition
+                {
+                    Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Danger = 3, RequiredLevel = 3,
+                    Description = "좁은 골목과 집이 빽빽하다. 가까운 거리 교전이 잦고 상자가 많다.",
+                    Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f,
+                },
+                new MapDefinition
+                {
+                    Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Night = true, Danger = 4, RequiredLevel = 5,
+                    Description = "어둠 속 공장. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
+                    Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f,
+                },
+            };
+        }
+    }
+}

@@ -25,8 +25,10 @@ namespace Dollcov.Game
         public bool IsDead => Health == null || Health.IsDead;
 
         /// <summary>시야 판정에 쓰는 눈 높이 위치.</summary>
-        public Vector3 EyePosition => transform.position + Vector3.up * 1.47f;
-        public Vector3 ChestPosition => transform.position + Vector3.up * 1.1f;
+        public virtual Vector3 EyePosition => transform.position + Vector3.up * 1.47f;
+        public virtual Vector3 ChestPosition => transform.position + Vector3.up * 1.1f;
+        /// <summary>적에게 보이는 정도 (웅크리기·어둠). 1이 기본.</summary>
+        public virtual float Visibility => 1f;
 
         public event Action<Actor, DamageResult> OnHurt;
         public event Action<Actor> OnKilled;
@@ -37,8 +39,8 @@ namespace Dollcov.Game
         protected virtual void OnEnable() => All.Add(this);
         protected virtual void OnDisable() => All.Remove(this);
 
-        /// <summary>몸통 방어구. 없으면 null.</summary>
-        protected abstract ItemInstance ArmorItem { get; }
+        /// <summary>해당 부위를 보호하는 방어구. 없으면 null.</summary>
+        protected abstract ItemInstance ArmorFor(BodyPartType part);
 
         protected static readonly System.Random s_Rng = new System.Random();
         protected static float Roll() => (float)s_Rng.NextDouble();
@@ -47,9 +49,8 @@ namespace Dollcov.Game
         {
             if (IsDead) return default;
             float absorbed = 0f;
-            var armor = ArmorItem;
-            if (armor != null && armor.Def.Armor != null && armor.Durability > 0f &&
-                (part == BodyPartType.Chest || part == BodyPartType.Stomach))
+            var armor = ArmorFor(part);
+            if (armor != null && armor.Def.Armor != null && armor.Durability > 0f)
             {
                 float strength = armor.Def.Armor.ArmorClass * 0.16f * Mathf.Sqrt(armor.Durability / armor.Def.Armor.MaxDurability);
                 float block = Mathf.Clamp(strength - penetration * 0.7f, 0.05f, 0.85f);
@@ -61,12 +62,13 @@ namespace Dollcov.Game
             LastAttacker = attacker;
             var r = Health.ApplyDamage(part, damage, Roll);
             r.ArmorAbsorbed = absorbed;
-            Fx.Impact(hitPoint, -dir, new Color(0.95f, 0.85f, 0.8f));
+            Fx.Impact(hitPoint, -dir, absorbed > 0f ? new Color(0.7f, 0.8f, 1f) : new Color(0.95f, 0.85f, 0.8f));
             Sfx.Play(Sfx.Hit, hitPoint, 0.7f);
             OnHurt?.Invoke(this, r);
             OnDamaged(r, attacker, hitPoint);
             if (r.Killed)
             {
+                if (attacker is PlayerController killerPlayer && attacker != this) killerPlayer.RegisterKill(this);
                 Visual.SetDead();
                 Sfx.Play(Sfx.Death, transform.position, 0.8f);
                 OnDeath(attacker);
