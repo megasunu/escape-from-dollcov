@@ -43,6 +43,7 @@ namespace Dollcov.Core.Profile
         public int kills;
         public long earned;
         public long xp;
+        public long operatorReady;
         public int[] stations = new int[4];
         public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
@@ -59,7 +60,7 @@ namespace Dollcov.Core.Profile
             {
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
-                kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience,
+                kills = p.Stats.Kills, earned = p.Stats.TotalEarned, xp = p.Experience, operatorReady = p.OperatorReadyAt,
                 stations = (int[])p.StationLevels.Clone(),
             };
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
@@ -94,6 +95,7 @@ namespace Dollcov.Core.Profile
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Experience = s.xp;
+            p.OperatorReadyAt = s.operatorReady;
             if (s.stations != null)
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();

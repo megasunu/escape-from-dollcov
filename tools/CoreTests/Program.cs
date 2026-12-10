@@ -26,6 +26,7 @@ static class Program
         TraderTests();
         LootTests();
         AttachmentTests();
+        OperatorTests();
         MedicalTests();
         ProgressTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
@@ -236,6 +237,31 @@ static class Program
         var g2 = System.Linq.Enumerable.FirstOrDefault(r.Stash.Items, x => x.Def.Id == "wpn_ar");
         Check(g2 != null && g2.GetAttachment(AttachmentSlot.Magazine) != null && g2.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_comp", "부착물 저장");
         Check(g2 != null && g2.LoadedAmmo == 40 && r.Stash.CountOf("att_mag") == 0, "부착물 저장 후 탄·중복 없음");
+    }
+
+    static void OperatorTests()
+    {
+        var p = PlayerProfile.CreateNew();
+        var myGun = p.Loadout.Get(EquipSlot.Primary) ?? p.Loadout.Get(EquipSlot.Secondary);
+        int pockets = p.Loadout.Pockets.Items.Count;
+        long now = 1_000_000;
+        Check(OperatorRun.IsReady(p, now), "임시 대원 준비");
+        var held = OperatorRun.Begin(p, new Random(3), now);
+        Check(!OperatorRun.IsReady(p, now + 60) && OperatorRun.IsReady(p, now + OperatorRun.CooldownSeconds), "대기 시간");
+        var temp = p.Loadout.Get(EquipSlot.Primary);
+        Check(temp != null && temp != myGun && temp.LoadedAmmo > 0, "보급 장비 지급");
+        // 죽으면 보급 장비만 사라지고 원래 장비는 돌아온다
+        OperatorRun.Finish(p, held, false, Trader.CreateDefault());
+        var back = p.Loadout.Get(EquipSlot.Primary) ?? p.Loadout.Get(EquipSlot.Secondary);
+        Check(back == myGun && p.Loadout.Pockets.Items.Count == pockets, "원래 장비 반환");
+        // 살아 나오면 보급 장비가 창고로
+        int stashBefore = p.Stash.Items.Count;
+        held = OperatorRun.Begin(p, new Random(4), now);
+        var t2 = p.Loadout.Get(EquipSlot.Primary);
+        OperatorRun.Finish(p, held, true, Trader.CreateDefault());
+        Check(t2.Owner == p.Stash && p.Stash.Items.Count > stashBefore, "생존 시 창고로");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.OperatorReadyAt == p.OperatorReadyAt, "대기 시간 저장");
     }
 
     static void LootTests()

@@ -75,9 +75,14 @@ namespace Dollcov.Game
             // 출격 중에 게임을 끄면 그 판은 실종 처리 (편집기에서 재생을 멈출 때는 제외)
             if (!Application.isEditor && m_World != null && !m_World.HasEnded)
             {
-                Profile.Loadout.Clear();
+                if (m_Held == null) Profile.Loadout.Clear();
                 Profile.Stats.Raids++;
                 Profile.Stats.Deaths++;
+            }
+            if (m_Held != null)
+            {
+                OperatorRun.Finish(Profile, m_Held, false, Trader);
+                m_Held = null;
             }
             SaveSystem.Save(Profile);
         }
@@ -182,7 +187,11 @@ namespace Dollcov.Game
 
         // ── 출격 ────────────────────────────────
 
-        public void StartRaid(MapDefinition map)
+        OperatorRun.Held m_Held;
+
+        public static long NowUnix => System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        public void StartRaid(MapDefinition map, bool asOperator = false)
         {
             if (m_Hideout != null) Destroy(m_Hideout);
             if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
@@ -191,7 +200,18 @@ namespace Dollcov.Game
             Notice.Clear();
 
             SetLighting(true, map.Night);
-            HideoutLogic.GiveRaidSupplies(Profile);
+            if (asOperator)
+            {
+                // 원래 장비가 그대로인 상태로 대기 시간만 먼저 저장한다 (도중에 꺼져도 장비는 안전)
+                Profile.OperatorReadyAt = NowUnix + OperatorRun.CooldownSeconds;
+                SaveSystem.Save(Profile);
+                m_Held = OperatorRun.Begin(Profile, new System.Random(), NowUnix);
+            }
+            else
+            {
+                m_Held = null;
+                HideoutLogic.GiveRaidSupplies(Profile);
+            }
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
 
@@ -202,6 +222,7 @@ namespace Dollcov.Game
             m_Hud = gameObject.AddComponent<RaidHud>();
             m_Hud.World = m_World;
             m_Hud.Profile = Profile;
+            if (asOperator) Notice.Show("임시 대원 출격 — 죽어도 내 장비는 안전합니다", UiStyle.Good, 6f);
             Notice.Show(map.Name + " — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
         }
 
@@ -209,7 +230,7 @@ namespace Dollcov.Game
         {
             // 경험치: 처치 + 생존 보너스 + 가치 보너스, 훈련실 배율
             long xp = o.KillXp;
-            if (o.Survived) xp += 400 + System.Math.Max(0, o.ValueOut - o.ValueIn) / 200;
+            if (o.Survived) xp += (m_Held != null ? 200 : 400) + System.Math.Max(0, o.ValueOut - o.ValueIn) / 200;
             xp = (long)(xp * HideoutLogic.XpMultiplier(Profile));
             int levelBefore = Profile.Level;
             Profile.AddXp(xp);
@@ -229,7 +250,13 @@ namespace Dollcov.Game
             else
             {
                 s.Deaths++;
-                Profile.Loadout.Clear();
+                if (m_Held == null) Profile.Loadout.Clear();
+            }
+            if (m_Held != null)
+            {
+                o.Operator = true;
+                o.OperatorSold = OperatorRun.Finish(Profile, m_Held, o.Survived, Trader);
+                m_Held = null;
             }
             bool relief = Profile.GrantReliefIfBroke();
             SaveSystem.Save(Profile);

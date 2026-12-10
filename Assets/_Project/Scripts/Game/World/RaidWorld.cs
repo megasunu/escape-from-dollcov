@@ -22,6 +22,10 @@ namespace Dollcov.Game
         public bool LeveledUp;
         public int ValueIn;
         public int ValueOut;
+        /// <summary>임시 대원 출격이었는지.</summary>
+        public bool Operator;
+        /// <summary>임시 대원 출격에서 창고 자리가 없어 팔린 금액.</summary>
+        public long OperatorSold;
     }
 
     /// <summary>

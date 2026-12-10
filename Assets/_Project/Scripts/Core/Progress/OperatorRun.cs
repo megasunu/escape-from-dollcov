@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+
+namespace Dollcov.Core.Progress
+{
+    /// <summary>
+    /// 임시 대원 출격: 내 장비 대신 보급받은 허름한 장비로 나간다.
+    /// 죽어도 잃는 것이 없고, 살아 나오면 가져온 것을 모두 창고에 넣는다. 다시 나가려면 대기 시간이 필요하다.
+    /// </summary>
+    public static class OperatorRun
+    {
+        public const long CooldownSeconds = 15 * 60;
+
+        /// <summary>출격 동안 맡아 두는 원래 장비.</summary>
+        public sealed class Held
+        {
+            public readonly ItemInstance[] Slots = new ItemInstance[5];
+            public readonly List<ItemInstance> Pockets = new List<ItemInstance>();
+        }
+
+        public static long SecondsLeft(PlayerProfile p, long nowUnix) => Math.Max(0, p.OperatorReadyAt - nowUnix);
+
+        public static bool IsReady(PlayerProfile p, long nowUnix) => SecondsLeft(p, nowUnix) == 0;
+
+        /// <summary>원래 장비를 맡기고 임시 장비를 입힌다.</summary>
+        public static Held Begin(PlayerProfile p, Random rng, long nowUnix)
+        {
+            var lo = p.Loadout;
+            var held = new Held();
+            for (int i = 0; i < lo.Slots.Length; i++)
+            {
+                held.Slots[i] = lo.Slots[i];
+                lo.Slots[i] = null;
+            }
+            foreach (var it in new List<ItemInstance>(lo.Pockets.Items))
+            {
+                lo.Pockets.Remove(it);
+                held.Pockets.Add(it);
+            }
+            Equip(p, rng);
+            p.OperatorReadyAt = nowUnix + CooldownSeconds;
+            return held;
+        }
+
+        static void Equip(PlayerProfile p, Random rng)
+        {
+            var lo = p.Loadout;
+            int lv = p.Level;
+            string[] guns = lv >= 4 ? new[] { "wpn_p9", "wpn_mk", "wpn_sg", "wpn_ar" } : new[] { "wpn_p9", "wpn_mk", "wpn_sg" };
+            var gun = ItemDatabase.Create(guns[rng.Next(guns.Length)]);
+            var w = gun.Def.Weapon;
+            gun.LoadedAmmo = w.MagazineSize;
+            lo.Equip(EquipSlot.Primary, gun);
+            if (gun.Def.Id != "wpn_p9" && rng.NextDouble() < 0.35)
+            {
+                var side = ItemDatabase.Create("wpn_p9");
+                side.LoadedAmmo = side.Def.Weapon.MagazineSize;
+                lo.Equip(EquipSlot.Secondary, side);
+            }
+            if (rng.NextDouble() < 0.4) lo.Equip(EquipSlot.Armor, Worn(ItemDatabase.Create("arm_light"), rng));
+            if (rng.NextDouble() < 0.25) lo.Equip(EquipSlot.Helmet, Worn(ItemDatabase.Create("hel_light"), rng));
+            if (rng.NextDouble() < 0.55) lo.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
+
+            lo.TryAddCarried(ItemDatabase.Create(w.AmmoId, Math.Max(w.MagazineSize, w.MagazineSize * (1 + rng.Next(2)))));
+            lo.TryAddCarried(ItemDatabase.Create("med_bandage"));
+            if (rng.NextDouble() < 0.5) lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "med_kit" : "med_tourniquet"));
+            if (rng.NextDouble() < 0.2) lo.TryAddCarried(ItemDatabase.Create("thr_frag"));
+        }
+
+        static ItemInstance Worn(ItemInstance it, Random rng)
+        {
+            if (it.Def.Armor != null) it.Durability = it.Def.Armor.MaxDurability * (0.35f + 0.4f * (float)rng.NextDouble());
+            return it;
+        }
+
+        /// <summary>
+        /// 출격이 끝나면 부른다. 살아 나왔으면 가지고 온 물건을 창고에 넣고, 자리가 없으면 상인에게 팔아 돈으로 받는다.
+        /// 원래 장비는 그대로 돌려준다. 판 금액을 돌려준다.
+        /// </summary>
+        public static long Finish(PlayerProfile p, Held held, bool survived, Trader trader)
+        {
+            var lo = p.Loadout;
+            long sold = 0;
+            if (survived)
+            {
+                foreach (var it in new List<ItemInstance>(lo.AllTopLevel()))
+                {
+                    var slot = lo.SlotOf(it);
+                    if (slot.HasValue) lo.Unequip(slot.Value);
+                    else it.Owner?.Remove(it);
+                    if (!p.Stash.TryAdd(it))
+                    {
+                        long price = trader != null ? trader.SellPriceOf(it) : it.Value / 2;
+                        p.Money += price;
+                        sold += price;
+                    }
+                }
+            }
+            lo.Clear();
+            if (held != null)
+            {
+                for (int i = 0; i < lo.Slots.Length; i++) lo.Slots[i] = held.Slots[i];
+                foreach (var it in held.Pockets)
+                    if (!lo.Pockets.TryPlace(it, it.X, it.Y, it.Rotated) && !lo.Pockets.TryAdd(it) && !p.Stash.TryAdd(it))
+                        p.Money += it.Value / 2;
+            }
+            return sold;
+        }
+    }
+}

@@ -42,6 +42,7 @@ namespace Dollcov.Game
         Transform m_PreviewHolder;
         int m_PreviewHair = -1, m_PreviewOutfit = -1;
         int m_ShownLook = -1;
+        bool m_AsOperator;
         ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
@@ -271,7 +272,7 @@ namespace Dollcov.Game
         void Launch()
         {
             Flow.SaveNow();
-            Flow.StartRaid(m_SelectedMap ?? MapDatabase.All[0]);
+            Flow.StartRaid(m_SelectedMap ?? MapDatabase.All[0], m_AsOperator);
         }
 
         void DrawMapChoice(float W, float H)
@@ -297,14 +298,30 @@ namespace Dollcov.Game
                     UiStyle.Small);
                 if (locked)
                     GUI.Label(new Rect(c.x + 16, c.yMax - 50, c.width - 32, 30), $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
-                else if (GUI.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), "이곳으로 출격", UiStyle.BigButton))
+                else if (GUI.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
                 {
                     m_SelectedMap = m;
                     m_ChoosingMap = false;
+                    if (m_AsOperator) { Launch(); return; }
                     var lo = P.Loadout;
                     if (lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null) m_ConfirmNoWeapon = true;
                     else Launch();
                 }
+            }
+            // 임시 대원 선택
+            long left = OperatorRun.SecondsLeft(P, GameFlow.NowUnix);
+            var opR = new Rect(r.x + 20, r.yMax - 60, 760, 44);
+            if (left > 0)
+            {
+                m_AsOperator = false;
+                GUI.Label(opR, $"<color=#999>임시 대원 출격 준비 중 — {left / 60}분 {left % 60:00}초 남음</color>", UiStyle.Label);
+            }
+            else
+            {
+                bool now = GUI.Toggle(new Rect(opR.x, opR.y + 8, 30, 30), m_AsOperator, GUIContent.none);
+                if (now != m_AsOperator) { m_AsOperator = now; Sfx.Play2D(Sfx.UiClick); }
+                GUI.Label(new Rect(opR.x + 34, opR.y, opR.width - 34, opR.height),
+                    "임시 대원으로 출격 <color=#aaa>(보급 장비로 나감 · 죽어도 내 장비는 안전 · 살아오면 전부 창고로 · 15분마다)</color>", UiStyle.Small);
             }
             if (GUI.Button(new Rect(r.xMax - 200, r.yMax - 56, 180, 40), "취소", UiStyle.Button)) m_ChoosingMap = false;
         }
@@ -630,7 +647,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.75f));
             var r = new Rect(W / 2 - 360, H / 2 - 240, 720, 480);
             UiStyle.PanelBox(r);
-            UiStyle.ShadowLabel(new Rect(r.x, r.y + 30, r.width, 60), o.Survived ? "생존 귀환" : "작전 실패", UiStyle.Title, o.Survived ? UiStyle.Good : UiStyle.Bad);
+            UiStyle.ShadowLabel(new Rect(r.x, r.y + 30, r.width, 60), (o.Operator ? "임시 대원 · " : "") + (o.Survived ? "생존 귀환" : "작전 실패"), UiStyle.Title, o.Survived ? UiStyle.Good : UiStyle.Bad);
             var c = UiStyle.CenterLarge;
             GUI.Label(new Rect(r.x, r.y + 100, r.width, 36), o.Reason, c);
             int m = (int)(o.TimeSpent / 60), s = (int)(o.TimeSpent % 60);
@@ -640,7 +657,8 @@ namespace Dollcov.Game
                 $"가져간 장비 가치 {UiStyle.Money(o.ValueIn)}\n" +
                 (o.Survived
                     ? $"가지고 나온 가치 {UiStyle.Money(o.ValueOut)}  (<color=#{(o.ValueOut >= o.ValueIn ? "7f7" : "f77")}>{(o.ValueOut - o.ValueIn >= 0 ? "+" : "")}{(o.ValueOut - o.ValueIn):N0}</color>)"
-                    : "<color=#f77>가져간 장비를 모두 잃었습니다</color>");
+                    : o.Operator ? "<color=#aaa>보급 장비만 잃었습니다 — 내 장비는 무사합니다</color>" : "<color=#f77>가져간 장비를 모두 잃었습니다</color>");
+            if (o.Operator && o.Survived) body += "\n<color=#7f7>가져온 물건을 모두 창고에 넣었습니다</color>" + (o.OperatorSold > 0 ? $" (자리가 없어 {UiStyle.Money(o.OperatorSold)}에 판매)" : "");
             body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");
             GUI.Label(new Rect(r.x + 120, r.y + 150, r.width - 240, 230), o.MapName + "\n" + body, UiStyle.Label);
             if (GUI.Button(new Rect(r.x + r.width / 2 - 150, r.yMax - 90, 300, 60), "은신처로", UiStyle.BigButton))

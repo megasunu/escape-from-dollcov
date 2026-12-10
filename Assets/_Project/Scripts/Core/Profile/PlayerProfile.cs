@@ -129,6 +129,8 @@ namespace Dollcov.Core.Profile
         public long Money;
         public GridInventory Stash { get; private set; } = new GridInventory(StashWidth, StashHeight, "창고");
         public long Experience;
+        /// <summary>임시 대원으로 다시 나갈 수 있는 시각 (유닉스 초).</summary>
+        public long OperatorReadyAt;
         public readonly List<QuestState> Quests = new List<QuestState>();
         public readonly int[] StationLevels = new int[4];
 
