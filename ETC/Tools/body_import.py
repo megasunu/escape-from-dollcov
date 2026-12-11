@@ -622,6 +622,53 @@ def recompute_normals(out, skin_idx, ids, n):
         out[pi][4] = np.where(ok[:, None], nn, out[pi][4])
 
 
+def refine_feet(parts, cut_y, report=print):
+    """붙인 발(자른 높이 아래)을 한 번 더 잘게 나눈다 (참고 발은 면이 굵어 뒤꿈치·발등이 각져 보인다)."""
+    import torso_ref
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    meshes = [[parts[i][3], parts[i][4], parts[i][5], parts[i][6], GROUPS[i]] for i in body]
+    sel = lambda V, G, F: (V[F][:, :, 1] < cut_y - 0.002).all(1)
+    meshes = torso_ref.subdivide_all(meshes, sel)
+    out = list(parts); n0 = sum(len(parts[i][6]) for i in body); n1 = 0
+    for i, (V, N, UV, F, G) in zip(body, meshes):
+        F = np.asarray(F, dtype=np.int64).reshape(-1, 3)
+        p = parts[i]; out[i] = (p[0], p[1], p[2], V, N, UV, F); GROUPS[i] = G
+        TORSO_MASKS[i] = (G == "trunk"); n1 += len(F)
+    report("발 잘게 나누기: 몸 삼각형 %d → %d" % (n0, n1))
+    return out
+
+
+def round_heels(parts, cut_y, report=print):
+    """뒤꿈치 둥글리기: 발 뒤쪽 아래 모서리를 발마다 단면 타원에 가깝게 끌어당기고 고르게 편다."""
+    out = [list(p) for p in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    allv = np.concatenate([out[i][3] for i in idx])
+    sole = allv[:, 1].min(); n = 0
+    for s in (-1, 1):
+        m = (allv[:, 1] < cut_y) & (allv[:, 0] * s > 0)
+        if not m.any(): continue
+        z0 = allv[m, 2].min()
+        for i in idx:
+            V = out[i][3].copy()
+            k = (V[:, 1] < cut_y) & (V[:, 0] * s > 0)
+            # 뒤꿈치: 뒤쪽 4cm, 바닥에서 4cm 위까지. 뒤 아래 모서리 정점을 둥근 모서리(반지름 2cm) 위로
+            h = V[:, 1] - sole; b = V[:, 2] - z0
+            w = k & (b < 0.04) & (h < 0.04)
+            R = 0.02
+            cy, cz = sole + R, z0 + R
+            d = np.stack([V[:, 1] - cy, V[:, 2] - cz], 1)
+            corner = w & (V[:, 1] < cy) & (V[:, 2] < cz)
+            r = np.linalg.norm(d, axis=1) + 1e-9
+            pull = np.clip(r - R, 0, None)
+            t = np.where(corner, np.clip(pull / 0.01, 0, 1), 0)[:, None] * 0.8
+            V[:, [1, 2]] -= d / r[:, None] * (pull[:, None] * t)
+            n += int(corner.sum()); out[i][3] = V
+    report("뒤꿈치 둥글리기: 정점 %d" % n)
+    res = [tuple(p) for p in out]
+    heel = lambda V: ((V[:, 1] < sole + 0.05) & (V[:, 1] < cut_y)).astype(float) * 0.6
+    return smooth_region(res, heel, 8, taubin=True)
+
+
 def carve_navel(parts, ny, R=0.011, depth=0.0055, report=print):
     """배꼽: 둘레를 한 번 더 잘게 나누고 세로로 긴 작은 오목을 판다 (애니메이션 그림체의 배꼽)."""
     import torso_ref
@@ -646,30 +693,33 @@ def carve_navel(parts, ny, R=0.011, depth=0.0055, report=print):
 
 
 def untangle(parts, ref_normals, rounds=30, report=print, keep=None):
-    """접힌 곳 펴기: 면 방향이 원래(ref_normals: 부분마다 정점 법선)와 거꾸로 된 면 둘레를 고르게 펴서 겹침을 없앤다."""
+    """접힌 곳 펴기: 면 방향이 원래(ref_normals: 부분마다 정점 법선)와 거꾸로 된 면 둘레를 고르게 펴서 겹침을 없앤다.
+    부분들을 위치로 묶은 그물에서 움직인다 (그림 경계에서 갈라진 같은 점이 따로 움직여 틈이 생기지 않게)."""
     out = [list(p) for p in parts]
-    total = 0
-    for pi, p in enumerate(out):
-        if pi not in ref_normals: continue
-        V, F = p[3].copy(), p[6]; N0 = ref_normals[pi]
-        e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
-        deg = np.bincount(e[:, 0], minlength=len(V)).astype(float)
-        first = None
-        for r in range(rounds):
-            fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-            bad = (fn * N0[F].mean(1)).sum(1) < 0
-            if first is None: first = int(bad.sum())
-            if not bad.any(): break
-            m = np.zeros(len(V), bool); m[F[bad].ravel()] = True
-            for _ in range(2):  # 둘레까지 넓힌다
-                m2 = m.copy(); m2[e[:, 0][m[e[:, 1]]]] = True; m = m2
-            if keep is not None: m &= ~keep(V)  # 일부러 만든 오목한 곳(배꼽)은 그대로
-            avg = np.stack([np.bincount(e[:, 0], weights=V[e[:, 1], k], minlength=len(V)) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
-            V[m] = V[m] * 0.4 + avg[m] * 0.6
+    idx = [pi for pi in range(len(out)) if pi in ref_normals and len(out[pi][6])]
+    if not idx: return [tuple(p) for p in out]
+    n, ids, e = weld([out[pi] for pi in idx])
+    V = np.zeros((n, 3)); N0 = np.zeros((n, 3))
+    for si, pi in enumerate(idx): V[ids[si]] = out[pi][3]; np.add.at(N0, ids[si], ref_normals[pi])
+    F = np.concatenate([ids[si][out[pi][6]] for si, pi in enumerate(idx)])
+    deg = np.bincount(e[:, 0], minlength=n).astype(float)
+    fixed = keep(V) if keep is not None else np.zeros(n, bool)
+    def bad_faces():
         fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-        left = int(((fn * N0[F].mean(1)).sum(1) < 0).sum())
-        p[3] = V; total += first or 0; remain = locals().get("remain", 0) + left
-    report("접힌 면 펴기: 처음 거꾸로 된 면 %d, 남은 면 %d" % (total, locals().get("remain", 0)))
+        return (fn * N0[F].sum(1)).sum(1) < 0
+    first = int(bad_faces().sum())
+    for r in range(rounds):
+        bad = bad_faces()
+        if not bad.any(): break
+        m = np.zeros(n, bool); m[F[bad].ravel()] = True
+        for _ in range(2):  # 둘레까지 넓힌다
+            m2 = m.copy(); m2[e[:, 0][m[e[:, 1]]]] = True; m = m2
+        m &= ~fixed  # 일부러 만든 오목한 곳(배꼽)은 그대로
+        avg = np.stack([np.bincount(e[:, 0], weights=V[e[:, 1], k], minlength=n) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+        V[m] = V[m] * 0.4 + avg[m] * 0.6
+    left = int(bad_faces().sum())
+    for si, pi in enumerate(idx): out[pi][3] = V[ids[si]]
+    report("접힌 면 펴기: 처음 거꾸로 된 면 %d, 남은 면 %d" % (first, left))
     return [tuple(p) for p in out]
 
 
@@ -767,6 +817,47 @@ def _underbust(V, land):
     return np.clip(1 - np.abs(y - (land["bust"] - 0.065)) / 0.035, 0, 1) * (z > 0.02) * np.clip(1 - (np.abs(x) - 0.12) / 0.03, 0, 1) * 0.7
 
 
+def _ring_bands(V, land):
+    """뒤에서 보이는 가로 줄: 엉덩이 위쪽(허리 좁힘과 골반 부풀림이 만나는 곳)과 무릎 뒤 고리."""
+    c = land["crotch"]
+    hip = np.clip(1 - np.abs(V[:, 1] - (c + 0.096)) / 0.045, 0, 1) * np.clip(-V[:, 2] / 0.03 + 0.7, 0, 1)
+    knee = np.clip(1 - np.abs(V[:, 1] - (c - 0.357)) / 0.04, 0, 1) * (np.abs(V[:, 0]) > 0.01)
+    return np.maximum(hip, knee)
+
+
+def _hip_points(V, land):
+    """골반 앞 위 뼈끝(허리 옆 아래)에 남는 두 혹."""
+    y0 = land["crotch"] + 0.16
+    r = np.sqrt(((np.abs(V[:, 0]) - 0.125) / 0.07) ** 2 + ((V[:, 1] - y0) / 0.08) ** 2)
+    return np.clip(1 - r, 0, 1) * np.clip(V[:, 2] / 0.02 + 0.5, 0, 1)
+
+
+def symmetrize_region(parts, weight_fn, report=print):
+    """좌우 맞추기: 표시된 곳의 점을 거울 쪽 가장 가까운 점과 평균 내 좌우 같은 모양으로 (메운 곳이 한쪽만 꺼져 보이지 않게)."""
+    from scipy.spatial import cKDTree
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    n, ids, e = weld([out[i] for i in idx])
+    pos = np.zeros((n, 3))
+    for si, pi in enumerate(idx): pos[ids[si]] = out[pi][3]
+    w = np.clip(weight_fn(pos), 0, 1); sel = np.where(w > 0.01)[0]
+    tree = cKDTree(pos); mir = pos[sel] * [-1, 1, 1]
+    d, j = tree.query(mir)
+    ok = d < 0.03
+    target = (pos[sel] + pos[j] * [-1, 1, 1]) / 2
+    new = pos.copy(); new[sel[ok]] = pos[sel[ok]] + (target[ok] - pos[sel[ok]]) * w[sel[ok]][:, None]
+    for si, pi in enumerate(idx): out[pi][3] = new[ids[si]]
+    report("좌우 맞추기: 정점 %d (짝 찾음 %d)" % (len(sel), int(ok.sum())))
+    return [tuple(p) for p in out]
+
+
+def _cleavage(V, land):
+    """가슴 사이 골: 두 가슴 안쪽이 맞닿아 위로 날카로운 접힘 줄이 생긴다 → 가운데 앞쪽을 고르게."""
+    b = land["bust"]
+    return (np.clip(1 - np.abs(V[:, 0]) / 0.06, 0, 1) * np.clip(1 - np.abs(V[:, 1] - (b + 0.04)) / 0.11, 0, 1)
+            * np.clip(V[:, 2] / 0.03, 0, 1))
+
+
 def _design_regions(V, land, ankle, extra=False):
     """캐릭터 디자인처럼 매끈하게 펼 곳과 세기 (0~1)."""
     x, y, z = V[:, 0], V[:, 1], V[:, 2]
@@ -799,6 +890,44 @@ def _zip_strip(th):
     return [t for t in tris if len(set(t)) == 3]
 
 
+def _fill_slit(P, th):
+    """긴 띠 모양 구멍을 격자로 메운다: 띠 양 끝에서 고리를 두 줄(A, B)로 나누고, 두 줄 사이에 줄을 여러 개 끼워
+    (둘레 길이 비율로 맞춘 점) 줄끼리 잇는다. 각이 오르내려도 꼬이지 않는다. → (새 안쪽 점 위치, 삼각형; 번호는 고리 0..k-1, 새 점 k..)"""
+    k = len(P); a = int(np.argmin(th)); b = int(np.argmax(th))
+    def chain(s, e):
+        out = [s]
+        while out[-1] != e: out.append((out[-1] + 1) % k)
+        return out
+    A = chain(a, b); B = chain(b, a)[::-1]
+    def param(C):
+        l = np.linalg.norm(np.diff(P[C], axis=0), axis=1); c = np.concatenate([[0], np.cumsum(l)]); return c / max(c[-1], 1e-9)
+    ta, tb = param(A), param(B)
+    edge = np.median(np.linalg.norm(P - np.roll(P, 1, 0), axis=1))
+    M = max(len(A), len(B))
+    ts = np.linspace(0, 1, M)[1:-1]
+    sa = np.stack([np.interp(ts, ta, P[A, d]) for d in range(3)], 1)
+    sb = np.stack([np.interp(ts, tb, P[B, d]) for d in range(3)], 1)
+    width = np.median(np.linalg.norm(sa - sb, axis=1))
+    R = int(np.clip(np.ceil(width / max(edge, 1e-4)) - 1, 1, 12))  # 끼울 줄 수
+    pts = []; rows = []
+    for r in range(1, R + 1):
+        f = r / (R + 1); row_pts = sa * (1 - f) + sb * f
+        rows.append([a] + list(range(k + len(pts), k + len(pts) + len(ts))) + [b]); pts.extend(row_pts)
+    tsr = np.concatenate([[0], ts, [1]])
+    def zipc(C1, t1, C2, t2):
+        tris = []; i = j = 0
+        while i < len(C1) - 1 or j < len(C2) - 1:
+            if j >= len(C2) - 1 or (i < len(C1) - 1 and t1[i + 1] <= t2[j + 1]):
+                tris.append([C1[i], C1[i + 1], C2[j]]); i += 1
+            else:
+                tris.append([C1[i], C2[j + 1], C2[j]]); j += 1
+        return tris
+    tris = zipc(A, ta, rows[0], tsr)
+    for r in range(R - 1): tris += zipc(rows[r], tsr, rows[r + 1], tsr)
+    tris += zipc(rows[-1], tsr, B, tb)
+    return np.array(pts).reshape(-1, 3), [t for t in tris if len(set(t)) == 3]
+
+
 def _ear_clip(Q):
     """평면 다각형(점 차례대로) → 삼각형 번호 목록 (귀 자르기)."""
     idx = list(range(len(Q)))
@@ -822,9 +951,35 @@ def _ear_clip(Q):
     return tris
 
 
+def _trim_groin_rim(parts, land, rings=1, report=print):
+    """사타구니 구멍 가장자리는 안쪽으로 말려 들어간 입술 모양이라, 그대로 메우면 접혀 톱니 줄이 보인다.
+    가장자리에서 rings+1 줄의 면을 걷어내 구멍을 펼친 겉면까지 넓힌다."""
+    c = land["crotch"]
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    allv = np.concatenate([parts[i][3] for i in body])
+    gid = np.unique(np.round(allv / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    n = gid.max() + 1; pos = np.zeros((n, 3)); off = 0; GF = []
+    for i in body:
+        g = gid[off:off + len(parts[i][3])]; off += len(parts[i][3]); pos[g] = parts[i][3]; GF.append(g[parts[i][6]])
+    E = np.concatenate([np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]) for f in GF])
+    key = np.sort(E, 1); u, cnt = np.unique(key, axis=0, return_counts=True)
+    ob = u[cnt == 1].ravel()
+    near = (np.abs(pos[:, 0]) < 0.08) & (np.abs(pos[:, 1] - c) < 0.2)
+    m = np.zeros(n, bool); m[ob] = True; m &= near
+    for _ in range(rings):
+        m2 = m.copy(); m2[E[:, 1][m[E[:, 0]]]] = True; m2[E[:, 0][m[E[:, 1]]]] = True; m = m2 & near
+    out = list(parts); cut = 0
+    for i, f in zip(body, GF):
+        kill = m[f].any(1); cut += int(kill.sum())
+        p = parts[i]; out[i] = (p[0], p[1], p[2], p[3], p[4], p[5], p[6][~kill])
+    report("사타구니 가장자리 걷기: 면 %d" % cut)
+    return out
+
+
 def fill_groin_holes(parts, land, report=print):
     """사타구니 구멍 메우기: 원래 몸은 속옷 아래(사타구니 접힘)에 구멍이 있어, 앞에서 보면 다리 안쪽 면이 비쳐 보인다.
     부분들을 위치로 묶어 열린 모서리 고리를 찾고, 사타구니 근처 고리를 가운데 점에서 부채꼴로 메운다."""
+    parts = _trim_groin_rim(parts, land, report=report)
     c = land["crotch"]
     body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
     allv = np.concatenate([parts[i][3] for i in body])
@@ -853,7 +1008,7 @@ def fill_groin_holes(parts, land, report=print):
             if nx_ == loop[0]: ok = True; break
             loop.append(nx_); cur = nx_
         if ok and len(loop) >= 3: loops.append(loop)
-    out = [list(p) for p in parts]; filled = 0
+    out = [list(p) for p in parts]; filled = 0; ring_keys = set()
     for loop in loops:
         P = pos[loop]; ctr = P.mean(0)
         if os.environ.get("HOLE_DEBUG"): report("  고리 %d점 가운데 (%.3f, %.3f, %.3f) y범위 %.3f~%.3f" % (len(loop), *ctr, P[:, 1].min(), P[:, 1].max()))
@@ -861,30 +1016,49 @@ def fill_groin_holes(parts, land, report=print):
         # 사타구니를 앞→아래→뒤로 감는 띠: 가랑이 축(좌우 방향) 둘레 각으로 펴서 평면 다각형으로 만든 뒤 귀 자르기로 메운다
         yc, zc = P[:, 1].min() + 0.06, P[:, 2].mean()
         th = np.unwrap(np.arctan2(P[:, 2] - zc, -(P[:, 1] - yc)))
-        tris = _zip_strip(th)
+        inner, tris = _fill_slit(P, th)
         if not tris: continue
         i = np.bincount(owner[loop]).argmax()
         V, N, UV, F = out[i][3], out[i][4], out[i][5], out[i][6]
-        base = len(V); k = len(loop)
+        base = len(V); k = len(loop) + len(inner)
+        PP = np.vstack([P, inner])
         nf = np.array(tris) + base
-        nn = nrm[loop]
-        fn = np.cross(P[nf[:, 1] - base] - P[nf[:, 0] - base], P[nf[:, 2] - base] - P[nf[:, 0] - base])
-        # 면 방향: 이웃 정점 법선과 같도록 (각각 따로)
-        flip = (fn * nn[nf - base].mean(1)).sum(1) < 0
-        nf[flip] = nf[flip][:, [0, 2, 1]]
-        out[i][3] = np.vstack([V, P]); out[i][4] = np.vstack([N, nn]); out[i][5] = np.vstack([UV, uv[loop]]); out[i][6] = np.vstack([F, nf])
+        nn = np.vstack([nrm[loop], np.zeros((len(inner), 3))])
+        fn = np.cross(PP[nf[:, 1] - base] - PP[nf[:, 0] - base], PP[nf[:, 2] - base] - PP[nf[:, 0] - base])
+        # 면 방향: 조각 전체를 한 번에, 고리 점 법선과 견줘서 (면마다 따로 뒤집으면 이웃끼리 감김이 어긋나 접힌다)
+        rim = (nf - base < len(loop)).all(1) | True
+        if ((fn * nn[nf - base].sum(1)).sum(1) < 0).sum() * 2 > len(nf): nf = nf[:, [0, 2, 1]]
+        ring_keys.update(map(tuple, np.round(P / 2e-4).astype(np.int64)))
+        uvi = np.repeat(uv[loop].mean(0)[None], len(inner), 0)
+        out[i][3] = np.vstack([V, PP]); out[i][4] = np.vstack([N, nn]); out[i][5] = np.vstack([UV, uv[loop], uvi]); out[i][6] = np.vstack([F, nf])
         GROUPS[i] = np.concatenate([GROUPS[i], np.array(["patch"] * k)])
         TORSO_MASKS[i] = np.concatenate([TORSO_MASKS[i], np.zeros(k, bool)])
+        report("  사타구니 막: 안쪽 점 %d, 삼각형 %d" % (len(inner), len(nf)))
         filled += 1
     # 메운 조각을 잘게 나누고(두 번) 사타구니 둘레와 함께 고르게 편다
     import torso_ref
     meshes = [[out[i][3], out[i][4], out[i][5], out[i][6], GROUPS[i]] for i in body]
-    for _ in range(2):
-        meshes = torso_ref.subdivide_all(meshes, lambda V, G, F: (G[F] == "patch").all(1))
+    # (격자로 메워 이미 촘촘해 더 나누지 않는다)
     for i, (V, N, UV, F, G) in zip(body, meshes):
+        F = np.asarray(F, dtype=np.int64).reshape(-1, 3)
+        free = (G == "patch") & ~np.array([tuple(k) in ring_keys for k in np.round(V / 2e-4).astype(np.int64)], bool)
+        if free.any():  # 메운 막 안쪽 점을 가장자리 고정으로 오래 고르게 (얇은 막처럼 팽팽하게 → 접힘 없음)
+            V = V.copy()
+            e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+            deg = np.maximum(np.bincount(e[:, 0], minlength=len(V)), 1)[:, None]
+            for _ in range(150):
+                avg = np.stack([np.bincount(e[:, 0], weights=V[e[:, 1], k], minlength=len(V)) for k in range(3)], 1) / deg
+                V[free] = V[free] * 0.3 + avg[free] * 0.7
+        if (G == "patch").any():  # 메운 곳 법선은 면에서 새로 (가장자리 옆벽 법선을 물려받으면 뒤 단계가 옆으로 밀어 날개처럼 접힌다)
+            fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); acc = np.zeros_like(V)
+            for k in range(3): np.add.at(acc, F[:, k], fn)
+            acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12
+            N = N.copy(); pm = G == "patch"; N[pm] = acc[pm]
         out[i][3], out[i][4], out[i][5], out[i][6] = V, N, UV, F
+        if os.environ.get("GROIN_DUMP") and free.any():
+            import pickle; pickle.dump((V, F, G, free, land), open(os.environ["GROIN_DUMP"], "wb"))
         GROUPS[i] = np.where(G == "patch", "trunk", G); TORSO_MASKS[i] = GROUPS[i] == "trunk"
-    out = smooth_region([tuple(p) for p in out], lambda V: _groin(V, land), iters=20)
+    out = smooth_region([tuple(p) for p in out], lambda V: _groin(V, land), iters=45)
     out = [list(p) for p in out]
     report("사타구니 구멍 메우기: 고리 %d개 (열린 고리 전체 %d)" % (filled, len(loops)))
     return [tuple(p) for p in out]
@@ -986,6 +1160,12 @@ def png_bytes(vrm, img, size):
     return buf.getvalue()
 
 
+def _stage_dump(parts, tag):
+    d = os.environ.get("STAGE_DUMP")
+    if d:
+        import pickle; pickle.dump(parts, open(os.path.join(d, tag + ".pkl"), "wb"))
+
+
 def main():
     if len(sys.argv) < 7:
         print(__doc__); return 1
@@ -1031,7 +1211,9 @@ def main():
 
     # 뼈가 튀어나온 곳은 피부를 부풀림 (머리뼈·무릎·팔꿈치 등)
     bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
+    _stage_dump(parts, "0_fit")
     parts, moved = inflate_over_bones(parts, bone_meshes)
+    _stage_dump(parts, "1_infl")
     parts = smooth_skin(parts)
 
     # 몸 전체를 더 잘게: 큰 면(가장 긴 모서리가 REFINE_EDGE 보다 긴 것)을 넷으로 나누고(이웃 면도 맞춰 나눠 틈 없이),
@@ -1053,6 +1235,7 @@ def main():
     ref_n = {i: parts[i][4].copy() for i in body}
     parts = smooth_skin(parts, iters=REFINE_SMOOTH)
     parts = untangle(parts, ref_n)
+    _stage_dump(parts, "2_refine")
     print("몸 잘게 나누기: 몸 피부 삼각형 %d → %d" % (before, sum(len(m[3]) for m in meshes)))
 
     # 몸통 다듬기: 메이크휴먼 여성 몸(CC0)의 가슴·배꼽·윗몸 모양을 참고 (자료가 있을 때만)
@@ -1072,6 +1255,7 @@ def main():
         sx = (abs(J["scapula_l>humerus_l"][0]) + abs(J["scapula_r>humerus_r"][0])) / 2
         parts, newg = torso_ref.transfer(parts, GROUPS, mh_data, land, sx, levels=0)
         GROUPS[:] = newg
+        _stage_dump(parts, "3_mh")
         for i, p in enumerate(parts):  # 잘게 나눈 부분은 몸통 표시도 새로
             if len(TORSO_MASKS[i]) != len(p[3]): TORSO_MASKS[i] = (GROUPS[i] == "trunk") & (p[3][:, 1] < land["shoulder"])
         navel = np.array([0.0, land["navel"], 0.0])
@@ -1079,17 +1263,32 @@ def main():
         parts = untangle(parts, {i: parts[i][4] for i, _ in body},
                          keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
         parts = fill_groin_holes(parts, land)
+        _stage_dump(parts, "a_fill")
         # 발: 메이크휴먼 발 모양으로 (양말 모양 덩어리 대신)
         ankle = (J["tibia_l>talus_l"][1] + J["tibia_r>talus_r"][1]) / 2
         parts = torso_ref.transfer_feet(parts, GROUPS, mh_data, ankle)
+        _stage_dump(parts, "b_feet")
         # 표시된 곳(가슴 아래, 허리~골반 옆선, 사타구니, 무릎·정강이·발목)을 고르게: 부피를 지키는 토빈 다듬기를 곳마다 세기 다르게
         parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle), iters=30, taubin=True)
+        _stage_dump(parts, "c_des")
         parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle, extra=True), iters=50, taubin=True)
+        _stage_dump(parts, "d_des2")
         parts = fair_legs(parts, land["crotch"] - 0.05, ankle - 0.025)
+        _stage_dump(parts, "e_fair")
         parts = smooth_region(parts, lambda V: _underbust(V, land), iters=25)
+        parts = smooth_region(parts, lambda V: _cleavage(V, land), iters=40)
+        parts = symmetrize_region(parts, lambda V: np.clip(_groin(V, land) * 1.5, 0, 1))
+        parts = smooth_region(parts, lambda V: _groin(V, land), iters=25)
+        parts = smooth_region(parts, lambda V: _groin(V, land), iters=25, taubin=True)
+        parts = smooth_region(parts, lambda V: _hip_points(V, land), iters=30)
+        parts = smooth_region(parts, lambda V: _hip_points(V, land), iters=20, taubin=True)
+        parts = smooth_region(parts, lambda V: _ring_bands(V, land), iters=12)
+        parts = smooth_region(parts, lambda V: _ring_bands(V, land), iters=30, taubin=True)
         parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle, extra=True), iters=15, taubin=True)
+        _stage_dump(parts, "f_ub")
         parts = untangle(parts, {i: parts[i][4] for i, _ in body},
                          keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        _stage_dump(parts, "g_unt")
         # 발: 발가락이 있는 메이크휴먼 발로 바꿔 붙인다
         parts, GROUPS[:] = torso_ref.replace_feet(parts, list(GROUPS), mh_data, ankle)
         for i, p in enumerate(parts):
@@ -1099,8 +1298,13 @@ def main():
         parts = smooth_region(parts, seam, 25, taubin=True)
         seam2 = lambda V: np.clip(1 - np.abs(V[:, 1] - cut_y) / 0.05, 0, 1) * (V[:, 1] < cut_y + 0.06)
         parts = smooth_region(parts, seam2, 8)  # 이음매 주름 펴기
+        parts = refine_feet(parts, cut_y)
         foot = lambda V: np.clip((cut_y - 0.01 - V[:, 1]) / 0.02, 0, 1) * 0.5  # 발 자체 각진 면 다듬기
-        parts = smooth_region(parts, foot, 6, taubin=True)
+        parts = smooth_region(parts, foot, 10, taubin=True)
+        parts = round_heels(parts, cut_y)
+        parts = smooth_skin(parts, iters=0)
+        parts = untangle(parts, {i: parts[i][4] for i, _ in body},
+                         keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
         parts = smooth_skin(parts, iters=0)
         if os.environ.get("BODY_DUMP"):
             import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))

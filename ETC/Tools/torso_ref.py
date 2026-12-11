@@ -257,7 +257,12 @@ def transfer(parts, groups, data, our_land, our_shoulder_x, levels=2, report=pri
         if i not in work: out.append(p); continue
         name, img, blend = p[0], p[1], p[2]
         V2, N2, UV2, F2, G2, d, g = work[i]
-        V2 = V2 + N2 * disp[g][:, None]
+        dv = N2 * disp[g][:, None]
+        # 가슴 골짜기 벽은 법선이 옆을 향해, 그대로 옮기면 양쪽 벽이 가운데 선을 넘어 엇갈린다 → 가운데 쪽으로는 원래 거리의 절반까지만
+        nx = V2[:, 0] + dv[:, 0]; lim = np.abs(V2[:, 0]) * 0.5
+        over = (np.sign(V2[:, 0]) * nx < lim) & (np.abs(V2[:, 0]) > 1e-4)
+        dv[over, 0] = np.sign(V2[over, 0]) * lim[over] - V2[over, 0]
+        V2 = V2 + dv
         moved += int((np.abs(disp[g]) > 1e-3).sum())
         out.append((name, img, blend, V2, N2, UV2, F2)); new_groups[i] = G2
     report("몸통 다듬기: 참고 몸을 따라 옮긴 정점 %d (고정한 이음 정점 %d)" % (moved, len(fixed)))
@@ -410,6 +415,8 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         g = gid[off:off + len(out[i][3])]; off += len(out[i][3])
         pos[g] = out[i][3]; uvs[g] = out[i][5]; FF.append(g[out[i][6]])
     op = _open_edges(np.concatenate(FF))
+    tgt_local = {}  # 전체 번호 → 붙일 부분(body[0])의 정점 번호 (고리를 복사하지 않고 원래 점에 잇는다)
+    for li, g in enumerate(gid[:len(out[body[0]][3])]): tgt_local.setdefault(int(g), li)
     target = body[0]; added = 0
     for s in (-1, 1):
         mid = (pos[op[:, 0]] + pos[op[:, 1]]) / 2
@@ -451,10 +458,15 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         # 발목 둘레 그림에는 지운 양말 자국이 남아 있을 수 있어, 정강이 앞 깨끗한 살 한 점의 색을 발 전체에 쓴다
         shin = np.argmin(np.linalg.norm(pos - (rc + [0, 0.12, rr]), axis=1))
         ruv = uvs[shin]
-        V2 = np.vstack([V, A, R]); N2 = np.vstack([N, np.zeros((kf + len(R), 3)) + [0, 1, 0]])
-        UV2 = np.vstack([UV, np.repeat(ruv[None], kf + len(R), 0)])
+        own = [tgt_local.get(int(g)) for g in ring]
+        if all(o is not None for o in own):
+            ring_ids = own; extra = 0; V2 = np.vstack([V, A])
+        else:
+            ring_ids = list(range(base + kf, base + kf + len(R))); extra = len(R); V2 = np.vstack([V, A, R])
+        N2 = np.vstack([N, np.zeros((kf + extra, 3)) + [0, 1, 0]])
+        UV2 = np.vstack([UV, np.repeat(ruv[None], kf + extra, 0)])
         ang = lambda P, c: np.arctan2(P[:, 2] - c[2], P[:, 0] - c[0])
-        zr = np.array(_zip_loops(list(range(base + kf, base + kf + len(R))), [base + t for t in top], R, A[top], rc))
+        zr = np.array(_zip_loops(ring_ids, [base + t for t in top], R, A[top], rc))
         foot_f = FT + base
         # 감는 방향: 참고 발은 덩어리째, 잇는 띠는 면마다 다리 축 바깥으로
         P3 = V2[foot_f]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
@@ -475,8 +487,9 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         for k in range(3): np.add.at(acc, F2[:, k], fn)
         acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12
         N2[base:] = acc[base:]
+        report("  고리를 원래 점에 이음: %s" % (extra == 0))
         out[target][3], out[target][4], out[target][5], out[target][6] = V2, N2, UV2, F2
-        groups[target] = np.concatenate([groups[target], np.array(["leg_l" if s < 0 else "leg_r"] * (kf + len(R)))])
+        groups[target] = np.concatenate([groups[target], np.array(["leg_l" if s < 0 else "leg_r"] * (kf + extra))])
         added += kf
     report("발 바꾸기: 메이크휴먼 발 정점 %d (자른 높이 %.3f)" % (added, cut))
     return [tuple(p) for p in out], groups
