@@ -967,7 +967,7 @@ def _cleavage(V, land):
             * np.clip(V[:, 2] / 0.03, 0, 1))
 
 
-def round_cleavage(parts, land, W=0.05, lift=0.45, F0=0.3, report=print):
+def round_cleavage(parts, land, W=0.05, lift=0.6, F0=0.0, report=print):
     """가슴 사이 골을 얕고 둥근 U 모양으로: 높이마다 골 바닥을 골 가장자리(가운데에서 W 떨어진 곳) 깊이 쪽으로 lift 만큼 올리고,
     가장자리까지 포물선(가운데 기울기 0)으로 잇는다. 골이 좁고 깊은 V 모양이면 한쪽 가슴 안쪽 면의 외곽선 껍질이 맞은쪽 면 밖으로
     비쳐 짧은 외곽선이 보였다. 올리기만 한다 (안쪽으로는 파지 않는다)."""
