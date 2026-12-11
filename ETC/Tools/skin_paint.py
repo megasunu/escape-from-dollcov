@@ -10,7 +10,7 @@ def strip(img):
     r,g,b=rgb[...,0],rgb[...,1],rgb[...,2]
     cloth=(((b-r)>-0.035)|(rgb.max(-1)<0.42))&(a>0.01)
     cloth=cv2.morphologyEx(cloth.astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
-    m=cv2.dilate(cloth*255, np.ones((17,17),np.uint8))
+    m=cv2.dilate(cloth*255, np.ones((25,25),np.uint8))
     keep=(m==0)&(a>0.5)
     # 채울 색: 둘레 살색을 넓게 번지게 한 것 (정규화 흐림), 너무 어두운 바탕색은 피한다
     sk=keep&(rgb.max(-1)>0.85)&(g>0.78)

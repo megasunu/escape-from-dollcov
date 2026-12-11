@@ -600,7 +600,12 @@ def inflate_over_bones(parts, bone_meshes, iters=5, smooth=12):
             push = np.maximum(push * 0.5 + avg * 0.5, push * 0.85)
         for si, pi in enumerate(skin_idx):
             out[pi][3] += out[pi][4] * push[ids[si]][:, None] * 0.7
-    # 모양이 바뀌었으니 피부 법선을 다시 (묶은 정점 기준이라 그림 경계에서도 매끈하다)
+    recompute_normals(out, skin_idx, ids, n)
+    return [tuple(p) for p in out], int((push > 1e-4).sum())
+
+
+def recompute_normals(out, skin_idx, ids, n):
+    """피부 법선을 다시 (묶은 정점 기준이라 그림 경계에서도 매끈하다)."""
     acc = np.zeros((n, 3))
     for si, pi in enumerate(skin_idx):
         V, F = out[pi][3], out[pi][6]
@@ -613,7 +618,30 @@ def inflate_over_bones(parts, bone_meshes, iters=5, smooth=12):
         nn = acc[ids[si]]
         ok = (nn * out[pi][4]).sum(1) > 0.2
         out[pi][4] = np.where(ok[:, None], nn, out[pi][4])
-    return [tuple(p) for p in out], int((push > 1e-4).sum())
+
+
+def smooth_skin(parts, iters=10, lam=0.5, mu=-0.53):
+    """몸 피부를 고르게 다듬는다 (토빈 다듬기: 부피를 거의 유지하며 주름·골·모서리를 편다). 머리·얼굴은 그대로."""
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    skin_idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") or "_EYE" in p[0] or "Face" in p[0]]
+    n, ids, e = weld([out[i] for i in skin_idx])
+    pos = np.zeros((n, 3)); free = np.zeros(n, bool)
+    for si, pi in enumerate(skin_idx):
+        pos[ids[si]] = out[pi][3]
+        if out[pi][0].endswith("_SKIN"): free[ids[si]] |= GROUPS[pi] != "head"
+    for si, pi in enumerate(skin_idx):  # 머리 쪽 정점은 붙잡아 둔다
+        if not out[pi][0].endswith("_SKIN"): free[ids[si]] = False
+    for si, pi in enumerate(skin_idx):
+        free[ids[si][GROUPS[pi] == "head"]] = False
+    deg = np.bincount(e[:, 0], minlength=n).astype(np.float64)
+    for _ in range(iters):
+        for f in (lam, mu):
+            avg = np.stack([np.bincount(e[:, 0], weights=pos[e[:, 1], k], minlength=n) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+            pos[free] += f * (avg[free] - pos[free])
+    for si, pi in enumerate(skin_idx):
+        out[pi][3] = pos[ids[si]]
+    recompute_normals(out, skin_idx, ids, n)
+    return [tuple(p) for p in out]
 
 
 # ── 쓰기 ────────────────────────────────────────────────────────────────────
@@ -672,6 +700,7 @@ def main():
     # 뼈가 튀어나온 곳은 피부를 부풀림 (머리뼈·무릎·팔꿈치 등)
     bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
     parts, moved = inflate_over_bones(parts, bone_meshes)
+    parts = smooth_skin(parts)
     print("허리 폭 %.1fcm → %.1fcm" % (w0 * 100, waist_width() * 100))
     surf = Surface(parts)
     dep, _, _ = surf.depth(bone_pts)
@@ -743,7 +772,7 @@ def main():
 RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.18, 0.88], "Chest": [1.42, 1.15], "UpperChest": [1.38, 1.1], "Neck": [1.08, 1.08],
           "Shoulder": [1.04, 1.04], "UpperArm": [0.98, 0.98], "LowerArm": [0.94, 0.94], "UpperLeg": [1.04, 1.04],
           "LowerLeg": [0.98, 0.96], "Foot": [1.05, 1.05], "Head": [1.12, 1.2], "Bust": 1.5}
-SKIN_WAIST = (0.37, 0.82)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
+SKIN_WAIST = (0.66, 0.88)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
 
 if __name__ == "__main__":
     sys.exit(main())
