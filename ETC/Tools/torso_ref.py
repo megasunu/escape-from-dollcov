@@ -230,7 +230,7 @@ def transfer(parts, groups, data, our_land, our_shoulder_x, levels=2, report=pri
         lone = np.array([bin(keys[tuple(k)]).count("1") < 2 for k in kk], bool)
         fixed.append(V2[ov[lone]])
     fixed = np.concatenate(fixed) if fixed else np.zeros((0, 3))
-    arm = np.concatenate([w_[0][w_[4] != "trunk"] for w_ in work.values()])
+    arm = np.concatenate([w_[0][np.char.startswith(w_[4].astype(str), "arm") | (w_[4] == "head")] for w_ in work.values()])
     ft = cKDTree(fixed) if len(fixed) else None; at = cKDTree(arm) if len(arm) else None
     # 3) 부분을 묶은 그물에서 옮길 양을 고르게 (잡음 없애기), 고정점 둘레는 0 으로 이어지게
     allv = np.concatenate([w_[0] for w_ in work.values()])
