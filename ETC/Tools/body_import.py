@@ -621,6 +621,106 @@ def recompute_normals(out, skin_idx, ids, n):
         out[pi][4] = np.where(ok[:, None], nn, out[pi][4])
 
 
+def carve_navel(parts, ny, R=0.011, depth=0.0055, report=print):
+    """배꼽: 둘레를 한 번 더 잘게 나누고 세로로 긴 작은 오목을 판다 (애니메이션 그림체의 배꼽)."""
+    import torso_ref
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    meshes = [[parts[i][3], parts[i][4], parts[i][5], parts[i][6], GROUPS[i]] for i in body]
+    def near(V, G, F):
+        c = V[F].mean(1)
+        return (np.abs(c[:, 0]) < R * 2.2) & (np.abs(c[:, 1] - ny) < R * 2.8) & (c[:, 2] > 0)
+    for _ in range(2): meshes = torso_ref.subdivide_all(meshes, near)
+    out = list(parts); n = 0
+    for i, (V, N, UV, F, G) in zip(body, meshes):
+        V = V.copy()
+        r = np.sqrt((V[:, 0] / 0.62) ** 2 + (V[:, 1] - ny) ** 2) / R   # 가로로 좁은 타원
+        front = V[:, 2] > 0.03
+        k = np.where((r < 1) & front, (1 - r ** 2) ** 2, 0.0)
+        V -= N * (depth * k)[:, None]
+        n += int((k > 0.05).sum())
+        p = parts[i]; out[i] = (p[0], p[1], p[2], V, N, UV, F); GROUPS[i] = G
+        TORSO_MASKS[i] = (G == "trunk")
+    report("배꼽 오목: 정점 %d" % n)
+    return out
+
+
+def untangle(parts, ref_normals, rounds=30, report=print, keep=None):
+    """접힌 곳 펴기: 면 방향이 원래(ref_normals: 부분마다 정점 법선)와 거꾸로 된 면 둘레를 고르게 펴서 겹침을 없앤다."""
+    out = [list(p) for p in parts]
+    total = 0
+    for pi, p in enumerate(out):
+        if pi not in ref_normals: continue
+        V, F = p[3].copy(), p[6]; N0 = ref_normals[pi]
+        e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+        deg = np.bincount(e[:, 0], minlength=len(V)).astype(float)
+        first = None
+        for r in range(rounds):
+            fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+            bad = (fn * N0[F].mean(1)).sum(1) < 0
+            if first is None: first = int(bad.sum())
+            if not bad.any(): break
+            m = np.zeros(len(V), bool); m[F[bad].ravel()] = True
+            for _ in range(2):  # 둘레까지 넓힌다
+                m2 = m.copy(); m2[e[:, 0][m[e[:, 1]]]] = True; m = m2
+            if keep is not None: m &= ~keep(V)  # 일부러 만든 오목한 곳(배꼽)은 그대로
+            avg = np.stack([np.bincount(e[:, 0], weights=V[e[:, 1], k], minlength=len(V)) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+            V[m] = V[m] * 0.4 + avg[m] * 0.6
+        fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        left = int(((fn * N0[F].mean(1)).sum(1) < 0).sum())
+        p[3] = V; total += first or 0; remain = locals().get("remain", 0) + left
+    report("접힌 면 펴기: 처음 거꾸로 된 면 %d, 남은 면 %d" % (total, locals().get("remain", 0)))
+    return [tuple(p) for p in out]
+
+
+def _groin(V, land):
+    """사타구니·허벅지 윗부분 (허벅지와 골반이 맞닿는 접힘)."""
+    y = V[:, 1]; c = land["crotch"]
+    return np.clip(1 - np.abs(y - (c + 0.035)) / 0.06, 0, 1) * np.clip(1 - (np.abs(V[:, 0]) - 0.1) / 0.04, 0, 1)
+
+
+def hide_groin_overlap(parts, land, m=0.003, report=print):
+    """사타구니: 허벅지 안쪽 윗면이 골반 피부 앞으로 비어져 나온 곳을 골반 피부 뒤로 밀어 넣는다 (앞에서 본 깊이 지도)."""
+    c = land["crotch"]; x0, x1, y0, y1, h = -0.13, 0.13, c - 0.03, c + 0.1, 0.002
+    nx, ny = int((x1 - x0) / h) + 1, int((y1 - y0) / h) + 1
+    zf = np.full((nx, ny), -9.0)
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    for i in body:  # 몸통 면의 앞 깊이
+        V, F = parts[i][3], parts[i][6]; T = V[F[(GROUPS[i][F] == "trunk").all(1)]]
+        for a, b in [(u / 5, v / 5) for u in range(6) for v in range(6 - u)]:
+            P = T[:, 0] * (1 - a - b) + T[:, 1] * a + T[:, 2] * b
+            ix = np.round((P[:, 0] - x0) / h).astype(int); iy = np.round((P[:, 1] - y0) / h).astype(int)
+            ok = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
+            np.maximum.at(zf, (ix[ok], iy[ok]), P[ok, 2])
+    out = [list(p) for p in parts]; moved = 0
+    for i in body:
+        V = out[i][3].copy(); g = GROUPS[i]
+        legs = np.char.startswith(g.astype(str), "leg")
+        ix = np.round((V[:, 0] - x0) / h).astype(int); iy = np.round((V[:, 1] - y0) / h).astype(int)
+        ok = legs & (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
+        z = np.full(len(V), -9.0); z[ok] = zf[ix[ok], iy[ok]]
+        bad = ok & (z > -1) & (V[:, 2] > z - m) & (V[:, 1] > c - 0.005)
+        V[bad, 2] = z[bad] - m
+        out[i][3] = V; moved += int(bad.sum())
+    report("사타구니 겹침 숨김: 허벅지 정점 %d" % moved)
+    return [tuple(p) for p in out]
+
+
+def smooth_region(parts, weight_fn, iters=10):
+    """몸 피부 중 weight_fn(정점) 이 큰 곳만 고르게 (부분을 묶은 그물에서)."""
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    n, ids, e = weld([out[i] for i in idx])
+    pos = np.zeros((n, 3)); wt = np.zeros(n)
+    for si, pi in enumerate(idx): pos[ids[si]] = out[pi][3]
+    wt = np.clip(weight_fn(pos), 0, 1) * 0.8
+    deg = np.bincount(e[:, 0], minlength=n).astype(np.float64)
+    for _ in range(iters):
+        avg = np.stack([np.bincount(e[:, 0], weights=pos[e[:, 1], k], minlength=n) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+        pos += (avg - pos) * wt[:, None]
+    for si, pi in enumerate(idx): out[pi][3] = pos[ids[si]]
+    return [tuple(p) for p in out]
+
+
 def smooth_skin(parts, iters=10, lam=0.5, mu=-0.53):
     """몸 피부를 고르게 다듬는다 (토빈 다듬기: 부피를 거의 유지하며 주름·골·모서리를 편다). 머리·얼굴은 그대로."""
     out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
@@ -706,6 +806,27 @@ def main():
     parts, moved = inflate_over_bones(parts, bone_meshes)
     parts = smooth_skin(parts)
 
+    # 몸 전체를 더 잘게: 큰 면(가장 긴 모서리가 REFINE_EDGE 보다 긴 것)을 넷으로 나누고(이웃 면도 맞춰 나눠 틈 없이),
+    # 고르게 다듬어 각진 면을 둥글린다. 머리·얼굴은 그대로 (얼굴 그림 부분과 정점이 맞물려 있으므로).
+    import torso_ref
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    meshes = [[parts[i][3], parts[i][4], parts[i][5], parts[i][6], GROUPS[i]] for i in body]
+    # 얼굴 부분과 맞닿은 정점(목 위 이음)은 건드리지 않는다: 그 모서리를 나누면 얼굴 쪽과 틈이 생긴다
+    face_keys = set(map(tuple, np.round(np.concatenate([p[3] for p in parts if "Face" in p[0] or "_EYE" in p[0]]) / 2e-4).astype(np.int64)))
+    def big(V, G, F):
+        e = np.stack([np.linalg.norm(V[F[:, a]] - V[F[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))], 1).max(1)
+        seam = np.array([tuple(k) in face_keys for k in np.round(V / 2e-4).astype(np.int64)])
+        return (e > REFINE_EDGE) & (G[F] != "head").all(1) & ~seam[F].any(1)
+    before = sum(len(m[3]) for m in meshes)
+    for _ in range(REFINE_PASSES): meshes = torso_ref.subdivide_all(meshes, big)
+    for i, (V, N, UV, F, G) in zip(body, meshes):
+        p = parts[i]; parts[i] = (p[0], p[1], p[2], V, N, UV, F); GROUPS[i] = G
+        TORSO_MASKS[i] = np.isin(np.arange(len(V)), []) if False else (G == "trunk")
+    ref_n = {i: parts[i][4].copy() for i in body}
+    parts = smooth_skin(parts, iters=REFINE_SMOOTH)
+    parts = untangle(parts, ref_n)
+    print("몸 잘게 나누기: 몸 피부 삼각형 %d → %d" % (before, sum(len(m[3]) for m in meshes)))
+
     # 몸통 다듬기: 메이크휴먼 여성 몸(CC0)의 가슴·배꼽·윗몸 모양을 참고 (자료가 있을 때만)
     mh_data = os.environ.get("MH_DATA") or (sys.argv[7] if len(sys.argv) > 7 else None)
     if mh_data and os.path.isdir(mh_data):
@@ -721,10 +842,17 @@ def main():
                 "bust": trunk[np.argmax(trunk[:, 2]), 1],
                 "shoulder": (J["scapula_l>humerus_l"][1] + J["scapula_r>humerus_r"][1]) / 2, "neck": J["t1>c7"][1]}
         sx = (abs(J["scapula_l>humerus_l"][0]) + abs(J["scapula_r>humerus_r"][0])) / 2
-        parts, newg = torso_ref.transfer(parts, GROUPS, mh_data, land, sx)
+        parts, newg = torso_ref.transfer(parts, GROUPS, mh_data, land, sx, levels=0)
         GROUPS[:] = newg
         for i, p in enumerate(parts):  # 잘게 나눈 부분은 몸통 표시도 새로
             if len(TORSO_MASKS[i]) != len(p[3]): TORSO_MASKS[i] = (GROUPS[i] == "trunk") & (p[3][:, 1] < land["shoulder"])
+        navel = np.array([0.0, land["navel"], 0.0])
+        parts = carve_navel(parts, land["navel"])
+        parts = untangle(parts, {i: parts[i][4] for i, _ in body},
+                         keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        # parts = hide_groin_overlap(parts, land)  (정점 몇 개만 뒤로 밀면 오히려 뾰족한 접힘이 생겨 쓰지 않음)
+        if os.environ.get("BODY_DUMP"):
+            import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))
         parts = smooth_skin(parts, iters=0)  # 법선만 다시
     print("허리 폭 %.1fcm → %.1fcm" % (w0 * 100, waist_width() * 100))
     surf = Surface(parts)
@@ -799,7 +927,8 @@ RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.2, 0.95], "Chest": [1.152, 0.936], "U
           "UpperLeg": [0.94, 0.94], "LowerLeg": [0.88, 0.86], "Foot": [1.0, 1.0], "Head": [1.12, 1.2], "Bust": 1.89}
 # 상체(가슴·어깨·팔·손) 굵기는 proportion.UPPER_S(0.9) 를 곱한 값이다.
 BELLY, BELLY_ZC = 0.9, -0.02
-NAVEL_UV = (0.4995, 0.408)  # 몸 그림의 배꼽 자리 (그림 좌표)  # 뱃살 배율, 기준 깊이
+NAVEL_UV = (0.4995, 0.408)
+REFINE_EDGE, REFINE_SMOOTH, REFINE_PASSES = 0.0105, 8, 2  # 몸 잘게 나누기: 이보다 긴 모서리가 있는 면을 나눔, 다듬기 횟수  # 몸 그림의 배꼽 자리 (그림 좌표)  # 뱃살 배율, 기준 깊이
 SKIN_WAIST = (1.26, 1.0)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
 
 if __name__ == "__main__":

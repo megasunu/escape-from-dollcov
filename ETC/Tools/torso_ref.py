@@ -121,15 +121,17 @@ def align(mhV, mhT, mh_land, our_land, mh_torso, our_torso):
 # ── 잘게 나누기 ─────────────────────────────────────────────────────────────
 
 def subdivide_all(meshes, select):
-    """여러 부분을 함께 잘게 나눈다. select(V, G) → 나눌 정점 표시.
+    """여러 부분을 함께 잘게 나눈다. select(V, G) → 나눌 정점 표시 (또는 select(V, G, F) → 나눌 면 표시).
     표시된 면은 넷으로 나누고, 그 이웃 면(다른 부분 포함, 위치로 같은 모서리)은 갈라진 모서리 수에 맞춰
     둘·셋·넷으로 나눠 T자 이음(틈)이 생기지 않게 한다. meshes: [[V, N, UV, F, G]]."""
     def key(a, b): return tuple(sorted((tuple(a), tuple(b))))
     q = lambda V: np.round(V / 2e-4).astype(np.int64)
     split = set()
     for V, N, UV, F, G in meshes:
-        vm = select(V, G); K = q(V)
-        for f in F[vm[F].all(1)]:
+        try: fm = select(V, G, F)
+        except TypeError: fm = select(V, G)[F].all(1)
+        K = q(V)
+        for f in F[fm]:
             for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): split.add(key(K[a], K[b]))
     out = []
     for V, N, UV, F, G in meshes:
