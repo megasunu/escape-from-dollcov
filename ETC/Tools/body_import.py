@@ -19,7 +19,8 @@
 
 사용법
   python3 ETC/Tools/body_import.py <partof OBJ 폴더> <partof_element_parts.txt> <isa OBJ 폴더> <isa_element_parts.txt> \\
-                                   <skeleton.json> <Base_Female.vrm>
+                                   <skeleton.json> <Base_Female.vrm> [MPFB data 폴더]
+  (MPFB data 폴더 또는 환경 변수 MH_DATA 를 주면 메이크휴먼 여성 몸을 참고해 몸통을 다듬는다: torso_ref.py)
 """
 import collections, io, json, os, re, struct, sys
 import numpy as np
@@ -704,6 +705,27 @@ def main():
     bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
     parts, moved = inflate_over_bones(parts, bone_meshes)
     parts = smooth_skin(parts)
+
+    # 몸통 다듬기: 메이크휴먼 여성 몸(CC0)의 가슴·배꼽·윗몸 모양을 참고 (자료가 있을 때만)
+    mh_data = os.environ.get("MH_DATA") or (sys.argv[7] if len(sys.argv) > 7 else None)
+    if mh_data and os.path.isdir(mh_data):
+        import torso_ref
+        body = [(i, p) for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+        trunk = np.concatenate([p[3][GROUPS[i] == "trunk"] for i, p in body])
+        mid = trunk[np.abs(trunk[:, 0]) < 0.012]
+        nav = None
+        for i, p in body:
+            d = np.linalg.norm(p[5] - np.array(NAVEL_UV), axis=1)
+            if d.min() < 0.02 and (nav is None or d.min() < nav[0]): nav = (d.min(), p[3][d.argmin()])
+        land = {"crotch": mid[:, 1].min(), "navel": nav[1][1] if nav else 0.98,
+                "bust": trunk[np.argmax(trunk[:, 2]), 1],
+                "shoulder": (J["scapula_l>humerus_l"][1] + J["scapula_r>humerus_r"][1]) / 2, "neck": J["t1>c7"][1]}
+        sx = (abs(J["scapula_l>humerus_l"][0]) + abs(J["scapula_r>humerus_r"][0])) / 2
+        parts, newg = torso_ref.transfer(parts, GROUPS, mh_data, land, sx)
+        GROUPS[:] = newg
+        for i, p in enumerate(parts):  # 잘게 나눈 부분은 몸통 표시도 새로
+            if len(TORSO_MASKS[i]) != len(p[3]): TORSO_MASKS[i] = (GROUPS[i] == "trunk") & (p[3][:, 1] < land["shoulder"])
+        parts = smooth_skin(parts, iters=0)  # 법선만 다시
     print("허리 폭 %.1fcm → %.1fcm" % (w0 * 100, waist_width() * 100))
     surf = Surface(parts)
     dep, _, _ = surf.depth(bone_pts)
@@ -776,7 +798,8 @@ RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.2, 0.95], "Chest": [1.152, 0.936], "U
           "Shoulder": [0.936, 0.936], "UpperArm": [0.882, 0.882], "LowerArm": [0.846, 0.846], "Hand": [0.9, 0.9], "Finger": [0.9, 0.9],
           "UpperLeg": [0.94, 0.94], "LowerLeg": [0.88, 0.86], "Foot": [1.0, 1.0], "Head": [1.12, 1.2], "Bust": 1.89}
 # 상체(가슴·어깨·팔·손) 굵기는 proportion.UPPER_S(0.9) 를 곱한 값이다.
-BELLY, BELLY_ZC = 0.9, -0.02  # 뱃살 배율, 기준 깊이
+BELLY, BELLY_ZC = 0.9, -0.02
+NAVEL_UV = (0.4995, 0.408)  # 몸 그림의 배꼽 자리 (그림 좌표)  # 뱃살 배율, 기준 깊이
 SKIN_WAIST = (1.26, 1.0)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
 
 if __name__ == "__main__":

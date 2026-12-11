@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""몸통 다듬기: 메이크휴먼 여성 몸(CC0)의 가슴·배꼽·윗몸 모양을 참고해 피부 몸통을 고친다 (body_import.py 가 부른다).
+
+자료: MakeHuman 기본 몸 hm08 과 체형 조절 자료 (MPFB 2.0 묶음 data/), 2020년 9월부터 CC0.
+      https://download.tuxfamily.org/makehuman/releases/  (mpfb-2.0.0-a2.zip)
+
+하는 일
+  1. 젊은 여성(가슴 컵·탄력, 배꼽 안으로) 몸을 만들고, 인형 몸이므로 젖꼭지 둘레를 매끈하게 편다.
+  2. 높이 표지(가랑이·배꼽·가슴 끝·어깨관절·목)로 높이를 맞추고, 높이마다 몸통 단면의 너비·앞뒤 깊이를 우리 몸에 맞춘다.
+  3. 우리 피부의 몸통 면을 두 번 잘게 나눈 뒤(배꼽 같은 작은 오목이 보이도록), 정점마다 법선 방향으로
+     맞춘 참고 몸 겉면까지 옮긴다. 앞쪽은 거의 그대로 따르고, 등·팔·목·가랑이 쪽으로 갈수록 덜 따른다.
+"""
+import gzip, os
+import numpy as np
+
+
+# ── 메이크휴먼 몸 ───────────────────────────────────────────────────────────
+
+def _target(data, rel):
+    p = os.path.join(data, "targets", rel + ".target.gz")
+    idx, dv = [], []
+    for line in gzip.open(p, "rt"):
+        s = line.split()
+        if len(s) < 4 or line[0] == "#": continue
+        idx.append(int(s[0])); dv.append([float(x) for x in s[1:4]])
+    return np.array(idx, np.int64), np.array(dv)
+
+
+def mh_female(data, cup=0.75, firm=0.7, navel_in=0.6):
+    V, F, G = [], [], []
+    grp = None
+    for line in open(os.path.join(data, "3dobjs", "base.obj")):
+        if line.startswith("v "): V.append([float(x) for x in line.split()[1:4]])
+        elif line.startswith("g "): grp = line.split()[1]
+        elif line.startswith("f "):
+            F.append([int(p.split("/")[0]) - 1 for p in line.split()[1:]]); G.append(grp)
+    V = np.array(V)
+    def add(rel, w):
+        nonlocal V
+        if w == 0: return
+        i, d = _target(data, rel)
+        if len(i): V[i] += w * d
+    add("macrodetails/universal-female-young-averagemuscle-averageweight", 1.0)
+    add("macrodetails/asian-female-young", 0.5); add("macrodetails/caucasian-female-young", 0.5)
+    add("breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness", cup * (1 - firm))
+    add("breast/female-young-averagemuscle-averageweight-maxcup-maxfirmness", cup * firm)
+    add("stomach/stomach-navel-in", navel_in)
+    joints = {}
+    for f, g in zip(F, G):
+        if g and g.startswith("joint-"): joints.setdefault(g, set()).update(f)
+    J = {g: V[list(s)].mean(0) * 0.1 for g, s in joints.items()}
+    tris = []
+    for f, g in zip(F, G):
+        if g != "body": continue
+        for k in range(1, len(f) - 1): tris.append([f[0], f[k], f[k + 1]])
+    T = np.array(tris)
+    navel_idx, navel_d = _target(data, "stomach/stomach-navel-in")
+    w = np.linalg.norm(navel_d, axis=1)
+    navel = (V[navel_idx] * w[:, None]).sum(0) / w.sum() * 0.1
+    return V * 0.1, T, J, navel   # 데시미터 → 미터
+
+
+def _neighbors(T, n):
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    return e, np.bincount(e[:, 0], minlength=n).astype(float)
+
+
+def smooth_spots(V, T, centers, radius, iters=40):
+    """점 둘레(반지름 안)만 고르게 편다 (인형 몸: 젖꼭지 없앰)."""
+    e, deg = _neighbors(T, len(V))
+    m = np.zeros(len(V), bool)
+    for c in centers: m |= np.linalg.norm(V - c, axis=1) < radius
+    V = V.copy()
+    for _ in range(iters):
+        avg = np.stack([np.bincount(e[:, 0], weights=V[e[:, 1], k], minlength=len(V)) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+        V[m] = V[m] * 0.4 + avg[m] * 0.6
+    return V
+
+
+# ── 단면 맞추기 ─────────────────────────────────────────────────────────────
+
+def slices(P, ys, h=0.012):
+    """높이마다 (절반 너비, 앞 z, 뒤 z, 가운데 x)."""
+    out = []
+    for y in ys:
+        s = P[np.abs(P[:, 1] - y) < h]
+        if len(s) < 6: out.append((np.nan,) * 4); continue
+        out.append((np.percentile(np.abs(s[:, 0]), 99), s[:, 2].max(), s[:, 2].min(), 0.0))
+    A = np.array(out)
+    for k in range(4):  # 빈 곳 채우고 고르게
+        col = A[:, k]; ok = ~np.isnan(col)
+        col = np.interp(ys, ys[ok], col[ok]); A[:, k] = np.convolve(np.pad(col, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+    return A
+
+
+def align(mhV, mhT, mh_land, our_land, mh_torso, our_torso):
+    """참고 몸 → 우리 몸: 높이 표지 사이를 선형으로 잇고, 높이마다 단면 너비·앞뒤 깊이를 맞춘다."""
+    ky = sorted(mh_land); src = np.array([mh_land[k] for k in ky]); dst = np.array([our_land[k] for k in ky])
+    o = np.argsort(src); src, dst = src[o], dst[o]
+    def ymap(y):
+        y = np.asarray(y, float)
+        lo = dst[0] + (y - src[0]) * (dst[1] - dst[0]) / (src[1] - src[0])
+        hi = dst[-1] + (y - src[-1]) * (dst[-1] - dst[-2]) / (src[-1] - src[-2])
+        return np.where(y < src[0], lo, np.where(y > src[-1], hi, np.interp(y, src, dst)))
+    Q = mhV.copy(); Q[:, 1] = ymap(mhV[:, 1])
+    ys = np.arange(dst[0] - 0.06, dst[-1] + 0.06, 0.01)
+    A = slices(Q[mh_torso], ys); B = slices(our_torso, ys)
+    def at(S, y, k): return np.interp(y, ys, S[:, k])
+    y = Q[:, 1]
+    hwA, hwB = at(A, y, 0), at(B, y, 0)
+    fA, bA, fB, bB = at(A, y, 1), at(A, y, 2), at(B, y, 1), at(B, y, 2)
+    cA, cB = (fA + bA) / 2, (fB + bB) / 2
+    R = Q.copy()
+    R[:, 0] = Q[:, 0] * hwB / np.maximum(hwA, 1e-3)
+    front = Q[:, 2] > cA
+    R[:, 2] = np.where(front, cB + (Q[:, 2] - cA) * (fB - cB) / np.maximum(fA - cA, 1e-3),
+                       cB + (Q[:, 2] - cA) * (cB - bB) / np.maximum(cA - bA, 1e-3))
+    return R
+
+
+# ── 잘게 나누기 ─────────────────────────────────────────────────────────────
+
+def subdivide_all(meshes, select):
+    """여러 부분을 함께 잘게 나눈다. select(V, G) → 나눌 정점 표시.
+    표시된 면은 넷으로 나누고, 그 이웃 면(다른 부분 포함, 위치로 같은 모서리)은 갈라진 모서리 수에 맞춰
+    둘·셋·넷으로 나눠 T자 이음(틈)이 생기지 않게 한다. meshes: [[V, N, UV, F, G]]."""
+    def key(a, b): return tuple(sorted((tuple(a), tuple(b))))
+    q = lambda V: np.round(V / 2e-4).astype(np.int64)
+    split = set()
+    for V, N, UV, F, G in meshes:
+        vm = select(V, G); K = q(V)
+        for f in F[vm[F].all(1)]:
+            for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): split.add(key(K[a], K[b]))
+    out = []
+    for V, N, UV, F, G in meshes:
+        K = q(V); V, N, UV, G = list(V), list(N), list(UV), list(G)
+        mid = {}
+        def m(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in mid:
+                mid[k] = len(V)
+                V.append((V[a] + V[b]) / 2); n = N[a] + N[b]; N.append(n / (np.linalg.norm(n) + 1e-12))
+                UV.append((UV[a] + UV[b]) / 2); G.append(G[a])
+            return mid[k]
+        nf = []
+        for a, b, c in F:
+            s_ab, s_bc, s_ca = key(K[a], K[b]) in split, key(K[b], K[c]) in split, key(K[c], K[a]) in split
+            n = s_ab + s_bc + s_ca
+            if n == 0: nf.append([a, b, c])
+            elif n == 3:
+                ab, bc, ca = m(a, b), m(b, c), m(c, a)
+                nf += [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]
+            else:
+                # 갈라진 모서리가 앞에 오도록 돌린다
+                while not (key(K[a], K[b]) in split): a, b, c = b, c, a
+                ab = m(a, b)
+                if n == 1: nf += [[a, ab, c], [ab, b, c]]
+                elif key(K[b], K[c]) in split:
+                    bc = m(b, c); nf += [[a, ab, c], [ab, b, bc], [ab, bc, c]]
+                else:
+                    ca = m(c, a); nf += [[a, ab, ca], [ab, b, c], [ab, c, ca]]
+        out.append([np.array(V), np.array(N), np.array(UV), np.array(nf), np.array(G)])
+    return out
+
+
+# ── 옮겨 붙이기 ─────────────────────────────────────────────────────────────
+
+def transfer(parts, groups, data, our_land, our_shoulder_x, levels=2, report=print):
+    from scipy.spatial import cKDTree
+    mhV, mhT, mhJ, mh_navel = mh_female(data)
+    used = np.unique(mhT)
+    # 인형 몸: 가슴 끝(젖꼭지) 둘레를 매끈하게
+    apex = []
+    for s in (-1, 1):
+        m = (mhV[:, 0] * s > 0.03) & (mhV[:, 1] > mh_navel[1] + 0.1) & (mhV[:, 1] < mhJ["joint-neck"][1]) & np.isin(np.arange(len(mhV)), used)
+        i = np.where(m)[0][np.argmax(mhV[m, 2])]; apex.append(mhV[i])
+    mhV = smooth_spots(mhV, mhT, apex, 0.022)
+    # 참고 몸의 몸통 (팔·다리 빼기)
+    sh = (abs(mhJ["joint-l-shoulder"][0]) + abs(mhJ["joint-r-shoulder"][0])) / 2
+    ys = mhJ["joint-l-shoulder"][1]
+    mid = mhV[used][np.abs(mhV[used, 0]) < 0.01]
+    crotch_mh = mid[mid[:, 1] < mhJ["joint-pelvis"][1]][:, 1].min()
+    x = np.abs(mhV[:, 0]); y = mhV[:, 1]
+    arm = (x > sh - 0.02 + np.maximum(0, ys - y) * 0.55) & (y < ys + 0.06)
+    mh_torso = np.isin(np.arange(len(mhV)), used) & ~arm & (y > crotch_mh - 0.04) & (y < mhJ["joint-neck"][1] + 0.02)
+    mh_land = {"crotch": crotch_mh, "navel": mh_navel[1], "bust": np.mean([a[1] for a in apex]),
+               "shoulder": ys, "neck": mhJ["joint-neck"][1]}
+    # 우리 몸통 점들
+    ours = np.concatenate([p[3][(groups[i] == "trunk")] for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]])
+    R = align(mhV, mhT, mh_land, our_land, mh_torso, ours)
+    report("참고 몸 표지 (가랑이 %.3f, 배꼽 %.3f, 가슴 %.3f, 어깨 %.3f, 목 %.3f) → 우리 몸 (%s)" % (
+        mh_land["crotch"], mh_land["navel"], mh_land["bust"], mh_land["shoulder"], mh_land["neck"],
+        ", ".join("%.3f" % our_land[k] for k in ("crotch", "navel", "bust", "shoulder", "neck"))))
+    # 맞춘 참고 몸 겉면: 촘촘한 점과 법선
+    tri = mhT[mh_torso[mhT].all(1)]
+    Tp = R[tri]; fn = np.cross(Tp[:, 1] - Tp[:, 0], Tp[:, 2] - Tp[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+    pts, nrs = [], []
+    for a, b in [(1 / 3, 1 / 3), (0.6, 0.2), (0.2, 0.6), (0.2, 0.2), (0, 0), (1, 0), (0, 1), (0.5, 0.5), (0.5, 0), (0, 0.5)]:
+        pts.append(Tp[:, 0] * (1 - a - b) + Tp[:, 1] * a + Tp[:, 2] * b); nrs.append(fn)
+    P = np.concatenate(pts); Nn = np.concatenate(nrs); tree = cKDTree(P)
+    def ramp(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    # 1) 몸 부분마다 잘게 나누고, 옮길 양(참고 겉면까지 거리)과 따를 정도를 구한다
+    work = {}
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    meshes = [[parts[i][3], parts[i][4], parts[i][5], parts[i][6], groups[i]] for i in body]
+    sel = lambda V, G: (G == "trunk") & (V[:, 1] > our_land["crotch"] - 0.02) & (V[:, 1] < our_land["neck"] + 0.03)
+    for _ in range(levels): meshes = subdivide_all(meshes, sel)
+    for i, (V2, N2, UV2, F2, G2) in zip(body, meshes):
+        dd, ii = tree.query(V2, k=6)
+        q = P[ii].mean(1); qn = Nn[ii].mean(1); qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-12
+        delta = np.clip(((q - V2) * qn).sum(1), -0.035, 0.035)
+        yy = V2[:, 1]
+        w = ramp(yy, our_land["crotch"] + 0.01, our_land["crotch"] + 0.07) * (1 - ramp(yy, our_land["shoulder"], our_land["neck"] + 0.02))
+        w = w * (0.35 + 0.65 * ramp(V2[:, 2], -0.04, 0.02))
+        w = w * (1 - ramp(np.abs(V2[:, 0]), our_shoulder_x - 0.05, our_shoulder_x + 0.01))
+        w = w * (G2 == "trunk") * (dd[:, 0] < 0.05)
+        work[i] = [V2, N2, UV2, F2, G2, delta * w]
+    # 2) 부분 경계: 다른 부분에 같은 자리 정점이 없는 열린 모서리 정점(나눈 곳과 안 나눈 곳 사이 T자 이음)은 움직이지 않는다
+    keys = {}
+    for i, (V2, N2, UV2, F2, G2, d) in work.items():
+        for k in map(tuple, np.round(V2 / 2e-4).astype(np.int64)): keys[k] = keys.get(k, 0) | (1 << (i % 60))
+    fixed = []
+    for i, (V2, N2, UV2, F2, G2, d) in work.items():
+        e = np.sort(np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 0]]]), 1)
+        u, c = np.unique(e, axis=0, return_counts=True)
+        ov = np.unique(u[c == 1])
+        kk = np.round(V2[ov] / 2e-4).astype(np.int64)
+        lone = np.array([bin(keys[tuple(k)]).count("1") < 2 for k in kk], bool)
+        fixed.append(V2[ov[lone]])
+    fixed = np.concatenate(fixed) if fixed else np.zeros((0, 3))
+    arm = np.concatenate([w_[0][w_[4] != "trunk"] for w_ in work.values()])
+    ft = cKDTree(fixed) if len(fixed) else None; at = cKDTree(arm) if len(arm) else None
+    # 3) 부분을 묶은 그물에서 옮길 양을 고르게 (잡음 없애기), 고정점 둘레는 0 으로 이어지게
+    allv = np.concatenate([w_[0] for w_ in work.values()])
+    gid = np.unique(np.round(allv / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    ng = gid.max() + 1; off = 0; edges = []; disp = np.zeros(ng); cnt = np.zeros(ng); gate = np.ones(ng)
+    for i, w_ in work.items():
+        V2, F2, d = w_[0], w_[3], w_[5]
+        g = gid[off:off + len(V2)]; w_.append(g); off += len(V2)
+        np.add.at(disp, g, d); np.add.at(cnt, g, 1)
+        edges += [g[F2[:, [0, 1]]], g[F2[:, [1, 2]]], g[F2[:, [2, 0]]]]
+        fall = np.ones(len(V2))
+        if ft is not None: fall *= ramp(ft.query(V2)[0], 0.0, 0.02)
+        if at is not None: fall *= ramp(at.query(V2)[0], 0.0, 0.035)
+        np.minimum.at(gate, g, fall)
+    disp /= np.maximum(cnt, 1)
+    e = np.concatenate(edges); e = np.concatenate([e, e[:, ::-1]]); deg = np.bincount(e[:, 0], minlength=ng)
+    for _ in range(12):
+        avg = np.bincount(e[:, 0], weights=disp[e[:, 1]], minlength=ng) / np.maximum(deg, 1)
+        disp = disp * 0.5 + avg * 0.5
+    disp *= gate
+    out, moved = [], 0
+    new_groups = list(groups)
+    for i, p in enumerate(parts):
+        if i not in work: out.append(p); continue
+        name, img, blend = p[0], p[1], p[2]
+        V2, N2, UV2, F2, G2, d, g = work[i]
+        V2 = V2 + N2 * disp[g][:, None]
+        moved += int((np.abs(disp[g]) > 1e-3).sum())
+        out.append((name, img, blend, V2, N2, UV2, F2)); new_groups[i] = G2
+    report("몸통 다듬기: 참고 몸을 따라 옮긴 정점 %d (고정한 이음 정점 %d)" % (moved, len(fixed)))
+    return out, new_groups
