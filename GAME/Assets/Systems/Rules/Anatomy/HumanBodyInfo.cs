@@ -5,7 +5,7 @@ namespace Dollcov.Core.Anatomy
     public static class HumanBodyInfo
     {
         public const int MuscleCount = 347;
-        public const int MuscleTriangles = 151950;
+        public const int MuscleTriangles = 151936;
         public const int SkinTriangles = 10890;
     }
 }

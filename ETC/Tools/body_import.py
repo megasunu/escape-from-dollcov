@@ -696,6 +696,9 @@ def main():
         k = _bump(V[:, 1], WAIST_Y, WAIST_H * 1.25) * t
         V[:, 0] *= 1 + (SKIN_WAIST[0] - 1) * k
         V[:, 2] = 0.0 + (V[:, 2] - 0.0) * (1 + (SKIN_WAIST[1] - 1) * k)
+        # 뱃살: 배 앞쪽만 몸 가운데(앞뒤) 쪽으로 BELLY 배 (옆모습에서 배가 나와 보이지 않게)
+        kb = _bump(V[:, 1], 0.97, 0.14) * t * (V[:, 2] > BELLY_ZC)
+        V[:, 2] = np.where(kb > 0, BELLY_ZC + (V[:, 2] - BELLY_ZC) * (1 + (BELLY - 1) * kb), V[:, 2])
 
     # 뼈가 튀어나온 곳은 피부를 부풀림 (머리뼈·무릎·팔꿈치 등)
     bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
@@ -769,10 +772,12 @@ def main():
 
 
 # 마디별 굵기 배율 (뼈 방향과 직각인 두 방향). 실제 뼈대가 기본 몸보다 어깨·골반이 커서 피부를 조금 넓힌다.
-RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.2, 0.95], "Chest": [1.28, 1.04], "UpperChest": [1.31, 1.05], "Neck": [1.08, 1.08],
-          "Shoulder": [1.04, 1.04], "UpperArm": [0.98, 0.98], "LowerArm": [0.94, 0.94], "UpperLeg": [0.94, 0.94],
-          "LowerLeg": [0.88, 0.86], "Foot": [1.0, 1.0], "Head": [1.12, 1.2], "Bust": 1.89}
-SKIN_WAIST = (1.1, 1.0)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
+RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.2, 0.95], "Chest": [1.152, 0.936], "UpperChest": [1.179, 0.945], "Neck": [1.03, 1.03],
+          "Shoulder": [0.936, 0.936], "UpperArm": [0.882, 0.882], "LowerArm": [0.846, 0.846], "Hand": [0.9, 0.9], "Finger": [0.9, 0.9],
+          "UpperLeg": [0.94, 0.94], "LowerLeg": [0.88, 0.86], "Foot": [1.0, 1.0], "Head": [1.12, 1.2], "Bust": 1.89}
+# 상체(가슴·어깨·팔·손) 굵기는 proportion.UPPER_S(0.9) 를 곱한 값이다.
+BELLY, BELLY_ZC = 0.9, -0.02  # 뱃살 배율, 기준 깊이
+SKIN_WAIST = (1.26, 1.0)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
 
 if __name__ == "__main__":
     sys.exit(main())

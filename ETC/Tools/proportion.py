@@ -78,6 +78,30 @@ def arm_side(bid):
     return s[0] + "_" + s[1] if s else None
 
 
+# 상체 크기: 허리 위 몸통과 팔을 줄인다 (머리 크기는 그대로, 줄어든 몸통만큼 내려온다)
+UPPER_S = 0.9
+UY0, UY1 = 0.95, 1.05     # 허리에서 줄이기 시작
+NY0, NY1 = 1.40, 1.47     # 목에서 다시 원래 크기 (머리)
+_YS = np.linspace(-0.2, 2.2, 4801)
+
+
+def upper_g(y):
+    return 1 + (UPPER_S - 1) * _ramp(y, UY0, UY1) * (1 - _ramp(y, NY0, NY1))
+
+
+_YM = np.concatenate([[0], np.cumsum((upper_g(_YS[1:]) + upper_g(_YS[:-1])) * 0.5 * np.diff(_YS))])
+_YM += _YS[0] - np.interp(UY0, _YS, _YS[0] + _YM) + UY0 - _YS[0]  # 허리 아래는 그대로
+
+
+def upper_trunk(p):
+    y = p[:, 1]; g = upper_g(y)
+    q = p.copy()
+    q[:, 1] = np.where(y <= UY0, y, np.interp(y, _YS, _YS[0] + _YM))
+    q[:, 0] = p[:, 0] * g
+    q[:, 2] = ZC + (p[:, 2] - ZC) * g
+    return q
+
+
 class Warp:
     """bones: 뼈 이름 → 정점 (변형 전, 게임 좌표)."""
 
@@ -101,6 +125,12 @@ class Warp:
             self.anchor[code] = top
             self.delta[code] = trunk(top[None])[0] - top
 
+    def upper_limb(self, q, code):
+        """상체 줄이기: 팔은 어깨관절을 가운데로 UPPER_S 배, 어깨관절은 몸통을 따라 옮긴다. 다리는 그대로."""
+        if code >= 3: return q
+        s = self.anchor[code] + self.delta[code]
+        return upper_trunk(s[None])[0] + (q - s) * UPPER_S
+
     def limb(self, p, code, soft):
         q = p + self.delta[code]
         if soft and code >= 3:  # 허벅지 위쪽 살은 골반에 이어지게 굵게 (뼈는 그대로)
@@ -113,8 +143,10 @@ class Warp:
     def __call__(self, p, label=None):
         """label: 'arm_l' 등 = 그 팔다리 뼈로 통째 이동, 'trunk' = 몸통 변형만, None = 가까운 뼈로 판단해 섞는다 (근육·피부)."""
         p = np.asarray(p, dtype=np.float64)
-        if label in self.CODES: return self.limb(p, self.CODES[label], False)
-        q = trunk(p)
+        if label in self.CODES:
+            c = self.CODES[label]
+            return self.upper_limb(self.limb(p, c, False), c)
+        q = upper_trunk(trunk(p))
         if label == "trunk": return q
         d, i = self.tree.query(p, k=24)
         lab = self.lab[i]
@@ -122,5 +154,5 @@ class Warp:
             w = (lab == code).mean(1)[:, None]
             if not w.any(): continue
             w = w * w * (3 - 2 * w)
-            q = q * (1 - w) + self.limb(p, code, True) * w
+            q = q * (1 - w) + self.upper_limb(self.limb(p, code, True), code) * w
         return q
