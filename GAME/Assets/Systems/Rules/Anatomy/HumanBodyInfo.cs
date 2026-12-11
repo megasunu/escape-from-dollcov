@@ -6,6 +6,6 @@ namespace Dollcov.Core.Anatomy
     {
         public const int MuscleCount = 347;
         public const int MuscleTriangles = 154098;
-        public const int SkinTriangles = 79752;
+        public const int SkinTriangles = 76340;
     }
 }

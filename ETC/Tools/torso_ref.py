@@ -310,3 +310,139 @@ def transfer_feet(parts, groups, data, ankle_y, slim=0.88, report=print):
             out[i] = (p[0], p[1], p[2], V, N, p[5], p[6])
     report("발 모양: 참고 발을 따라 옮긴 정점 %d" % moved)
     return out
+
+
+def _ring(pos_list, open_edges):
+    """열린 모서리들을 이어 고리(점 위치 차례)로."""
+    nxt = {}
+    for a, b in open_edges: nxt.setdefault(a, []).append(b); nxt.setdefault(b, []).append(a)
+    start = open_edges[0][0]; loop = [start]; prev = None; cur = start
+    for _ in range(2000):
+        cand = [c for c in nxt[cur] if c != prev]
+        if not cand: break
+        nx_ = cand[0]
+        if nx_ == start: break
+        loop.append(nx_); prev, cur = cur, nx_
+    return loop
+
+
+def _zip_rings(A, B, angA, angB):
+    """두 고리(각 순서로 정렬된 번호)를 각을 따라 잇는 삼각형들 (A 다음 B 순서로 감김)."""
+    oa, ob = np.argsort(angA), np.argsort(angB)
+    A = [A[k] for k in oa]; B = [B[k] for k in ob]; ta = np.sort(angA); tb = np.sort(angB)
+    tris = []; i = j = 0; na, nb = len(A), len(B)
+    while i < na or j < nb:
+        a0, a1 = A[i % na], A[(i + 1) % na]; b0, b1 = B[j % nb], B[(j + 1) % nb]
+        ta1 = ta[(i + 1) % na] + (2 * np.pi if i + 1 >= na else 0)
+        tb1 = tb[(j + 1) % nb] + (2 * np.pi if j + 1 >= nb else 0)
+        if j >= nb or (i < na and ta1 <= tb1):
+            tris.append([a0, a1, b0]); i += 1
+        else:
+            tris.append([a0, b1, b0]); j += 1
+    return tris
+
+
+def _loops(edges):
+    """열린 모서리 → 고리들 (점 번호 목록)."""
+    nxt = {}
+    for a, b in edges: nxt.setdefault(a, []).append(b); nxt.setdefault(b, []).append(a)
+    seen = set(); out = []
+    for st in list(nxt):
+        if st in seen: continue
+        loop = [st]; seen.add(st); prev = None; cur = st
+        for _ in range(5000):
+            cand = [c for c in nxt[cur] if c != prev and (c not in seen or c == st)]
+            if not cand: break
+            nx_ = cand[0]
+            if nx_ == st: break
+            loop.append(nx_); seen.add(nx_); prev, cur = cur, nx_
+        out.append(loop)
+    return out
+
+
+def _open_edges(F):
+    e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1)
+    u, c = np.unique(e, axis=0, return_counts=True)
+    return u[c == 1]
+
+
+def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
+    """발 바꾸기: 우리 피부의 발목 위(다리가 둥근 곳)에서 잘라내고, 발가락이 하나하나 있는 메이크휴먼 발(발목 포함)을
+    크기를 맞춰 붙인다. 자른 고리와 참고 발 윗고리는 각을 따라 지퍼처럼 잇는다. 발 색은 잘린 곳 피부 그림 좌표를 쓴다."""
+    mhV, mhT, mhJ, _ = mh_female(data)
+    used = np.isin(np.arange(len(mhV)), np.unique(mhT))
+    out = [list(p) for p in parts]
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    allv0 = np.concatenate([out[i][3] for i in body]); g_all = np.concatenate([groups[i] for i in body]).astype(str)
+    sole = allv0[:, 1].min()
+    cut = ankle_y + 0.03
+    feet_box = {}
+    for s in (-1, 1):
+        m = np.char.startswith(g_all, "leg") & (allv0[:, 1] < ankle_y) & (allv0[:, 0] * s > 0)
+        feet_box[s] = (allv0[m].min(0), allv0[m].max(0))
+    for i in body:  # 자르기
+        V, F = out[i][3], out[i][6]
+        out[i][6] = F[~(V[F][:, :, 1] < cut + 1e-6).all(1)]
+    allv = np.concatenate([out[i][3] for i in body])
+    gid = np.unique(np.round(allv / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    n = gid.max() + 1; pos = np.zeros((n, 3)); uvs = np.zeros((n, 2)); off = 0; FF = []
+    for i in body:
+        g = gid[off:off + len(out[i][3])]; off += len(out[i][3])
+        pos[g] = out[i][3]; uvs[g] = out[i][5]; FF.append(g[out[i][6]])
+    op = _open_edges(np.concatenate(FF))
+    target = body[0]; added = 0
+    for s in (-1, 1):
+        mid = (pos[op[:, 0]] + pos[op[:, 1]]) / 2
+        sel = op[(np.abs(mid[:, 1] - cut) < 0.02) & (mid[:, 0] * s > 0)]
+        if len(sel) < 6: continue
+        ring = max(_loops([tuple(e) for e in sel]), key=len)
+        R = pos[ring]; rc = R.mean(0)
+        # 참고 발: 같은 쪽, 발목 위 같은 높이까지
+        side = used & (mhV[:, 0] * s > 0)
+        ank_mh = mhJ["joint-l-ankle" if s > 0 else "joint-r-ankle"][1]
+        sole_mh = mhV[side, 1].min()
+        ys = (ankle_y - sole) / max(ank_mh - sole_mh, 1e-6)
+        cut_mh = ank_mh + (cut - ankle_y) / ys
+        # 윗가장자리가 톱니가 되지 않게: 한 점이라도 아래면 가져오고, 위로 나간 점은 자른 높이로 눌러 평평한 고리로
+        ft = mhT[(side[mhT].all(1)) & (mhV[mhT][:, :, 1] < cut_mh).any(1)]
+        fv = np.unique(ft); remap = -np.ones(len(mhV), int); remap[fv] = np.arange(len(fv))
+        M = mhV[fv].copy(); FT = remap[ft]
+        M[:, 1] = np.minimum(M[:, 1], cut_mh)
+        P3 = M[FT]; ar = np.linalg.norm(np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0]), axis=1)
+        FT = FT[ar > 1e-12]
+        foot = M[:, 1] < ank_mh
+        o0, o1 = feet_box[s]; m0, m1 = M[foot].min(0), M[foot].max(0)
+        sc = (o1 - o0) / np.maximum(m1 - m0, 1e-6); sc[0] *= slim; sc[1] = ys
+        A = (M - (m0 + m1) / 2) * sc + (o0 + o1) / 2
+        A[:, 1] = sole + (M[:, 1] - sole_mh) * ys
+        loops = _loops([tuple(e) for e in _open_edges(FT)])
+        top = max(loops, key=lambda L: A[L, 1].mean())
+        T = A[top]; tc = T.mean(0)
+        rr = np.median(np.linalg.norm((R - rc)[:, [0, 2]], axis=1)); tr = np.median(np.linalg.norm((T - tc)[:, [0, 2]], axis=1))
+        # 발목 위쪽은 고리 크기·가운데를 자른 다리 고리에 맞춘다 (발목에서 0, 윗고리에서 1)
+        h = np.clip((A[:, 1] - ankle_y) / max(cut - ankle_y, 1e-3), 0, 1)[:, None] ** 0.7
+        Ax = A.copy()
+        ax_s = (R - rc)[:, [0, 2]].std(0) / np.maximum((T - tc)[:, [0, 2]].std(0), 1e-6)  # 가로·앞뒤 따로
+        Ax[:, [0, 2]] = (A[:, [0, 2]] - tc[[0, 2]]) * ax_s + rc[[0, 2]]
+        A = A * (1 - h) + Ax * h
+        A[top, 1] = cut - 0.004
+        V, N, UV, F = out[target][3], out[target][4], out[target][5], out[target][6]
+        base = len(V); kf = len(A)
+        ruv = uvs[ring].mean(0)
+        V2 = np.vstack([V, A, R]); N2 = np.vstack([N, np.zeros((kf + len(R), 3)) + [0, 1, 0]])
+        UV2 = np.vstack([UV, np.repeat(ruv[None], kf, 0), uvs[ring]])
+        ang = lambda P, c: np.arctan2(P[:, 2] - c[2], P[:, 0] - c[0])
+        zr = np.array(_zip_rings(list(range(base + kf, base + kf + len(R))), [base + t for t in top], ang(R, rc), ang(A[top], rc)))
+        foot_f = FT + base
+        # 감는 방향: 참고 발은 덩어리째, 잇는 띠는 면마다 다리 축 바깥으로
+        P3 = V2[foot_f]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
+        cen = V2[base:base + kf].mean(0)
+        if ((P3.mean(1) - cen) * fn).sum(1).mean() < 0: foot_f = foot_f[:, [0, 2, 1]]
+        P3 = V2[zr]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
+        ow = P3.mean(1) - rc; ow[:, 1] = 0
+        fl = (fn * ow).sum(1) < 0; zr[fl] = zr[fl][:, [0, 2, 1]]
+        out[target][3], out[target][4], out[target][5], out[target][6] = V2, N2, UV2, np.vstack([F, foot_f, zr])
+        groups[target] = np.concatenate([groups[target], np.array(["leg_l" if s < 0 else "leg_r"] * (kf + len(R)))])
+        added += kf
+    report("발 바꾸기: 메이크휴먼 발 정점 %d (자른 높이 %.3f)" % (added, cut))
+    return [tuple(p) for p in out], groups

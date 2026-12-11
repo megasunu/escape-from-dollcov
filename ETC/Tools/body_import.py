@@ -1090,6 +1090,17 @@ def main():
         parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle, extra=True), iters=15, taubin=True)
         parts = untangle(parts, {i: parts[i][4] for i, _ in body},
                          keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        # 발: 발가락이 있는 메이크휴먼 발로 바꿔 붙인다
+        parts, GROUPS[:] = torso_ref.replace_feet(parts, list(GROUPS), mh_data, ankle)
+        for i, p in enumerate(parts):
+            if len(TORSO_MASKS[i]) != len(p[3]): TORSO_MASKS[i] = GROUPS[i] == "trunk"
+        cut_y = ankle + 0.03  # 이음매 띠를 고르게 (발목 위아래)
+        seam = lambda V: np.clip(1 - np.abs(V[:, 1] - cut_y) / 0.035, 0, 1) * (V[:, 1] < cut_y + 0.05)
+        parts = smooth_region(parts, seam, 25, taubin=True)
+        seam2 = lambda V: np.clip(1 - np.abs(V[:, 1] - cut_y) / 0.05, 0, 1) * (V[:, 1] < cut_y + 0.06)
+        parts = smooth_region(parts, seam2, 8)  # 이음매 주름 펴기
+        foot = lambda V: np.clip((cut_y - 0.01 - V[:, 1]) / 0.02, 0, 1) * 0.5  # 발 자체 각진 면 다듬기
+        parts = smooth_region(parts, foot, 6, taubin=True)
         parts = smooth_skin(parts, iters=0)
         if os.environ.get("BODY_DUMP"):
             import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))
