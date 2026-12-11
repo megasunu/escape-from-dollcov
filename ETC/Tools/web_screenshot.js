@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -72,6 +72,15 @@ const SKIN_STEPS = [
   ['click', 646, 1149], ['wait', 3000], ['shot', 'skin_6_full'],
 ];
 
+// 머리카락 (hair): 피부 층 전신 보기에서 무작위 머리를 여러 번 바꿔 찍는다 (SCALE=2 권장).
+const HAIR_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['click', 828, 29], ['wait', 2500],
+  ['click', 887, 1115], ['wait', 3000],
+  ['click', 817, 1114], ['wait', 7000],
+];
+for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 3000], ['shot', 'hair_' + String(i).padStart(2, '0')]);
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
@@ -85,7 +94,7 @@ const SKIN_STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
