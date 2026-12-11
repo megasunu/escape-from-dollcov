@@ -704,7 +704,7 @@ namespace Dollcov.Game
 
         void BuildEars(BodyPreset b)
         {
-            string side = b.Shape(R.HairSide);
+            string side = LegacySide(b.Shape(R.HairSide));
             if (side == "side_ear" || side == "side_long") return; // 옆머리가 귀를 가린다
             string ears = b.Shape(R.Ears);
             float es = b.Param("ears.size");
@@ -801,9 +801,31 @@ namespace Dollcov.Game
             {
                 case "long_straight": case "long_wave": case "hime": case "half_up": return "long";
                 case "side_pony": case "braid": case "side_braid": return "pony";
-                case "pigtails": return "twin";
+                case "pigtails": case "short_twin": return "twin";
                 case "odango": return "buns";
                 case "short": return "bob";
+                default: return id;
+            }
+        }
+
+        /// <summary>새 앞머리 모양을 이 인형이 그릴 줄 아는 옛 모양으로.</summary>
+        public static string LegacyFront(string id)
+        {
+            switch (id)
+            {
+                case "front_soft": return "front_parted";
+                case "front_messy": return "front_spiky";
+                default: return id;
+            }
+        }
+
+        /// <summary>새 옆머리 모양을 이 인형이 그릴 줄 아는 옛 모양으로.</summary>
+        public static string LegacySide(string id)
+        {
+            switch (id)
+            {
+                case "side_frame": return "side_ear";
+                case "side_messy": return "side_short";
                 default: return id;
             }
         }
@@ -827,7 +849,7 @@ namespace Dollcov.Game
             var bangs = new GameObject("앞머리").transform;
             bangs.SetParent(head, false);
             m_Bangs = bangs;
-            string front = b.Shape(R.HairFront);
+            string front = LegacyFront(b.Shape(R.HairFront));
             if (front != "front_none")
             {
                 for (int layer = 0; layer < 2; layer++)
@@ -868,7 +890,7 @@ namespace Dollcov.Game
 
             // ── 얼굴 옆 잔머리 (귀 앞으로 내려와 얼굴선을 감쌈) ──
             float sl = b.Param("hair_side.length");
-            string sideHair = b.Shape(R.HairSide);
+            string sideHair = LegacySide(b.Shape(R.HairSide));
             if (sideHair != "side_none")
                 for (int s = -1; s <= 1; s += 2)
                 {

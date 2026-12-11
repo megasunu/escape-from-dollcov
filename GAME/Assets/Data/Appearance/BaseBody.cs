@@ -75,11 +75,16 @@ namespace Dollcov.Data
             S(BodyRegions.HairFront, "front_parted", "갈라진");
             S(BodyRegions.HairFront, "front_spiky", "삐친");
             S(BodyRegions.HairFront, "front_none", "없음");
+            // 무료 배포 머리 견본(VRoid, CC0)에서 가져온 모양 (ETC/Tools/hair_vroid.py). 옛 인형은 가까운 옛 모양으로 (DollVisual.LegacyFront)
+            S(BodyRegions.HairFront, "front_soft", "가운데로 모인");
+            S(BodyRegions.HairFront, "front_messy", "흐트러진");
 
             S(BodyRegions.HairSide, "side_short", "짧은");
             S(BodyRegions.HairSide, "side_none", "없음");
             S(BodyRegions.HairSide, "side_ear", "귀 덮는");
             S(BodyRegions.HairSide, "side_long", "가슴까지");
+            S(BodyRegions.HairSide, "side_frame", "얼굴 감싸는");
+            S(BodyRegions.HairSide, "side_messy", "흐트러진");
 
             // 예전 머리 모양 5개 (저장 파일 변환 순서: BodyPreset.LegacyHairBack)
             S(BodyRegions.HairBack, "twin", "트윈테일");
@@ -98,6 +103,7 @@ namespace Dollcov.Data
             S(BodyRegions.HairBack, "half_up", "하프업");
             S(BodyRegions.HairBack, "odango", "양쪽 똥머리");
             S(BodyRegions.HairBack, "short", "숏컷");
+            S(BodyRegions.HairBack, "short_twin", "짧은 트윈테일");
 
             S(BodyRegions.HairTuft, "tuft_none", "없음");
             S(BodyRegions.HairTuft, "tuft_one", "한 가닥");

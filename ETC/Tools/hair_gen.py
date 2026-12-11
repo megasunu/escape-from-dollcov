@@ -11,6 +11,8 @@
   front_*            앞머리 (일자, 옆으로 넘긴, 갈라진, 삐친)
   side_*             옆머리 (짧은, 귀 덮는, 가슴까지)
   <뒷머리 모양>       롱헤어, 포니테일, 트윈테일 … (묶는 끈은 <이름>__tie)
+  front_soft, side_frame, short_twin / front_messy, side_messy, short
+                     무료 배포 머리 견본(VRoid 여성·남성, CC0)을 우리 머리에 맞춰 옮긴 것 (hair_vroid.py)
 
 가닥 하나는 가운데 선을 따라 납작한 렌즈 모양 단면을 이어 붙인 것이다. 가운데 선은
 뿌리에서 두피를 따라 흐르다가 중력으로 떨어지고, 머리·몸에 부딪히면 밖으로 밀린다.
@@ -424,8 +426,6 @@ def build_styles(H, Bd):
     def hime(m, t):
         hr.back_fall(m, waist - 0.02, az_range=(112, 248), blunt=True, stiff=0.9, w=0.03); hr.side(m, "side_ear", hime=True)
     def bob(m, t): hr.back_fall(m, H.chin + 0.005, az_range=(80, 280), curl=0.018, w=0.03, vary=0.008)
-    def short(m, t):
-        hr.back_fall(m, H.chin + 0.06, az_range=(70, 290), els=(50, 26), w=0.024, vary=0.015, flip=0.012)
     def pony(m, t):
         T = back_T(180, 32); hr.gathered(m, 180, 32); hr.tail(m, T, (0, 0.35, -1), 0.42, n=14, spread=0.028, pref="back"); hr.tie(t, T, (0, 0.35, -1))
     def side_pony(m, t):
@@ -460,11 +460,19 @@ def build_styles(H, Bd):
         end, tg = hr.braid(m, T, (0.4, -1, 0.5), 0.3, pref="front"); hr.tie(t, end, tg, r=0.011)
         hr.tail(m, end, tg, 0.045, n=6, spread=0.008, width=0.01, pref="front")
 
-    styles = {"long": long, "long_straight": long_straight, "long_wave": long_wave, "hime": hime, "bob": bob, "short": short,
+    styles = {"long": long, "long_straight": long_straight, "long_wave": long_wave, "hime": hime, "bob": bob,
               "pony": pony, "side_pony": side_pony, "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
               "buns": buns, "odango": odango, "half_up": half_up}
     for k, fn in styles.items():
         mk(k, fn)
+
+    # 무료 배포 머리 견본(VRoid, CC0)을 우리 머리에 맞춰 옮긴 모양 (hair_vroid.py)
+    import hair_vroid
+    names = {"female": {"front": "front_soft", "side": "side_frame", "back": "short_twin"},
+             "male": {"front": "front_messy", "side": "side_messy", "back": "short"}}
+    for src, nm in names.items():
+        for k, (V, T, F) in hair_vroid.fit_style(src, H, Bd).items():
+            out[nm[k]] = (0, V, T, F)
     return out
 
 
