@@ -342,6 +342,26 @@ def _zip_rings(A, B, angA, angB):
     return tris
 
 
+def _zip_loops(A, B, PA, PB, c):
+    """두 고리를 고리 순서 그대로, 같은 방향으로 돌려 맞추고 둘레 길이 비율을 따라 잇는다 (각 정렬보다 꼬임이 없다)."""
+    def orient(L, P):
+        d = P - c; area = np.sum(d[:, 0] * np.roll(d[:, 2], -1) - np.roll(d[:, 0], -1) * d[:, 2])
+        return (L, P) if area > 0 else (L[::-1], P[::-1])
+    A, PA = orient(list(A), PA); B, PB = orient(list(B), PB)
+    a0 = np.arctan2(PA[0, 2] - c[2], PA[0, 0] - c[0])
+    k = int(np.argmin(np.abs(np.angle(np.exp(1j * (np.arctan2(PB[:, 2] - c[2], PB[:, 0] - c[0]) - a0))))))
+    B = B[k:] + B[:k]; PB = np.roll(PB, -k, 0)
+    def param(P):
+        l = np.linalg.norm(np.roll(P, -1, 0) - P, axis=1); return np.concatenate([[0], np.cumsum(l)]) / l.sum()
+    ta, tb = param(PA), param(PB); na, nb = len(A), len(B); i = j = 0; tris = []
+    while i < na or j < nb:
+        if j >= nb or (i < na and ta[i + 1] <= tb[j + 1]):
+            tris.append([A[i], A[(i + 1) % na], B[j % nb]]); i += 1
+        else:
+            tris.append([A[i % na], B[(j + 1) % nb], B[j]]); j += 1
+    return tris
+
+
 def _loops(edges):
     """열린 모서리 → 고리들 (점 번호 목록)."""
     nxt = {}
@@ -396,7 +416,7 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         sel = op[(np.abs(mid[:, 1] - cut) < 0.02) & (mid[:, 0] * s > 0)]
         if len(sel) < 6: continue
         ring = max(_loops([tuple(e) for e in sel]), key=len)
-        R = pos[ring]; rc = R.mean(0)
+        R = pos[ring]; rc = R.mean(0); report("  고리 %d점, 닫힘 %s" % (len(ring), ring[0] in set(sel[(sel == ring[-1]).any(1)].ravel())))
         # 참고 발: 같은 쪽, 발목 위 같은 높이까지
         side = used & (mhV[:, 0] * s > 0)
         ank_mh = mhJ["joint-l-ankle" if s > 0 else "joint-r-ankle"][1]
@@ -417,7 +437,7 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         A[:, 1] = sole + (M[:, 1] - sole_mh) * ys
         loops = _loops([tuple(e) for e in _open_edges(FT)])
         top = max(loops, key=lambda L: A[L, 1].mean())
-        T = A[top]; tc = T.mean(0)
+        T = A[top]; tc = T.mean(0); report("  참고 윗고리 %d점 (고리 %d개)" % (len(top), len(loops)))
         rr = np.median(np.linalg.norm((R - rc)[:, [0, 2]], axis=1)); tr = np.median(np.linalg.norm((T - tc)[:, [0, 2]], axis=1))
         # 발목 위쪽은 고리 크기·가운데를 자른 다리 고리에 맞춘다 (발목에서 0, 윗고리에서 1)
         h = np.clip((A[:, 1] - ankle_y) / max(cut - ankle_y, 1e-3), 0, 1)[:, None] ** 0.7
@@ -425,22 +445,30 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         ax_s = (R - rc)[:, [0, 2]].std(0) / np.maximum((T - tc)[:, [0, 2]].std(0), 1e-6)  # 가로·앞뒤 따로
         Ax[:, [0, 2]] = (A[:, [0, 2]] - tc[[0, 2]]) * ax_s + rc[[0, 2]]
         A = A * (1 - h) + Ax * h
-        A[top, 1] = cut - 0.004
+        A[top, 1] = cut - 0.012  # 잇는 띠가 서 있도록 조금 아래로
         V, N, UV, F = out[target][3], out[target][4], out[target][5], out[target][6]
         base = len(V); kf = len(A)
-        ruv = uvs[ring].mean(0)
+        # 발목 둘레 그림에는 지운 양말 자국이 남아 있을 수 있어, 정강이 앞 깨끗한 살 한 점의 색을 발 전체에 쓴다
+        shin = np.argmin(np.linalg.norm(pos - (rc + [0, 0.12, rr]), axis=1))
+        ruv = uvs[shin]
         V2 = np.vstack([V, A, R]); N2 = np.vstack([N, np.zeros((kf + len(R), 3)) + [0, 1, 0]])
-        UV2 = np.vstack([UV, np.repeat(ruv[None], kf, 0), uvs[ring]])
+        UV2 = np.vstack([UV, np.repeat(ruv[None], kf + len(R), 0)])
         ang = lambda P, c: np.arctan2(P[:, 2] - c[2], P[:, 0] - c[0])
-        zr = np.array(_zip_rings(list(range(base + kf, base + kf + len(R))), [base + t for t in top], ang(R, rc), ang(A[top], rc)))
+        zr = np.array(_zip_loops(list(range(base + kf, base + kf + len(R))), [base + t for t in top], R, A[top], rc))
         foot_f = FT + base
         # 감는 방향: 참고 발은 덩어리째, 잇는 띠는 면마다 다리 축 바깥으로
         P3 = V2[foot_f]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
         cen = V2[base:base + kf].mean(0)
         if ((P3.mean(1) - cen) * fn).sum(1).mean() < 0: foot_f = foot_f[:, [0, 2, 1]]
-        P3 = V2[zr]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
-        ow = P3.mean(1) - rc; ow[:, 1] = 0
-        fl = (fn * ow).sum(1) < 0; zr[fl] = zr[fl][:, [0, 2, 1]]
+        # 잇는 띠의 감김은 맞닿는 발 면과 반대 방향 모서리가 되도록 (띠가 거의 수평이라 바깥 방향 검사는 믿을 수 없다)
+        fe = set()
+        for f in foot_f: fe.update([(f[0], f[1]), (f[1], f[2]), (f[2], f[0])])
+        agree = clash = 0
+        for f in zr:
+            for e in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+                if e in fe: clash += 1
+                elif e[::-1] in fe: agree += 1
+        if clash > agree: zr = zr[:, [0, 2, 1]]
         F2 = np.vstack([F, foot_f, zr])
         # 새 정점의 법선은 면에서 바로 구한다 (나중 법선 다시 구하기가 옛 법선과 너무 다르면 건너뛰므로)
         P3 = V2[F2]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0]); acc = np.zeros_like(V2)
