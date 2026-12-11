@@ -16,10 +16,11 @@ Y2, Y3 = 1.37, 1.45   # 목에서 다시 원래대로
 
 # 미소녀 체형: 잘록한 허리, 넓은 골반, 조금 큰 머리 (가슴은 피부 쪽에서 키운다: body_import.py)
 WAIST_Y, WAIST_H = 1.02, 0.11        # 허리 가운데 높이와 반폭
-WAIST_SX, WAIST_SZ = 0.68, 0.84
+WAIST_SX, WAIST_SZ = 0.95, 0.95
 HIP_Y, HIP_H = 0.85, 0.13             # 골반 가운데 높이와 반폭
 HIP_SX, HIP_SZ, HIP_ZC = 1.18, 1.1, -0.01
-THIGH_S = 1.04                       # 허벅지 위쪽 굵기 (골반에 이어지게)
+THIGH_S = 0.94                       # 허벅지 위쪽 굵기 (골반에 이어지게)
+RIB_S = 0.9                           # 흉곽(갈비 높이) 가로·앞뒤 배율, 어깨관절 가까이에서는 원래대로
 HEAD_S = 1.15                         # 머리 크기
 HEAD_PIVOT = np.array([0.0, 1.46, 0.0])
 HEAD_Y0, HEAD_Y1 = 1.40, 1.47         # 목에서 머리로 넘어가는 높이
@@ -51,6 +52,9 @@ def trunk(p):
     a = amount(y); w = _bump(y, WAIST_Y, WAIST_H); h = _bump(y, HIP_Y, HIP_H)
     sx = (1 + (SX - 1) * a) * (1 + (WAIST_SX - 1) * w) * (1 + (HIP_SX - 1) * h)
     sz = (1 + (SZ - 1) * a) * (1 + (WAIST_SZ - 1) * w)
+    rb = _ramp(y, 0.98, 1.08) * (1 - _ramp(y, 1.24, 1.33))
+    sx = sx * (1 + (RIB_S - 1) * rb)
+    sz = sz * (1 + (RIB_S - 1) * rb)
     szh = 1 + (HIP_SZ - 1) * h
     q = p.copy()
     q[:, 0] = p[:, 0] * sx
