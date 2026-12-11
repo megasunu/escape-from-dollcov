@@ -262,3 +262,51 @@ def transfer(parts, groups, data, our_land, our_shoulder_x, levels=2, report=pri
         out.append((name, img, blend, V2, N2, UV2, F2)); new_groups[i] = G2
     report("몸통 다듬기: 참고 몸을 따라 옮긴 정점 %d (고정한 이음 정점 %d)" % (moved, len(fixed)))
     return out, new_groups
+
+
+# ── 발 ──────────────────────────────────────────────────────────────────────
+
+def transfer_feet(parts, groups, data, ankle_y, slim=0.88, report=print):
+    """발: 양말 모양 덩어리 대신 메이크휴먼 발(뒤꿈치·발등·발바닥 아치·발가락)을 맞춰 옮긴다. 조금 가늘게."""
+    from scipy.spatial import cKDTree
+    mhV, mhT, mhJ, _ = mh_female(data)
+    used = np.isin(np.arange(len(mhV)), np.unique(mhT))
+    ank_mh = (mhJ["joint-l-ankle"][1] + mhJ["joint-r-ankle"][1]) / 2
+    def ramp(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    out = list(parts); moved = 0
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    ours_all = np.concatenate([parts[i][3] for i in body])
+    gl = np.concatenate([groups[i] for i in body])
+    for s in (-1, 1):
+        # 우리 발 / 참고 발 범위
+        mo = np.char.startswith(gl.astype(str), "leg") & (ours_all[:, 1] < ankle_y + 0.01) & (ours_all[:, 0] * s > 0)
+        O = ours_all[mo]
+        mm = used & (mhV[:, 1] < ank_mh + 0.01) & (mhV[:, 0] * s > 0)
+        M = mhV[mm]
+        if len(O) < 10 or len(M) < 10: continue
+        o0, o1 = O.min(0), O.max(0); m0, m1 = M.min(0), M.max(0)
+        oc = (o0 + o1) / 2; mc = (m0 + m1) / 2
+        scale = (o1 - o0) / np.maximum(m1 - m0, 1e-6)
+        scale[0] *= slim; scale[1] *= 0.96
+        R = (mhV - mc) * scale + oc
+        R[:, 1] += (o0[1] - ((m0 - mc) * scale + oc)[1])  # 발바닥 높이를 맞춘다
+        tri = mhT[mm[mhT].all(1)]
+        Tp = R[tri]; fn = np.cross(Tp[:, 1] - Tp[:, 0], Tp[:, 2] - Tp[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+        pts, nrs = [], []
+        for a, b in [(1 / 3, 1 / 3), (0.6, 0.2), (0.2, 0.6), (0.2, 0.2), (0, 0), (1, 0), (0, 1), (0.5, 0.5), (0.5, 0), (0, 0.5)]:
+            pts.append(Tp[:, 0] * (1 - a - b) + Tp[:, 1] * a + Tp[:, 2] * b); nrs.append(fn)
+        P = np.concatenate(pts); Nn = np.concatenate(nrs); tree = cKDTree(P)
+        for i in body:
+            p = out[i]; V, N = p[3].copy(), p[4]; g = groups[i]
+            sel = np.char.startswith(g.astype(str), "leg") & (V[:, 0] * s > 0) & (V[:, 1] < ankle_y + 0.04)
+            if not sel.any(): continue
+            w = (1 - ramp(V[:, 1], ankle_y - 0.015, ankle_y + 0.03)) * sel
+            # 발목 위 살짝 가늘게 이어지도록, 발은 참고 겉면 위 가장 가까운 점으로
+            d, ii = tree.query(V[sel], k=8)
+            q = P[ii].mean(1); qn = Nn[ii].mean(1); qn /= np.linalg.norm(qn, axis=1, keepdims=True) + 1e-12
+            delta = np.clip(((q - V[sel]) * qn).sum(1), -0.025, 0.02)
+            V[sel] = V[sel] + N[sel] * (delta * w[sel])[:, None]
+            moved += int((w > 0.05).sum())
+            out[i] = (p[0], p[1], p[2], V, N, p[5], p[6])
+    report("발 모양: 참고 발을 따라 옮긴 정점 %d" % moved)
+    return out

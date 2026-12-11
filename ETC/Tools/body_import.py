@@ -705,18 +705,89 @@ def hide_groin_overlap(parts, land, m=0.003, report=print):
     return [tuple(p) for p in out]
 
 
-def smooth_region(parts, weight_fn, iters=10):
+def fair_legs(parts, y_top, y_bot, sigma=0.045, report=print):
+    """다리 굵기 고르기: 다리마다 높이·방향별 굵기를 높이 방향으로 부드럽게 이어, 무릎·정강이 고리 자국 없이 매끈하게 가늘어지게 한다."""
+    body = [i for i, p in enumerate(parts) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    out = [list(p) for p in parts]
+    for side in ("leg_l", "leg_r"):
+        pts = np.concatenate([out[i][3][GROUPS[i] == side] for i in body])
+        if len(pts) < 50: continue
+        yb = np.arange(y_bot - 0.03, y_top + 0.03, 0.01)
+        cx = np.array([pts[np.abs(pts[:, 1] - y) < 0.01][:, [0, 2]].mean(0) if (np.abs(pts[:, 1] - y) < 0.01).sum() > 3 else [np.nan, np.nan] for y in yb])
+        ok = ~np.isnan(cx[:, 0])
+        cx = np.stack([np.interp(yb, yb[ok], cx[ok, k]) for k in range(2)], 1)
+        k = np.exp(-0.5 * (np.arange(-8, 9) * 0.01 / 0.03) ** 2); k /= k.sum()
+        cx = np.stack([np.convolve(np.pad(cx[:, j], 8, mode="edge"), k, mode="valid") for j in range(2)], 1)
+        def polar(P):
+            c = np.stack([np.interp(P[:, 1], yb, cx[:, 0]), np.interp(P[:, 1], yb, cx[:, 1])], 1)
+            d = P[:, [0, 2]] - c
+            return c, d, np.linalg.norm(d, axis=1), np.arctan2(d[:, 1], d[:, 0])
+        _, _, r, th = polar(pts)
+        na = 24; ai = ((th + np.pi) / (2 * np.pi) * na).astype(int) % na
+        yi = np.clip(((pts[:, 1] - yb[0]) / 0.01).astype(int), 0, len(yb) - 1)
+        S = np.zeros((len(yb), na)); C = np.zeros((len(yb), na))
+        np.add.at(S, (yi, ai), r); np.add.at(C, (yi, ai), 1)
+        R = np.where(C > 0, S / np.maximum(C, 1), np.nan)
+        for a in range(na):  # 빈 칸 채우기
+            col = R[:, a]; m = ~np.isnan(col)
+            R[:, a] = np.interp(np.arange(len(yb)), np.where(m)[0], col[m]) if m.any() else 0
+        ks = np.exp(-0.5 * (np.arange(-12, 13) * 0.01 / sigma) ** 2); ks /= ks.sum()
+        Rs = np.stack([np.convolve(np.pad(R[:, a], 12, mode="edge"), ks, mode="valid") for a in range(na)], 1)
+        Rs = (Rs + np.roll(Rs, 1, 1) + np.roll(Rs, -1, 1)) / 3
+        ratio = np.where(R > 1e-4, Rs / np.maximum(R, 1e-4), 1.0)
+        for i in body:
+            V = out[i][3].copy(); sel = GROUPS[i] == side
+            if not sel.any(): continue
+            c, d, r_, t_ = polar(V[sel])
+            fy = np.clip((V[sel, 1] - yb[0]) / 0.01 - 0.5, 0, len(yb) - 1.001)
+            fa = (t_ + np.pi) / (2 * np.pi) * na - 0.5
+            y0 = np.floor(fy).astype(int); a0 = np.floor(fa).astype(int)
+            ty, ta = fy - y0, fa - a0
+            y1 = np.minimum(y0 + 1, len(yb) - 1); a0m, a1m = a0 % na, (a0 + 1) % na
+            f = (ratio[y0, a0m] * (1 - ty) * (1 - ta) + ratio[y1, a0m] * ty * (1 - ta)
+                 + ratio[y0, a1m] * (1 - ty) * ta + ratio[y1, a1m] * ty * ta)
+            w = np.clip((y_top - V[sel, 1]) / 0.04, 0, 1) * np.clip((V[sel, 1] - y_bot) / 0.03, 0, 1)
+            f = 1 + (np.clip(f, 0.85, 1.15) - 1) * w
+            V[sel, 0] = c[:, 0] + d[:, 0] * f; V[sel, 2] = c[:, 1] + d[:, 1] * f
+            out[i][3] = V
+    report("다리 굵기 고르기")
+    return [tuple(p) for p in out]
+
+
+def _underbust(V, land):
+    """가슴 아래 접힘 (가슴 밑면과 배가 만나는 곳)."""
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    return np.clip(1 - np.abs(y - (land["bust"] - 0.065)) / 0.035, 0, 1) * (z > 0.02) * np.clip(1 - (np.abs(x) - 0.12) / 0.03, 0, 1) * 0.7
+
+
+def _design_regions(V, land, ankle, extra=False):
+    """캐릭터 디자인처럼 매끈하게 펼 곳과 세기 (0~1)."""
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    def band(v, c, h): return np.clip(1 - np.abs(v - c) / h, 0, 1)
+    under = band(y, land["bust"] - 0.06, 0.06) * (z > 0.0) * np.clip(1 - (np.abs(x) - 0.13) / 0.03, 0, 1)
+    hips = band(y, (land["navel"] + land["crotch"]) / 2, 0.13) * np.clip((np.abs(x) - 0.05) / 0.05, 0, 1)
+    groin = band(y, land["crotch"] + 0.03, 0.06) * np.clip(1 - (np.abs(x) - 0.1) / 0.04, 0, 1)
+    legs = np.clip((land["crotch"] - 0.02 - y) / 0.05, 0, 1) * np.clip((y - (ankle - 0.03)) / 0.04, 0, 1)
+    feet = np.clip((ankle + 0.05 - y) / 0.03, 0, 1) * 0.8
+    if extra:  # 무릎·정강이·발목 고리 자국과 가슴 아래 주름은 한 번 더
+        knee = np.clip((land["crotch"] - 0.25 - y) / 0.06, 0, 1) * np.clip((y - (ankle - 0.02)) / 0.03, 0, 1)
+        return np.clip(np.maximum.reduce([knee, feet, under]), 0, 1)
+    return np.clip(np.maximum.reduce([under, hips, groin * 0.8, legs, feet]), 0, 1)
+
+
+def smooth_region(parts, weight_fn, iters=10, taubin=False, lam=0.5, mu=-0.53):
     """몸 피부 중 weight_fn(정점) 이 큰 곳만 고르게 (부분을 묶은 그물에서)."""
     out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
     idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
     n, ids, e = weld([out[i] for i in idx])
     pos = np.zeros((n, 3)); wt = np.zeros(n)
     for si, pi in enumerate(idx): pos[ids[si]] = out[pi][3]
-    wt = np.clip(weight_fn(pos), 0, 1) * 0.8
+    wt = np.clip(weight_fn(pos), 0, 1) * (1.0 if taubin else 0.8)
     deg = np.bincount(e[:, 0], minlength=n).astype(np.float64)
     for _ in range(iters):
-        avg = np.stack([np.bincount(e[:, 0], weights=pos[e[:, 1], k], minlength=n) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
-        pos += (avg - pos) * wt[:, None]
+        for f in ((lam, mu) if taubin else (1.0,)):
+            avg = np.stack([np.bincount(e[:, 0], weights=pos[e[:, 1], k], minlength=n) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+            pos += (avg - pos) * (wt * f)[:, None]
     for si, pi in enumerate(idx): out[pi][3] = pos[ids[si]]
     return [tuple(p) for p in out]
 
@@ -851,6 +922,18 @@ def main():
         parts = untangle(parts, {i: parts[i][4] for i, _ in body},
                          keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
         # parts = hide_groin_overlap(parts, land)  (정점 몇 개만 뒤로 밀면 오히려 뾰족한 접힘이 생겨 쓰지 않음)
+        # 발: 메이크휴먼 발 모양으로 (양말 모양 덩어리 대신)
+        ankle = (J["tibia_l>talus_l"][1] + J["tibia_r>talus_r"][1]) / 2
+        parts = torso_ref.transfer_feet(parts, GROUPS, mh_data, ankle)
+        # 표시된 곳(가슴 아래, 허리~골반 옆선, 사타구니, 무릎·정강이·발목)을 고르게: 부피를 지키는 토빈 다듬기를 곳마다 세기 다르게
+        parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle), iters=30, taubin=True)
+        parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle, extra=True), iters=50, taubin=True)
+        parts = fair_legs(parts, land["crotch"] - 0.05, ankle - 0.025)
+        parts = smooth_region(parts, lambda V: _underbust(V, land), iters=25)
+        parts = smooth_region(parts, lambda V: _design_regions(V, land, ankle, extra=True), iters=15, taubin=True)
+        parts = untangle(parts, {i: parts[i][4] for i, _ in body},
+                         keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        parts = smooth_skin(parts, iters=0)
         if os.environ.get("BODY_DUMP"):
             import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))
         parts = smooth_skin(parts, iters=0)  # 법선만 다시
