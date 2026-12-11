@@ -441,7 +441,13 @@ def replace_feet(parts, groups, data, ankle_y, slim=0.86, report=print):
         P3 = V2[zr]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0])
         ow = P3.mean(1) - rc; ow[:, 1] = 0
         fl = (fn * ow).sum(1) < 0; zr[fl] = zr[fl][:, [0, 2, 1]]
-        out[target][3], out[target][4], out[target][5], out[target][6] = V2, N2, UV2, np.vstack([F, foot_f, zr])
+        F2 = np.vstack([F, foot_f, zr])
+        # 새 정점의 법선은 면에서 바로 구한다 (나중 법선 다시 구하기가 옛 법선과 너무 다르면 건너뛰므로)
+        P3 = V2[F2]; fn = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0]); acc = np.zeros_like(V2)
+        for k in range(3): np.add.at(acc, F2[:, k], fn)
+        acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12
+        N2[base:] = acc[base:]
+        out[target][3], out[target][4], out[target][5], out[target][6] = V2, N2, UV2, F2
         groups[target] = np.concatenate([groups[target], np.array(["leg_l" if s < 0 else "leg_r"] * (kf + len(R)))])
         added += kf
     report("발 바꾸기: 메이크휴먼 발 정점 %d (자른 높이 %.3f)" % (added, cut))
