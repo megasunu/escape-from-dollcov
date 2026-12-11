@@ -606,8 +606,9 @@ def inflate_over_bones(parts, bone_meshes, iters=5, smooth=12):
     return [tuple(p) for p in out], int((push > 1e-4).sum())
 
 
-def recompute_normals(out, skin_idx, ids, n):
-    """피부 법선을 다시 (묶은 정점 기준이라 그림 경계에서도 매끈하다)."""
+def recompute_normals(out, skin_idx, ids, n, force_body=False):
+    """피부 법선을 다시 (묶은 정점 기준이라 그림 경계에서도 매끈하다).
+    force_body: 몸 피부는 옛 법선과 많이 달라도 새 법선으로 (접힌 곳에 옛 법선이 남으면 게임에서 얼룩진다)."""
     acc = np.zeros((n, 3))
     for si, pi in enumerate(skin_idx):
         V, F = out[pi][3], out[pi][6]
@@ -619,6 +620,7 @@ def recompute_normals(out, skin_idx, ids, n):
         if not out[pi][0].endswith("_SKIN"): continue
         nn = acc[ids[si]]
         ok = (nn * out[pi][4]).sum(1) > 0.2
+        if force_body and "Body" in out[pi][0]: ok[:] = True
         out[pi][4] = np.where(ok[:, None], nn, out[pi][4])
 
 
@@ -720,6 +722,56 @@ def untangle(parts, ref_normals, rounds=30, report=print, keep=None):
     left = int(bad_faces().sum())
     for si, pi in enumerate(idx): out[pi][3] = V[ids[si]]
     report("접힌 면 펴기: 처음 거꾸로 된 면 %d, 남은 면 %d" % (first, left))
+    return [tuple(p) for p in out]
+
+
+def smooth_neck(parts, land, report=print):
+    """목과 머리 이음: 뒤통수 아래가 잘록하게 조이고, 목 앞 위가 턱 아래로 턱(층)처럼 튀어나온다 → 목 윗부분을 고르게.
+    얼굴 부분과 맞닿은 점은 붙잡아 틈이 생기지 않게 한다."""
+    from scipy.spatial import cKDTree
+    face = np.concatenate([p[3] for p in parts if p[0].endswith("_SKIN") and "Face" in p[0]])
+    tree = cKDTree(face); y0 = land["neck"] + 0.065
+    def w(V):
+        d, _ = tree.query(V)
+        band = np.clip(1 - np.abs(V[:, 1] - y0) / 0.05, 0, 1) * np.clip(1 - (np.abs(V[:, 0]) - 0.05) / 0.03, 0, 1)
+        return band * np.clip((d - 0.003) / 0.01, 0, 1)
+    parts = smooth_region(parts, w, iters=10)
+    parts = smooth_region(parts, w, iters=30, taubin=True)
+    report("목 이음 고르기")
+    return parts
+
+
+def fix_folds(parts, rounds=120, ref_smooth=40, report=print, keep=None):
+    """남은 접힘 펴기: 지금 법선은 접힌 면에 끌려가 기준이 못 되므로, 그물을 크게 고르게 편 사본의 법선을 기준으로
+    그와 거꾸로 된 면 둘레를 펴 나간다 (겨드랑이·사타구니 아래·목 이음처럼 깊게 접힌 곳)."""
+    out = [list(p) for p in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0] and len(p[6])]
+    n, ids, e = weld([out[i] for i in idx])
+    V = np.zeros((n, 3))
+    for si, pi in enumerate(idx): V[ids[si]] = out[pi][3]
+    F = np.concatenate([ids[si][out[pi][6]] for si, pi in enumerate(idx)])
+    deg = np.maximum(np.bincount(e[:, 0], minlength=n), 1)[:, None]
+    lap = lambda X: np.stack([np.bincount(e[:, 0], weights=X[e[:, 1], k], minlength=n) for k in range(3)], 1) / deg
+    S = V.copy()
+    for _ in range(ref_smooth): S = S * 0.5 + lap(S) * 0.5
+    fs = np.cross(S[F[:, 1]] - S[F[:, 0]], S[F[:, 2]] - S[F[:, 0]]); R = np.zeros((n, 3))
+    for k in range(3): np.add.at(R, F[:, k], fs)
+    fixed = keep(V) if keep is not None else np.zeros(n, bool)
+    def bad():
+        fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        return (fn * R[F].sum(1)).sum(1) < 0
+    first = int(bad().sum())
+    for r in range(rounds):
+        b = bad()
+        if not b.any(): break
+        m = np.zeros(n, bool); m[F[b].ravel()] = True
+        for _ in range(2):
+            m2 = m.copy(); m2[e[:, 0][m[e[:, 1]]]] = True; m = m2
+        m &= ~fixed
+        V[m] = V[m] * 0.4 + lap(V)[m] * 0.6
+    left = int(bad().sum())
+    for si, pi in enumerate(idx): out[pi][3] = V[ids[si]]
+    report("남은 접힘 펴기: 거꾸로 된 면 %d → %d" % (first, left))
     return [tuple(p) for p in out]
 
 
@@ -1119,7 +1171,7 @@ def smooth_region(parts, weight_fn, iters=10, taubin=False, lam=0.5, mu=-0.53):
     return [tuple(p) for p in out]
 
 
-def smooth_skin(parts, iters=10, lam=0.5, mu=-0.53):
+def smooth_skin(parts, iters=10, lam=0.5, mu=-0.53, force_body=False):
     """몸 피부를 고르게 다듬는다 (토빈 다듬기: 부피를 거의 유지하며 주름·골·모서리를 편다). 머리·얼굴은 그대로."""
     out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
     skin_idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") or "_EYE" in p[0] or "Face" in p[0]]
@@ -1139,7 +1191,7 @@ def smooth_skin(parts, iters=10, lam=0.5, mu=-0.53):
             pos[free] += f * (avg[free] - pos[free])
     for si, pi in enumerate(skin_idx):
         out[pi][3] = pos[ids[si]]
-    recompute_normals(out, skin_idx, ids, n)
+    recompute_normals(out, skin_idx, ids, n, force_body)
     return [tuple(p) for p in out]
 
 
@@ -1302,13 +1354,17 @@ def main():
         foot = lambda V: np.clip((cut_y - 0.01 - V[:, 1]) / 0.02, 0, 1) * 0.5  # 발 자체 각진 면 다듬기
         parts = smooth_region(parts, foot, 10, taubin=True)
         parts = round_heels(parts, cut_y)
-        parts = smooth_skin(parts, iters=0)
-        parts = untangle(parts, {i: parts[i][4] for i, _ in body},
-                         keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
-        parts = smooth_skin(parts, iters=0)
+        tip = lambda V: np.clip(1 - np.linalg.norm((V - [0, land["crotch"] + 0.01, 0.0]) / [0.03, 0.03, 0.06], axis=1), 0, 1)
+        parts = smooth_region(parts, tip, iters=20)  # 가랑이 맨 아래 끝의 작은 꼬집힘
+        parts = smooth_neck(parts, land)
+        knee = lambda V: np.clip(1 - np.abs(V[:, 1] - (land["crotch"] - 0.357)) / 0.07, 0, 1) * (np.abs(V[:, 0]) > 0.01)
+        parts = smooth_region(parts, knee, iters=30)  # 무릎 뒤 꺾임(뒤쪽 윤곽이 한 높이에서 꺾이는 곳)을 넓게 편다
+        parts = smooth_region(parts, knee, iters=20, taubin=True)
+        parts = fix_folds(parts, keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        parts = smooth_skin(parts, iters=0, force_body=True)
         if os.environ.get("BODY_DUMP"):
             import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))
-        parts = smooth_skin(parts, iters=0)  # 법선만 다시
+        parts = smooth_skin(parts, iters=0, force_body=True)  # 법선만 다시
     print("허리 폭 %.1fcm → %.1fcm" % (w0 * 100, waist_width() * 100))
     surf = Surface(parts)
     dep, _, _ = surf.depth(bone_pts)
