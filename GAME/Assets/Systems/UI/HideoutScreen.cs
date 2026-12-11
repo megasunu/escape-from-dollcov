@@ -196,6 +196,7 @@ namespace Dollcov.Game
             {
                 m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
                 m_Skeleton.SetLayer(m_BodyEd.Layer);
+                if (m_BodyEd.Layer == SkeletonView.Layer.Skin) m_Skeleton.SetHair(P.Body);
                 m_BodyEd.MuscleCount = m_Skeleton.MuscleCount;
                 m_BodyEd.MuscleTriangles = m_Skeleton.MuscleTriangles;
                 m_BodyEd.SkinTriangles = m_Skeleton.SkinTriangles;

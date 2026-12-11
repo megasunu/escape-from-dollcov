@@ -794,6 +794,20 @@ namespace Dollcov.Game
             return t;
         }
 
+        /// <summary>새 머리 모양을 이 인형이 그릴 줄 아는 옛 모양 다섯 가지 중 가까운 것으로.</summary>
+        public static string LegacyBack(string id)
+        {
+            switch (id)
+            {
+                case "long_straight": case "long_wave": case "hime": case "half_up": return "long";
+                case "side_pony": case "braid": case "side_braid": return "pony";
+                case "pigtails": return "twin";
+                case "odango": return "buns";
+                case "short": return "bob";
+                default: return id;
+            }
+        }
+
         void BuildHair(BodyPreset b)
         {
             m_HairC = C(b.HairColor);
@@ -882,7 +896,7 @@ namespace Dollcov.Game
 
             // ── 뒷머리: 안쪽 겹(짙고 짧게) + 바깥 겹 ──
             float bl = b.Param("hair_back.length"), tie = b.Param("hair_back.tie");
-            string back = b.Shape(R.HairBack);
+            string back = LegacyBack(b.Shape(R.HairBack));
             float shortEnd = back == "bob" ? -0.1f * bl : back == "long" ? -0.42f * bl : -0.14f;
             Transform backParent = back == "long" ? SwayPivot(head, new Vector3(0, 0.04f, -0.06f), 0.7f, 0, "뒷머리 흔들림") : head;
             Vector3 bo = back == "long" ? new Vector3(0, 0.04f, -0.06f) : Vector3.zero;

@@ -82,11 +82,22 @@ namespace Dollcov.Data
             S(BodyRegions.HairSide, "side_long", "가슴까지");
 
             // 예전 머리 모양 5개 (저장 파일 변환 순서: BodyPreset.LegacyHairBack)
-            S(BodyRegions.HairBack, "twin", "양갈래");
+            S(BodyRegions.HairBack, "twin", "트윈테일");
             S(BodyRegions.HairBack, "pony", "포니테일");
             S(BodyRegions.HairBack, "bob", "단발");
-            S(BodyRegions.HairBack, "long", "긴 생머리");
+            S(BodyRegions.HairBack, "long", "롱헤어");
             S(BodyRegions.HairBack, "buns", "똥머리");
+            // 새 머리 모양 (해부 모형 머리카락: ETC/Tools/hair_gen.py). 옛 인형은 가까운 옛 모양으로 그린다 (DollVisual.LegacyBack)
+            S(BodyRegions.HairBack, "long_straight", "롱헤어 스트레이트");
+            S(BodyRegions.HairBack, "long_wave", "롱헤어 웨이브");
+            S(BodyRegions.HairBack, "hime", "히메컷");
+            S(BodyRegions.HairBack, "side_pony", "사이드 포니테일");
+            S(BodyRegions.HairBack, "pigtails", "양갈래머리");
+            S(BodyRegions.HairBack, "braid", "땋은머리");
+            S(BodyRegions.HairBack, "side_braid", "옆으로 땋은머리");
+            S(BodyRegions.HairBack, "half_up", "하프업");
+            S(BodyRegions.HairBack, "odango", "양쪽 똥머리");
+            S(BodyRegions.HairBack, "short", "숏컷");
 
             S(BodyRegions.HairTuft, "tuft_none", "없음");
             S(BodyRegions.HairTuft, "tuft_one", "한 가닥");

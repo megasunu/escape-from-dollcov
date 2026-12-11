@@ -51,6 +51,12 @@ const LOOKS_STEPS = [
   ['click', 646, 1149], ['click', 817, 1114], ['wait', 6000], ['shot', 'looks_18_skin'],        // 층: 피부
   ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_19_skin_head'],                           // 피부 머리
   ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_20_skin_side'],                           // 피부 옆
+  ['click', 646, 1149], ['wait', 1500],                                                            // 전신으로
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_21_hair_a'],                             // 무작위 머리 → 머리카락
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_22_hair_b'],
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_23_hair_c'],
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_24_hair_d'],
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_25_hair_head'],                           // 머리 가까이
 ];
 
 (async () => {

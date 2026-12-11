@@ -212,6 +212,44 @@ namespace Dollcov.Game
             }
         }
 
+        // ── 머리카락 (피부 층) ──────────────────────────────────────────────────
+
+        GameObject m_HairRoot;
+        string m_HairKey;
+        public int HairTriangles { get; private set; }
+
+        /// <summary>꾸미기 설정의 앞머리·옆머리·뒷머리 모양과 머리색으로 피부 층에 머리카락을 입힌다 (바뀔 때만 다시 만든다).</summary>
+        public void SetHair(Dollcov.Core.Appearance.BodyPreset b)
+        {
+            if (m_SkinRoot == null || b == null) return;
+            string front = b.Shape(Dollcov.Core.Appearance.BodyRegions.HairFront);
+            string side = b.Shape(Dollcov.Core.Appearance.BodyRegions.HairSide);
+            string back = b.Shape(Dollcov.Core.Appearance.BodyRegions.HairBack);
+            string key = front + "|" + side + "|" + back + "|" + b.HairColor + "|" + b.HairTipColor;
+            if (key == m_HairKey && m_HairRoot != null) return;
+            m_HairKey = key;
+            if (m_HairRoot != null) Destroy(m_HairRoot);
+            m_HairRoot = new GameObject("머리카락");
+            m_HairRoot.transform.SetParent(m_SkinRoot.transform, false);
+            HairTriangles = 0;
+            var root = Mats.Hex(b.HairColor);
+            var tip = Mats.Hex(b.HairTipColor);
+            var line = Color.Lerp(root * 0.38f, new Color(0.2f, 0.1f, 0.14f), 0.35f);
+            var hairMat = Mats.Toon(Color.white, 0.0012f, 0f, false, true, true, 0.3f, line);
+            var tieMat = Mats.Toon(new Color(0.62f, 0.12f, 0.2f), 0.001f, 0.6f, false, false, false, 0.3f);
+            foreach (var name in new[] { "cap", front, side, back, back + "__tie" })
+            {
+                if (!HairLibrary.TryGet(name, out var part)) continue;
+                var g = new GameObject(name);
+                g.transform.SetParent(m_HairRoot.transform, false);
+                var mesh = Instantiate(part.Mesh);
+                if (!part.Tie) mesh.colors = HairLibrary.Colors(part, name == "cap" ? root * 0.94f : root, name == "cap" ? root * 0.94f : tip);
+                g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                g.AddComponent<MeshRenderer>().sharedMaterial = part.Tie ? tieMat : hairMat;
+                HairTriangles += (int)mesh.GetIndexCount(0) / 3;
+            }
+        }
+
         /// <summary>뼈 물체 (가까이 보기 카메라가 쓴다).</summary>
         public Transform Bone(string id) => m_Bones.TryGetValue(id, out var t) ? t : null;
 
