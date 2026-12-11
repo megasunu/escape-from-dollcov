@@ -967,7 +967,7 @@ def _cleavage(V, land):
             * np.clip(V[:, 2] / 0.03, 0, 1))
 
 
-def round_cleavage(parts, land, W=0.05, lift=0.45, report=print):
+def round_cleavage(parts, land, W=0.05, lift=0.45, F0=0.3, report=print):
     """가슴 사이 골을 얕고 둥근 U 모양으로: 높이마다 골 바닥을 골 가장자리(가운데에서 W 떨어진 곳) 깊이 쪽으로 lift 만큼 올리고,
     가장자리까지 포물선(가운데 기울기 0)으로 잇는다. 골이 좁고 깊은 V 모양이면 한쪽 가슴 안쪽 면의 외곽선 껍질이 맞은쪽 면 밖으로
     비쳐 짧은 외곽선이 보였다. 올리기만 한다 (안쪽으로는 파지 않는다)."""
@@ -987,7 +987,9 @@ def round_cleavage(parts, land, W=0.05, lift=0.45, report=print):
     ze, zf = np.array(ze), np.array(zf); ok = ~np.isnan(ze) & ~np.isnan(zf)
     ze = np.interp(pos[:, 1], ys[ok], ze[ok]); zf = np.interp(pos[:, 1], ys[ok], zf[ok])
     floor = zf + lift * np.clip(ze - zf, 0, None)
-    u = np.clip(np.abs(pos[:, 0]) / W, 0, 1)
+    # 바닥 가운데 F0 비율은 가로로 평평하게: 포물선 바닥은 가운데 한 줄에서 법선이 좌우로 뒤집혀
+    # (외곽선은 화면에서 법선 방향으로 일정 굵기만큼 미는 방식이라) 가운데 좁은 면이 뒤집혀 짧은 점으로 비친다
+    u = np.clip((np.abs(pos[:, 0]) / W - F0) / (1 - F0), 0, 1)
     zt = floor + (ze - floor) * u ** 2
     wy = np.clip((pos[:, 1] - y0) / 0.03, 0, 1) * np.clip((y1 - pos[:, 1]) / 0.03, 0, 1)
     sel = front & (np.abs(pos[:, 0]) < W) & (pos[:, 1] > y0) & (pos[:, 1] < y1)
@@ -1002,7 +1004,7 @@ def round_cleavage(parts, land, W=0.05, lift=0.45, report=print):
     # 가운데 선(좌우 그림이 만나는 이음): 복장뼈 위·가슴 아래 가운데에 1~2mm 짜리 지그재그 골·마루가 남아 짧은 줄로 보인다
     mid = lambda V: (np.clip(1 - np.abs(V[:, 0]) / 0.016, 0, 1) * np.clip(V[:, 2] / 0.03, 0, 1)
                      * np.clip(1 - np.abs(V[:, 1] - (b + 0.015)) / 0.11, 0, 1))
-    return smooth_region(res, mid, iters=40, taubin=True)
+    return smooth_region(res, mid, iters=10, taubin=True)
 
 
 def _design_regions(V, land, ankle, extra=False):
