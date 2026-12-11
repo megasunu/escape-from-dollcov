@@ -8,11 +8,12 @@
 
 부분 이름은 꾸미기 부위 모양 이름과 같다.
   cap                두피를 덮는 바탕 머리
-  front_*            앞머리 (일자, 옆으로 넘긴, 갈라진, 삐친)
-  side_*             옆머리 (짧은, 귀 덮는, 가슴까지)
+  front_*            앞머리 (일자, 옆으로 넘긴, 갈라진, 삐친, 가운데로 모인, 흐트러진) — 모두 견본에서
+  side_*             옆머리 (짧은, 귀 덮는, 가슴까지, 얼굴 감싸는, 흐트러진) — 모두 견본에서
   <뒷머리 모양>       롱헤어, 포니테일, 트윈테일 … (묶는 끈은 <이름>__tie)
-  front_soft, side_frame, short_twin / front_messy, side_messy, short
-                     무료 배포 머리 견본(VRoid 여성·남성, CC0)을 우리 머리에 맞춰 옮긴 것 (hair_vroid.py)
+  견본에서 옮긴 뒷머리: short, short_twin, bob, odango, shag, side_pony, wolf, long
+                     무료 배포 VRoid 견본(CC0)을 우리 머리에 맞춰 옮긴 것 (hair_vroid.py 의 SOURCES)
+  나머지 뒷머리(롱헤어 스트레이트·웨이브, 히메컷, 포니테일, 트윈테일, 양갈래, 땋은머리, 똥머리, 하프업)는 절차적으로 만든다.
 
 가닥 하나는 가운데 선을 따라 납작한 렌즈 모양 단면을 이어 붙인 것이다. 가운데 선은
 뿌리에서 두피를 따라 흐르다가 중력으로 떨어지고, 머리·몸에 부딪히면 밖으로 밀린다.
@@ -412,25 +413,20 @@ def build_styles(H, Bd):
         if tie.n: out[name + "__tie"] = (1, *tie.arrays())
 
     m = Mesh(); hr.cap(m); out["cap"] = (0, *m.arrays())
-    for k in ("front_straight", "front_swept", "front_parted", "front_spiky"):
-        m = Mesh(); hr.front(m, k); out[k] = (0, *m.arrays())
-    for k in ("side_short", "side_ear", "side_long"):
-        m = Mesh(); hr.side(m, k); out[k] = (0, *m.arrays())
+    # 앞머리·옆머리는 모두 견본에서 옮긴 것을 쓴다 (아래 hair_vroid). 절차적 앞머리·옆머리(front, side)는 히메컷 옆머리에만 쓴다.
 
     waist, mid, chest = 1.0, 1.12, 1.2
     back_T = lambda az, el: H.surf(az, el, 0.01)
 
-    def long(m, t): hr.back_fall(m, waist, flip=0.03)
+
     def long_straight(m, t): hr.back_fall(m, waist - 0.02, blunt=True, stiff=0.9, w=0.028)
     def long_wave(m, t): hr.back_fall(m, waist, wave=0.012, wl=0.15, w=0.034, maxn_lock=60, tipk=0.2)
     def hime(m, t):
         hr.back_fall(m, waist - 0.02, az_range=(112, 248), blunt=True, stiff=0.9, w=0.03); hr.side(m, "side_ear", hime=True)
-    def bob(m, t): hr.back_fall(m, H.chin + 0.005, az_range=(80, 280), curl=0.018, w=0.03, vary=0.008)
+
     def pony(m, t):
         T = back_T(180, 32); hr.gathered(m, 180, 32); hr.tail(m, T, (0, 0.35, -1), 0.42, n=14, spread=0.028, pref="back"); hr.tie(t, T, (0, 0.35, -1))
-    def side_pony(m, t):
-        T = back_T(112, 24); hr.gathered(m, 112, 24); d = (0.8, 0.1, -0.35)
-        hr.tail(m, T, d, 0.38, n=13, spread=0.026, pref="near"); hr.tie(t, T, d)
+
     def twin(m, t):
         for s in (-1, 1):
             T = back_T(s * 120, 38); hr.gathered(m, s * 120, 38, roots=[(a, e) for e in (10, 30, 52, 70) for a in (np.arange(0, 180, 20) * s)])
@@ -446,10 +442,7 @@ def build_styles(H, Bd):
     def buns(m, t):
         T = back_T(180, 62); hr.gathered(m, 180, 62)
         out_d = (T - H.c) / np.linalg.norm(T - H.c); hr.bun(m, T + out_d * 0.03, 0.042, out_d); hr.tie(t, T + out_d * 0.004, out_d, r=0.02)
-    def odango(m, t):
-        for s in (-1, 1):
-            T = back_T(s * 62, 52); hr.gathered(m, s * 62, 52, roots=[(a, e) for e in (10, 30, 52, 72) for a in (np.arange(0, 180, 20) * s)])
-            od = (T - H.c) / np.linalg.norm(T - H.c); hr.bun(m, T + od * 0.026, 0.034, od); hr.tie(t, T + od * 0.002, od, r=0.016)
+
     def half_up(m, t):
         T = back_T(180, 26)
         hr.gathered(m, 180, 26, roots=[(a, e) for e in (34, 52, 70) for a in np.arange(-180, 180, 20)])
@@ -460,19 +453,15 @@ def build_styles(H, Bd):
         end, tg = hr.braid(m, T, (0.4, -1, 0.5), 0.3, pref="front"); hr.tie(t, end, tg, r=0.011)
         hr.tail(m, end, tg, 0.045, n=6, spread=0.008, width=0.01, pref="front")
 
-    styles = {"long": long, "long_straight": long_straight, "long_wave": long_wave, "hime": hime, "bob": bob,
-              "pony": pony, "side_pony": side_pony, "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
-              "buns": buns, "odango": odango, "half_up": half_up}
+    styles = {"long_straight": long_straight, "long_wave": long_wave, "hime": hime,
+              "pony": pony, "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
+              "buns": buns, "half_up": half_up}
     for k, fn in styles.items():
         mk(k, fn)
 
-    # 무료 배포 머리 견본(VRoid, CC0)을 우리 머리에 맞춰 옮긴 모양 (hair_vroid.py)
+    # 무료 배포 머리 견본(VRoid, CC0)을 우리 머리에 맞춰 옮긴 모양 (hair_vroid.SOURCES 의 이름 표)
     import hair_vroid
-    names = {"female": {"front": "front_soft", "side": "side_frame", "back": "short_twin"},
-             "male": {"front": "front_messy", "side": "side_messy", "back": "short"}}
-    for src, nm in names.items():
-        for k, (V, T, F) in hair_vroid.fit_style(src, H, Bd).items():
-            out[nm[k]] = (0, V, T, F)
+    out.update(hair_vroid.fit_all(H, Bd))
     return out
 
 

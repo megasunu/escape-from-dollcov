@@ -803,7 +803,7 @@ namespace Dollcov.Game
                 case "side_pony": case "braid": case "side_braid": return "pony";
                 case "pigtails": case "short_twin": return "twin";
                 case "odango": return "buns";
-                case "short": return "bob";
+                case "short": case "shag": case "wolf": return "bob";
                 default: return id;
             }
         }

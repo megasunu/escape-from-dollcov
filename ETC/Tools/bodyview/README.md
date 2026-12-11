@@ -12,5 +12,5 @@
 - `STAGE_DUMP=<폴더>` 를 주면 단계별 덤프(`0_fit`, `1_infl`, `2_refine`, `3_mh`, `a_fill` … `g_unt`)를 남긴다.
   `stagev.py <out> a_fill g_unt …` (사타구니 단계별), `gz.py <out> <단계>`, `xs.py <out> <단계…>` (가슴 골 단면). 단계 덤프는 `../stages/` 에서 찾는다.
 - `waist.py`, `hipw.py`: 허리·엉덩이 폭 재기. `hairsheet.py`, `hairview.py`: 머리 모양 확인.
-- `hairsheet.py`: 견본에서 옮긴 짧은 트윈테일까지 16가지 뒷머리 한눈 그림.
+- `hairsheet.py`: 뒷머리 18가지 한눈 그림 (견본에서 옮긴 것은 그 견본의 앞머리·옆머리와 함께).
 - 게임 화면 피부 확대: `SCALE=2 node ETC/Tools/web_screenshot.js <폴더> skin` (피부 층 전신·골반·발·옆·머리를 두 배 해상도로).

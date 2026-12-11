@@ -104,6 +104,8 @@ namespace Dollcov.Data
             S(BodyRegions.HairBack, "odango", "양쪽 똥머리");
             S(BodyRegions.HairBack, "short", "숏컷");
             S(BodyRegions.HairBack, "short_twin", "짧은 트윈테일");
+            S(BodyRegions.HairBack, "shag", "층진 단발");
+            S(BodyRegions.HairBack, "wolf", "울프컷");
 
             S(BodyRegions.HairTuft, "tuft_none", "없음");
             S(BodyRegions.HairTuft, "tuft_one", "한 가닥");
