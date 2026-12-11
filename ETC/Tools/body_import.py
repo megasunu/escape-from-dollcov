@@ -517,8 +517,8 @@ def smooth_push(v, f, surf, margin, iters=3):
 def bone_margin(bid):
     """뼈 위 살 두께 (미터): 갈비·어깨뼈·척추 뒤는 근육이 두껍고, 빗장뼈·정강이·머리뼈는 얇다."""
     base = re.sub(r"_[lr]$", "", bid)
-    if base.startswith("rib") or base == "scapula": return 0.014
-    if base[0] in "tl" and base[1:].isdigit(): return 0.012
+    if base.startswith("rib") or base == "scapula": return 0.009
+    if base[0] in "tl" and base[1:].isdigit(): return 0.007
     if base in ("hipbone", "sacrum", "femur", "humerus"): return 0.008
     if base in ("clavicle", "sternum", "tibia", "patella", "ulna"): return 0.0025
     return 0.003
@@ -623,6 +623,9 @@ def png_bytes(vrm, img, size):
     from PIL import Image
     im = Image.open(io.BytesIO(vrm.image(img)))
     im.load()
+    if "Body_00" in vrm.j["images"][img]["name"]:  # 몸 그림의 속옷·양말을 지운다 (인형처럼 매끈하게)
+        from skin_paint import strip
+        im, _ = strip(im)
     if max(im.size) > size:
         im = im.resize((size, size * im.size[1] // im.size[0]), Image.LANCZOS)
     buf = io.BytesIO()
@@ -653,9 +656,23 @@ def main():
     fit = SkinFit(vrm, B, J, radial, landmarks(vrm, bone_meshes))
     parts = load_skin(vrm, fit)
 
+    # 미소녀 허리: 몸통 피부를 허리 높이에서 더 조인다 (뼈·근육은 proportion.py 의 허리 배율)
+    from proportion import WAIST_Y, WAIST_H, _bump
+    def waist_width():
+        xs = np.concatenate([p[3][(GROUPS[i] == "trunk") & (np.abs(p[3][:, 1] - WAIST_Y) < 0.012), 0]
+                             for i, p in enumerate(parts) if p[0].endswith("_SKIN")])
+        return xs.max() - xs.min()
+    w0 = waist_width()
+    for i, p in enumerate(parts):
+        V = p[3]; t = (GROUPS[i] == "trunk")
+        k = _bump(V[:, 1], WAIST_Y, WAIST_H * 1.25) * t
+        V[:, 0] *= 1 + (SKIN_WAIST[0] - 1) * k
+        V[:, 2] = 0.0 + (V[:, 2] - 0.0) * (1 + (SKIN_WAIST[1] - 1) * k)
+
     # 뼈가 튀어나온 곳은 피부를 부풀림 (머리뼈·무릎·팔꿈치 등)
     bone_pts = np.concatenate([v for k, (v, f) in bone_meshes.items()])
     parts, moved = inflate_over_bones(parts, bone_meshes)
+    print("허리 폭 %.1fcm → %.1fcm" % (w0 * 100, waist_width() * 100))
     surf = Surface(parts)
     dep, _, _ = surf.depth(bone_pts)
     print("피부 부풀림 정점 %d, 아직 밖에 있는 뼈 정점 %d / %d" % (moved, int((dep < 0).sum()), len(bone_pts)))
@@ -724,8 +741,9 @@ def main():
 
 # 마디별 굵기 배율 (뼈 방향과 직각인 두 방향). 실제 뼈대가 기본 몸보다 어깨·골반이 커서 피부를 조금 넓힌다.
 RADIAL = {"Hips": [1.24, 1.2], "Spine": [1.18, 0.88], "Chest": [1.42, 1.15], "UpperChest": [1.38, 1.1], "Neck": [1.08, 1.08],
-          "Shoulder": [1.08, 1.08], "UpperArm": [1.1, 1.1], "LowerArm": [1.04, 1.04], "UpperLeg": [1.14, 1.14],
-          "LowerLeg": [1.08, 1.05], "Foot": [1.1, 1.1], "Head": [1.12, 1.2], "Bust": 1.5}
+          "Shoulder": [1.04, 1.04], "UpperArm": [0.98, 0.98], "LowerArm": [0.94, 0.94], "UpperLeg": [1.04, 1.04],
+          "LowerLeg": [0.98, 0.96], "Foot": [1.05, 1.05], "Head": [1.12, 1.2], "Bust": 1.5}
+SKIN_WAIST = (0.37, 0.82)  # 허리 높이 몸통 피부 추가 배율 (가로, 앞뒤)
 
 if __name__ == "__main__":
     sys.exit(main())
