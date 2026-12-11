@@ -17,10 +17,16 @@ L=https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST
 # VRoid 기본 여성 (CC0, OpenGameArt "VRoid Studio CC0 models")
 [ -f ref/base_female.zip ] || curl -fL -o ref/base_female.zip https://opengameart.org/sites/default/files/base_female.zip
 [ -d ref/x/base_female ] || (mkdir -p ref/x/base_female && unzip -q ref/base_female.zip -d ref/x/base_female)
+# VRoid 머리 견본 여성·남성 (CC0, 같은 페이지) → python3 ETC/Tools/hair_vroid.py <여성 VRM> <남성 VRM> 으로 data/vroid_hair_*.npz 를 다시 뽑을 때만
+for h in hairsample_female hairsample_male; do
+  [ -f ref/$h.zip ] || curl -fL -o ref/$h.zip https://opengameart.org/sites/default/files/$h.zip
+  [ -d ref/x/$h ] || (mkdir -p ref/x/$h && unzip -q ref/$h.zip -d ref/x/$h)
+done
 # MakeHuman 기본 몸·변형 (CC0, MPFB 2.0.0-a2 안의 data 폴더)
 [ -f mh/mpfb.zip ] || curl -fL -o mh/mpfb.zip https://download.tuxfamily.org/makehuman/releases/mpfb-2.0.0-a2.zip
 [ -d mh/x ] || (mkdir -p mh/x && unzip -q mh/mpfb.zip -d mh/x)
 echo "BodyParts3D 뼈 OBJ 폴더: $(dirname "$(find "$B/bp3d/objs" -name '*.obj' | head -1)")"
 echo "BodyParts3D 근육 OBJ 폴더: $(dirname "$(find "$B/bp3d_isa" -name '*.obj' | head -1)")"
 echo "VRoid VRM: $(find "$B/ref/x/base_female" -name '*.vrm' | head -1)"
+echo "VRoid 머리 견본: $(find "$B/ref/x/hairsample_female" "$B/ref/x/hairsample_male" -name '*.vrm' | tr '\n' ' ')"
 echo "MPFB data: $(find "$B/mh/x" -type d -name data -path '*mpfb*' | head -1)"

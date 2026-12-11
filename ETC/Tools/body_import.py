@@ -741,7 +741,41 @@ def smooth_neck(parts, land, report=print):
     return parts
 
 
-def fix_folds(parts, rounds=120, ref_smooth=40, report=print, keep=None):
+def keep_neck_round(parts, land, report=print):
+    """목 윗부분이 아래보다 가늘어지지 않게: 고르게 펴기는 원통을 오그라뜨려 뒤통수 아래(머리와 몸 목의 이음)가
+    옆·뒤에서 잘록해진다. 목 아래(ya) 단면의 방향별 반지름을 위로 이어, 그보다 안쪽에 있는 점만 바깥으로 민다
+    (턱 아래 얼굴과 맞닿은 곳은 건드리지 않는다)."""
+    from scipy.spatial import cKDTree
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    n, ids, e = weld([out[i] for i in idx])
+    pos = np.zeros((n, 3))
+    for si, pi in enumerate(idx): pos[ids[si]] = out[pi][3]
+    face = np.concatenate([p[3] for p in parts if p[0].endswith("_SKIN") and "Face" in p[0]])
+    ya = land["neck"] + 0.025; yb = land["neck"] + 0.1
+    ring = pos[np.abs(pos[:, 1] - ya) < 0.004]
+    cz = (ring[:, 2].max() + ring[:, 2].min()) / 2
+    ang = lambda P: np.degrees(np.arctan2(P[:, 0], P[:, 2] - cz))
+    rad = lambda P: np.hypot(P[:, 0], P[:, 2] - cz)
+    bins = np.arange(-180, 181, 10.0); ra = np.zeros(len(bins))
+    a0, r0 = ang(ring), rad(ring)
+    for k, b in enumerate(bins):
+        m = np.abs(((a0 - b + 180) % 360) - 180) < 10
+        ra[k] = r0[m].max() if m.any() else 0
+    band = (pos[:, 1] > ya) & (pos[:, 1] < yb)
+    d, _ = cKDTree(face).query(pos)
+    w = np.clip((pos[:, 1] - ya) / 0.01, 0, 1) * np.clip((yb - pos[:, 1]) / 0.015, 0, 1) * np.clip((d - 0.004) / 0.01, 0, 1) * band
+    rt = np.interp(ang(pos), bins, ra)
+    r = rad(pos); push = np.clip(rt - r, 0, None) * w
+    dirv = np.stack([pos[:, 0], np.zeros(n), pos[:, 2] - cz], 1) / (r[:, None] + 1e-9)
+    pos += dirv * push[:, None]
+    for si, pi in enumerate(idx): out[pi][3] = pos[ids[si]]
+    report("목 굵기 잇기: 민 정점 %d, 가장 많이 %.1fcm" % (int((push > 1e-4).sum()), push.max() * 100))
+    res = [tuple(p) for p in out]
+    return smooth_region(res, lambda V: np.clip(1 - np.abs(V[:, 1] - (ya + yb) / 2) / 0.05, 0, 1) * 0.5, iters=8, taubin=True)
+
+
+def fix_folds(parts, rounds=120, ref_smooth=40, report=print, keep=None, rings=2):
     """남은 접힘 펴기: 지금 법선은 접힌 면에 끌려가 기준이 못 되므로, 그물을 크게 고르게 편 사본의 법선을 기준으로
     그와 거꾸로 된 면 둘레를 펴 나간다 (겨드랑이·사타구니 아래·목 이음처럼 깊게 접힌 곳)."""
     out = [list(p) for p in parts]
@@ -765,13 +799,36 @@ def fix_folds(parts, rounds=120, ref_smooth=40, report=print, keep=None):
         b = bad()
         if not b.any(): break
         m = np.zeros(n, bool); m[F[b].ravel()] = True
-        for _ in range(2):
+        for _ in range(rings):
             m2 = m.copy(); m2[e[:, 0][m[e[:, 1]]]] = True; m = m2
         m &= ~fixed
         V[m] = V[m] * 0.4 + lap(V)[m] * 0.6
     left = int(bad().sum())
     for si, pi in enumerate(idx): out[pi][3] = V[ids[si]]
     report("남은 접힘 펴기: 거꾸로 된 면 %d → %d" % (first, left))
+    return [tuple(p) for p in out]
+
+
+def clean_faces(parts, report=print):
+    """넓이 없는 면(같은 점이 두 번 들어간 면)과 서로 거꾸로 겹친 면 쌍(두께 없는 지느러미)을 지운다.
+    지느러미가 있으면 그 모서리에 면이 넷 달려 법선이 꺾이고 외곽선이 비친다 (가슴 아래·엉덩이 골·가랑이 끝)."""
+    out = [list(p) for p in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0] and len(p[6])]
+    n, ids, e = weld([out[i] for i in idx])
+    allF = [(si, k, ids[si][out[pi][6][k]]) for si, pi in enumerate(idx) for k in range(len(out[pi][6]))]
+    keys = {}
+    for si, k, f in allF:
+        keys.setdefault(tuple(sorted(f)), []).append((si, k, f))
+    drop = {si: set() for si in range(len(idx))}; nd = nf = 0
+    for key, L in keys.items():
+        if len(set(key)) < 3:
+            for si, k, f in L: drop[si].add(k); nd += 1
+        elif len(L) > 1:
+            for si, k, f in L: drop[si].add(k); nf += 1
+    for si, pi in enumerate(idx):
+        if drop[si]:
+            keep = np.ones(len(out[pi][6]), bool); keep[list(drop[si])] = False; out[pi][6] = out[pi][6][keep]
+    report("면 청소: 넓이 없는 면 %d, 겹친 면 %d 지움" % (nd, nf))
     return [tuple(p) for p in out]
 
 
@@ -908,6 +965,44 @@ def _cleavage(V, land):
     b = land["bust"]
     return (np.clip(1 - np.abs(V[:, 0]) / 0.06, 0, 1) * np.clip(1 - np.abs(V[:, 1] - (b + 0.04)) / 0.11, 0, 1)
             * np.clip(V[:, 2] / 0.03, 0, 1))
+
+
+def round_cleavage(parts, land, W=0.05, lift=0.45, report=print):
+    """가슴 사이 골을 얕고 둥근 U 모양으로: 높이마다 골 바닥을 골 가장자리(가운데에서 W 떨어진 곳) 깊이 쪽으로 lift 만큼 올리고,
+    가장자리까지 포물선(가운데 기울기 0)으로 잇는다. 골이 좁고 깊은 V 모양이면 한쪽 가슴 안쪽 면의 외곽선 껍질이 맞은쪽 면 밖으로
+    비쳐 짧은 외곽선이 보였다. 올리기만 한다 (안쪽으로는 파지 않는다)."""
+    out = [[n, i, b, V.copy(), N, uv, F] for n, i, b, V, N, uv, F in parts]
+    idx = [i for i, p in enumerate(out) if p[0].endswith("_SKIN") and "Body" in p[0]]
+    n, ids, e = weld([out[i] for i in idx])
+    pos = np.zeros((n, 3))
+    for si, pi in enumerate(idx): pos[ids[si]] = out[pi][3]
+    b = land["bust"]; y0, y1 = b - 0.075, b + 0.1
+    front = pos[:, 2] > 0.05
+    ys = np.arange(y0, y1 + 1e-9, 0.005); ze = []; zf = []
+    for y in ys:
+        m = front & (np.abs(pos[:, 1] - y) < 0.004)
+        edge = m & (np.abs(np.abs(pos[:, 0]) - W) < 0.005)
+        mid = m & (np.abs(pos[:, 0]) < 0.005)
+        ze.append(pos[edge, 2].mean() if edge.any() else np.nan); zf.append(pos[mid, 2].max() if mid.any() else np.nan)
+    ze, zf = np.array(ze), np.array(zf); ok = ~np.isnan(ze) & ~np.isnan(zf)
+    ze = np.interp(pos[:, 1], ys[ok], ze[ok]); zf = np.interp(pos[:, 1], ys[ok], zf[ok])
+    floor = zf + lift * np.clip(ze - zf, 0, None)
+    u = np.clip(np.abs(pos[:, 0]) / W, 0, 1)
+    zt = floor + (ze - floor) * u ** 2
+    wy = np.clip((pos[:, 1] - y0) / 0.03, 0, 1) * np.clip((y1 - pos[:, 1]) / 0.03, 0, 1)
+    sel = front & (np.abs(pos[:, 0]) < W) & (pos[:, 1] > y0) & (pos[:, 1] < y1)
+    dz = np.where(sel, np.clip(zt - pos[:, 2], 0, None) * wy, 0)
+    pos[:, 2] += dz
+    for si, pi in enumerate(idx): out[pi][3] = pos[ids[si]]
+    report("가슴 골 둥글리기: 올린 정점 %d, 가장 많이 %.1fcm" % (int((dz > 1e-4).sum()), dz.max() * 100))
+    res = [tuple(p) for p in out]
+    blend = lambda V: _cleavage(V, land) * np.clip(1 - (np.abs(V[:, 0]) - W) / 0.02, 0, 1)
+    res = smooth_region(res, blend, iters=15)
+    res = smooth_region(res, blend, iters=20, taubin=True)
+    # 가운데 선(좌우 그림이 만나는 이음): 복장뼈 위·가슴 아래 가운데에 1~2mm 짜리 지그재그 골·마루가 남아 짧은 줄로 보인다
+    mid = lambda V: (np.clip(1 - np.abs(V[:, 0]) / 0.016, 0, 1) * np.clip(V[:, 2] / 0.03, 0, 1)
+                     * np.clip(1 - np.abs(V[:, 1] - (b + 0.015)) / 0.11, 0, 1))
+    return smooth_region(res, mid, iters=40, taubin=True)
 
 
 def _design_regions(V, land, ankle, extra=False):
@@ -1202,7 +1297,7 @@ def png_bytes(vrm, img, size):
     from PIL import Image
     im = Image.open(io.BytesIO(vrm.image(img)))
     im.load()
-    if "Body_00" in vrm.j["images"][img]["name"]:  # 몸 그림의 속옷·양말을 지운다 (인형처럼 매끈하게)
+    if vrm.j["images"][img]["name"].endswith("Body_00"):  # 몸 그림의 속옷·양말을 지운다 (인형처럼 매끈하게)
         from skin_paint import strip
         im, _ = strip(im)
     if max(im.size) > size:
@@ -1329,6 +1424,7 @@ def main():
         _stage_dump(parts, "e_fair")
         parts = smooth_region(parts, lambda V: _underbust(V, land), iters=25)
         parts = smooth_region(parts, lambda V: _cleavage(V, land), iters=40)
+        parts = round_cleavage(parts, land)
         parts = symmetrize_region(parts, lambda V: np.clip(_groin(V, land) * 1.5, 0, 1))
         parts = smooth_region(parts, lambda V: _groin(V, land), iters=25)
         parts = smooth_region(parts, lambda V: _groin(V, land), iters=25, taubin=True)
@@ -1357,10 +1453,22 @@ def main():
         tip = lambda V: np.clip(1 - np.linalg.norm((V - [0, land["crotch"] + 0.01, 0.0]) / [0.03, 0.03, 0.06], axis=1), 0, 1)
         parts = smooth_region(parts, tip, iters=20)  # 가랑이 맨 아래 끝의 작은 꼬집힘
         parts = smooth_neck(parts, land)
+        parts = keep_neck_round(parts, land)
         knee = lambda V: np.clip(1 - np.abs(V[:, 1] - (land["crotch"] - 0.357)) / 0.07, 0, 1) * (np.abs(V[:, 0]) > 0.01)
         parts = smooth_region(parts, knee, iters=30)  # 무릎 뒤 꺾임(뒤쪽 윤곽이 한 높이에서 꺾이는 곳)을 넓게 편다
         parts = smooth_region(parts, knee, iters=20, taubin=True)
-        parts = fix_folds(parts, keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
+        # 무릎 뒤 오금에 남는 약한 고리(면 크기가 고르지 않은 띠): 뒤쪽 좁은 띠만 한 번 더
+        pit = lambda V: (np.clip(1 - np.abs(V[:, 1] - (land["crotch"] - 0.352)) / 0.03, 0, 1) * (np.abs(V[:, 0]) > 0.01)
+                         * np.clip(-(V[:, 2] - 0.0) / 0.02, 0, 1))
+        parts = smooth_region(parts, pit, iters=20)
+        parts = smooth_region(parts, pit, iters=40, taubin=True)
+        # 엉덩이 골 아래 끝과 가랑이 아래(회음)가 만나는 곳의 꼬집힘: 넓게 고르게 편다
+        peri = lambda V: np.clip(1 - np.linalg.norm((V - [0, land["crotch"] + 0.03, -0.05]) / [0.03, 0.035, 0.04], axis=1), 0, 1)
+        parts = smooth_region(parts, peri, iters=40)
+        parts = smooth_region(parts, peri, iters=20, taubin=True)
+        parts = smooth_region(parts, tip, iters=20)
+        parts = clean_faces(parts)
+        parts = fix_folds(parts, rounds=200, rings=3, keep=lambda V: (np.abs(V[:, 1] - navel[1]) < 0.03) & (np.abs(V[:, 0]) < 0.03) & (V[:, 2] > 0))
         parts = smooth_skin(parts, iters=0, force_body=True)
         if os.environ.get("BODY_DUMP"):
             import pickle; pickle.dump((parts, GROUPS, land), open(os.environ["BODY_DUMP"], "wb"))

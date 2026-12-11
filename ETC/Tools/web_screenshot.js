@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks]   (looks: 외형 꾸미기 화면만 찍기)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -59,9 +59,22 @@ const LOOKS_STEPS = [
   ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_25_hair_head'],                           // 머리 가까이
 ];
 
+// 피부 확인 (skin): 뼈대 보기 → 피부 층에서 전신·골반·발·옆·머리. SCALE=2 를 주면 두 배 해상도로 찍는다.
+const SKIN_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['click', 828, 29], ['wait', 2500],
+  ['click', 887, 1115], ['wait', 3000],
+  ['click', 817, 1114], ['wait', 7000], ['shot', 'skin_1_full'],
+  ['click', 866, 1149], ['wait', 3000], ['shot', 'skin_2_pelvis'],
+  ['click', 811, 1149], ['wait', 3000], ['shot', 'skin_3_foot'],
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'skin_4_side'],
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'skin_5_head'],
+  ['click', 646, 1149], ['wait', 3000], ['shot', 'skin_6_full'],
+];
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
@@ -72,7 +85,7 @@ const LOOKS_STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
