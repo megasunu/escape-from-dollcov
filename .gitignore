@@ -60,3 +60,6 @@ desktop.ini
 
 # 편집기에서 시험하는 모드 폴더 (예시 모드는 ETC/Docs/Tech/modding-example 에 있음)
 /GAME/[Mm]ods/
+
+# 파이썬 도구 실행 찌꺼기
+__pycache__/
