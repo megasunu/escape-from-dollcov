@@ -1,0 +1,14 @@
+{
+  "name": "Dollcov.Data",
+  "rootNamespace": "Dollcov.Data",
+  "references": ["Dollcov.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,124 @@
+# 모드 만드는 법
+
+돌코프 탈출은 처음부터 모드로 자료와 외형을 바꿀 수 있게 짜여 있습니다.
+코드를 몰라도 글 파일(제이슨 형식)만으로 물건·지도·임무·상인·적 수치·외형 색을 바꾸거나 새로 더할 수 있습니다.
+
+## 1. 모드 폴더 위치
+다음 두 곳의 `Mods` 폴더를 모두 읽습니다. 없으면 직접 만들면 됩니다.
+
+| 위치 | 설명 |
+|---|---|
+| 게임 실행 파일 옆 `Mods` | 내려받은 게임 폴더. 편집기에서 실행할 때는 `GAME/Mods` |
+| 저장 파일 폴더 안 `Mods` | 편집기 메뉴 **돌코프 → 저장 파일 폴더 열기** 로 열리는 곳 |
+
+`Mods` 안의 폴더 하나가 모드 하나입니다.
+
+```
+Mods/
+  golden-pistol/
+    mod.json        모드 소개 (없어도 됨)
+    items.json      자료 바꾸기 목록 (이름은 자유, 파일 이름 순서로 적용)
+    traders.json
+    looks.json
+    art/            그림·소리 바꾸기 (준비 중)
+```
+
+예시 모드가 `ETC/Docs/Tech/modding-example/golden-pistol` 에 있습니다. 이 폴더를 통째로 `Mods` 안에 복사하면 바로 적용됩니다.
+적용되면 제목 화면 왼쪽 아래에 **모드 N개 적용** 이 뜹니다. 문제가 있는 줄은 무시되고, 오류 기록 창에 이유가 나옵니다.
+
+## 2. mod.json
+```json
+{
+  "id": "golden-pistol",
+  "name": "황금 권총 예시",
+  "author": "만든 사람",
+  "version": "1.0",
+  "description": "설명",
+  "order": 0
+}
+```
+`order` 가 작은 모드부터 적용됩니다. 같으면 폴더 이름 순서입니다. 나중에 적용된 모드가 앞의 것을 덮어씁니다.
+
+## 3. 자료 바꾸기 파일
+`mod.json` 을 뺀 모든 `.json` 파일은 아래 형식입니다.
+
+```json
+{
+  "patches": [
+    { "op": "set",    "table": "items", "id": "wpn_ar", "field": "Weapon.Damage", "value": "40" },
+    { "op": "copy",   "table": "items", "from": "wpn_mk", "id": "wpn_mk_gold" },
+    { "op": "remove", "table": "quests", "id": "q_final" }
+  ]
+}
+```
+
+- **`value` 는 숫자라도 반드시 따옴표로 감쌉니다.** (`"40"`, `"true"`)
+- `op` 를 비우면 `set` 으로 봅니다.
+
+| op | 하는 일 |
+|---|---|
+| `set` | `table` 의 `id` 항목에서 `field` 값을 `value` 로 바꿉니다 |
+| `copy` | `from` 항목을 통째로 복사해 `id` 라는 새 항목을 만듭니다. 새 물건·지도·임무는 이렇게 만든 뒤 `set` 으로 고칩니다 |
+| `remove` | `id` 항목을 지웁니다 |
+
+### field 쓰는 법
+| 쓰는 법 | 뜻 |
+|---|---|
+| `Name` | 바로 아래 칸 |
+| `Weapon.Damage` | 안쪽 묶음의 칸. 묶음이 비어 있으면 새로 만듭니다 (예: 총이 아니던 물건에 `Weapon` 을 붙이기) |
+| `Offers[3].Price` | 목록의 3번째 줄 (0부터 셉니다) |
+| `Offers[+].ItemId` | 목록 끝에 새 줄을 만들고 그 칸을 바꿈 |
+| `Offers[last].Price` | 목록의 마지막 줄 (방금 만든 줄을 이어서 고칠 때) |
+| `CategoryRates[Medical]` | 이름으로 찾는 표 |
+
+### value 쓰는 법
+| 칸 형식 | 예 |
+|---|---|
+| 정수 | `"1500"`, 색은 `"#FFD34D"` 또는 `"0xFFD34D"` |
+| 소수 | `"0.85"` (점으로) |
+| 참/거짓 | `"true"`, `"false"` |
+| 종류 이름 | `"Legendary"`, `"Medical"` (대소문자 상관없음) |
+| 이름표 목록 | `"Valuable, Key"` (쉼표로 나누면 목록을 통째로 바꿈) |
+| 물건과 개수 | `"med_kit:2"` (임무 보상, 제작 재료 등) |
+
+## 4. 바꿀 수 있는 표
+| table | id 예시 | 새로 더하기 | 원래 자료 위치 |
+|---|---|---|---|
+| `items` | `wpn_ar`, `ammo_9`, `med_kit` | 가능 | `GAME/Assets/Data/Items/BaseItems.cs` |
+| `maps` | `factory`, `port`, `woods` | 가능 (모양은 기존 배치 방식 중 고름) | `Data/Maps/BaseMaps.cs` |
+| `quests` | `q_first_steps` | 가능 | `Data/Quests/BaseQuests.cs` |
+| `traders` | `mira`, `kasha` | 가능 | `Data/Traders/BaseTraders.cs` |
+| `recipes` | `r_ammo9` | 가능 | `Data/Hideout/BaseHideout.cs` |
+| `stations` | `workbench`, `storage`, `infirmary`, `training`, `generator` | 불가 (효과가 코드) | `Data/Hideout/BaseHideout.cs` |
+| `containers` | `junk`, `weapons`, `medical`, `safe`, `enemybody` | 불가 | `Data/Loot/BaseContainers.cs` |
+| `enemies` | `soldier`, `rusher`, `sniper`, `elite`, `boss`, `bomber` | 불가 (행동이 코드) | `Data/Enemies/BaseEnemies.cs` |
+| `hair`, `eyes`, `outfits`, `skin`, `lips`, `sclera`, `nails` | `pink`, `blue`, `navy`, `fair`, `rose`, `white`, `red` | 가능 | `Data/Appearance/BaseLooks.cs` |
+| `body_shapes` | `front_straight`, `eyes_round`, `twin` | 가능 (생김새는 복사한 모양을 따름) | `Data/Appearance/BaseBody.cs` |
+| `nail_patterns`, `nail_finishes`, `nail_charms` | `french`, `glitter`, `gem` | 가능 | `Data/Appearance/BaseBody.cs` |
+
+적의 몸 모습은 `enemies` 표의 `Body` 칸으로 고칩니다. 예) `"Field": "Body.Pools[hair_back]", "Value": "buns:2, twin:1"`, `"Field": "Body.ColorPools[hair]", "Value": "#F2E09E"`.
+
+칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Rarity`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
+
+## 5. 주의할 점
+- 상인 판매 가격은 기본 자료를 등록할 때 계산됩니다. 모드로 물건 값을 바꿔도 이미 있는 판매 가격은 그대로이니, 필요하면 `Offers[n].Price` 도 함께 바꾸세요.
+- 외형 색과 물건은 저장 파일에 이름표나 순서로 기록됩니다. 모드를 빼면 그 물건은 사라지고, 색은 다른 색으로 바뀔 수 있습니다. 색은 지우지 말고 뒤에 더하는 것을 권합니다.
+- 모드는 게임을 시작할 때 한 번 읽습니다. 바꾼 뒤에는 게임을 다시 시작하세요.
+
+## 6. 앞으로 더할 것
+- **그림·소리 바꾸기**: 모드 폴더의 `art/` 안에 같은 이름의 파일을 넣으면 기본 자료 대신 쓰게 할 예정입니다 (`ModLoader.FindArt`). 지금은 캐릭터가 기본 도형으로 그려지므로, 실제 그림·모형 자료가 들어온 뒤부터 쓰입니다.
+- 스팀 창작마당 연결: 구독한 모드를 같은 방식으로 읽게 할 예정입니다.
+- 모드 켜고 끄기 화면.
+
+## 개발자용: 구조
+```
+기본 자료 (GAME/Assets/Data, 어셈블리 Dollcov.Data)
+      │  BaseContent.Register()
+      ▼
+등록부 (Systems/Rules: ItemDatabase, MapDatabase, …)  ◀── DataPatcher.Apply(ModPatch)
+      ▲                                                    ▲
+      └──── ModLoader.LoadAll() (Systems/Modding) ─────────┘  Mods 폴더의 json 을 읽어 한 줄씩 적용
+```
+- 등록부는 비어 있는 상태로 시작하고, 게임 시작 때 `ModLoader.LoadAll()` 이 기본 자료 → 모드 순서로 채웁니다.
+- `DataPatcher` 는 엔진이 필요 없어 규칙 자동 검사(`ETC/Tools/CoreTests`)에서 시험합니다.
+- 새 자료 종류를 만들면: 등록부에 `Register`·`Clear` 를 두고, `ContentRegistry.ClearAll` 과 `DataPatcher` 의 표 목록에 이름을 더합니다.

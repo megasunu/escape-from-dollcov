@@ -1,0 +1,13 @@
+{
+  "patches": [
+    { "op": "copy", "table": "items", "from": "wpn_mk", "id": "wpn_mk_gold" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Name",          "value": "황금 권총" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "ShortName",     "value": "황금" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Description",   "value": "번쩍이는 수집용 권총. 성능도 조금 낫다." },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Color",         "value": "#FFD34D" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Rarity",        "value": "Legendary" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "BasePrice",     "value": "90000" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "LootWeight",    "value": "1" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Damage", "value": "48" }
+  ]
+}

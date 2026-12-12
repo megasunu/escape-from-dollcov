@@ -1,0 +1,65 @@
+# 유니티 생성 폴더 (유니티 프로젝트는 GAME 폴더)
+/GAME/[Ll]ibrary/
+/GAME/[Tt]emp/
+/GAME/[Oo]bj/
+/GAME/[Bb]uild/
+/GAME/[Bb]uilds/
+/GAME/[Ll]ogs/
+/GAME/[Uu]ser[Ss]ettings/
+/GAME/[Mm]emoryCaptures/
+/GAME/[Rr]ecordings/
+
+# 자산 상점 도구
+/GAME/[Aa]ssets/AssetStoreTools*
+
+# 편집기 자동 생성
+/GAME/[Aa]ssets/Plugins/Editor/JetBrains*
+.vs/
+.vscode/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# 충돌 정리 잔여물
+sysinfo.txt
+*.orig
+*.orig.meta
+
+# 빌드 결과
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+
+# 스팀 개발용 앱 번호 파일 (각자 컴퓨터에서 생성)
+steam_appid.txt
+
+# 운영체제
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 편집기에서 시험하는 모드 폴더 (예시 모드는 ETC/Docs/Tech/modding-example 에 있음)
+/GAME/[Mm]ods/
+
+# 파이썬 도구 실행 찌꺼기
+__pycache__/

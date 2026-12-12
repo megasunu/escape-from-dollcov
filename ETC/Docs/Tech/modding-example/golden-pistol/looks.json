@@ -1,0 +1,7 @@
+{
+  "patches": [
+    { "op": "copy", "table": "hair", "from": "pink", "id": "mint" },
+    { "op": "set",  "table": "hair", "id": "mint", "field": "Name", "value": "민트" },
+    { "op": "set",  "table": "hair", "id": "mint", "field": "Rgb",  "value": "#7FE0C0" }
+  ]
+}

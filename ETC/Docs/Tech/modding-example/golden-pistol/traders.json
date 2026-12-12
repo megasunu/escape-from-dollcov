@@ -1,0 +1,9 @@
+{
+  "patches": [
+    { "op": "set", "table": "traders", "id": "kasha", "field": "Offers[+].ItemId",             "value": "wpn_mk_gold" },
+    { "op": "set", "table": "traders", "id": "kasha", "field": "Offers[last].Price",           "value": "120000" },
+    { "op": "set", "table": "traders", "id": "kasha", "field": "Offers[last].RequiredLevel",   "value": "4" },
+    { "op": "set", "table": "traders", "id": "kasha", "field": "Offers[last].RequiredLoyalty", "value": "2" },
+    { "op": "set", "table": "traders", "id": "kasha", "field": "Offers[last].Stock",           "value": "1" }
+  ]
+}

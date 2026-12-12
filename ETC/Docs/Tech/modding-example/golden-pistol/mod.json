@@ -1,0 +1,8 @@
+{
+  "id": "golden-pistol",
+  "name": "황금 권총 예시",
+  "author": "돌코프 개발",
+  "version": "1.0",
+  "description": "새 물건 하나를 만들어 총포상에게 팔게 하고, 머리색 하나를 더하는 예시 모드.",
+  "order": 0
+}

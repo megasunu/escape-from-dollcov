@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Progress;
+
+namespace Dollcov.Core.Profile
+{
+    [Serializable]
+    public class ItemSave
+    {
+        public int uid;
+        public string id;
+        public int count;
+        public float durability;
+        public int ammo;
+        public string ammoId;
+        public bool ins;
+        public int uses;
+        public int x;
+        public int y;
+        public bool rot;
+        /// <summary>"stash", "pockets", "slot:0"~"slot:3", "in:고유번호" (배낭 안)</summary>
+        public string where;
+    }
+
+    [Serializable]
+    public class KitSave
+    {
+        public int slot;
+        public int att;
+        public string id;
+        public int count;
+    }
+
+    [Serializable]
+    public class QuestSave
+    {
+        public string id;
+        public int progress;
+        public int status;
+    }
+
+    [Serializable]
+    public class ProfileSave
+    {
+        public int version = 1;
+        public string name;
+        public long money;
+        public int hair;
+        public int outfit;
+        public int hairStyle;
+        public int eyes;
+        public int accessory;
+        /// <summary>육체 (BodyPreset.ToText). 비어 있으면 예전 저장 파일이므로 hair·hairStyle·eyes 를 옮긴다.</summary>
+        public string body;
+        public List<string> bodySlots = new List<string>();
+        public int raids;
+        public int survived;
+        public int deaths;
+        public int kills;
+        public long earned;
+        public int eliteKills;
+        public int bossKills;
+        public long bestHaul;
+        public int operatorEscapes;
+        public List<string> escapedMaps = new List<string>();
+        public List<string> achievements = new List<string>();
+        public int dailyDay = -1;
+        public int dailyLevel = 1;
+        public int[] dailyProgress = new int[3];
+        public int dailyClaimed;
+        public long restockAt;
+        public List<string> stockKeys = new List<string>();
+        public List<int> stockCounts = new List<int>();
+        public long xp;
+        public long operatorReady;
+        public int[] skills = new int[4];
+        public List<KitSave> kit = new List<KitSave>();
+        public List<string> traderIds = new List<string>();
+        public List<long> traderSpent = new List<long>();
+        public int[] stations = new int[5];
+        public long generatorSince;
+        public List<QuestSave> quests = new List<QuestSave>();
+        public List<ItemSave> items = new List<ItemSave>();
+    }
+
+    /// <summary>
+    /// 프로필을 평평한 목록으로 바꿔 저장한다. (중첩 구조를 피해 어떤 직렬화 도구로도 저장 가능)
+    /// </summary>
+    public static class ProfileSerializer
+    {
+        public static ProfileSave ToSave(PlayerProfile p)
+        {
+            var s = new ProfileSave
+            {
+                name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
+                hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, accessory = p.AccessoryIndex,
+                raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
+                kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
+                eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
+                escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
+                dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
+                dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0),
+                restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                stations = (int[])p.StationLevels.Clone(),
+                skills = (int[])p.SkillXp.Clone(),
+                body = p.Body.ToText(),
+                bodySlots = new List<string>(p.BodySlots),
+            };
+            foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
+            foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
+            foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, id = k.Id, count = k.Count });
+            foreach (var kv in p.TraderSpent) { s.traderIds.Add(kv.Key); s.traderSpent.Add(kv.Value); }
+            foreach (var kv in p.StockBought) { s.stockKeys.Add(kv.Key); s.stockCounts.Add(kv.Value); }
+            foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
+            foreach (var it in p.Loadout.Secure.Items) Write(s.items, it, "secure");
+            for (int i = 0; i < p.Loadout.Slots.Length; i++)
+                if (p.Loadout.Slots[i] != null) Write(s.items, p.Loadout.Slots[i], "slot:" + i);
+            return s;
+        }
+
+        static void Write(List<ItemSave> list, ItemInstance it, string where)
+        {
+            list.Add(new ItemSave
+            {
+                uid = it.Uid, id = it.Def.Id, count = it.Count, durability = it.Durability, ammo = it.LoadedAmmo, ammoId = it.LoadedAmmoId, ins = it.Insured,
+                uses = it.UsesLeft, x = it.X, y = it.Y, rot = it.Rotated, where = where,
+            });
+            if (it.Contents != null)
+                foreach (var inner in it.Contents.Items) Write(list, inner, "in:" + it.Uid);
+            if (it.Attachments != null)
+                foreach (var a in it.Attachments)
+                    if (a != null) Write(list, a, "att:" + it.Uid);
+        }
+
+        public static PlayerProfile FromSave(ProfileSave s)
+        {
+            var p = new PlayerProfile
+            {
+                Name = string.IsNullOrEmpty(s.name) ? "대원" : s.name, Money = s.money,
+                HairColorIndex = s.hair, OutfitColorIndex = s.outfit,
+                HairStyleIndex = s.hairStyle, EyeColorIndex = s.eyes, AccessoryIndex = s.accessory,
+            };
+            p.Body = string.IsNullOrEmpty(s.body)
+                ? Dollcov.Core.Appearance.BodyPreset.FromLegacy(s.hair, s.hairStyle, s.eyes)
+                : Dollcov.Core.Appearance.BodyPreset.Parse(s.body);
+            if (s.bodySlots != null)
+                for (int i = 0; i < s.bodySlots.Count && i < p.BodySlots.Length; i++) p.BodySlots[i] = string.IsNullOrEmpty(s.bodySlots[i]) ? null : s.bodySlots[i];
+            p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
+            p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
+            p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
+            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
+            if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
+            p.RestockAt = s.restockAt;
+            p.GeneratorSince = s.generatorSince;
+            if (s.stockKeys != null && s.stockCounts != null)
+                for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
+            p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);
+            for (int i = 0; i < Dailies.PerDay; i++)
+            {
+                p.DailyProgress[i] = s.dailyProgress != null && i < s.dailyProgress.Length ? s.dailyProgress[i] : 0;
+                p.DailyClaimed[i] = (s.dailyClaimed & (1 << i)) != 0;
+            }
+            p.Experience = s.xp;
+            p.OperatorReadyAt = s.operatorReady;
+            if (s.kit != null)
+                foreach (var k in s.kit)
+                    if (ItemDatabase.Get(k.id) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = k.id, Count = Math.Max(1, k.count) });
+            if (s.skills != null)
+                for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
+            if (s.traderIds != null && s.traderSpent != null)
+                for (int i = 0; i < s.traderIds.Count && i < s.traderSpent.Count; i++) p.TraderSpent[s.traderIds[i]] = s.traderSpent[i];
+            if (s.stations != null)
+                for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
+            p.ApplyStashSize();
+            if (s.quests != null)
+                foreach (var q in s.quests)
+                    if (QuestDatabase.Get(q.id) != null)
+                        p.Quests.Add(new QuestState { Id = q.id, Progress = q.progress, Status = (QuestStatus)q.status });
+            QuestLogic.Refresh(p);
+
+            var byUid = new Dictionary<int, ItemInstance>();
+            var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
+            foreach (var e in s.items)
+            {
+                var def = ItemDatabase.Get(e.id);
+                if (def == null) continue; // 삭제된 물건은 건너뜀
+                var it = new ItemInstance(def, e.count)
+                {
+                    Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses, Insured = e.ins,
+                    LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
+                };
+                if (def.Weapon != null && e.durability <= 0f) it.Durability = Repair.GunMax; // 예전 저장 파일
+                ItemInstance.ReserveUid(e.uid);
+                it.Uid = e.uid;
+                byUid[e.uid] = it;
+                pending.Add(new KeyValuePair<ItemSave, ItemInstance>(e, it));
+            }
+
+            foreach (var kv in pending)
+            {
+                var e = kv.Key;
+                var it = kv.Value;
+                GridInventory target = null;
+                if (e.where == "stash") target = p.Stash;
+                else if (e.where == "pockets") target = p.Loadout.Pockets;
+                else if (e.where == "secure") target = p.Loadout.Secure;
+                else if (e.where != null && e.where.StartsWith("slot:"))
+                {
+                    if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < p.Loadout.Slots.Length
+                        && Loadout.Accepts((EquipSlot)slot, it.Def))
+                    {
+                        p.Loadout.Equip((EquipSlot)slot, it);
+                        continue;
+                    }
+                    target = p.Stash;
+                }
+                else if (e.where != null && e.where.StartsWith("att:"))
+                {
+                    if (int.TryParse(e.where.Substring(4), out int gunUid) && byUid.TryGetValue(gunUid, out var gun)
+                        && gun.Def.Weapon != null && it.Def.Attachment != null)
+                    {
+                        int ammo = gun.LoadedAmmo;
+                        gun.Attach(it);
+                        gun.LoadedAmmo = ammo; // 저장된 탄 수 그대로
+                        gun.OverflowAmmo = 0;
+                        continue;
+                    }
+                    target = p.Stash;
+                }
+                else if (e.where != null && e.where.StartsWith("in:"))
+                {
+                    if (int.TryParse(e.where.Substring(3), out int parent) && byUid.TryGetValue(parent, out var bag))
+                        target = bag.Contents;
+                }
+                if (target == null) target = p.Stash;
+                if (!target.TryPlace(it, e.x, e.y, e.rot) && !target.TryAdd(it))
+                    p.Stash.TryAdd(it);
+            }
+            return p;
+        }
+    }
+}

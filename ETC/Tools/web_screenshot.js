@@ -1,0 +1,139 @@
+// 브라우저판을 이 컴퓨터에서 띄워 게임 화면을 자동으로 찍는다.
+// 준비:
+//   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
+//   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번)
+// 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
+const { chromium } = require('playwright');
+const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
+require('fs').mkdirSync(out, { recursive: true });
+
+const STEPS = [
+  ['shot', '1_title'],
+  ['click', 241, 376], ['wait', 4000], ['shot', '2_hideout'],   // 은신처로
+  ['click', 828, 29], ['wait', 1500], ['shot', '2b_looks'],     // 외형 탭
+  ['click', 931, 29], ['wait', 1500], ['shot', '2c_records'],   // 기록 탭
+  ['click', 415, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
+  ['click', 1475, 29], ['wait', 2000], ['shot', '3_maps'],      // 출격 ▶
+  ['click', 293, 731], ['wait', 20000], ['shot', '4_raid'],     // 외곽 공장지대로 출격
+  ['press', 'Tab'], ['wait', 2000], ['shot', '6_inventory'], ['press', 'Tab'], ['wait', 500],
+  ['rhold', 1350, 300, 1500, '7_aim'],                          // 우클릭 정조준 (오른쪽 위를 겨눔)
+  ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
+];
+
+// 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준. 화면 아래쪽 단추는 세로 1200 기준 위치)
+const LOOKS_STEPS = [
+  ['click', 241, 376], ['wait', 4000],                          // 은신처로
+  ['click', 828, 29], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
+  ['click', 737, 1114], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
+  ['click', 132, 543], ['wait', 800],                           // 오드아이 켜기
+  ['click', 1256, 366], ['wait', 2000], ['shot', 'looks_3_oddeye'], // 오른쪽 눈동자 황금
+  ['click', 157, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
+  ['click', 630, 1153], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
+  ['click', 910, 1153], ['wait', 2000], ['shot', 'looks_5b_anatomy'],      // 세부 조각 보기 (개발용)
+  ['click', 737, 1114], ['wait', 2500], ['shot', 'looks_5c_anatomy_face'], // 얼굴
+  ['click', 416, 128], ['wait', 2500], ['shot', 'looks_5d_anatomy_hands'], // 손톱 탭 (손 보기)
+  ['click', 910, 1153], ['wait', 1000],                                   // 세부 조각 보기 끄기
+  ['click', 330, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
+  ['click', 416, 128], ['wait', 1500],                          // 손톱 탭
+  ['click', 1511, 364], ['wait', 2500], ['shot', 'looks_7_nails'], // 손톱 무작위
+  ['click', 71, 128], ['wait', 800],                            // 머리 탭
+  ['click', 1500, 1027], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
+  ['click', 657, 1114], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
+  ['click', 887, 1115], ['wait', 3000], ['shot', 'looks_10_skeleton'],     // 뼈대 보기 (개발용)
+  ['click', 701, 1149], ['wait', 2500], ['shot', 'looks_11_skeleton_head'],   // 뼈대 머리
+  ['click', 756, 1149], ['wait', 2500], ['shot', 'looks_12_skeleton_hand'],   // 뼈대 손
+  ['click', 811, 1149], ['wait', 2500], ['shot', 'looks_13_skeleton_foot'],   // 뼈대 발
+  ['click', 866, 1149], ['wait', 2500], ['shot', 'looks_14_skeleton_pelvis'], // 뼈대 골반
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_15_skeleton_side'],   // 뼈대 옆
+  ['click', 646, 1149], ['click', 737, 1114], ['wait', 7000], ['shot', 'looks_16_muscle'],      // 층: 근육
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_17_muscle_side'],                         // 근육 옆
+  ['click', 646, 1149], ['click', 817, 1114], ['wait', 6000], ['shot', 'looks_18_skin'],        // 층: 피부
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_19_skin_head'],                           // 피부 머리
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'looks_20_skin_side'],                           // 피부 옆
+  ['click', 646, 1149], ['wait', 1500],                                                            // 전신으로
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_21_hair_a'],                             // 무작위 머리 → 머리카락
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_22_hair_b'],
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_23_hair_c'],
+  ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_24_hair_d'],
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_25_hair_head'],                           // 머리 가까이
+];
+
+// 피부 확인 (skin): 뼈대 보기 → 피부 층에서 전신·골반·발·옆·머리. SCALE=2 를 주면 두 배 해상도로 찍는다.
+const SKIN_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['click', 828, 29], ['wait', 2500],
+  ['click', 887, 1115], ['wait', 3000],
+  ['click', 817, 1114], ['wait', 7000], ['shot', 'skin_1_full'],
+  ['click', 866, 1149], ['wait', 3000], ['shot', 'skin_2_pelvis'],
+  ['click', 811, 1149], ['wait', 3000], ['shot', 'skin_3_foot'],
+  ['click', 921, 1149], ['wait', 4000], ['shot', 'skin_4_side'],
+  ['click', 701, 1149], ['wait', 3000], ['shot', 'skin_5_head'],
+  ['click', 646, 1149], ['wait', 3000], ['shot', 'skin_6_full'],
+];
+
+// 머리카락 (hair): 피부 층 전신 보기에서 무작위 머리를 여러 번 바꿔 찍는다 (SCALE=2 권장).
+const HAIR_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['click', 828, 29], ['wait', 2500],
+  ['click', 887, 1115], ['wait', 3000],
+  ['click', 817, 1114], ['wait', 7000],
+];
+for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 3000], ['shot', 'hair_' + String(i).padStart(2, '0')]);
+
+// 왼쪽 꾸미기 칸을 아래로 내리며 찍기 (단추 자리 찾기용)
+const SCROLL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 828, 29], ['wait', 2500], ['shot', 'scroll_0']];
+for (let i = 1; i <= 6; i++) SCROLL_STEPS.push(['drag', 540, 200 + (i - 1) * 120, 120], ['wait', 800], ['shot', 'scroll_' + i]);
+
+// 뒷머리 모양마다 (hairs): 왼쪽 칸 맨 아래 앞머리·옆머리·뒷머리 단추를 눌러 피부 층 정면·옆을 찍는다 (SCALE=2 권장).
+// 단추 자리는 꾸미기 칸을 맨 아래로 내린 상태 기준 (scroll 모드로 확인). 뒷머리는 BaseBody.cs 순서대로 3열.
+const FRONT = { '일자': [173, 555], '옆으로 넘긴': [280, 555], '갈라진': [386, 555], '삐친': [173, 583], '없음': [280, 583], '가운데로 모인': [386, 583], '흐트러진': [173, 612] };
+const SIDE = { '짧은': [173, 682], '없음': [280, 682], '귀 덮는': [386, 682], '가슴까지': [173, 714], '얼굴 감싸는': [280, 714], '흐트러진': [386, 714] };
+const BACKS = [['트윈테일', '일자', '없음'], ['포니테일', '없음', '없음'], ['단발', '옆으로 넘긴', '짧은'], ['롱헤어', '일자', '가슴까지'],
+  ['똥머리', '일자', '없음'], ['롱헤어 스트레이트', '일자', '없음'], ['롱헤어 웨이브', '갈라진', '없음'], ['히메컷', '일자', '없음'],
+  ['사이드 포니테일', '일자', '없음'], ['양갈래머리', '일자', '없음'], ['땋은머리', '일자', '없음'], ['옆으로 땋은머리', '일자', '없음'],
+  ['하프업', '없음', '없음'], ['양쪽 똥머리', '일자', '귀 덮는'], ['숏컷', '흐트러진', '흐트러진'], ['짧은 트윈테일', '가운데로 모인', '얼굴 감싸는'],
+  ['층진 단발', '갈라진', '없음'], ['울프컷', '삐친', '흐트러진'], ['낮게 묶은 머리', '없음', '없음'], ['옆가르마 단발', '없음', '없음'], ['중단발', '없음', '없음']];
+const HAIRS_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 828, 29], ['wait', 2500]];
+for (let i = 0; i < 6; i++) HAIRS_STEPS.push(['drag', 540, 200 + i * 120, 120], ['wait', 300]);
+HAIRS_STEPS.push(['click', 887, 1115], ['wait', 3000], ['click', 817, 1114], ['wait', 7000]);
+BACKS.forEach(([name, f, sd], i) => {
+  const x = 173 + (i % 3) * 107, y = 786 + Math.floor(i / 3) * 30;
+  const n = String(i + 1).padStart(2, '0');
+  HAIRS_STEPS.push(['click', ...FRONT[f]], ['wait', 300], ['click', ...SIDE[sd]], ['wait', 300], ['click', x, y], ['wait', 3500], ['shot', 'hairs_' + n + '_front'],
+    ['click', 921, 1149], ['wait', 3500], ['shot', 'hairs_' + n + '_side'], ['click', 646, 1149], ['wait', 2500]);
+});
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
+  const logs = [];
+  page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
+  page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+  await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765/index.html');
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(4000);
+    if (await page.evaluate(() => { const b = document.querySelector('#unity-loading-bar'); return !b || b.style.display === 'none'; })) break;
+  }
+  await page.waitForTimeout(6000);
+  const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : STEPS)) {
+    const b = await box();
+    const k = b.width / 1600;
+    if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
+    else if (st[0] === 'click') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); }
+    else if (st[0] === 'wait') await page.waitForTimeout(st[1]);
+    else if (st[0] === 'key') { await page.keyboard.down(st[1]); await page.waitForTimeout(st[2]); await page.keyboard.up(st[1]); }
+    else if (st[0] === 'press') await page.keyboard.press(st[1]);
+    else if (st[0] === 'rhold') {   // 마우스를 옮겨 우클릭을 누른 채 기다렸다가 찍고 놓는다
+      await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
+      await page.mouse.down({ button: 'right' }); await page.waitForTimeout(st[3]);
+      await page.screenshot({ path: out + st[4] + '.png', clip: b }); await page.mouse.up({ button: 'right' });
+    }
+    else if (st[0] === 'drag') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + st[1] * k, b.y + (st[2] + st[3] * i / 10) * k); await page.waitForTimeout(50); } await page.mouse.up(); }
+    else if (st[0] === 'wheelat') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, st[3] / 5); await page.waitForTimeout(100); } }
+    else if (st[0] === 'wheel') { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, st[1] / 6); await page.waitForTimeout(150); } }
+  }
+  console.log(logs.length ? logs.join('\n') : '게임 오류 기록 없음');
+  await browser.close();
+})();

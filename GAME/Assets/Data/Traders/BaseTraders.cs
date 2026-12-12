@@ -1,0 +1,95 @@
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+
+namespace Dollcov.Data
+{
+    /// <summary>기본 상인과 판매 목록. 물건 목록이 먼저 등록되어 있어야 한다.</summary>
+    public static class BaseTraders
+    {
+        public static void Register()
+        {
+            TraderDatabase.Register(Mira());
+            TraderDatabase.Register(Kasha());
+        }
+
+        /// <summary>보급상: 의료품, 음식, 방어구, 가방, 재료.</summary>
+        static Trader Mira()
+        {
+            var t = new Trader
+            {
+                Id = "mira", Name = "보급상 미라", Specialty = "의료품 · 음식 · 방어구 · 가방 · 재료",
+                Greeting = "살아서 돌아왔네? 필요한 거 있으면 말해.", BuyRate = 0.55f,
+            };
+            t.CategoryRates[ItemCategory.Medical] = 0.6f;
+            t.CategoryRates[ItemCategory.Food] = 0.6f;
+            t.CategoryRates[ItemCategory.Weapon] = 0.45f;
+            t.CategoryRates[ItemCategory.Attachment] = 0.45f;
+            t.Offer("wpn_p9");
+            t.Offer("ammo_9", 30);
+            t.Offer("food_bar", 1, 1.3f);
+            t.Offer("drink_water", 1, 1.3f);
+            t.Offer("drink_soda", 1, 1.3f);
+            t.Offer("food_can", 1, 1.3f, 2);
+            t.Offer("med_bandage");
+            t.Offer("med_tourniquet");
+            t.Offer("med_splint");
+            t.Offer("med_kit");
+            t.Offer("med_painkiller", 1, 1.25f, 2);
+            t.Offer("med_surgery", 1, 1.4f, 5, 2);
+            t.Offer("hel_light", 1, 1.25f, 2);
+            t.Offer("hel_heavy", 1, 1.4f, 5, 2);
+            t.Offer("arm_light");
+            t.Offer("arm_tactical", 1, 1.4f, 4, 2);
+            t.Offer("arm_heavy", 1, 1.55f, 7, 3);
+            t.Offer("bag_small");
+            t.Offer("bag_tactical", 1, 1.25f, 2);
+            t.Offer("mat_powder", 1, 1.4f, 2);
+            t.Offer("mat_cloth", 2, 1.4f);
+            t.Offer("mat_chem", 1, 1.5f, 3, 2);
+            t.Offer("mat_battery", 1, 1.5f, 4, 3);
+            t.Offer("key_cache", 1, 1.6f, 3, 2);
+            return t;
+        }
+
+        /// <summary>총포상: 무기, 탄, 부착물, 수류탄.</summary>
+        static Trader Kasha()
+        {
+            var t = new Trader
+            {
+                Id = "kasha", Name = "총포상 카샤", Specialty = "무기 · 탄 · 부착물 · 수류탄",
+                Greeting = "총은 거짓말을 안 해. 돈만 제대로 내면 나도 안 하지.", BuyRate = 0.4f,
+            };
+            t.CategoryRates[ItemCategory.Weapon] = 0.62f;
+            t.CategoryRates[ItemCategory.Ammo] = 0.6f;
+            t.CategoryRates[ItemCategory.Attachment] = 0.62f;
+            t.CategoryRates[ItemCategory.Throwable] = 0.6f;
+            t.CategoryRates[ItemCategory.Valuable] = 0.5f;
+            t.Offer("wpn_p9", 1, 1.2f);
+            t.Offer("wpn_mk");
+            t.Offer("wpn_mp", 1, 1.25f, 2);
+            t.Offer("wpn_carbine", 1, 1.35f, 3, 2);
+            t.Offer("wpn_bolt", 1, 1.45f, 5, 2);
+            t.Offer("wpn_lmg", 1, 1.6f, 8, 3);
+            t.Offer("wpn_sg", 1, 1.25f, 2);
+            t.Offer("wpn_ar", 1, 1.4f, 3, 2);
+            t.Offer("wpn_dmr", 1, 1.5f, 6, 3);
+            t.Offer("ammo_9", 30, 1.2f);
+            t.Offer("ammo_12g", 10, 1.25f, 2);
+            t.Offer("ammo_556", 30, 1.25f, 3);
+            t.Offer("ammo_762", 10, 1.3f, 5, 2);
+            t.Offer("ammo_12g_slug", 10, 1.3f, 2, 2);
+            t.Offer("ammo_9_ap", 30, 1.35f, 3, 2);
+            t.Offer("ammo_556_ap", 30, 1.4f, 5, 3);
+            t.Offer("ammo_762_ap", 10, 1.5f, 7, 3);
+            t.Offer("thr_frag", 1, 1.3f, 2);
+            t.Offer("thr_smoke", 1, 1.3f, 2);
+            t.Offer("thr_flash", 1, 1.3f, 3);
+            t.Offer("att_comp", 1, 1.3f, 2);
+            t.Offer("att_dot", 1, 1.3f, 3);
+            t.Offer("att_suppressor", 1, 1.4f, 4, 2);
+            t.Offer("att_mag", 1, 1.35f, 4, 2);
+            t.Offer("att_scope", 1, 1.5f, 6, 3);
+            return t;
+        }
+    }
+}

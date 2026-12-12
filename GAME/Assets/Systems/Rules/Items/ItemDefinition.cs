@@ -1,0 +1,156 @@
+namespace Dollcov.Core.Items
+{
+    public enum ItemCategory
+    {
+        Weapon,
+        Ammo,
+        Medical,
+        Armor,
+        Backpack,
+        Valuable,
+        Material,
+        Throwable,
+        Helmet,
+        Attachment,
+        Food,
+        Key,
+    }
+
+    public enum AttachmentSlot
+    {
+        Muzzle,
+        Optic,
+        Magazine,
+    }
+
+    public enum ItemRarity
+    {
+        Common,
+        Uncommon,
+        Rare,
+        Legendary,
+    }
+
+    public sealed class WeaponStats
+    {
+        public float Damage;
+        /// <summary>발사 간격(초).</summary>
+        public float FireInterval;
+        public int MagazineSize;
+        public float ReloadTime;
+        /// <summary>탄 퍼짐(도).</summary>
+        public float Spread;
+        public float Range = 80f;
+        public bool Automatic;
+        public int Pellets = 1;
+        /// <summary>방어구 관통력 0~1.</summary>
+        public float Penetration;
+        /// <summary>총소리가 들리는 거리(미터).</summary>
+        public float NoiseRadius = 55f;
+        public string AmmoId;
+    }
+
+    public sealed class ArmorStats
+    {
+        /// <summary>방호 등급 1~6.</summary>
+        public int ArmorClass;
+        public float MaxDurability;
+    }
+
+    public sealed class ThrowableStats
+    {
+        public float Damage = 120f;
+        public float Radius = 6f;
+        public float Fuse = 2.6f;
+        public float ThrowRange = 18f;
+        /// <summary>터지면 피해 대신 연막을 퍼뜨린다.</summary>
+        public bool Smoke;
+        /// <summary>터지면 피해 대신 주변을 눈멀게 한다.</summary>
+        public bool Flash;
+        public float SmokeDuration = 25f;
+    }
+
+    /// <summary>탄 종류별 성능. 같은 구경이면 같은 총에 들어간다.</summary>
+    public sealed class AmmoStats
+    {
+        public string Caliber;
+        public float DamageMul = 1f;
+        /// <summary>0 이상이면 총의 관통력 대신 쓴다.</summary>
+        public float Penetration = -1f;
+        /// <summary>0보다 크면 산탄 수를 바꾼다 (예: 슬러그 1발).</summary>
+        public int Pellets;
+        public float SpreadMul = 1f;
+    }
+
+    public sealed class AttachmentStats
+    {
+        public AttachmentSlot Slot;
+        public float SpreadMul = 1f;
+        public float NoiseMul = 1f;
+        public float DamageMul = 1f;
+        public float RangeMul = 1f;
+        public float MagazineMul = 1f;
+        public float ReloadMul = 1f;
+    }
+
+    public sealed class BackpackStats
+    {
+        public int GridWidth;
+        public int GridHeight;
+    }
+
+    public sealed class MedicalStats
+    {
+        /// <summary>총 치료량. 0이면 치료 기능 없음.</summary>
+        public float HealPool;
+        public float HealPerSecond = 30f;
+        public bool StopsLightBleeding;
+        public bool StopsHeavyBleeding;
+        public bool FixesFracture;
+        /// <summary>파괴된 팔다리를 되살린다.</summary>
+        public bool RestoresDestroyed;
+        /// <summary>진통 효과 지속 시간(초).</summary>
+        public float PainkillerDuration;
+        public float UseTime = 2f;
+        /// <summary>사용 가능 횟수. 치료량 방식이면 무시.</summary>
+        public int Uses = 1;
+        /// <summary>먹으면 채워지는 기력 (음식).</summary>
+        public float Energy;
+        /// <summary>마시면 채워지는 수분 (음료).</summary>
+        public float Hydration;
+    }
+
+    public sealed class ItemDefinition
+    {
+        public string Id;
+        public string Name;
+        public string ShortName;
+        public string Description;
+        public ItemCategory Category;
+        public ItemRarity Rarity;
+        public int Width = 1;
+        public int Height = 1;
+        public int MaxStack = 1;
+        public int BasePrice;
+        /// <summary>전리품 표에서 뽑힐 가중치.</summary>
+        public int LootWeight = 10;
+
+        public WeaponStats Weapon;
+        public ArmorStats Armor;
+        public BackpackStats Backpack;
+        public MedicalStats Medical;
+        public ThrowableStats Throwable;
+        public AttachmentStats Attachment;
+        public AmmoStats Ammo;
+        /// <summary>방어구일 때 머리 보호용인지.</summary>
+        public bool ProtectsHead;
+
+        /// <summary>표시용 색상 (0xRRGGBB).</summary>
+        public int Color = 0x808080;
+
+        public bool IsStackable => MaxStack > 1;
+
+        /// <summary>한 개(묶음이면 한 발·한 개)의 무게(킬로그램). 0이면 종류와 크기로 정한다.</summary>
+        public float Weight;
+    }
+}

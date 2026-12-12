@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Progress;
+
+namespace Dollcov.Core.Profile
+{
+    public enum EquipSlot
+    {
+        Primary,
+        Secondary,
+        Armor,
+        Backpack,
+        Helmet,
+    }
+
+    /// <summary>
+    /// 몸에 지닌 장비. 출격 시 함께 들어가고, 사망 시 보안 상자 안의 것만 남고 모두 잃는다.
+    /// </summary>
+    public sealed class Loadout
+    {
+        public readonly ItemInstance[] Slots = new ItemInstance[5];
+        public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
+        /// <summary>보안 상자: 죽어도 잃지 않는 작은 칸.</summary>
+        public readonly GridInventory Secure = new GridInventory(2, 2, "보안 상자") { Accept = it => it.Contents == null };
+
+        public ItemInstance Get(EquipSlot s) => Slots[(int)s];
+
+        public GridInventory BackpackGrid => Get(EquipSlot.Backpack)?.Contents;
+
+        public static bool Accepts(EquipSlot slot, ItemDefinition def)
+        {
+            switch (slot)
+            {
+                case EquipSlot.Primary: return def.Weapon != null;
+                case EquipSlot.Secondary: return def.Weapon != null && def.Width <= 2;
+                case EquipSlot.Armor: return def.Armor != null && !def.ProtectsHead;
+                case EquipSlot.Helmet: return def.Armor != null && def.ProtectsHead;
+                case EquipSlot.Backpack: return def.Backpack != null;
+                default: return false;
+            }
+        }
+
+        /// <summary>슬롯에 넣는다. 원래 들어 있던 물건을 돌려준다(없으면 null).</summary>
+        public ItemInstance Equip(EquipSlot slot, ItemInstance item)
+        {
+            if (item != null && !Accepts(slot, item.Def)) throw new InvalidOperationException("이 칸에 넣을 수 없는 물건입니다.");
+            var old = Slots[(int)slot];
+            item?.Owner?.Remove(item);
+            Slots[(int)slot] = item;
+            return old;
+        }
+
+        public ItemInstance Unequip(EquipSlot slot)
+        {
+            var old = Slots[(int)slot];
+            Slots[(int)slot] = null;
+            return old;
+        }
+
+        public EquipSlot? SlotOf(ItemInstance item)
+        {
+            for (int i = 0; i < Slots.Length; i++) if (Slots[i] == item) return (EquipSlot)i;
+            return null;
+        }
+
+        /// <summary>주머니와 배낭에서 탄을 센다.</summary>
+        public int CountCarried(string defId)
+        {
+            int n = Pockets.CountOf(defId) + Secure.CountOf(defId);
+            if (BackpackGrid != null) n += BackpackGrid.CountOf(defId);
+            return n;
+        }
+
+        public int ConsumeCarried(string defId, int amount)
+        {
+            int got = Pockets.Consume(defId, amount);
+            if (got < amount && BackpackGrid != null) got += BackpackGrid.Consume(defId, amount - got);
+            if (got < amount) got += Secure.Consume(defId, amount - got);
+            return got;
+        }
+
+        /// <summary>주머니 → 배낭 순서로 넣는다.</summary>
+        public bool TryAddCarried(ItemInstance item)
+        {
+            if (Pockets.TryAdd(item)) return true;
+            return BackpackGrid != null && BackpackGrid.TryAdd(item);
+        }
+
+        public ItemInstance FindCarried(Predicate<ItemInstance> match)
+        {
+            var it = Pockets.Find(match);
+            if (it == null && BackpackGrid != null) it = BackpackGrid.Find(match);
+            if (it == null) it = Secure.Find(match);
+            return it;
+        }
+
+        /// <summary>들고 있는 무게. 이 무게를 넘으면 느려진다.</summary>
+        public const float LightLimit = 22f;
+        /// <summary>이 무게를 넘으면 달릴 수 없고 아주 느려진다.</summary>
+        public const float HeavyLimit = 40f;
+
+        public float TotalWeight()
+        {
+            float w = 0f;
+            foreach (var it in Pockets.Items) w += it.Weight;
+            foreach (var it in Secure.Items) w += it.Weight;
+            foreach (var s in Slots) if (s != null) w += s.Weight;
+            return w;
+        }
+
+        /// <summary>무게에 따른 이동 속도 배율 (1 = 정상).</summary>
+        public static float WeightSpeedFactor(float kg)
+        {
+            if (kg <= LightLimit) return 1f;
+            if (kg <= HeavyLimit) return 1f - 0.25f * (kg - LightLimit) / (HeavyLimit - LightLimit);
+            return Math.Max(0.45f, 0.75f - 0.02f * (kg - HeavyLimit));
+        }
+
+        public int TotalValue()
+        {
+            int v = Pockets.TotalValue() + Secure.TotalValue();
+            foreach (var s in Slots) if (s != null) v += s.Value;
+            return v;
+        }
+
+        public IEnumerable<ItemInstance> AllTopLevel()
+        {
+            foreach (var s in Slots) if (s != null) yield return s;
+            foreach (var it in Pockets.Items) yield return it;
+            foreach (var it in Secure.Items) yield return it;
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < Slots.Length; i++) Slots[i] = null;
+            Pockets.Clear();
+        }
+
+        /// <summary>사망: 보안 상자 안의 것만 남기고 모두 잃는다.</summary>
+        public void LoseOnDeath() => Clear();
+    }
+
+    public sealed class ProfileStats
+    {
+        public int Raids;
+        public int Survived;
+        public int Deaths;
+        public int Kills;
+        public long TotalEarned;
+        public int EliteKills;
+        public int BossKills;
+        /// <summary>한 번의 출격에서 가장 많이 번 금액.</summary>
+        public long BestHaul;
+        public int OperatorEscapes;
+        /// <summary>살아서 탈출해 본 지역들.</summary>
+        public readonly HashSet<string> EscapedMaps = new HashSet<string>();
+    }
+
+    public sealed class PlayerProfile
+    {
+        public const int StashWidth = 10;
+        public const int StashHeight = 28;
+
+        public string Name = "대원";
+        public long Money;
+        public GridInventory Stash { get; private set; } = new GridInventory(StashWidth, StashHeight, "창고");
+        public long Experience;
+        /// <summary>임시 대원으로 다시 나갈 수 있는 시각 (유닉스 초).</summary>
+        public long OperatorReadyAt;
+        public readonly List<QuestState> Quests = new List<QuestState>();
+        public readonly int[] StationLevels = new int[5];
+        /// <summary>발전기에서 마지막으로 돈을 거둔 시각 (0이면 아직 가동 전).</summary>
+        public long GeneratorSince;
+        /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>
+        public readonly Dictionary<string, long> TraderSpent = new Dictionary<string, long>();
+        /// <summary>능력치 경험치 (Skills 참고).</summary>
+        public readonly int[] SkillXp = new int[4];
+        /// <summary>지난 출격 장비 목록 (다시 사기용).</summary>
+        public readonly List<KitEntry> LastKit = new List<KitEntry>();
+        /// <summary>이룬 업적 이름표.</summary>
+        public readonly HashSet<string> Achievements = new HashSet<string>();
+        /// <summary>일일 의뢰: 날짜, 그날의 등급, 진행, 보상 받음.</summary>
+        public int DailyDay = -1;
+        public int DailyLevel = 1;
+        public readonly int[] DailyProgress = new int[Dailies.PerDay];
+        public readonly bool[] DailyClaimed = new bool[Dailies.PerDay];
+        /// <summary>상인 재고: 이번 재입고 동안 산 수, 다음 재입고 시각.</summary>
+        public readonly Dictionary<string, int> StockBought = new Dictionary<string, int>();
+        public long RestockAt;
+
+        /// <summary>경험치로 계산한 등급 (1부터).</summary>
+        public int Level => LevelForXp(Experience);
+
+        public static long XpForLevel(int level)
+        {
+            // 2등급 1000, 3등급 2500, 4등급 4500 … (점점 늘어남)
+            long total = 0;
+            for (int l = 2; l <= level; l++) total += 500 + 500L * (l - 1);
+            return total;
+        }
+
+        public static int LevelForXp(long xp)
+        {
+            int lv = 1;
+            while (lv < 30 && xp >= XpForLevel(lv + 1)) lv++;
+            return lv;
+        }
+
+        /// <summary>경험치를 더하고, 등급이 올랐으면 true.</summary>
+        public bool AddXp(long amount)
+        {
+            int before = Level;
+            Experience += System.Math.Max(0, amount);
+            return Level > before;
+        }
+
+        /// <summary>창고 시설 단계에 맞춰 창고 크기를 바꾼다. 물건 위치는 그대로 둔다.</summary>
+        public void ApplyStashSize()
+        {
+            int h = StashHeight + HideoutLogic.ExtraStashRows(StationLevels[(int)StationType.Storage]);
+            if (h == Stash.Height) return;
+            var old = Stash;
+            var grid = new GridInventory(StashWidth, h, "창고");
+            var items = new List<ItemInstance>(old.Items);
+            old.Clear();
+            var overflow = new List<ItemInstance>();
+            foreach (var it in items)
+                if (!grid.TryPlace(it, it.X, it.Y, it.Rotated)) overflow.Add(it);
+            foreach (var it in overflow) grid.TryAdd(it);
+            Stash = grid;
+        }
+        public readonly Loadout Loadout = new Loadout();
+        public readonly ProfileStats Stats = new ProfileStats();
+        /// <summary>의상 색과 장식 번호 (의상·장신구 체계가 생기기 전까지 쓰는 임시 방식).</summary>
+        public int OutfitColorIndex;
+        public int AccessoryIndex;
+        /// <summary>예전 저장 파일의 머리색·머리 모양·눈 색 번호. 처음 불러올 때 Body 로 옮긴다.</summary>
+        public int HairColorIndex;
+        public int HairStyleIndex;
+        public int EyeColorIndex;
+        /// <summary>육체 (머리, 상체, 하체, 피부·체형, 손톱).</summary>
+        public Dollcov.Core.Appearance.BodyPreset Body = Dollcov.Core.Appearance.BodyPreset.PlayerDefault();
+        /// <summary>육체 저장 칸 3개 (BodyPreset.ToText). 비면 빈 칸.</summary>
+        public readonly string[] BodySlots = new string[3];
+
+        public static PlayerProfile CreateNew()
+        {
+            var p = new PlayerProfile { Money = 60000 };
+            p.Loadout.Equip(EquipSlot.Secondary, ItemDatabase.Create("wpn_p9"));
+            p.Loadout.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("ammo_9", 45));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_bandage"));
+            p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_kit"));
+
+            p.Stash.TryAdd(ItemDatabase.Create("wpn_mk"));
+            p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            p.Stash.TryAdd(ItemDatabase.Create("arm_light"));
+            p.Stash.TryAdd(ItemDatabase.Create("drink_water"));
+            p.Stash.TryAdd(ItemDatabase.Create("food_bar"));
+            p.Stash.TryAdd(ItemDatabase.Create("key_cache"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_bandage"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_splint"));
+            p.Stash.TryAdd(ItemDatabase.Create("med_painkiller"));
+            p.Stash.TryAdd(ItemDatabase.Create("thr_frag"));
+            p.Stash.TryAdd(ItemDatabase.Create("mat_cloth", 3));
+            QuestLogic.Refresh(p);
+            return p;
+        }
+
+        /// <summary>파산 방지: 무기가 하나도 없고 돈도 부족하면 구호 물자를 준다.</summary>
+        public bool GrantReliefIfBroke()
+        {
+            bool hasWeapon = Loadout.Get(EquipSlot.Primary) != null || Loadout.Get(EquipSlot.Secondary) != null
+                             || Stash.Find(i => i.Def.Weapon != null) != null;
+            if (hasWeapon || Money >= 15000) return false;
+            Stash.TryAdd(ItemDatabase.Create("wpn_p9"));
+            Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
+            Stash.TryAdd(ItemDatabase.Create("med_bandage"));
+            return true;
+        }
+    }
+}

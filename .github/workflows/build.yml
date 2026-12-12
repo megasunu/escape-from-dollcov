@@ -1,0 +1,82 @@
+# 게임 빌드: 브라우저판을 만들어 깃허브 페이지에 올리고, 윈도우판은 내려받을 수 있게 남긴다.
+# 필요한 비밀값 (저장소 Settings → Secrets and variables → Actions):
+#   UNITY_LICENSE  — 유니티 사용 허가 파일(Unity_lic.ulf)의 내용 전체
+#   UNITY_EMAIL    — 유니티 계정 이메일
+#   UNITY_PASSWORD — 유니티 계정 비밀번호
+# 자세한 안내: ETC/Docs/Tech/online-build.md
+name: 게임 빌드
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["GAME/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 빌드 (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [WebGL, StandaloneWindows64]
+    steps:
+      - name: 디스크 공간 확보
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: false
+          haskell: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: 유니티 준비 파일 임시 저장소
+        uses: actions/cache@v4
+        with:
+          path: GAME/Library
+          key: library-${{ matrix.target }}-${{ hashFiles('GAME/Packages/**', 'GAME/ProjectSettings/**') }}
+          restore-keys: library-${{ matrix.target }}-
+
+      - name: 유니티로 빌드
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: GAME
+          targetPlatform: ${{ matrix.target }}
+          buildName: Dollcov
+          buildsPath: build
+          buildMethod: Dollcov.EditorTools.CiBuild.Build
+          # 유니티 6000.3 계열 실행 환경은 4판부터 있다 (기본값 3판은 없어서 시작이 안 됨)
+          containerRegistryImageVersion: '4'
+
+      - name: 빌드 결과 보관 (Actions 화면에서 내려받기)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dollcov-${{ matrix.target }}
+          path: build/${{ matrix.target }}
+          retention-days: 14
+
+      - name: 브라우저판을 깃허브 페이지에 올리기
+        if: matrix.target == 'WebGL'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: build/WebGL/Dollcov
+          force_orphan: true
+          commit_message: "Publish browser build"
+
+permissions:
+  contents: write
