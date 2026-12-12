@@ -1,0 +1,320 @@
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+
+namespace Dollcov.Core.Progress
+{
+    /// <summary>동료 인형이 은신처에 들어오는 방식.</summary>
+    public enum CompanionJoin
+    {
+        /// <summary>출격 지역에서 고장 난 채 발견해 데려와 고친다.</summary>
+        Rescue,
+        /// <summary>스스로 살아가는 인형을 만나 조건을 채우면 합류한다.</summary>
+        Recruit,
+    }
+
+    /// <summary>
+    /// 동료 인형 한 명. 각자 맡은 시설이 있고, 합류하면 그 시설의 4단계가,
+    /// 신뢰도를 끝까지 올리고 전용 의뢰를 마치면 5단계가 열린다. 목록은 Data/Hideout 에 있다.
+    /// </summary>
+    public sealed class CompanionDefinition
+    {
+        public string Id;
+        public string Name;
+        /// <summary>역할 이름 (요리사, 정비사 …).</summary>
+        public string Role;
+        /// <summary>전쟁 전 용도.</summary>
+        public string Origin;
+        public string Description;
+        public StationType Station;
+        public CompanionJoin Join;
+
+        // ── 합류 조건 ──
+        public int RequiredLevel = 1;
+        /// <summary>살아서 탈출한 횟수.</summary>
+        public int RequiredSurvived;
+        /// <summary>살아서 탈출해 본 지역 (비우면 조건 없음).</summary>
+        public string RequiredMap;
+        /// <summary>맡을 시설이 이 단계 이상이어야 한다.</summary>
+        public int RequiredStationLevel;
+        public int JoinMoney;
+        /// <summary>합류할 때 건네는 물건 (구조라면 수리 부품).</summary>
+        public List<KeyValuePair<string, int>> JoinItems = new List<KeyValuePair<string, int>>();
+        /// <summary>합류 전 안내 문구 (어디서 만나는지).</summary>
+        public string Hint;
+        /// <summary>합류할 때 하는 말.</summary>
+        public string JoinLine;
+
+        // ── 관계 ──
+        /// <summary>대화할 때 돌아가며 하는 말.</summary>
+        public List<string> Lines = new List<string>();
+        /// <summary>좋아하는 선물 (물건 이름표).</summary>
+        public List<string> LikedGifts = new List<string>();
+
+        // ── 전용 의뢰 (신뢰도 최대에서 열림) ──
+        public string StoryTitle;
+        public string StoryText;
+        public List<KeyValuePair<string, int>> StoryItems = new List<KeyValuePair<string, int>>();
+        public string StoryDoneLine;
+
+        // ── 출격 지원 (신뢰도 2단계부터) ──
+        public string SupportItem;
+        public int SupportCount = 1;
+    }
+
+    /// <summary>프로필에 저장되는 동료 한 명의 상태.</summary>
+    public sealed class CompanionState
+    {
+        public string Id;
+        public bool Joined;
+        public int Trust;
+        public bool StoryDone;
+        /// <summary>마지막으로 대화·선물한 출격 번호 (출격 한 번에 한 번씩).</summary>
+        public int TalkRaid = -1;
+        public int GiftRaid = -1;
+        /// <summary>이번 귀환 동안 제작으로 얻은 신뢰도.</summary>
+        public int CraftRaid = -1;
+        public int CraftTrust;
+        public int LineIndex;
+    }
+
+    public static class CompanionDatabase
+    {
+        static readonly List<CompanionDefinition> s_All = new List<CompanionDefinition>();
+
+        public static IReadOnlyList<CompanionDefinition> All => s_All;
+
+        public static CompanionDefinition Get(string id)
+        {
+            foreach (var c in s_All) if (c.Id == id) return c;
+            return null;
+        }
+
+        /// <summary>이 시설을 맡는 동료 (없으면 null).</summary>
+        public static CompanionDefinition ForStation(StationType t)
+        {
+            foreach (var c in s_All) if (c.Station == t) return c;
+            return null;
+        }
+
+        public static void Register(CompanionDefinition c) => Registry.Put(s_All, c, x => x.Id);
+        public static bool Remove(string id) => s_All.RemoveAll(c => c.Id == id) > 0;
+        public static void Clear() => s_All.Clear();
+    }
+
+    public static class CompanionLogic
+    {
+        /// <summary>신뢰도 단계별 누적 점수. [1]이 1단계.</summary>
+        public static readonly int[] TrustSteps = { 0, 100, 300, 600, 1000, 1500 };
+        public const int MaxTrustLevel = 5;
+        public static readonly string[] TrustNames = { "낯섦", "경계 풀림", "익숙함", "믿음", "깊은 믿음", "가족" };
+
+        public const int TalkTrust = 10;
+        public const int LikedGiftTrust = 30;
+        public const int GiftTrust = 10;
+        public const int CraftTrustEach = 2;
+        public const int CraftTrustCap = 20;
+        /// <summary>출격 지원을 시작하는 신뢰도 단계.</summary>
+        public const int SupportLevel = 2;
+        /// <summary>한 번 출격할 때 지원을 받는 동료 수.</summary>
+        public const int MaxSupporters = 3;
+
+        public enum Result { Ok, NotMet, NoMoney, NoItems, AlreadyJoined, NotJoined, AlreadyToday, NotLiked, NoBond, AlreadyDone }
+
+        public static CompanionState StateOf(PlayerProfile p, string id)
+        {
+            foreach (var s in p.Companions) if (s.Id == id) return s;
+            var n = new CompanionState { Id = id };
+            p.Companions.Add(n);
+            return n;
+        }
+
+        static CompanionState Find(PlayerProfile p, string id)
+        {
+            foreach (var s in p.Companions) if (s.Id == id) return s;
+            return null;
+        }
+
+        public static bool IsJoined(PlayerProfile p, string id) => Find(p, id)?.Joined == true;
+
+        public static int TrustLevel(int trust)
+        {
+            int lv = 0;
+            while (lv < MaxTrustLevel && trust >= TrustSteps[lv + 1]) lv++;
+            return lv;
+        }
+
+        public static int TrustLevelOf(PlayerProfile p, string id) => TrustLevel(Find(p, id)?.Trust ?? 0);
+
+        /// <summary>신뢰도 최대 + 전용 의뢰 완료.</summary>
+        public static bool IsBonded(PlayerProfile p, string id)
+        {
+            var s = Find(p, id);
+            return s != null && s.Joined && s.StoryDone && TrustLevel(s.Trust) >= MaxTrustLevel;
+        }
+
+        public static int JoinedCount(PlayerProfile p)
+        {
+            int n = 0;
+            foreach (var s in p.Companions) if (s.Joined && CompanionDatabase.Get(s.Id) != null) n++;
+            return n;
+        }
+
+        /// <summary>시설을 맡은 동료가 합류해 있는가. 맡은 동료가 없는 시설은 항상 true.</summary>
+        public static bool StationHasCompanion(PlayerProfile p, StationType t)
+        {
+            var c = CompanionDatabase.ForStation(t);
+            return c == null || IsJoined(p, c.Id);
+        }
+
+        public static bool StationBonded(PlayerProfile p, StationType t)
+        {
+            var c = CompanionDatabase.ForStation(t);
+            return c == null || IsBonded(p, c.Id);
+        }
+
+        /// <summary>합류 조건 가운데 돈과 물건을 뺀 것 (만날 수 있는가).</summary>
+        public static bool CanMeet(PlayerProfile p, CompanionDefinition c)
+        {
+            if (p.Level < c.RequiredLevel) return false;
+            if (p.Stats.Survived < c.RequiredSurvived) return false;
+            if (!string.IsNullOrEmpty(c.RequiredMap) && !p.Stats.EscapedMaps.Contains(c.RequiredMap)) return false;
+            if (HideoutLogic.LevelOf(p, c.Station) < c.RequiredStationLevel) return false;
+            return true;
+        }
+
+        public static Result CanJoin(PlayerProfile p, CompanionDefinition c)
+        {
+            if (IsJoined(p, c.Id)) return Result.AlreadyJoined;
+            if (!CanMeet(p, c)) return Result.NotMet;
+            if (p.Money < c.JoinMoney) return Result.NoMoney;
+            foreach (var kv in c.JoinItems) if (p.Stash.CountOf(kv.Key) < kv.Value) return Result.NoItems;
+            return Result.Ok;
+        }
+
+        public static Result Join(PlayerProfile p, CompanionDefinition c)
+        {
+            var r = CanJoin(p, c);
+            if (r != Result.Ok) return r;
+            p.Money -= c.JoinMoney;
+            foreach (var kv in c.JoinItems) p.Stash.Consume(kv.Key, kv.Value);
+            StateOf(p, c.Id).Joined = true;
+            return Result.Ok;
+        }
+
+        static void AddTrust(CompanionState s, int amount)
+        {
+            s.Trust = System.Math.Min(TrustSteps[MaxTrustLevel], s.Trust + System.Math.Max(0, amount));
+        }
+
+        /// <summary>대화. 출격 한 번에 한 번 신뢰도가 오른다. 하는 말을 돌려준다.</summary>
+        public static Result Talk(PlayerProfile p, CompanionDefinition c, out string line)
+        {
+            line = null;
+            var s = Find(p, c.Id);
+            if (s == null || !s.Joined) return Result.NotJoined;
+            if (c.Lines.Count > 0)
+            {
+                line = c.Lines[s.LineIndex % c.Lines.Count];
+                s.LineIndex++;
+            }
+            if (s.TalkRaid == p.Stats.Raids) return Result.AlreadyToday;
+            s.TalkRaid = p.Stats.Raids;
+            AddTrust(s, TalkTrust);
+            return Result.Ok;
+        }
+
+        public static bool Likes(CompanionDefinition c, string itemId) => c.LikedGifts.Contains(itemId);
+
+        /// <summary>창고의 물건 하나를 선물한다. 출격 한 번에 한 번.</summary>
+        public static Result Gift(PlayerProfile p, CompanionDefinition c, ItemInstance item, out int gained)
+        {
+            gained = 0;
+            var s = Find(p, c.Id);
+            if (s == null || !s.Joined) return Result.NotJoined;
+            if (s.GiftRaid == p.Stats.Raids) return Result.AlreadyToday;
+            if (item == null || item.Owner != p.Stash) return Result.NoItems;
+            gained = Likes(c, item.Def.Id) ? LikedGiftTrust : GiftTrust;
+            if (item.Count > 1) item.Count--;
+            else p.Stash.Remove(item);
+            s.GiftRaid = p.Stats.Raids;
+            AddTrust(s, gained);
+            return Result.Ok;
+        }
+
+        /// <summary>창고에서 이 동료가 좋아하는 물건 하나 (없으면 null).</summary>
+        public static ItemInstance FindLikedGift(PlayerProfile p, CompanionDefinition c)
+            => p.Stash.Find(it => c.LikedGifts.Contains(it.Def.Id) && it.Contents == null);
+
+        /// <summary>맡은 시설에서 제작하면 조금씩 신뢰도가 오른다 (귀환 한 번에 상한).</summary>
+        public static void OnCrafted(PlayerProfile p, StationType t)
+        {
+            var c = CompanionDatabase.ForStation(t);
+            if (c == null) return;
+            var s = Find(p, c.Id);
+            if (s == null || !s.Joined) return;
+            if (s.CraftRaid != p.Stats.Raids) { s.CraftRaid = p.Stats.Raids; s.CraftTrust = 0; }
+            int add = System.Math.Min(CraftTrustEach, CraftTrustCap - s.CraftTrust);
+            if (add <= 0) return;
+            s.CraftTrust += add;
+            AddTrust(s, add);
+        }
+
+        public static bool StoryOpen(PlayerProfile p, CompanionDefinition c)
+        {
+            var s = Find(p, c.Id);
+            return s != null && s.Joined && !s.StoryDone && TrustLevel(s.Trust) >= MaxTrustLevel;
+        }
+
+        /// <summary>전용 의뢰 완료: 물건을 건네면 시설 5단계가 열린다.</summary>
+        public static Result CompleteStory(PlayerProfile p, CompanionDefinition c)
+        {
+            var s = Find(p, c.Id);
+            if (s == null || !s.Joined) return Result.NotJoined;
+            if (s.StoryDone) return Result.AlreadyDone;
+            if (TrustLevel(s.Trust) < MaxTrustLevel) return Result.NoBond;
+            foreach (var kv in c.StoryItems) if (p.Stash.CountOf(kv.Key) < kv.Value) return Result.NoItems;
+            foreach (var kv in c.StoryItems) p.Stash.Consume(kv.Key, kv.Value);
+            s.StoryDone = true;
+            return Result.Ok;
+        }
+
+        /// <summary>제작 추가 생산 배율: 맡은 동료가 있으면 1.1배, 유대가 끝까지 깊으면 1.2배.</summary>
+        public static float CraftBonus(PlayerProfile p, StationType t)
+        {
+            var c = CompanionDatabase.ForStation(t);
+            if (c == null || !IsJoined(p, c.Id)) return 1f;
+            return IsBonded(p, c.Id) ? 1.2f : 1.1f;
+        }
+
+        public static int BonusCount(int baseCount, float mul)
+            => baseCount <= 1 ? baseCount : (int)System.Math.Floor(baseCount * mul + 0.0001);
+
+        /// <summary>이번 출격에 지원하는 동료 (신뢰도가 높은 순으로 최대 3명).</summary>
+        public static List<CompanionDefinition> Supporters(PlayerProfile p)
+        {
+            var list = new List<KeyValuePair<CompanionDefinition, int>>();
+            foreach (var s in p.Companions)
+            {
+                if (!s.Joined || TrustLevel(s.Trust) < SupportLevel) continue;
+                var c = CompanionDatabase.Get(s.Id);
+                if (c == null || string.IsNullOrEmpty(c.SupportItem) || ItemDatabase.Get(c.SupportItem) == null) continue;
+                list.Add(new KeyValuePair<CompanionDefinition, int>(c, s.Trust));
+            }
+            list.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var res = new List<CompanionDefinition>();
+            for (int i = 0; i < list.Count && i < MaxSupporters; i++) res.Add(list[i].Key);
+            return res;
+        }
+
+        /// <summary>출격 지원품을 주머니나 배낭에 넣는다. 받은 동료 이름 목록.</summary>
+        public static List<string> GiveSupport(PlayerProfile p)
+        {
+            var names = new List<string>();
+            foreach (var c in Supporters(p))
+                if (p.Loadout.TryAddCarried(ItemDatabase.Create(c.SupportItem, System.Math.Max(1, c.SupportCount))))
+                    names.Add(c.Name);
+            return names;
+        }
+    }
+}

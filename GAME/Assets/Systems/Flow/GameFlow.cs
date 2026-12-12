@@ -233,6 +233,8 @@ namespace Dollcov.Game
                 m_Held = null;
                 Rebuy.Remember(Profile);
                 HideoutLogic.GiveRaidSupplies(Profile);
+                var helpers = CompanionLogic.GiveSupport(Profile);
+                if (helpers.Count > 0) Notice.Show("동료 출격 지원: " + string.Join(", ", helpers), UiStyle.Good, 5f);
             }
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();

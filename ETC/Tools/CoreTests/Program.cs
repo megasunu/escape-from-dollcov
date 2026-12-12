@@ -47,6 +47,7 @@ static class Program
         DailyTests();
         StockTests();
         GeneratorTests();
+        CompanionTests();
         MedicalTests();
         ProgressTests();
         ContentTests();
@@ -580,6 +581,131 @@ static class Program
         Check(r.GeneratorSince == 4600 && HideoutLogic.LevelOf(r, StationType.Generator) == 1, "발전기 저장");
     }
 
+    static void Stock(PlayerProfile p, string id, int n)
+    {
+        for (int i = 0; i < n; i++) p.Stash.TryAdd(ItemDatabase.Create(id));
+    }
+
+    static void CompanionTests()
+    {
+        // 자료 점검: 물건 이름표가 모두 있고, 4·5단계에는 맡은 동료가 있다
+        var stationsSeen = new HashSet<StationType>();
+        foreach (var c in CompanionDatabase.All)
+        {
+            Check(stationsSeen.Add(c.Station), "동료마다 다른 시설 " + c.Id);
+            foreach (var kv in c.JoinItems) Check(ItemDatabase.Get(kv.Key) != null, "합류 물건 " + c.Id + " " + kv.Key);
+            foreach (var kv in c.StoryItems) Check(ItemDatabase.Get(kv.Key) != null, "의뢰 물건 " + c.Id + " " + kv.Key);
+            foreach (var id in c.LikedGifts) Check(ItemDatabase.Get(id) != null, "선물 " + c.Id + " " + id);
+            Check(ItemDatabase.Get(c.SupportItem) != null, "지원품 " + c.Id);
+            Check(string.IsNullOrEmpty(c.RequiredMap) || MapDatabase.Find(c.RequiredMap) != null, "합류 지역 " + c.Id);
+        }
+        foreach (var st in HideoutDatabase.Stations)
+            foreach (var lv in st.Levels)
+                if (lv.Companion != CompanionNeed.None) Check(CompanionDatabase.ForStation(st.Type) != null, "동료 단계에 담당 있음 " + st.Type);
+        foreach (var rc in HideoutDatabase.Recipes)
+        {
+            var st = HideoutDatabase.Get(rc.Station);
+            Check(st != null && rc.WorkbenchLevel <= st.MaxLevel && ItemDatabase.Get(rc.OutputId) != null, "제작법 시설·결과 " + rc.Id);
+        }
+
+        var p = PlayerProfile.CreateNew();
+        p.Money = 10_000_000;
+        var mushoe = CompanionDatabase.Get("mushoe");
+        Check(CompanionLogic.CanJoin(p, mushoe) == CompanionLogic.Result.NotMet, "생환 전에는 못 만남");
+        p.Stats.Survived = 1;
+        p.Stash.Consume("mat_bolts", 99);
+        Check(CompanionLogic.CanJoin(p, mushoe) == CompanionLogic.Result.NoItems, "합류 물건 부족");
+        Stock(p, "mat_bolts", 2);
+        Check(CompanionLogic.Join(p, mushoe) == CompanionLogic.Result.Ok && CompanionLogic.IsJoined(p, "mushoe")
+              && p.Stash.CountOf("mat_bolts") == 0, "무쇠 합류");
+        Check(CompanionLogic.Join(p, mushoe) == CompanionLogic.Result.AlreadyJoined, "두 번 합류 안 됨");
+
+        // 시설 4단계는 담당 동료, 5단계는 유대
+        var q = PlayerProfile.CreateNew();
+        q.Money = 10_000_000;
+        q.Experience = PlayerProfile.XpForLevel(20);
+        q.StationLevels[(int)StationType.Infirmary] = 3;
+        Stock(q, "mat_chem", 6); Stock(q, "mat_battery", 1); Stock(q, "val_gpu", 1);
+        Check(HideoutLogic.CanUpgrade(q, StationType.Infirmary) == HideoutLogic.Result.NoCompanion, "동료 없이 4단계 불가");
+        CompanionLogic.StateOf(q, "mushoe").Joined = true;
+        Check(HideoutLogic.Upgrade(q, StationType.Infirmary) == HideoutLogic.Result.Ok, "동료 합류 뒤 4단계");
+        Check(HideoutLogic.CanUpgrade(q, StationType.Infirmary) == HideoutLogic.Result.NoBond, "유대 없이 5단계 불가");
+        CompanionLogic.StateOf(q, "mushoe").Trust = CompanionLogic.TrustSteps[CompanionLogic.MaxTrustLevel];
+        Check(HideoutLogic.CanUpgrade(q, StationType.Infirmary) == HideoutLogic.Result.NoBond, "의뢰 전에는 5단계 불가");
+        Check(CompanionLogic.StoryOpen(q, mushoe), "신뢰도 최대에 의뢰 열림");
+        Check(CompanionLogic.CompleteStory(q, mushoe) == CompanionLogic.Result.NoItems, "의뢰 물건 부족");
+        Stock(q, "mat_battery", 2); Stock(q, "mat_joint", 3);
+        Check(CompanionLogic.CompleteStory(q, mushoe) == CompanionLogic.Result.Ok && CompanionLogic.IsBonded(q, "mushoe"), "전용 의뢰 완료");
+        Check(HideoutLogic.Upgrade(q, StationType.Infirmary) == HideoutLogic.Result.Ok && HideoutLogic.LevelOf(q, StationType.Infirmary) == 5, "유대 뒤 5단계");
+
+        // 대화와 선물은 출격 한 번에 한 번
+        var haedam = CompanionDatabase.Get("haedam");
+        var hs = CompanionLogic.StateOf(p, "haedam");
+        hs.Joined = true;
+        Check(CompanionLogic.Talk(p, haedam, out var line) == CompanionLogic.Result.Ok && hs.Trust == CompanionLogic.TalkTrust && line != null, "대화 신뢰도");
+        Check(CompanionLogic.Talk(p, haedam, out _) == CompanionLogic.Result.AlreadyToday && hs.Trust == CompanionLogic.TalkTrust, "같은 귀환에 두 번 대화 안 오름");
+        p.Stats.Raids++;
+        Check(CompanionLogic.Talk(p, haedam, out _) == CompanionLogic.Result.Ok && hs.Trust == CompanionLogic.TalkTrust * 2, "다음 출격 뒤 다시 대화");
+        Stock(p, "food_can", 1);
+        var gift = CompanionLogic.FindLikedGift(p, haedam);
+        int cans = p.Stash.CountOf("food_can");
+        Check(gift != null && CompanionLogic.Gift(p, haedam, gift, out int gained) == CompanionLogic.Result.Ok
+              && gained == CompanionLogic.LikedGiftTrust && p.Stash.CountOf("food_can") == cans - 1, "좋아하는 선물");
+        Check(CompanionLogic.Gift(p, haedam, CompanionLogic.FindLikedGift(p, haedam), out _) != CompanionLogic.Result.Ok, "선물도 한 번만");
+
+        // 담당 동료가 있으면 제작 수가 늘고, 제작으로 신뢰도가 조금 오른다
+        var w = PlayerProfile.CreateNew();
+        w.StationLevels[(int)StationType.Workbench] = 1;
+        var r9 = HideoutDatabase.GetRecipe("r_ammo9");
+        Check(HideoutLogic.OutputCount(w, r9) == 40, "혼자 제작 수");
+        var bs = CompanionLogic.StateOf(w, "byeorim");
+        bs.Joined = true;
+        Check(HideoutLogic.OutputCount(w, r9) == 44, "담당 동료 제작 수 1.1배");
+        Stock(w, "mat_powder", 12); Stock(w, "mat_bolts", 12);
+        for (int i = 0; i < 12; i++) HideoutLogic.Craft(w, r9);
+        Check(bs.Trust == CompanionLogic.CraftTrustCap, "제작 신뢰도 상한 " + bs.Trust);
+        bs.Trust = CompanionLogic.TrustSteps[CompanionLogic.MaxTrustLevel]; bs.StoryDone = true;
+        Check(HideoutLogic.OutputCount(w, r9) == 48, "유대 뒤 제작 수 1.2배");
+        Check(HideoutLogic.OutputCount(w, HideoutDatabase.GetRecipe("r_frag")) == 1, "한 개짜리는 그대로");
+
+        // 주방
+        var k = PlayerProfile.CreateNew();
+        var soup = HideoutDatabase.GetRecipe("r_soup");
+        Check(HideoutLogic.CanCraft(k, soup) == HideoutLogic.Result.LowLevel, "주방 없으면 조리 불가");
+        k.StationLevels[(int)StationType.Kitchen] = 1;
+        Stock(k, "food_bar", 2); Stock(k, "drink_water", 1);
+        Check(HideoutLogic.Craft(k, soup) == HideoutLogic.Result.Ok && k.Stash.CountOf("food_soup") == 1, "수프 조리");
+        Check(HideoutLogic.CanCraft(k, HideoutDatabase.GetRecipe("r_stew")) == HideoutLogic.Result.LowLevel, "주방 2단계 요리 잠김");
+
+        // 출격 지원: 신뢰도 2단계부터, 최대 3명
+        var s = PlayerProfile.CreateNew();
+        foreach (var c in CompanionDatabase.All)
+        {
+            var cs = CompanionLogic.StateOf(s, c.Id);
+            cs.Joined = true;
+            cs.Trust = CompanionLogic.TrustSteps[CompanionLogic.SupportLevel];
+        }
+        CompanionLogic.StateOf(s, "haedam").Trust = CompanionLogic.TrustSteps[CompanionLogic.SupportLevel] - 1;
+        var sup = CompanionLogic.Supporters(s);
+        Check(sup.Count == CompanionLogic.MaxSupporters && !sup.Exists(c => c.Id == "haedam"), "지원 동료 3명, 신뢰도 낮으면 빠짐");
+        CompanionLogic.StateOf(s, "haedam").Trust = 1000;
+        Check(CompanionLogic.Supporters(s)[0].Id == "haedam", "신뢰도 높은 동료가 먼저");
+        s.Loadout.Pockets.Clear();
+        var got = CompanionLogic.GiveSupport(s);
+        Check(got.Contains("해담") && s.Loadout.CountCarried("food_ration") == 1, "출격 도시락 지원");
+
+        // 저장과 불러오기
+        var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
+        Check(CompanionLogic.IsBonded(back, "mushoe") && HideoutLogic.LevelOf(back, StationType.Infirmary) == 5, "동료 상태 저장");
+        var hb = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(CompanionLogic.StateOf(hb, "haedam").Trust == hs.Trust && CompanionLogic.StateOf(hb, "haedam").GiftRaid == hs.GiftRaid, "신뢰도·선물 기록 저장");
+        var old = ProfileSerializer.ToSave(PlayerProfile.CreateNew());
+        old.stations = new int[5];
+        old.companions = null;
+        var ol = ProfileSerializer.FromSave(old);
+        Check(ol.StationLevels.Length == HideoutLogic.StationCount && CompanionLogic.JoinedCount(ol) == 0, "예전 저장 파일 불러오기");
+    }
+
     static void LootTests()
     {
         var rng = new Random(7);
@@ -599,7 +725,8 @@ static class Program
         Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 18, "임무 18개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
-        Check(HideoutDatabase.Stations.Count == 5 && HideoutDatabase.Recipes.Count == 15, "은신처 시설 5개·제작법 15개");
+        Check(HideoutDatabase.Stations.Count == 6 && HideoutDatabase.Recipes.Count == 22, "은신처 시설 6개·제작법 22개");
+        Check(CompanionDatabase.All.Count == 6, "동료 인형 6명 등록");
         Check(EnemyDatabase.All.Count == 6, "적 6종 등록");
         Check(ContainerDatabase.All.Count == 5, "상자 5종 등록");
         Check(LookDatabase.Colors(LookSlot.Hair).Count == 7 && LookDatabase.Colors(LookSlot.Eyes).Count == 5

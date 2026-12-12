@@ -16,6 +16,18 @@ namespace Dollcov.Core.Progress
         Training,
         /// <summary>발전기: 시간이 지나면 돈이 쌓인다</summary>
         Generator,
+        /// <summary>주방: 음식을 만든다</summary>
+        Kitchen,
+    }
+
+    /// <summary>시설 단계를 올릴 때 맡은 동료 인형에게 필요한 것.</summary>
+    public enum CompanionNeed
+    {
+        None,
+        /// <summary>맡은 동료가 합류해 있어야 한다 (4단계).</summary>
+        Joined,
+        /// <summary>맡은 동료의 신뢰도 최대 + 전용 의뢰 완료 (5단계).</summary>
+        Bonded,
     }
 
     public sealed class StationLevel
@@ -24,6 +36,7 @@ namespace Dollcov.Core.Progress
         public List<KeyValuePair<string, int>> Items = new List<KeyValuePair<string, int>>();
         public int RequiredPlayerLevel = 1;
         public string Effect;
+        public CompanionNeed Companion;
     }
 
     public sealed class StationDefinition
@@ -41,7 +54,9 @@ namespace Dollcov.Core.Progress
         public string Id;
         public string OutputId;
         public int OutputCount = 1;
+        /// <summary>이 단계 이상인 시설(Station)에서 만든다. 이름은 예전 모드와 맞추려고 그대로 둔다.</summary>
         public int WorkbenchLevel = 1;
+        public StationType Station = StationType.Workbench;
         public List<KeyValuePair<string, int>> Inputs = new List<KeyValuePair<string, int>>();
     }
 
@@ -79,6 +94,9 @@ namespace Dollcov.Core.Progress
 
     public static class HideoutLogic
     {
+        /// <summary>시설 종류 수 (프로필의 단계 칸 수).</summary>
+        public const int StationCount = 6;
+
         public static int LevelOf(PlayerProfile p, StationType t)
         {
             int i = (int)t;
@@ -89,7 +107,8 @@ namespace Dollcov.Core.Progress
         public static int GeneratorRate(PlayerProfile p)
         {
             int lv = LevelOf(p, StationType.Generator);
-            return lv >= 2 ? 4000 : lv == 1 ? 1500 : 0;
+            int[] rate = { 0, 1500, 4000, 5500, 7000, 9000 };
+            return rate[System.Math.Max(0, System.Math.Min(lv, rate.Length - 1))];
         }
 
         public const long GeneratorCapSeconds = 24 * 3600;
@@ -123,7 +142,7 @@ namespace Dollcov.Core.Progress
             foreach (var kv in items) p.Stash.Consume(kv.Key, kv.Value);
         }
 
-        public enum Result { Ok, MaxLevel, NoMoney, NoItems, LowLevel, NoSpace }
+        public enum Result { Ok, MaxLevel, NoMoney, NoItems, LowLevel, NoSpace, NoCompanion, NoBond }
 
         public static Result CanUpgrade(PlayerProfile p, StationType t)
         {
@@ -132,6 +151,8 @@ namespace Dollcov.Core.Progress
             if (lv >= def.MaxLevel) return Result.MaxLevel;
             var next = def.Levels[lv];
             if (p.Level < next.RequiredPlayerLevel) return Result.LowLevel;
+            if (next.Companion == CompanionNeed.Joined && !CompanionLogic.StationHasCompanion(p, t)) return Result.NoCompanion;
+            if (next.Companion == CompanionNeed.Bonded && !CompanionLogic.StationBonded(p, t)) return Result.NoBond;
             if (p.Money < next.Money) return Result.NoMoney;
             if (!HasItems(p, next.Items)) return Result.NoItems;
             return Result.Ok;
@@ -151,7 +172,7 @@ namespace Dollcov.Core.Progress
 
         public static Result CanCraft(PlayerProfile p, Recipe r)
         {
-            if (LevelOf(p, StationType.Workbench) < r.WorkbenchLevel) return Result.LowLevel;
+            if (LevelOf(p, r.Station) < r.WorkbenchLevel) return Result.LowLevel;
             if (!HasItems(p, r.Inputs)) return Result.NoItems;
             return Result.Ok;
         }
@@ -160,23 +181,29 @@ namespace Dollcov.Core.Progress
         {
             var c = CanCraft(p, r);
             if (c != Result.Ok) return c;
-            var item = ItemDatabase.Create(r.OutputId, r.OutputCount);
+            var item = ItemDatabase.Create(r.OutputId, OutputCount(p, r));
             // 공간 먼저 확인: 임시로 넣어 보고 실패하면 취소
             if (!p.Stash.TryAdd(item)) return Result.NoSpace;
             TakeItems(p, r.Inputs);
+            CompanionLogic.OnCrafted(p, r.Station);
             return Result.Ok;
         }
 
+        /// <summary>실제로 만들어지는 수: 맡은 동료가 있으면 조금 더 나온다.</summary>
+        public static int OutputCount(PlayerProfile p, Recipe r)
+            => CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station));
+
         public static int ExtraStashRows(int storageLevel)
         {
-            int[] rows = { 0, 8, 16, 26 };
+            int[] rows = { 0, 8, 16, 26, 34, 44 };
             return rows[System.Math.Max(0, System.Math.Min(storageLevel, rows.Length - 1))];
         }
 
         public static float XpMultiplier(PlayerProfile p)
         {
             int lv = LevelOf(p, StationType.Training);
-            return lv >= 2 ? 1.25f : lv == 1 ? 1.1f : 1f;
+            float[] mul = { 1f, 1.1f, 1.25f, 1.35f, 1.45f, 1.6f };
+            return mul[System.Math.Max(0, System.Math.Min(lv, mul.Length - 1))];
         }
 
         /// <summary>의무실 출격 지원품.</summary>
@@ -185,6 +212,9 @@ namespace Dollcov.Core.Progress
             int lv = LevelOf(p, StationType.Infirmary);
             if (lv >= 1) p.Loadout.TryAddCarried(ItemDatabase.Create("med_bandage"));
             if (lv >= 2) p.Loadout.TryAddCarried(ItemDatabase.Create("med_painkiller"));
+            if (lv >= 3) p.Loadout.TryAddCarried(ItemDatabase.Create("med_splint"));
+            if (lv >= 4) p.Loadout.TryAddCarried(ItemDatabase.Create("med_tourniquet"));
+            if (lv >= 5) p.Loadout.TryAddCarried(ItemDatabase.Create("med_kit"));
         }
     }
 }

@@ -163,6 +163,27 @@ namespace Dollcov.Data
                 BasePrice = 2000, LootWeight = 16, Color = 0xD84848,
                 Description = "수분 25, 기력 10 회복.",
                 Medical = new MedicalStats { Hydration = 25, Energy = 10, UseTime = 2f } });
+            // 주방에서만 만드는 음식 (전리품으로는 나오지 않는다)
+            R(new ItemDefinition { Id = "food_soup", Name = "건더기 수프", ShortName = "수프", Category = ItemCategory.Food,
+                Height = 2, BasePrice = 5000, LootWeight = 0, Color = 0xD8A050,
+                Description = "에너지 바를 끓여 만든 걸쭉한 수프. 기력 45, 수분 25 회복.",
+                Medical = new MedicalStats { Energy = 45, Hydration = 25, UseTime = 4f } });
+            R(new ItemDefinition { Id = "food_stew", Name = "통조림 찌개", ShortName = "찌개", Category = ItemCategory.Food,
+                Height = 2, BasePrice = 5200, LootWeight = 0, Color = 0xC05030,
+                Description = "통조림 고기를 물에 끓인 찌개. 기력 70, 수분 30 회복.",
+                Medical = new MedicalStats { Energy = 70, Hydration = 30, UseTime = 5f } });
+            R(new ItemDefinition { Id = "food_meal", Name = "한 상 차림", ShortName = "한상", Category = ItemCategory.Food,
+                Width = 2, Height = 2, BasePrice = 7600, LootWeight = 0, Color = 0xE0C080, Rarity = ItemRarity.Uncommon,
+                Description = "제대로 차린 식사. 두 번 나눠 먹는다. 한 번에 기력 60, 수분 30 회복.",
+                Medical = new MedicalStats { Energy = 60, Hydration = 30, UseTime = 5f, Uses = 2 } });
+            R(new ItemDefinition { Id = "food_ration", Name = "해담의 출격 도시락", ShortName = "도시락", Category = ItemCategory.Food,
+                BasePrice = 3400, LootWeight = 0, Color = 0xF0D0A0, Rarity = ItemRarity.Uncommon, Weight = 0.4f,
+                Description = "요리사 해담이 싸 준 작은 도시락. 빨리 먹을 수 있다. 두 번에 나눠 기력 40, 수분 20씩 회복.",
+                Medical = new MedicalStats { Energy = 40, Hydration = 20, UseTime = 2.5f, Uses = 2 } });
+            R(new ItemDefinition { Id = "food_feast", Name = "인간 시대 정찬", ShortName = "정찬", Category = ItemCategory.Food,
+                Width = 2, Height = 2, BasePrice = 12000, LootWeight = 0, Color = 0xF0E0C0, Rarity = ItemRarity.Rare,
+                Description = "해담이 옛 기록으로 되살린 인간의 정찬. 두 번 나눠 먹는다. 한 번에 기력 100, 수분 60 회복, 2분간 통증을 잊는다.",
+                Medical = new MedicalStats { Energy = 100, Hydration = 60, PainkillerDuration = 120f, UseTime = 6f, Uses = 2 } });
 
             // ── 부착물 ────────────────────────────
             R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,

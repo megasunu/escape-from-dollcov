@@ -21,6 +21,7 @@ namespace Dollcov.Core
             EnemyDatabase.Clear();
             QuestDatabase.Clear();
             HideoutDatabase.Clear();
+            CompanionDatabase.Clear();
             TraderDatabase.Clear();
             LookDatabase.Clear();
             BodyDatabase.Clear();

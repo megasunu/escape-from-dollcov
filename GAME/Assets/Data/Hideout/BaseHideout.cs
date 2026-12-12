@@ -7,15 +7,22 @@ namespace Dollcov.Data
     public static class BaseHideout
     {
         static StationLevel L(int money, int playerLevel, string effect, params (string id, int n)[] items)
+            => L(money, playerLevel, effect, CompanionNeed.None, items);
+
+        /// <summary>4단계는 맡은 동료 합류, 5단계는 맡은 동료와의 유대가 필요하다.</summary>
+        static StationLevel L(int money, int playerLevel, string effect, CompanionNeed need, params (string id, int n)[] items)
         {
-            var l = new StationLevel { Money = money, RequiredPlayerLevel = playerLevel, Effect = effect };
+            var l = new StationLevel { Money = money, RequiredPlayerLevel = playerLevel, Effect = effect, Companion = need };
             foreach (var (id, n) in items) l.Items.Add(new KeyValuePair<string, int>(id, n));
             return l;
         }
 
         static Recipe R(string id, string output, int count, int bench, params (string id, int n)[] inputs)
+            => R(StationType.Workbench, id, output, count, bench, inputs);
+
+        static Recipe R(StationType station, string id, string output, int count, int level, params (string id, int n)[] inputs)
         {
-            var r = new Recipe { Id = id, OutputId = output, OutputCount = count, WorkbenchLevel = bench };
+            var r = new Recipe { Id = id, OutputId = output, OutputCount = count, WorkbenchLevel = level, Station = station };
             foreach (var (iid, n) in inputs) r.Inputs.Add(new KeyValuePair<string, int>(iid, n));
             return r;
         }
@@ -32,6 +39,8 @@ namespace Dollcov.Data
                         L(15000, 1, "기본 제작 (탄약, 붕대)", ("mat_bolts", 2)),
                         L(45000, 3, "고급 제작 (구급상자, 수류탄, 소총탄)", ("mat_wire", 3), ("mat_battery", 1)),
                         L(120000, 5, "정밀 제작 (저격탄, 수술 도구)", ("mat_joint", 3), ("val_gpu", 1)),
+                        L(200000, 7, "특수 제작 (5.56 철갑탄)", CompanionNeed.Joined, ("mat_joint", 3), ("val_gpu", 1)),
+                        L(350000, 9, "벼림의 비전 (7.62 철갑탄)", CompanionNeed.Bonded, ("val_core", 1), ("mat_joint", 3)),
                     },
                 },
                 new StationDefinition
@@ -42,6 +51,8 @@ namespace Dollcov.Data
                         L(30000, 2, "창고 +8줄", ("mat_bolts", 3)),
                         L(90000, 4, "창고 +8줄", ("mat_bolts", 5), ("mat_fuel", 1)),
                         L(200000, 6, "창고 +10줄", ("mat_joint", 3), ("mat_battery", 2)),
+                        L(300000, 7, "창고 +8줄 (결의 맞춤 선반)", CompanionNeed.Joined, ("mat_joint", 3), ("mat_bolts", 5)),
+                        L(450000, 9, "창고 +10줄 (결의 걸작 수납장)", CompanionNeed.Bonded, ("mat_fuel", 2), ("mat_joint", 3)),
                     },
                 },
                 new StationDefinition
@@ -51,6 +62,9 @@ namespace Dollcov.Data
                     {
                         L(20000, 2, "출격 시 붕대 1개", ("mat_cloth", 3)),
                         L(70000, 4, "출격 시 붕대 1개 + 진통제 1개", ("mat_chem", 2)),
+                        L(110000, 5, "출격 시 부목 1개 더", ("mat_chem", 2), ("mat_joint", 2)),
+                        L(180000, 6, "출격 시 지혈대 1개 더 (무쇠의 정비)", CompanionNeed.Joined, ("mat_chem", 3), ("mat_battery", 1)),
+                        L(300000, 8, "출격 시 구급상자 1개 더 (무쇠의 완전 정비)", CompanionNeed.Bonded, ("val_gpu", 1), ("mat_chem", 3)),
                     },
                 },
                 new StationDefinition
@@ -60,6 +74,9 @@ namespace Dollcov.Data
                     {
                         L(25000, 2, "경험치 +10%", ("mat_bolts", 2), ("mat_wire", 1)),
                         L(80000, 4, "경험치 +25%", ("val_music_box", 1)),
+                        L(130000, 5, "경험치 +35%", ("val_camera", 1), ("mat_wire", 2)),
+                        L(200000, 7, "경험치 +45% (메아리의 교범)", CompanionNeed.Joined, ("val_music_box", 1), ("mat_battery", 2)),
+                        L(320000, 9, "경험치 +60% (메아리의 실전 훈련)", CompanionNeed.Bonded, ("val_gpu", 1), ("val_camera", 1)),
                     },
                 },
                 new StationDefinition
@@ -69,6 +86,21 @@ namespace Dollcov.Data
                     {
                         L(60000, 3, "시간당 1,500", ("val_core", 1), ("mat_fuel", 2)),
                         L(160000, 5, "시간당 4,000", ("val_core", 2), ("mat_battery", 2)),
+                        L(240000, 6, "시간당 5,500", ("val_core", 1), ("mat_battery", 2)),
+                        L(340000, 7, "시간당 7,000 (불씨의 출력 조정)", CompanionNeed.Joined, ("val_core", 2), ("mat_fuel", 2)),
+                        L(480000, 9, "시간당 9,000 (불씨의 안정 발전)", CompanionNeed.Bonded, ("val_core", 2), ("val_gpu", 1)),
+                    },
+                },
+                new StationDefinition
+                {
+                    Type = StationType.Kitchen, Name = "주방", Description = "음식과 음료를 끓여 더 든든한 음식을 만든다.",
+                    Levels =
+                    {
+                        L(10000, 1, "간단한 조리 (건더기 수프)", ("mat_bolts", 1)),
+                        L(35000, 2, "조리 (통조림 찌개)", ("mat_wire", 2), ("mat_fuel", 1)),
+                        L(80000, 4, "정식 (한 상 차림)", ("mat_battery", 1), ("mat_bolts", 3)),
+                        L(150000, 5, "고급 요리 (출격 도시락)", CompanionNeed.Joined, ("mat_fuel", 2), ("mat_chem", 1)),
+                        L(260000, 7, "인간 시대 요리 (정찬)", CompanionNeed.Bonded, ("val_music_box", 1), ("mat_fuel", 2)),
                     },
                 },
             }) HideoutDatabase.RegisterStation(st);
@@ -90,6 +122,13 @@ namespace Dollcov.Data
                 R("r_flash", "thr_flash", 1, 2, ("mat_powder", 1), ("mat_battery", 1)),
                 R("r_ammo9ap", "ammo_9_ap", 30, 3, ("mat_powder", 2), ("mat_joint", 1)),
                 R("r_slug", "ammo_12g_slug", 10, 2, ("mat_powder", 1), ("mat_bolts", 2)),
+                R("r_ammo556ap", "ammo_556_ap", 20, 4, ("mat_powder", 2), ("mat_joint", 1)),
+                R("r_ammo762ap", "ammo_762_ap", 15, 5, ("mat_powder", 3), ("mat_joint", 1), ("mat_bolts", 1)),
+                R(StationType.Kitchen, "r_soup", "food_soup", 1, 1, ("food_bar", 2), ("drink_water", 1)),
+                R(StationType.Kitchen, "r_stew", "food_stew", 1, 2, ("food_can", 1), ("drink_water", 1)),
+                R(StationType.Kitchen, "r_meal", "food_meal", 1, 3, ("food_can", 2), ("drink_soda", 1)),
+                R(StationType.Kitchen, "r_ration", "food_ration", 2, 4, ("food_can", 1), ("food_bar", 2), ("drink_water", 1)),
+                R(StationType.Kitchen, "r_feast", "food_feast", 1, 5, ("food_can", 2), ("drink_soda", 2), ("mat_chem", 1)),
             }) HideoutDatabase.RegisterRecipe(r);
         }
     }

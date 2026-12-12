@@ -17,6 +17,7 @@ namespace Dollcov.Data
             BaseEnemies.Register();
             BaseQuests.Register();
             BaseHideout.Register();
+            BaseCompanions.Register();
             BaseTraders.Register();
             BaseLooks.Register();
             BaseBody.Register();

@@ -169,7 +169,9 @@ namespace Dollcov.Core.Profile
         /// <summary>임시 대원으로 다시 나갈 수 있는 시각 (유닉스 초).</summary>
         public long OperatorReadyAt;
         public readonly List<QuestState> Quests = new List<QuestState>();
-        public readonly int[] StationLevels = new int[5];
+        public readonly int[] StationLevels = new int[HideoutLogic.StationCount];
+        /// <summary>동료 인형들의 합류·신뢰도 상태.</summary>
+        public readonly List<CompanionState> Companions = new List<CompanionState>();
         /// <summary>발전기에서 마지막으로 돈을 거둔 시각 (0이면 아직 가동 전).</summary>
         public long GeneratorSince;
         /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>

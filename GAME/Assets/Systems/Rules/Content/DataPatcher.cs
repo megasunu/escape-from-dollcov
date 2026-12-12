@@ -85,6 +85,7 @@ namespace Dollcov.Core
                 case "traders": return TraderDatabase.Get(id);
                 case "recipes": return HideoutDatabase.GetRecipe(id);
                 case "stations": return TryEnum(id, out StationType st) ? HideoutDatabase.Get(st) : null;
+                case "companions": return CompanionDatabase.Get(id);
                 case "containers":
                     foreach (var c in ContainerDatabase.All) if (Same(c.Kind.ToString(), id)) return c;
                     return null;
@@ -115,6 +116,7 @@ namespace Dollcov.Core
                 case "quests": QuestDatabase.Register((QuestDefinition)o); return null;
                 case "traders": TraderDatabase.Register((Trader)o); return null;
                 case "recipes": HideoutDatabase.RegisterRecipe((Recipe)o); return null;
+                case "companions": CompanionDatabase.Register((CompanionDefinition)o); return null;
                 case "hair": LookDatabase.Register(LookSlot.Hair, (ColorOption)o); return null;
                 case "eyes": LookDatabase.Register(LookSlot.Eyes, (ColorOption)o); return null;
                 case "outfits": LookDatabase.Register(LookSlot.Outfit, (ColorOption)o); return null;
@@ -139,6 +141,7 @@ namespace Dollcov.Core
                 case "quests": return QuestDatabase.Remove(id);
                 case "traders": return TraderDatabase.Remove(id);
                 case "recipes": return HideoutDatabase.RemoveRecipe(id);
+                case "companions": return CompanionDatabase.Remove(id);
                 // 부위마다 모양이 하나는 남아야 한다
                 case "body_shapes":
                     {

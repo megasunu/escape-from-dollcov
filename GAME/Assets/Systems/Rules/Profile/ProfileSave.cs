@@ -41,6 +41,20 @@ namespace Dollcov.Core.Profile
     }
 
     [Serializable]
+    public class CompanionSave
+    {
+        public string id;
+        public bool joined;
+        public int trust;
+        public bool story;
+        public int talk = -1;
+        public int gift = -1;
+        public int craftRaid = -1;
+        public int craftTrust;
+        public int line;
+    }
+
+    [Serializable]
     public class ProfileSave
     {
         public int version = 1;
@@ -78,7 +92,8 @@ namespace Dollcov.Core.Profile
         public List<KitSave> kit = new List<KitSave>();
         public List<string> traderIds = new List<string>();
         public List<long> traderSpent = new List<long>();
-        public int[] stations = new int[5];
+        public int[] stations = new int[HideoutLogic.StationCount];
+        public List<CompanionSave> companions = new List<CompanionSave>();
         public long generatorSince;
         public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
@@ -107,6 +122,12 @@ namespace Dollcov.Core.Profile
                 body = p.Body.ToText(),
                 bodySlots = new List<string>(p.BodySlots),
             };
+            foreach (var c in p.Companions)
+                s.companions.Add(new CompanionSave
+                {
+                    id = c.Id, joined = c.Joined, trust = c.Trust, story = c.StoryDone, talk = c.TalkRaid, gift = c.GiftRaid,
+                    craftRaid = c.CraftRaid, craftTrust = c.CraftTrust, line = c.LineIndex,
+                });
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
             foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, id = k.Id, count = k.Count });
@@ -173,6 +194,14 @@ namespace Dollcov.Core.Profile
             if (s.stations != null)
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();
+            if (s.companions != null)
+                foreach (var c in s.companions)
+                    if (!string.IsNullOrEmpty(c.id))
+                        p.Companions.Add(new CompanionState
+                        {
+                            Id = c.id, Joined = c.joined, Trust = Math.Max(0, c.trust), StoryDone = c.story, TalkRaid = c.talk, GiftRaid = c.gift,
+                            CraftRaid = c.craftRaid, CraftTrust = c.craftTrust, LineIndex = Math.Max(0, c.line),
+                        });
             if (s.quests != null)
                 foreach (var q in s.quests)
                     if (QuestDatabase.Get(q.id) != null)

@@ -19,6 +19,7 @@ namespace Dollcov.Game
             Trader,
             Quests,
             Stations,
+            Companions,
             Looks,
             Records,
         }
@@ -38,6 +39,9 @@ namespace Dollcov.Game
         bool m_ChoosingMap;
         Vector2 m_QuestScroll;
         Vector2 m_StationScroll;
+        Vector2 m_CompanionScroll;
+        /// <summary>동료별로 마지막에 들은 말.</summary>
+        readonly Dictionary<string, string> m_CompanionLine = new Dictionary<string, string>();
         MapDefinition m_SelectedMap;
 
         DollVisual m_Preview;
@@ -378,6 +382,7 @@ namespace Dollcov.Game
                 case Tab.Trader: DrawTrader(W, H); break;
                 case Tab.Quests: DrawQuests(W, H); break;
                 case Tab.Stations: DrawStations(W, H); break;
+                case Tab.Companions: DrawCompanions(W, H); break;
                 case Tab.Looks: DrawLooks(W, H); break;
                 case Tab.Records: DrawRecords(W, H); break;
             }
@@ -401,11 +406,14 @@ namespace Dollcov.Game
 
             int ready = 0;
             foreach (var q in P.Quests) if (q.Status == QuestStatus.ReadyToClaim) ready++;
-            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", "외형", "기록" };
+            int canJoin = 0;
+            foreach (var c in CompanionDatabase.All)
+                if (CompanionLogic.CanJoin(P, c) == CompanionLogic.Result.Ok || CompanionLogic.StoryOpen(P, c)) canJoin++;
+            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", canJoin > 0 ? "동료 (" + canJoin + ")" : "동료", "외형", "기록" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(440 + i * 124, 14, 116, 42), tabs[i], style))
+                if (GUI.Button(new Rect(440 + i * 112, 14, 106, 42), tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
@@ -626,13 +634,17 @@ namespace Dollcov.Game
                 int lv = HideoutLogic.LevelOf(P, st.Type);
                 var row = new Rect(0, y, content.width, sh - 8);
                 UiStyle.Fill(row, new Color(1, 1, 1, 0.05f));
-                GUI.Label(new Rect(row.x + 14, row.y + 6, 400, 28), $"<b>{st.Name}</b>  <color=#aaa>{lv} / {st.MaxLevel}단계</color>", UiStyle.Label);
+                var keeper = CompanionDatabase.ForStation(st.Type);
+                string keeperText = keeper == null ? "" : CompanionLogic.IsJoined(P, keeper.Id)
+                    ? $"  <color=#9cf>담당 {keeper.Role} {keeper.Name}</color>" : $"  <color=#777>담당 {keeper.Role} 없음</color>";
+                GUI.Label(new Rect(row.x + 14, row.y + 6, 600, 28), $"<b>{st.Name}</b>  <color=#aaa>{lv} / {st.MaxLevel}단계</color>" + keeperText, UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 220, 24), st.Description, UiStyle.Small);
                 if (lv < st.MaxLevel)
                 {
                     var next = st.Levels[lv];
                     GUI.Label(new Rect(row.x + 14, row.y + 58, row.width - 220, 24), "다음 단계: " + next.Effect, UiStyle.Small);
                     string lvText = P.Level >= next.RequiredPlayerLevel ? "" : $"<color=#f88>{next.RequiredPlayerLevel}등급 필요</color> · ";
+                    lvText = CompanionNeedText(st.Type, next.Companion) + lvText;
                     string money = (P.Money >= next.Money ? "<color=#e8c860>" : "<color=#f88>") + next.Money.ToString("N0") + "</color>";
                     GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 220, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
                     if (GUI.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), "개선", UiStyle.Button))
@@ -661,22 +673,178 @@ namespace Dollcov.Game
                 y += sh;
             }
             int bench = HideoutLogic.LevelOf(P, StationType.Workbench);
-            GUI.Label(new Rect(10, y + 10, content.width, 30), "<b>제작</b>" + (bench == 0 ? "  <color=#f88>작업대를 먼저 만드세요</color>" : ""), UiStyle.Large);
+            GUI.Label(new Rect(10, y + 10, content.width, 30), "<b>제작</b>" + (bench == 0 ? "  <color=#f88>작업대를 먼저 만드세요</color>" : "")
+                + "  <color=#aaa>담당 동료가 있으면 더 많이 나옵니다</color>", UiStyle.Large);
             y += 50;
             foreach (var rc in recipes)
             {
                 var row = new Rect(0, y, content.width, rh - 6);
                 UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
                 var outDef = ItemDatabase.Get(rc.OutputId);
-                bool unlocked = bench >= rc.WorkbenchLevel;
-                GUI.Label(new Rect(row.x + 14, row.y + 4, 360, 26), outDef.Name + (rc.OutputCount > 1 ? " ×" + rc.OutputCount : "") +
-                    (unlocked ? "" : $"  <color=#f88>작업대 {rc.WorkbenchLevel}단계</color>"), UiStyle.Label);
+                bool unlocked = HideoutLogic.LevelOf(P, rc.Station) >= rc.WorkbenchLevel;
+                int outCount = HideoutLogic.OutputCount(P, rc);
+                string stName = HideoutDatabase.Get(rc.Station)?.Name ?? "작업대";
+                GUI.Label(new Rect(row.x + 14, row.y + 4, 560, 26), outDef.Name + (outCount > 1 ? " ×" + outCount : "") +
+                    (outCount > rc.OutputCount ? " <color=#9cf>(+" + (outCount - rc.OutputCount) + ")</color>" : "") +
+                    (unlocked ? "  <color=#888>" + stName + "</color>" : $"  <color=#f88>{stName} {rc.WorkbenchLevel}단계</color>"), UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 30, row.width - 200, 24), CostText(rc.Inputs), UiStyle.Tiny);
                 if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "제작", UiStyle.Button))
                 {
                     var res = HideoutLogic.Craft(P, rc);
                     Notice.Show(ResultText(res, outDef.Name + " 제작 완료"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
                     if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
+                }
+                y += rh;
+            }
+            GUI.EndScrollView();
+        }
+
+        string CompanionNeedText(StationType t, CompanionNeed need)
+        {
+            if (need == CompanionNeed.None) return "";
+            var c = CompanionDatabase.ForStation(t);
+            if (c == null) return "";
+            if (need == CompanionNeed.Joined)
+                return CompanionLogic.IsJoined(P, c.Id) ? "" : $"<color=#f88>{c.Role} {c.Name} 합류 필요</color> · ";
+            return CompanionLogic.IsBonded(P, c.Id) ? "" : $"<color=#f88>{c.Name}의 신뢰도 최대 + 전용 의뢰 필요</color> · ";
+        }
+
+        static string Ok(bool ok, string text) => (ok ? "<color=#9e9>" : "<color=#f88>") + text + "</color>";
+
+        string JoinConditionText(CompanionDefinition c)
+        {
+            var parts = new List<string>();
+            if (c.RequiredLevel > 1) parts.Add(Ok(P.Level >= c.RequiredLevel, c.RequiredLevel + "등급"));
+            if (c.RequiredSurvived > 0) parts.Add(Ok(P.Stats.Survived >= c.RequiredSurvived, $"생환 {P.Stats.Survived}/{c.RequiredSurvived}회"));
+            if (!string.IsNullOrEmpty(c.RequiredMap))
+                parts.Add(Ok(P.Stats.EscapedMaps.Contains(c.RequiredMap), (MapDatabase.Find(c.RequiredMap)?.Name ?? c.RequiredMap) + "에서 생환"));
+            if (c.RequiredStationLevel > 0)
+                parts.Add(Ok(HideoutLogic.LevelOf(P, c.Station) >= c.RequiredStationLevel,
+                    (HideoutDatabase.Get(c.Station)?.Name ?? "시설") + " " + c.RequiredStationLevel + "단계"));
+            if (c.JoinMoney > 0) parts.Add(Ok(P.Money >= c.JoinMoney, c.JoinMoney.ToString("N0")));
+            if (c.JoinItems.Count > 0) parts.Add(CostText(c.JoinItems));
+            return string.Join(" · ", parts);
+        }
+
+        static string CompanionResultText(CompanionLogic.Result r)
+        {
+            switch (r)
+            {
+                case CompanionLogic.Result.NotMet: return "아직 만날 조건이 되지 않았습니다";
+                case CompanionLogic.Result.NoMoney: return "돈이 부족합니다";
+                case CompanionLogic.Result.NoItems: return "필요한 물건이 창고에 없습니다";
+                case CompanionLogic.Result.AlreadyJoined: return "이미 함께 지내고 있습니다";
+                case CompanionLogic.Result.AlreadyToday: return "이번 귀환에는 이미 했습니다. 다음 출격 뒤에 다시 하세요";
+                case CompanionLogic.Result.NoBond: return "신뢰도가 아직 부족합니다";
+                case CompanionLogic.Result.AlreadyDone: return "이미 마친 의뢰입니다";
+                default: return "할 수 없습니다";
+            }
+        }
+
+        /// <summary>동료 인형 탭: 합류, 대화, 선물, 전용 의뢰.</summary>
+        void DrawCompanions(float W, float H)
+        {
+            var area = PreviewArea(W, H);
+            var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
+            UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩)");
+            var list = CompanionDatabase.All;
+            float rh = 196;
+            var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
+            var content = new Rect(0, 0, view.width - 20, list.Count * rh);
+            m_CompanionScroll = GUI.BeginScrollView(view, m_CompanionScroll, content);
+            float y = 0;
+            foreach (var c in list)
+            {
+                var row = new Rect(0, y, content.width, rh - 8);
+                bool joined = CompanionLogic.IsJoined(P, c.Id);
+                UiStyle.Fill(row, joined ? new Color(0.4f, 0.6f, 1f, 0.08f) : new Color(1, 1, 1, 0.04f));
+                string station = HideoutDatabase.Get(c.Station)?.Name ?? "";
+                string kind = c.Join == CompanionJoin.Rescue ? "구조" : "합류";
+                GUI.Label(new Rect(row.x + 14, row.y + 6, row.width - 28, 28),
+                    $"<b>{c.Name}</b>  <color=#9cf>{c.Role}</color>  <color=#aaa>{c.Origin} · 맡는 시설: {station} · {kind}</color>", UiStyle.Label);
+                GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 220, 40), c.Description, UiStyle.Small);
+                float bx = row.xMax - 170;
+                if (!joined)
+                {
+                    bool meet = CompanionLogic.CanMeet(P, c);
+                    GUI.Label(new Rect(row.x + 14, row.y + 78, row.width - 220, 48), "<color=#ccc>" + c.Hint + "</color>", UiStyle.Tiny);
+                    GUI.Label(new Rect(row.x + 14, row.y + 128, row.width - 220, 24), "조건: " + JoinConditionText(c), UiStyle.Tiny);
+                    GUI.enabled = meet;
+                    if (GUI.Button(new Rect(bx, row.y + 40, 160, 46), c.Join == CompanionJoin.Rescue ? "고쳐서 데려오기" : "함께 지내기", UiStyle.Button))
+                    {
+                        var res = CompanionLogic.Join(P, c);
+                        if (res == CompanionLogic.Result.Ok)
+                        {
+                            m_CompanionLine[c.Id] = c.JoinLine;
+                            Notice.Show($"{c.Role} {c.Name}이(가) 은신처에 합류했습니다 — {station} 4단계가 열립니다", UiStyle.Good, 5f);
+                            Sfx.Play2D(Sfx.Heal);
+                            Flow.SaveNow();
+                        }
+                        else Notice.Show(CompanionResultText(res), UiStyle.Warn);
+                    }
+                    GUI.enabled = true;
+                    if (!meet) GUI.Label(new Rect(bx, row.y + 92, 160, 24), "<color=#888>아직 만나지 못함</color>", UiStyle.TinyRight);
+                }
+                else
+                {
+                    var st = CompanionLogic.StateOf(P, c.Id);
+                    int lv = CompanionLogic.TrustLevel(st.Trust);
+                    int lo = CompanionLogic.TrustSteps[lv];
+                    int hi = lv < CompanionLogic.MaxTrustLevel ? CompanionLogic.TrustSteps[lv + 1] : lo;
+                    float frac = hi > lo ? (st.Trust - lo) / (float)(hi - lo) : 1f;
+                    string bond = CompanionLogic.IsBonded(P, c.Id) ? "  <color=#e8c860>유대 완성 · " + station + " 5단계 열림</color>" : "";
+                    GUI.Label(new Rect(row.x + 14, row.y + 76, row.width - 220, 24),
+                        $"신뢰도 <b>{lv}단계 {CompanionLogic.TrustNames[lv]}</b>  <color=#aaa>{st.Trust} / {CompanionLogic.TrustSteps[CompanionLogic.MaxTrustLevel]}</color>" + bond, UiStyle.Small);
+                    UiStyle.Bar(new Rect(row.x + 14, row.y + 102, 320, 8), frac, UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+                    string support = ItemDatabase.Get(c.SupportItem)?.Name;
+                    string supportText = support == null ? "" : lv >= CompanionLogic.SupportLevel
+                        ? $"<color=#9e9>출격 지원: {support}</color>" : $"<color=#888>신뢰도 {CompanionLogic.SupportLevel}단계부터 출격 지원: {support}</color>";
+                    var liked = new List<string>();
+                    foreach (var id in c.LikedGifts) { var d = ItemDatabase.Get(id); if (d != null) liked.Add(d.Name); }
+                    GUI.Label(new Rect(row.x + 14, row.y + 114, row.width - 220, 24), supportText + "  <color=#aaa>좋아하는 것: " + string.Join(", ", liked) + "</color>", UiStyle.Tiny);
+                    if (m_CompanionLine.TryGetValue(c.Id, out var said) && !string.IsNullOrEmpty(said))
+                        GUI.Label(new Rect(row.x + 14, row.y + 138, row.width - 220, 24), $"<color=#f0e0b0>{c.Name}: “{said}”</color>", UiStyle.Small);
+                    if (CompanionLogic.StoryOpen(P, c))
+                        GUI.Label(new Rect(row.x + 14, row.y + 162, row.width - 220, 24),
+                            $"<color=#e8c860>전용 의뢰 「{c.StoryTitle}」</color> <color=#ccc>{c.StoryText}</color> " + CostText(c.StoryItems), UiStyle.Tiny);
+                    else if (st.StoryDone)
+                        GUI.Label(new Rect(row.x + 14, row.y + 162, row.width - 220, 24), $"<color=#9e9>전용 의뢰 「{c.StoryTitle}」 완료</color>", UiStyle.Tiny);
+
+                    bool talked = st.TalkRaid == P.Stats.Raids;
+                    if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button))
+                    {
+                        var res = CompanionLogic.Talk(P, c, out var line);
+                        if (line != null) m_CompanionLine[c.Id] = line;
+                        if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
+                        Sfx.Play2D(Sfx.UiClick);
+                    }
+                    var gift = CompanionLogic.FindLikedGift(P, c);
+                    bool gifted = st.GiftRaid == P.Stats.Raids;
+                    GUI.enabled = gift != null && !gifted;
+                    if (GUI.Button(new Rect(bx, row.y + 54, 160, 40), gifted ? "선물 (완료)" : gift != null ? "선물: " + gift.Def.ShortName : "선물할 것 없음", UiStyle.Button))
+                    {
+                        var res = CompanionLogic.Gift(P, c, gift, out int gained);
+                        if (res == CompanionLogic.Result.Ok)
+                        {
+                            Notice.Show($"{c.Name}에게 {gift.Def.Name}을(를) 주었습니다 — 신뢰도 +{gained}", UiStyle.Good);
+                            Sfx.Play2D(Sfx.Pickup);
+                            Flow.SaveNow();
+                        }
+                        else Notice.Show(CompanionResultText(res), UiStyle.Warn);
+                    }
+                    GUI.enabled = true;
+                    if (CompanionLogic.StoryOpen(P, c) && GUI.Button(new Rect(bx, row.y + 100, 160, 40), "의뢰 물건 건네기", UiStyle.Button))
+                    {
+                        var res = CompanionLogic.CompleteStory(P, c);
+                        if (res == CompanionLogic.Result.Ok)
+                        {
+                            m_CompanionLine[c.Id] = c.StoryDoneLine;
+                            Notice.Show($"「{c.StoryTitle}」 완료 — {station} 5단계를 올릴 수 있습니다", UiStyle.Good, 5f);
+                            Sfx.Play2D(Sfx.Heal);
+                            Flow.SaveNow();
+                        }
+                        else Notice.Show(CompanionResultText(res), UiStyle.Warn);
+                    }
                 }
                 y += rh;
             }
@@ -692,6 +860,8 @@ namespace Dollcov.Game
                 case HideoutLogic.Result.NoItems: return "재료가 부족합니다";
                 case HideoutLogic.Result.LowLevel: return "등급 또는 작업대 단계가 부족합니다";
                 case HideoutLogic.Result.NoSpace: return "창고에 자리가 없습니다";
+                case HideoutLogic.Result.NoCompanion: return "이 시설을 맡을 동료 인형이 필요합니다";
+                case HideoutLogic.Result.NoBond: return "담당 동료와의 신뢰도를 끝까지 올리고 전용 의뢰를 마쳐야 합니다";
                 default: return "이미 최고 단계입니다";
             }
         }
