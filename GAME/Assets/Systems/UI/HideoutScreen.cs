@@ -1222,6 +1222,18 @@ namespace Dollcov.Game
 
         string m_PhotoPath;
 
+        /// <summary>이 장면이 다 그려진 뒤 화면을 읽어 그림 파일로 남긴다.</summary>
+        System.Collections.IEnumerator CapturePhoto(string path)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+            tex.Apply();
+            try { System.IO.File.WriteAllBytes(path, tex.EncodeToPNG()); }
+            catch (System.Exception e) { Debug.LogWarning("사진 저장 실패: " + e.Message); m_PhotoPath = null; }
+            Destroy(tex);
+        }
+
         void UpdatePhoto()
         {
             if (m_PhotoStep <= 0) return;
@@ -1232,13 +1244,14 @@ namespace Dollcov.Game
                 var dir = System.IO.Path.Combine(Application.persistentDataPath, "사진");
                 System.IO.Directory.CreateDirectory(dir);
                 m_PhotoPath = System.IO.Path.Combine(dir, "은신처_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
-                ScreenCapture.CaptureScreenshot(m_PhotoPath);
+                StartCoroutine(CapturePhoto(m_PhotoPath));
             }
             else
             {
                 HideUi = false;
                 Sfx.Play2D(Sfx.UiClick);
-                Notice.Show("사진을 남겼습니다: " + m_PhotoPath, UiStyle.Good, 5f);
+                if (m_PhotoPath != null) Notice.Show("사진을 남겼습니다: " + m_PhotoPath, UiStyle.Good, 5f);
+                else Notice.Show("사진을 남기지 못했습니다", UiStyle.Warn);
             }
         }
 

@@ -12,7 +12,14 @@ OUT="${OUT_DIR:-/tmp/dollcov-build}"
 mkdir -p "$OUT"
 COMMON="-nologo -langversion:9.0 -nostdlib -noconfig -debug- -warn:4 -nowarn:1701,1702 -r:$D/NetStandard/ref/2.1.0/netstandard.dll"
 ENGINE_REFS=""
-for f in "$D"/Managed/UnityEngine/UnityEngine*.dll; do ENGINE_REFS="$ENGINE_REFS -r:$f"; done
+# 프로젝트가 켜지 않은 엔진 모듈은 빼서, 실제 빌드에서 없는 기능을 쓰면 여기서 걸리게 한다
+MANIFEST="$REPO/GAME/Packages/manifest.json"
+OPTIONAL=" accessibility ai androidjni animation assetbundle audio cloth director imageconversion imgui jsonserialize particlesystem physics physics2d screencapture terrain terrainphysics tilemap ui uielements umbra unityanalytics unitywebrequest unitywebrequestassetbundle unitywebrequestaudio unitywebrequesttexture unitywebrequestwww vehicles video vr wind xr "
+for f in "$D"/Managed/UnityEngine/UnityEngine*.dll; do
+    m=$(basename "$f" .dll); m=${m#UnityEngine.}; m=${m%Module}; m=$(echo "$m" | tr 'A-Z' 'a-z')
+    if [[ "$OPTIONAL" == *" $m "* ]] && ! grep -q "\"com.unity.modules.$m\"" "$MANIFEST"; then continue; fi
+    ENGINE_REFS="$ENGINE_REFS -r:$f"
+done
 EDITOR_REFS=""
 for f in "$D"/Managed/UnityEngine/UnityEditor*.dll; do EDITOR_REFS="$EDITOR_REFS -r:$f"; done
 
