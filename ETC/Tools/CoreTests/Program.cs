@@ -779,6 +779,21 @@ static class Program
         nogift.Stash.TryAdd(plain);
         Check(CompanionLogic.Gift(nogift, CompanionDatabase.Get("haedam"), plain, out int pg) == CompanionLogic.Result.Ok && pg == CompanionLogic.GiftTrust, "아무 물건 선물");
 
+        // 출격 지역의 구조 신호
+        var rs = PlayerProfile.CreateNew();
+        var hd = CompanionDatabase.Get("haedam");
+        Check(hd.RescueItem == "rescue_haedam" && ItemDatabase.Get(hd.RescueItem) != null && hd.JoinItems[0].Key == hd.RescueItem, "구조형 동료 핵심 장치");
+        Check(!CompanionLogic.ShouldPlaceRescue(rs, hd, "residential"), "등급이 낮으면 구조 신호 없음");
+        rs.Experience = PlayerProfile.XpForLevel(3);
+        Check(CompanionLogic.ShouldPlaceRescue(rs, hd, "residential") && !CompanionLogic.ShouldPlaceRescue(rs, hd, "port"), "맞는 지역에만 구조 신호");
+        rs.Stash.TryAdd(ItemDatabase.Create(hd.RescueItem));
+        Check(!CompanionLogic.ShouldPlaceRescue(rs, hd, "residential"), "핵심 장치를 가졌으면 다시 놓지 않음");
+        rs.Stats.EscapedMaps.Add("residential");
+        Stock(rs, "val_eye", 1); Stock(rs, "mat_wire", 2);
+        Check(CompanionLogic.Join(rs, hd) == CompanionLogic.Result.Ok && rs.Stash.CountOf(hd.RescueItem) == 0, "핵심 장치로 고쳐 데려오기");
+        Check(!CompanionLogic.ShouldPlaceRescue(rs, hd, "residential"), "합류 뒤 구조 신호 없음");
+        foreach (var c in CompanionDatabase.All) Check((c.Join == CompanionJoin.Rescue) == !string.IsNullOrEmpty(c.RescueItem), "구조형만 핵심 장치 " + c.Id);
+
         // 저장과 불러오기
         var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
         Check(CompanionLogic.IsBonded(back, "mushoe") && HideoutLogic.LevelOf(back, StationType.Infirmary) == 5, "동료 상태 저장");

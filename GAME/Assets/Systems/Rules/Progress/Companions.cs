@@ -59,6 +59,9 @@ namespace Dollcov.Core.Progress
         public List<KeyValuePair<string, int>> StoryItems = new List<KeyValuePair<string, int>>();
         public string StoryDoneLine;
 
+        /// <summary>구조형 동료: 출격 지역에서 회수해야 하는 핵심 장치 (합류 물건에도 들어 있다).</summary>
+        public string RescueItem;
+
         // ── 출격 지원 (신뢰도 2단계부터) ──
         public string SupportItem;
         public int SupportCount = 1;
@@ -198,6 +201,25 @@ namespace Dollcov.Core.Progress
         {
             var c = CompanionDatabase.ForStation(t);
             return c == null || IsBonded(p, c.Id);
+        }
+
+        /// <summary>
+        /// 이 지역 출격에 고장 난 동료 인형을 놓을지: 구조형이고, 아직 합류 전이고, 등급이 되고,
+        /// 핵심 장치를 아직 창고나 몸에 지니지 않았을 때.
+        /// </summary>
+        public static bool ShouldPlaceRescue(PlayerProfile p, CompanionDefinition c, string mapId)
+        {
+            if (c.Join != CompanionJoin.Rescue || string.IsNullOrEmpty(c.RescueItem) || c.RequiredMap != mapId) return false;
+            if (IsJoined(p, c.Id) || p.Level < c.RequiredLevel) return false;
+            if (p.Stash.CountOf(c.RescueItem) > 0 || p.Loadout.CountCarried(c.RescueItem) > 0) return false;
+            return ItemDatabase.Get(c.RescueItem) != null;
+        }
+
+        public static List<CompanionDefinition> RescuesFor(PlayerProfile p, string mapId)
+        {
+            var l = new List<CompanionDefinition>();
+            foreach (var c in CompanionDatabase.All) if (ShouldPlaceRescue(p, c, mapId)) l.Add(c);
+            return l;
         }
 
         /// <summary>합류 조건 가운데 돈과 물건을 뺀 것 (만날 수 있는가).</summary>

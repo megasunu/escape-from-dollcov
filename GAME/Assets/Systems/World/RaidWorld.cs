@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dollcov.Core.Enemies;
+using Dollcov.Core.Items;
 using Dollcov.Core.Loot;
 using Dollcov.Core.Profile;
 using Dollcov.Core.Progress;
@@ -46,6 +47,8 @@ namespace Dollcov.Game
         public bool HasBoss { get; private set; }
         /// <summary>이번 판의 잠긴 보급고 (없을 수도 있음).</summary>
         public LootContainer Cache { get; private set; }
+        /// <summary>이 출격에 쓰러져 있는 동료 인형들 (구조 신호).</summary>
+        public readonly List<LootContainer> Rescues = new List<LootContainer>();
         /// <summary>이번 판의 보급품 (아직 안 떨어졌으면 null).</summary>
         public Airdrop Drop { get; private set; }
         float m_DropAt = -1f;
@@ -177,6 +180,17 @@ namespace Dollcov.Game
                 Occupy(p, 2f);
                 break;
             }
+
+            // 구조 신호: 아직 데려오지 못한 동료 인형이 쓰러져 있다
+            foreach (var comp in CompanionLogic.RescuesFor(profile, Map.Id))
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    var p = new Vector3(R(-HalfSize + 12, HalfSize - 12), 0, R(-HalfSize + 12, HalfSize - 12));
+                    if (Blocked(p, 1.5f)) continue;
+                    Rescues.Add(LootContainer.CreateRescue(t, p, R(0, 360), comp.Name, ItemDatabase.Create(comp.RescueItem)));
+                    Occupy(p, 1.5f);
+                    break;
+                }
 
             // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)
             string[] sideNames = { "서쪽 철로", "동쪽 검문소", "북쪽 하수구", "남쪽 정문" };

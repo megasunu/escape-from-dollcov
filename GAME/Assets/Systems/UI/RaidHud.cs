@@ -595,6 +595,14 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(dp.x - 7, dp.y - 7, 14, 14), new Color(1f, 0.45f, 0.25f));
                 GUI.Label(new Rect(dp.x - 100, dp.y + 7, 200, 24), World.Drop.Landed ? "보급품" : "보급품 (낙하 중)", UiStyle.Center);
             }
+            foreach (var rc in World.Rescues)
+            {
+                if (rc == null) continue;
+                var rp = ToMap(rc.transform.position);
+                bool done = rc.Grid.Items.Count == 0;
+                UiStyle.Fill(new Rect(rp.x - 6, rp.y - 6, 12, 12), done ? new Color(0.5f, 0.6f, 0.7f) : new Color(0.4f, 0.9f, 1f));
+                GUI.Label(new Rect(rp.x - 120, rp.y + 6, 240, 24), done ? "구조 신호 (회수함)" : "구조 신호: " + rc.DisplayName, UiStyle.Center);
+            }
             if (World.Cache != null)
             {
                 var cp = ToMap(World.Cache.transform.position);

@@ -186,6 +186,30 @@ namespace Dollcov.Game
             return c;
         }
 
+        /// <summary>쓰러진 동료 인형. 몸을 뒤지면 핵심 장치가 나온다.</summary>
+        public static LootContainer CreateRescue(Transform parent, Vector3 pos, float yaw, string companionName, ItemInstance core)
+        {
+            var go = new GameObject("쓰러진 인형 " + companionName);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            var skin = new Color(0.92f, 0.85f, 0.8f);
+            var cloth = new Color(0.35f, 0.45f, 0.6f);
+            Prim.Box(go.transform, new Vector3(0, 0.15f, 0), new Vector3(0.45f, 0.25f, 0.8f), cloth, true, "몸");
+            Prim.Make(PrimitiveType.Sphere, go.transform, new Vector3(0, 0.17f, 0.55f), new Vector3(0.28f, 0.28f, 0.28f), skin, false, "머리");
+            Prim.Box(go.transform, new Vector3(0.32f, 0.08f, 0.15f), new Vector3(0.12f, 0.12f, 0.6f), skin, false, "팔");
+            Prim.Box(go.transform, new Vector3(-0.3f, 0.08f, -0.05f), new Vector3(0.12f, 0.12f, 0.55f), skin, false, "팔");
+            Prim.Box(go.transform, new Vector3(0.12f, 0.08f, -0.75f), new Vector3(0.14f, 0.14f, 0.7f), skin, false, "다리");
+            Prim.Box(go.transform, new Vector3(-0.12f, 0.08f, -0.75f), new Vector3(0.14f, 0.14f, 0.7f), skin, false, "다리");
+            // 가슴에서 깜빡이는 신호등
+            Prim.Make(PrimitiveType.Sphere, go.transform, new Vector3(0, 0.3f, 0.15f), new Vector3(0.1f, 0.1f, 0.1f), new Color(0.4f, 0.9f, 1f), false, "신호");
+            var c = go.AddComponent<LootContainer>();
+            c.Kind = ContainerKind.EnemyBody;
+            c.DisplayName = "쓰러진 인형 " + companionName;
+            c.Grid = new GridInventory(3, 2, c.DisplayName);
+            c.Grid.TryAdd(core);
+            return c;
+        }
+
         /// <summary>바닥에 떨어뜨린 물건 꾸러미.</summary>
         public static LootContainer CreateDropped(Vector3 pos, ItemInstance item)
         {

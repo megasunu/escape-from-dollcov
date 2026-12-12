@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Items;
 using Dollcov.Core.Progress;
 
 namespace Dollcov.Data
@@ -203,7 +204,24 @@ namespace Dollcov.Data
                     StoryDoneLine = "…들으셨습니까. 그 명령은 당신에게 넣어 둔 것이었습니다. 함께 장벽 밖으로 가지요.",
                     SupportItem = "food_bar",
                 },
-            }) CompanionDatabase.Register(c);
+            })
+            {
+                if (c.Join == CompanionJoin.Rescue)
+                {
+                    // 구조형 동료는 출격 지역에 고장 난 채 놓인다. 핵심 장치를 회수해 살아 나와야 고칠 수 있다.
+                    c.RescueItem = "rescue_" + c.Id;
+                    ItemDatabase.Register(new ItemDefinition
+                    {
+                        Id = c.RescueItem, Name = c.Name + "의 핵심 장치", ShortName = c.Name + "핵심",
+                        Category = ItemCategory.Valuable, Rarity = ItemRarity.Legendary, BasePrice = 500, LootWeight = 0,
+                        Color = 0x70E0FF, Weight = 0.5f,
+                        Description = $"고장 난 {c.Role} 인형 {c.Name}의 핵심 장치. 은신처로 가져가면 동료 탭에서 고쳐 데려올 수 있다.",
+                    });
+                    c.JoinItems.Insert(0, new KeyValuePair<string, int>(c.RescueItem, 1));
+                    c.Hint += " 그 지역 지도(M)에 구조 신호가 보인다. 쓰러진 인형에게서 핵심 장치를 꺼내 살아 나오자.";
+                }
+                CompanionDatabase.Register(c);
+            }
 
             foreach (var x in new[]
             {
