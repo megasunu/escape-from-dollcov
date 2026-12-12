@@ -163,7 +163,30 @@ namespace Dollcov.Data
                 BasePrice = 2000, LootWeight = 16, Color = 0xD84848,
                 Description = "수분 25, 기력 10 회복.",
                 Medical = new MedicalStats { Hydration = 25, Energy = 10, UseTime = 2f } });
+            // 재배실에서 거두는 작물 (전리품으로는 나오지 않는다)
+            R(new ItemDefinition { Id = "crop_veg", Name = "채소 묶음", ShortName = "채소", Category = ItemCategory.Food, MaxStack = 5,
+                BasePrice = 1500, LootWeight = 0, Color = 0x60B040,
+                Description = "옥상 재배실에서 거둔 채소. 날로 먹으면 기력 15, 수분 10 회복. 주방 재료.",
+                Medical = new MedicalStats { Energy = 15, Hydration = 10, UseTime = 2f } });
+            R(new ItemDefinition { Id = "crop_fruit", Name = "작은 과일", ShortName = "과일", Category = ItemCategory.Food, MaxStack = 5,
+                BasePrice = 2600, LootWeight = 0, Color = 0xE06040, Rarity = ItemRarity.Uncommon,
+                Description = "정원사 푸름이 키운 새콤한 과일. 기력 20, 수분 25 회복.",
+                Medical = new MedicalStats { Energy = 20, Hydration = 25, UseTime = 1.5f } });
+            R(new ItemDefinition { Id = "crop_herb", Name = "약초", ShortName = "약초", Category = ItemCategory.Material, MaxStack = 5,
+                BasePrice = 2500, LootWeight = 0, Color = 0x40A070, Rarity = ItemRarity.Uncommon,
+                Description = "화학실에서 약품으로 바꾸는 쓴 풀." });
+            R(new ItemDefinition { Id = "crop_rare", Name = "사라진 향신료", ShortName = "향신료", Category = ItemCategory.Material, MaxStack = 3,
+                BasePrice = 7000, LootWeight = 0, Color = 0xC03080, Rarity = ItemRarity.Rare,
+                Description = "인간 시대에 사라진 품종을 되살린 향신료. 특별한 요리에 쓴다." });
             // 주방에서만 만드는 음식 (전리품으로는 나오지 않는다)
+            R(new ItemDefinition { Id = "food_stirfry", Name = "채소 볶음", ShortName = "볶음", Category = ItemCategory.Food,
+                BasePrice = 4000, LootWeight = 0, Color = 0x80C050,
+                Description = "재배실 채소를 볶은 요리. 기력 50, 수분 20 회복.",
+                Medical = new MedicalStats { Energy = 50, Hydration = 20, UseTime = 3.5f } });
+            R(new ItemDefinition { Id = "food_garden", Name = "정원 특선 요리", ShortName = "특선", Category = ItemCategory.Food,
+                Width = 2, Height = 1, BasePrice = 9000, LootWeight = 0, Color = 0xF0A060, Rarity = ItemRarity.Rare,
+                Description = "해담과 푸름이 함께 만든 요리. 두 번 나눠 먹는다. 한 번에 기력 80, 수분 50 회복, 1분간 통증을 잊는다.",
+                Medical = new MedicalStats { Energy = 80, Hydration = 50, PainkillerDuration = 60f, UseTime = 4f, Uses = 2 } });
             R(new ItemDefinition { Id = "food_soup", Name = "건더기 수프", ShortName = "수프", Category = ItemCategory.Food,
                 Height = 2, BasePrice = 5000, LootWeight = 0, Color = 0xD8A050,
                 Description = "에너지 바를 끓여 만든 걸쭉한 수프. 기력 45, 수분 25 회복.",
@@ -184,6 +207,12 @@ namespace Dollcov.Data
                 Width = 2, Height = 2, BasePrice = 12000, LootWeight = 0, Color = 0xF0E0C0, Rarity = ItemRarity.Rare,
                 Description = "해담이 옛 기록으로 되살린 인간의 정찬. 두 번 나눠 먹는다. 한 번에 기력 100, 수분 60 회복, 2분간 통증을 잊는다.",
                 Medical = new MedicalStats { Energy = 100, Hydration = 60, PainkillerDuration = 120f, UseTime = 6f, Uses = 2 } });
+
+            // ── 화학실 ────────────────────────────
+            R(new ItemDefinition { Id = "med_stim", Name = "아린의 강화 안정제", ShortName = "안정제", Category = ItemCategory.Medical,
+                BasePrice = 9000, LootWeight = 0, Color = 0x80E0F0, Rarity = ItemRarity.Rare,
+                Description = "화학자 아린이 조합한 주사. 5분간 통증을 잊고, 기력 20과 수분 10을 채운다.",
+                Medical = new MedicalStats { PainkillerDuration = 300f, Energy = 20, Hydration = 10, UseTime = 2f } });
 
             // ── 부착물 ────────────────────────────
             R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
@@ -256,6 +285,39 @@ namespace Dollcov.Data
             R(new ItemDefinition { Id = "val_eye", Name = "유리 눈동자 상자", ShortName = "유리눈", Category = ItemCategory.Valuable,
                 BasePrice = 9000, LootWeight = 12, Color = 0x60A0E0,
                 Description = "인형용 유리 눈동자가 가득 든 작은 상자." });
+            // ── 인간 시대 유물 (연구실에서 해독한다) ──
+            R(new ItemDefinition { Id = "rel_photo", Name = "빛바랜 가족사진", ShortName = "가족사진", Category = ItemCategory.Valuable,
+                BasePrice = 6000, LootWeight = 5, Color = 0xD8C8A8,
+                Description = "얼굴이 흐려진 사람 넷이 웃고 있다. 연구실에서 해독할 수 있다.",
+                Lore = "뒷면에 적힌 글씨: '돌코프로 이사 온 첫 여름. 인형 공장에 취직했다고 아빠가 제일 신났다.' 사진 속 사람들 뒤로 공장 굴뚝이 보인다." });
+            R(new ItemDefinition { Id = "rel_letter", Name = "부치지 못한 편지", ShortName = "편지", Category = ItemCategory.Valuable,
+                BasePrice = 5000, LootWeight = 5, Color = 0xF0E8D0,
+                Description = "봉투째 남은 편지. 연구실에서 해독할 수 있다.",
+                Lore = "'장벽이 생긴다는 소문이 돌아. 우리 집 인형은 아직 아무것도 몰라. 밥을 차리고, 우리가 돌아올 시간을 기다려. 혹시 내가 못 돌아가면, 그 아이한테 고맙다고 전해 줘.'" });
+            R(new ItemDefinition { Id = "rel_toy", Name = "태엽 장난감 기차", ShortName = "장난감", Category = ItemCategory.Valuable,
+                Width = 2, Height = 1, BasePrice = 8000, LootWeight = 4, Color = 0xC04040, Rarity = ItemRarity.Uncommon,
+                Description = "태엽을 감으면 아직 바퀴가 돈다. 연구실에서 해독할 수 있다.",
+                Lore = "바닥에 새긴 이름표: '선물 받은 날 2041. 인형 언니랑 같이 놀기.' 인간 아이는 인형을 언니라고 불렀다." });
+            R(new ItemDefinition { Id = "rel_book", Name = "낡은 그림책", ShortName = "그림책", Category = ItemCategory.Valuable,
+                Width = 1, Height = 2, BasePrice = 7000, LootWeight = 4, Color = 0x6090D0, Rarity = ItemRarity.Uncommon,
+                Description = "모서리가 닳은 그림책. 연구실에서 해독할 수 있다.",
+                Lore = "제목은 「마음을 가진 인형」. 마지막 장: '인형은 주인이 떠난 뒤에도 문을 열어 두었어요. 누군가는 꼭 돌아올 테니까요.'" });
+            R(new ItemDefinition { Id = "rel_ring", Name = "녹슨 반지 상자", ShortName = "반지", Category = ItemCategory.Valuable,
+                BasePrice = 14000, LootWeight = 3, Color = 0xE0D080, Rarity = ItemRarity.Rare,
+                Description = "작은 반지 두 개가 든 상자. 연구실에서 해독할 수 있다.",
+                Lore = "안쪽에 새긴 글: '전쟁이 끝나면.' 반지 하나는 사람 손가락에, 하나는 인형 손가락에 맞는 크기다." });
+            R(new ItemDefinition { Id = "rel_tape", Name = "녹음 테이프", ShortName = "테이프", Category = ItemCategory.Valuable,
+                BasePrice = 12000, LootWeight = 3, Color = 0x303040, Rarity = ItemRarity.Rare,
+                Description = "인간의 목소리가 담겨 있을지 모른다. 연구실에서 해독할 수 있다.",
+                Lore = "잡음 너머 목소리: '공장 지하에서 마지막 시험 기체를 깨우지 못했어. 명령은 이미 넣어 두었어. 언젠가 그 아이가 일어나면… 우리 대신 전해 주길.'" });
+            R(new ItemDefinition { Id = "rel_diary", Name = "연구원의 일지", ShortName = "일지", Category = ItemCategory.Valuable,
+                Width = 1, Height = 2, BasePrice = 16000, LootWeight = 2, Color = 0x405060, Rarity = ItemRarity.Rare,
+                Description = "연구소 표식이 찍힌 일지. 연구실에서 해독할 수 있다.",
+                Lore = "'감염 코드는 무기가 아니었다. 인형에게 두려움을 가르치려던 시험이었다. 우리가 먼저 두려워했고, 인형들은 그걸 배웠다.'" });
+            R(new ItemDefinition { Id = "rel_final", Name = "마지막 기록 장치", ShortName = "기록장치", Category = ItemCategory.Valuable,
+                BasePrice = 45000, LootWeight = 1, Color = 0x90F0E0, Rarity = ItemRarity.Legendary,
+                Description = "인간이 마지막으로 남긴 기록이 담긴 장치. 기록관 갈피만 열 수 있다.",
+                Lore = "'이 기록을 듣는 인형에게. 우리는 끝내 장벽 밖으로 나가지 못했다. 너희는 나가라. 그리고 거기서, 우리가 너희를 사랑했다고 말해 다오. 범용 시험 기체에게 넣어 둔 마지막 명령은 그것뿐이다.'" });
             R(new ItemDefinition { Id = "mat_bolts", Name = "볼트 묶음", ShortName = "볼트", Category = ItemCategory.Material,
                 MaxStack = 5, BasePrice = 900, LootWeight = 30, Color = 0x909090,
                 Description = "흔한 부품." });

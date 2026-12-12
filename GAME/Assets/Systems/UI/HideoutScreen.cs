@@ -73,7 +73,7 @@ namespace Dollcov.Game
             m_Inv.ExtraInfo = it =>
             {
                 var b = Flow.BestBuyer(it);
-                return "<color=#9c9>판매가 " + UiStyle.Money(b.SellPriceOf(it)) + " (" + b.Name + ")</color>";
+                return "<color=#9c9>판매가 " + UiStyle.Money((int)(b.SellPriceOf(it) * HideoutLogic.SellMultiplier(P))) + " (" + b.Name + ")</color>";
             };
             Cursor.visible = true;
             m_BodyEd = new BodyEditor(() => P, Flow.SaveNow, () => m_ConfirmReset = true);
@@ -298,7 +298,7 @@ namespace Dollcov.Game
                 }));
             }
             var buyer = Flow.BestBuyer(it);
-            int price = buyer.SellPriceOf(it);
+            int price = (int)(buyer.SellPriceOf(it) * HideoutLogic.SellMultiplier(P));
             string label = it.Contents != null && it.Contents.Items.Count > 0 ? "판매 (내용물 포함) " : "판매 ";
             list.Add(new MenuEntry(label + price.ToString("N0"), () =>
             {
@@ -621,82 +621,145 @@ namespace Dollcov.Game
         {
             var area = PreviewArea(W, H);
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
-            UiStyle.PanelBox(r, "은신처 시설과 제작  (재료는 창고에서 꺼내 씁니다)");
+            UiStyle.PanelBox(r, "은신처 시설과 제작  (재료는 창고에서 꺼내 씁니다 · 담당 동료가 있으면 더 많이 나옵니다)");
             var stations = HideoutDatabase.Stations;
             var recipes = HideoutDatabase.Recipes;
-            float sh = 118, rh = 60;
+            const float sh = 118, rh = 56, relicH = 74;
+            float total = 0;
+            foreach (var st in stations)
+            {
+                total += sh;
+                foreach (var rc in recipes) if (rc.Station == st.Type) total += rh;
+                if (st.Type == StationType.Study) total += 40 + RelicLogic.TotalRelics() * relicH;
+            }
             var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
-            var content = new Rect(0, 0, view.width - 20, stations.Count * sh + 50 + recipes.Count * rh);
+            var content = new Rect(0, 0, view.width - 20, total + 20);
             m_StationScroll = GUI.BeginScrollView(view, m_StationScroll, content);
             float y = 0;
             foreach (var st in stations)
             {
-                int lv = HideoutLogic.LevelOf(P, st.Type);
-                var row = new Rect(0, y, content.width, sh - 8);
-                UiStyle.Fill(row, new Color(1, 1, 1, 0.05f));
-                var keeper = CompanionDatabase.ForStation(st.Type);
-                string keeperText = keeper == null ? "" : CompanionLogic.IsJoined(P, keeper.Id)
-                    ? $"  <color=#9cf>담당 {keeper.Role} {keeper.Name}</color>" : $"  <color=#777>담당 {keeper.Role} 없음</color>";
-                GUI.Label(new Rect(row.x + 14, row.y + 6, 600, 28), $"<b>{st.Name}</b>  <color=#aaa>{lv} / {st.MaxLevel}단계</color>" + keeperText, UiStyle.Label);
-                GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 220, 24), st.Description, UiStyle.Small);
-                if (lv < st.MaxLevel)
-                {
-                    var next = st.Levels[lv];
-                    GUI.Label(new Rect(row.x + 14, row.y + 58, row.width - 220, 24), "다음 단계: " + next.Effect, UiStyle.Small);
-                    string lvText = P.Level >= next.RequiredPlayerLevel ? "" : $"<color=#f88>{next.RequiredPlayerLevel}등급 필요</color> · ";
-                    lvText = CompanionNeedText(st.Type, next.Companion) + lvText;
-                    string money = (P.Money >= next.Money ? "<color=#e8c860>" : "<color=#f88>") + next.Money.ToString("N0") + "</color>";
-                    GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 220, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
-                    if (GUI.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), "개선", UiStyle.Button))
-                    {
-                        var res = HideoutLogic.Upgrade(P, st.Type);
-                        Notice.Show(ResultText(res, st.Name + " " + (lv + 1) + "단계 완성"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
-                        if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
-                    }
-                }
-                else GUI.Label(new Rect(row.x + 14, row.y + 58, 400, 24), "<color=#9e9>최고 단계</color>", UiStyle.Small);
-                if (st.Type == StationType.Generator && lv > 0)
-                {
-                    long now = GameFlow.NowUnix;
-                    if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
-                    long pending = HideoutLogic.GeneratorPending(P, now);
-                    var cb = new Rect(row.xMax - (lv < st.MaxLevel ? 340 : 170), row.y + 34, 160, 42);
-                    GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
-                    if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
-                    {
-                        long got = HideoutLogic.CollectGenerator(P, now);
-                        Notice.Show($"발전기 수익 +{got:N0}", UiStyle.Good);
-                        Sfx.Play2D(Sfx.Pickup);
-                        Flow.SaveNow();
-                    }
-                }
+                DrawStationRow(st, new Rect(0, y, content.width, sh - 8));
                 y += sh;
-            }
-            int bench = HideoutLogic.LevelOf(P, StationType.Workbench);
-            GUI.Label(new Rect(10, y + 10, content.width, 30), "<b>제작</b>" + (bench == 0 ? "  <color=#f88>작업대를 먼저 만드세요</color>" : "")
-                + "  <color=#aaa>담당 동료가 있으면 더 많이 나옵니다</color>", UiStyle.Large);
-            y += 50;
-            foreach (var rc in recipes)
-            {
-                var row = new Rect(0, y, content.width, rh - 6);
-                UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
-                var outDef = ItemDatabase.Get(rc.OutputId);
-                bool unlocked = HideoutLogic.LevelOf(P, rc.Station) >= rc.WorkbenchLevel;
-                int outCount = HideoutLogic.OutputCount(P, rc);
-                string stName = HideoutDatabase.Get(rc.Station)?.Name ?? "작업대";
-                GUI.Label(new Rect(row.x + 14, row.y + 4, 560, 26), outDef.Name + (outCount > 1 ? " ×" + outCount : "") +
-                    (outCount > rc.OutputCount ? " <color=#9cf>(+" + (outCount - rc.OutputCount) + ")</color>" : "") +
-                    (unlocked ? "  <color=#888>" + stName + "</color>" : $"  <color=#f88>{stName} {rc.WorkbenchLevel}단계</color>"), UiStyle.Label);
-                GUI.Label(new Rect(row.x + 14, row.y + 30, row.width - 200, 24), CostText(rc.Inputs), UiStyle.Tiny);
-                if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "제작", UiStyle.Button))
+                int lv = HideoutLogic.LevelOf(P, st.Type);
+                foreach (var rc in recipes)
                 {
-                    var res = HideoutLogic.Craft(P, rc);
-                    Notice.Show(ResultText(res, outDef.Name + " 제작 완료"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
-                    if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
+                    if (rc.Station != st.Type) continue;
+                    DrawRecipeRow(rc, lv, new Rect(24, y, content.width - 24, rh - 6));
+                    y += rh;
                 }
-                y += rh;
+                if (st.Type == StationType.Study) y = DrawRelics(content.width, y, relicH);
             }
             GUI.EndScrollView();
+        }
+
+        void DrawStationRow(StationDefinition st, Rect row)
+        {
+            int lv = HideoutLogic.LevelOf(P, st.Type);
+            UiStyle.Fill(row, new Color(1, 1, 1, 0.06f));
+            var keeper = CompanionDatabase.ForStation(st.Type);
+            string keeperText = keeper == null ? "" : CompanionLogic.IsJoined(P, keeper.Id)
+                ? $"  <color=#9cf>담당 {keeper.Role} {keeper.Name}</color>" : $"  <color=#777>담당 {keeper.Role} 없음</color>";
+            GUI.Label(new Rect(row.x + 14, row.y + 6, 600, 28), $"<b>{st.Name}</b>  <color=#aaa>{lv} / {st.MaxLevel}단계</color>" + keeperText, UiStyle.Label);
+            GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 360, 24), st.Description, UiStyle.Small);
+            if (lv < st.MaxLevel)
+            {
+                var next = st.Levels[lv];
+                GUI.Label(new Rect(row.x + 14, row.y + 58, row.width - 360, 24), "다음 단계: " + next.Effect, UiStyle.Small);
+                string lvText = P.Level >= next.RequiredPlayerLevel ? "" : $"<color=#f88>{next.RequiredPlayerLevel}등급 필요</color> · ";
+                lvText = CompanionNeedText(st.Type, next.Companion) + lvText;
+                string money = (P.Money >= next.Money ? "<color=#e8c860>" : "<color=#f88>") + next.Money.ToString("N0") + "</color>";
+                GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 360, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
+                if (GUI.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), lv == 0 ? "짓기" : "개선", UiStyle.Button))
+                {
+                    var res = HideoutLogic.Upgrade(P, st.Type);
+                    Notice.Show(ResultText(res, st.Name + " " + (lv + 1) + "단계 완성"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
+                    if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
+                }
+            }
+            else GUI.Label(new Rect(row.x + 14, row.y + 58, 400, 24), "<color=#9e9>최고 단계</color>", UiStyle.Small);
+            var cb = new Rect(row.xMax - (lv < st.MaxLevel ? 340 : 170), row.y + 34, 160, 42);
+            if (st.Type == StationType.Generator && lv > 0)
+            {
+                long now = GameFlow.NowUnix;
+                if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
+                long pending = HideoutLogic.GeneratorPending(P, now);
+                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
+                if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
+                {
+                    long got = HideoutLogic.CollectGenerator(P, now);
+                    Notice.Show($"발전기 수익 +{got:N0}", UiStyle.Good);
+                    Sfx.Play2D(Sfx.Pickup);
+                    Flow.SaveNow();
+                }
+            }
+            if (st.Type == StationType.Garden && lv > 0)
+            {
+                if (P.GardenSince < 0) { HideoutLogic.StartGarden(P); Flow.SaveNow(); }
+                int pending = HideoutLogic.GardenPending(P);
+                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCap(lv)}</color>", UiStyle.RightLabel);
+                if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
+                {
+                    int got = HideoutLogic.CollectGarden(P);
+                    Notice.Show(got > 0 ? $"작물 {got}번 수확" : "창고에 자리가 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
+                    if (got > 0) { Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
+                }
+            }
+            if (st.Type == StationType.Exchange && lv > 0)
+                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>판매가 +{Mathf.RoundToInt((HideoutLogic.SellMultiplier(P) - 1f) * 100)}%</color>", UiStyle.RightLabel);
+        }
+
+        void DrawRecipeRow(Recipe rc, int stationLevel, Rect row)
+        {
+            UiStyle.Fill(row, new Color(1, 1, 1, 0.03f));
+            var outDef = ItemDatabase.Get(rc.OutputId);
+            if (outDef == null) return;
+            bool unlocked = stationLevel >= rc.WorkbenchLevel;
+            int outCount = HideoutLogic.OutputCount(P, rc);
+            GUI.Label(new Rect(row.x + 14, row.y + 4, 560, 26), outDef.Name + (outCount > 1 ? " ×" + outCount : "") +
+                (outCount > rc.OutputCount ? " <color=#9cf>(+" + (outCount - rc.OutputCount) + ")</color>" : "") +
+                (unlocked ? "" : $"  <color=#f88>{rc.WorkbenchLevel}단계 필요</color>"), UiStyle.Label);
+            GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), CostText(rc.Inputs), UiStyle.Tiny);
+            if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 6, 120, 36), "제작", UiStyle.Button))
+            {
+                var res = HideoutLogic.Craft(P, rc);
+                Notice.Show(ResultText(res, outDef.Name + " 제작 완료"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
+                if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
+            }
+        }
+
+        /// <summary>연구실 아래: 인간 시대 유물 목록과 해독.</summary>
+        float DrawRelics(float width, float y, float relicH)
+        {
+            int read = 0, total = 0;
+            foreach (var d in RelicLogic.AllRelics()) { total++; if (RelicLogic.IsRead(P, d.Id)) read++; }
+            GUI.Label(new Rect(24, y + 6, width, 30), $"<b>인간 시대 기록</b>  <color=#aaa>{read} / {total}</color>", UiStyle.Label);
+            y += 40;
+            foreach (var d in RelicLogic.AllRelics())
+            {
+                var row = new Rect(24, y, width - 24, relicH - 6);
+                UiStyle.Fill(row, new Color(1f, 0.9f, 0.6f, 0.04f));
+                if (RelicLogic.IsRead(P, d.Id))
+                {
+                    GUI.Label(new Rect(row.x + 14, row.y + 4, row.width - 28, 24), "<b>" + d.Name + "</b>", UiStyle.Small);
+                    GUI.Label(new Rect(row.x + 14, row.y + 26, row.width - 28, 44), "<color=#f0e0b0>" + d.Lore + "</color>", UiStyle.Tiny);
+                }
+                else
+                {
+                    bool owned = P.Stash.CountOf(d.Id) > 0;
+                    int need = RelicLogic.RequiredStudyLevel(d);
+                    GUI.Label(new Rect(row.x + 14, row.y + 4, row.width - 200, 24), owned ? "<b>" + d.Name + "</b>" : "<color=#777>??? (아직 찾지 못한 유물)</color>", UiStyle.Small);
+                    GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24),
+                        $"<color=#aaa>연구실 {need}단계에서 해독 · 경험치 {RelicLogic.XpFor(P, d)}</color>", UiStyle.Tiny);
+                    if (owned && GUI.Button(new Rect(row.xMax - 130, row.y + 12, 120, 40), "해독", UiStyle.Button))
+                    {
+                        var res = RelicLogic.Decode(P, d);
+                        if (res == RelicLogic.Result.Ok) { Notice.Show(d.Name + " 해독 — 기록을 읽었습니다", UiStyle.Good); Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
+                        else Notice.Show(res == RelicLogic.Result.LowLevel ? $"연구실 {need}단계가 필요합니다" : "해독할 수 없습니다", UiStyle.Warn);
+                    }
+                }
+                y += relicH;
+            }
+            return y;
         }
 
         string CompanionNeedText(StationType t, CompanionNeed need)

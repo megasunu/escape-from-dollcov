@@ -18,6 +18,16 @@ namespace Dollcov.Core.Progress
         Generator,
         /// <summary>주방: 음식을 만든다</summary>
         Kitchen,
+        /// <summary>재배실: 출격할 때마다 작물이 자란다</summary>
+        Garden,
+        /// <summary>거래소: 팔 때 값을 더 받는다</summary>
+        Exchange,
+        /// <summary>재봉실: 가방과 방어구를 짓는다</summary>
+        Tailor,
+        /// <summary>화학실: 약품을 조합한다</summary>
+        Lab,
+        /// <summary>연구실: 인간 시대 유물을 해독한다</summary>
+        Study,
     }
 
     /// <summary>시설 단계를 올릴 때 맡은 동료 인형에게 필요한 것.</summary>
@@ -95,7 +105,7 @@ namespace Dollcov.Core.Progress
     public static class HideoutLogic
     {
         /// <summary>시설 종류 수 (프로필의 단계 칸 수).</summary>
-        public const int StationCount = 6;
+        public const int StationCount = 11;
 
         public static int LevelOf(PlayerProfile p, StationType t)
         {
@@ -167,6 +177,7 @@ namespace Dollcov.Core.Progress
             TakeItems(p, next.Items);
             p.StationLevels[(int)t]++;
             if (t == StationType.Storage) p.ApplyStashSize();
+            if (t == StationType.Garden) StartGarden(p);
             return Result.Ok;
         }
 
@@ -192,6 +203,84 @@ namespace Dollcov.Core.Progress
         /// <summary>실제로 만들어지는 수: 맡은 동료가 있으면 조금 더 나온다.</summary>
         public static int OutputCount(PlayerProfile p, Recipe r)
             => CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station));
+
+        // ── 재배실: 출격 횟수로 자란다 ──
+
+        /// <summary>쌓아 둘 수 있는 수확 횟수.</summary>
+        public static int GardenCap(int level) => level <= 0 ? 0 : 2 + level;
+
+        /// <summary>지금 거둘 수 있는 수확 횟수.</summary>
+        public static int GardenPending(PlayerProfile p)
+        {
+            int lv = LevelOf(p, StationType.Garden);
+            if (lv <= 0 || p.GardenSince < 0) return 0;
+            return System.Math.Min(GardenCap(lv), System.Math.Max(0, p.Stats.Raids - p.GardenSince));
+        }
+
+        /// <summary>수확 한 번에 나오는 것.</summary>
+        /// <summary>담당 정원사가 있으면 채소가, 유대가 깊으면 과일도 하나씩 더 자란다 (0·1·2).</summary>
+        public static int GardenBonus(PlayerProfile p)
+        {
+            var c = CompanionDatabase.ForStation(StationType.Garden);
+            if (c == null || !CompanionLogic.IsJoined(p, c.Id)) return 0;
+            return CompanionLogic.IsBonded(p, c.Id) ? 2 : 1;
+        }
+
+        public static List<KeyValuePair<string, int>> GardenYield(int level, int bonus = 0)
+        {
+            var l = new List<KeyValuePair<string, int>>();
+            if (level >= 1) l.Add(new KeyValuePair<string, int>("crop_veg", (level >= 3 ? 2 : 1) + (bonus >= 1 ? 1 : 0)));
+            if (bonus >= 2) l.Add(new KeyValuePair<string, int>("crop_fruit", 1));
+            if (level >= 2) l.Add(new KeyValuePair<string, int>("crop_herb", level >= 4 ? 2 : 1));
+            if (level >= 3) l.Add(new KeyValuePair<string, int>("crop_fruit", level >= 4 ? 2 : 1));
+            if (level >= 5) l.Add(new KeyValuePair<string, int>("crop_rare", 1));
+            return l;
+        }
+
+        /// <summary>재배실을 처음 지으면 그때부터 자란다.</summary>
+        public static void StartGarden(PlayerProfile p)
+        {
+            if (p.GardenSince < 0 && LevelOf(p, StationType.Garden) > 0) p.GardenSince = p.Stats.Raids;
+        }
+
+        /// <summary>작물을 거둔다. 창고에 자리가 모자라면 남은 수확은 그대로 둔다. 거둔 수확 횟수.</summary>
+        public static int CollectGarden(PlayerProfile p)
+        {
+            int n = GardenPending(p);
+            int lv = LevelOf(p, StationType.Garden);
+            int done = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var items = new List<ItemInstance>();
+                foreach (var kv in GardenYield(lv, GardenBonus(p)))
+                    items.Add(ItemDatabase.Create(kv.Key, kv.Value));
+                var placed = new List<ItemInstance>();
+                bool ok = true;
+                foreach (var it in items)
+                {
+                    if (p.Stash.TryAdd(it)) placed.Add(it);
+                    else { ok = false; break; }
+                }
+                if (!ok)
+                {
+                    foreach (var it in placed) p.Stash.Remove(it);
+                    break;
+                }
+                done++;
+            }
+            // 거둔 만큼만 시계를 당긴다. 상한에 걸려 버려진 몫은 없앤다.
+            if (done > 0) p.GardenSince = p.Stats.Raids - (n - done);
+            return done;
+        }
+
+        // ── 거래소 ──
+
+        /// <summary>팔 때 값 배율.</summary>
+        public static float SellMultiplier(PlayerProfile p)
+        {
+            float[] mul = { 1f, 1.02f, 1.04f, 1.06f, 1.08f, 1.1f };
+            return mul[System.Math.Max(0, System.Math.Min(LevelOf(p, StationType.Exchange), mul.Length - 1))];
+        }
 
         public static int ExtraStashRows(int storageLevel)
         {

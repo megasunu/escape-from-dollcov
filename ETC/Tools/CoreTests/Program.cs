@@ -694,6 +694,51 @@ static class Program
         var got = CompanionLogic.GiveSupport(s);
         Check(got.Contains("해담") && s.Loadout.CountCarried("food_ration") == 1, "출격 도시락 지원");
 
+        // 재배실: 출격마다 자라고 상한까지 쌓인다
+        var g = PlayerProfile.CreateNew();
+        g.Money = 10_000_000; g.Experience = PlayerProfile.XpForLevel(10);
+        Check(HideoutLogic.GardenPending(g) == 0, "재배실 없으면 수확 없음");
+        Stock(g, "mat_bolts", 2); Stock(g, "mat_wire", 1);
+        Check(HideoutLogic.Upgrade(g, StationType.Garden) == HideoutLogic.Result.Ok && g.GardenSince == g.Stats.Raids, "재배실 짓기");
+        g.Stats.Raids += 2;
+        Check(HideoutLogic.GardenPending(g) == 2, "출격 두 번에 수확 두 번");
+        g.Stats.Raids += 10;
+        Check(HideoutLogic.GardenPending(g) == HideoutLogic.GardenCap(1), "수확 상한");
+        int veg = g.Stash.CountOf("crop_veg");
+        Check(HideoutLogic.CollectGarden(g) == 3 && g.Stash.CountOf("crop_veg") == veg + 3 && HideoutLogic.GardenPending(g) == 0, "수확 거두기");
+        CompanionLogic.StateOf(g, "pureum").Joined = true;
+        Check(HideoutLogic.GardenYield(1, HideoutLogic.GardenBonus(g))[0].Value == 2, "정원사가 있으면 채소 하나 더");
+        var gb = ProfileSerializer.FromSave(ProfileSerializer.ToSave(g));
+        Check(gb.GardenSince == g.GardenSince, "재배실 저장");
+
+        // 거래소: 판매가 배율
+        var e = PlayerProfile.CreateNew();
+        var trader = TraderDatabase.All[0];
+        var gold = ItemDatabase.Create("val_gold_chain");
+        e.Stash.TryAdd(gold);
+        int basePrice = trader.SellPriceOf(gold);
+        e.StationLevels[(int)StationType.Exchange] = 5;
+        long before = e.Money;
+        Check(trader.Sell(e, gold) == (int)(basePrice * 1.1f) && e.Money == before + (int)(basePrice * 1.1f), "거래소 5단계 판매가 +10%");
+
+        // 유물 해독
+        var rp = PlayerProfile.CreateNew();
+        var photo = ItemDatabase.Get("rel_photo");
+        var final = ItemDatabase.Get("rel_final");
+        Check(photo.IsRelic && final.IsRelic && RelicLogic.TotalRelics() == 8, "유물 8개");
+        Check(RelicLogic.CanDecode(rp, photo) == RelicLogic.Result.NotOwned, "없는 유물 해독 불가");
+        Stock(rp, "rel_photo", 1); Stock(rp, "rel_final", 1);
+        Check(RelicLogic.CanDecode(rp, photo) == RelicLogic.Result.LowLevel, "연구실 없으면 해독 불가");
+        rp.StationLevels[(int)StationType.Study] = 1;
+        long xp0 = rp.Experience;
+        Check(RelicLogic.Decode(rp, photo) == RelicLogic.Result.Ok && RelicLogic.IsRead(rp, "rel_photo")
+              && rp.Stash.CountOf("rel_photo") == 1 && rp.Experience == xp0 + RelicLogic.XpFor(photo), "흔한 유물 해독, 유물은 남음");
+        Check(RelicLogic.Decode(rp, photo) == RelicLogic.Result.AlreadyRead, "두 번 해독 안 됨");
+        Check(RelicLogic.CanDecode(rp, final) == RelicLogic.Result.LowLevel, "전설 유물은 4단계");
+        Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(rp)).ReadRelics.Contains("rel_photo"), "해독 기록 저장");
+        foreach (var d in ItemDatabase.All)
+            if (d.IsRelic) Check(d.LootWeight > 0 && d.Category == ItemCategory.Valuable, "유물은 전리품으로 나옴 " + d.Id);
+
         // 저장과 불러오기
         var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
         Check(CompanionLogic.IsBonded(back, "mushoe") && HideoutLogic.LevelOf(back, StationType.Infirmary) == 5, "동료 상태 저장");
@@ -725,8 +770,8 @@ static class Program
         Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 18, "임무 18개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
-        Check(HideoutDatabase.Stations.Count == 6 && HideoutDatabase.Recipes.Count == 22, "은신처 시설 6개·제작법 22개");
-        Check(CompanionDatabase.All.Count == 6, "동료 인형 6명 등록");
+        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 34, "은신처 시설 11개·제작법 34개");
+        Check(CompanionDatabase.All.Count == 11, "동료 인형 11명 등록");
         Check(EnemyDatabase.All.Count == 6, "적 6종 등록");
         Check(ContainerDatabase.All.Count == 5, "상자 5종 등록");
         Check(LookDatabase.Colors(LookSlot.Hair).Count == 7 && LookDatabase.Colors(LookSlot.Eyes).Count == 5

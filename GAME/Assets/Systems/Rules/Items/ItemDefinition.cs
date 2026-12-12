@@ -152,5 +152,9 @@ namespace Dollcov.Core.Items
 
         /// <summary>한 개(묶음이면 한 발·한 개)의 무게(킬로그램). 0이면 종류와 크기로 정한다.</summary>
         public float Weight;
+
+        /// <summary>인간 시대 유물의 기록 (연구실에서 해독하면 읽힌다). 비어 있으면 유물이 아니다.</summary>
+        public string Lore;
+        public bool IsRelic => !string.IsNullOrEmpty(Lore);
     }
 }

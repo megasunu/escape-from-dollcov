@@ -103,6 +103,66 @@ namespace Dollcov.Data
                         L(260000, 7, "인간 시대 요리 (정찬)", CompanionNeed.Bonded, ("val_music_box", 1), ("mat_fuel", 2)),
                     },
                 },
+                new StationDefinition
+                {
+                    Type = StationType.Garden, Name = "재배실", Description = "옥상에서 작물을 키운다. 출격할 때마다 자라고, 쌓인 만큼 거둔다.",
+                    Levels =
+                    {
+                        L(20000, 2, "채소 수확 (3번까지 쌓임)", ("mat_bolts", 2), ("mat_wire", 1)),
+                        L(50000, 3, "약초 수확 추가", ("mat_fuel", 1), ("mat_cloth", 3)),
+                        L(100000, 4, "과일 수확 추가, 채소 2배", ("mat_battery", 1), ("mat_joint", 2)),
+                        L(170000, 6, "약초·과일 2배 (푸름의 손길)", CompanionNeed.Joined, ("mat_battery", 2), ("mat_chem", 1)),
+                        L(280000, 8, "사라진 향신료 복원 (푸름의 씨앗)", CompanionNeed.Bonded, ("val_music_box", 1), ("mat_fuel", 2)),
+                    },
+                },
+                new StationDefinition
+                {
+                    Type = StationType.Exchange, Name = "거래소", Description = "물건을 팔 때 값을 더 받는다.",
+                    Levels =
+                    {
+                        L(25000, 2, "판매가 +2%", ("mat_bolts", 2)),
+                        L(60000, 3, "판매가 +4%", ("mat_wire", 2), ("mat_battery", 1)),
+                        L(120000, 5, "판매가 +6%", ("val_camera", 1)),
+                        L(200000, 6, "판매가 +8% (모아의 흥정)", CompanionNeed.Joined, ("val_gold_chain", 1), ("mat_battery", 2)),
+                        L(330000, 8, "판매가 +10% (모아의 단골 장부)", CompanionNeed.Bonded, ("val_gold_chain", 2), ("val_gpu", 1)),
+                    },
+                },
+                new StationDefinition
+                {
+                    Type = StationType.Tailor, Name = "재봉실", Description = "천과 부품으로 붕대, 가방, 방어구를 짓는다.",
+                    Levels =
+                    {
+                        L(15000, 1, "천 손질 (붕대 넉넉히)", ("mat_cloth", 3)),
+                        L(45000, 3, "소형 배낭", ("mat_cloth", 5), ("mat_bolts", 2)),
+                        L(95000, 4, "경량 방탄조끼, 경량 방탄모", ("mat_joint", 2), ("mat_wire", 2)),
+                        L(170000, 6, "전술 배낭 (고운의 재단)", CompanionNeed.Joined, ("mat_cloth", 5), ("mat_battery", 1)),
+                        L(290000, 8, "전술 방탄복 (고운의 걸작)", CompanionNeed.Bonded, ("val_dress", 1), ("mat_joint", 3)),
+                    },
+                },
+                new StationDefinition
+                {
+                    Type = StationType.Lab, Name = "화학실", Description = "약초와 약품으로 의료품을 조합한다.",
+                    Levels =
+                    {
+                        L(20000, 2, "약초 진통제", ("mat_chem", 1)),
+                        L(55000, 3, "약품 정제", ("mat_chem", 2), ("mat_battery", 1)),
+                        L(110000, 5, "구급상자 조합", ("mat_joint", 2), ("mat_chem", 2)),
+                        L(190000, 6, "강화 안정제 (아린의 조합)", CompanionNeed.Joined, ("val_gpu", 1), ("mat_chem", 2)),
+                        L(310000, 8, "야전 수술 도구 (아린의 비법)", CompanionNeed.Bonded, ("val_core", 1), ("mat_chem", 3)),
+                    },
+                },
+                new StationDefinition
+                {
+                    Type = StationType.Study, Name = "연구실", Description = "인간 시대 유물을 해독해 기록을 읽는다. 해독해도 유물은 남는다.",
+                    Levels =
+                    {
+                        L(20000, 2, "흔한 유물 해독", ("mat_cloth", 2), ("mat_bolts", 1)),
+                        L(50000, 3, "드문 유물 해독", ("mat_battery", 1), ("mat_wire", 2)),
+                        L(110000, 5, "귀한 유물 해독", ("val_gpu", 1)),
+                        L(200000, 6, "전설 유물 해독 (갈피의 기억)", CompanionNeed.Joined, ("val_gpu", 1), ("mat_battery", 2)),
+                        L(320000, 8, "해독 경험치 2배 (갈피의 서고)", CompanionNeed.Bonded, ("val_core", 1), ("val_camera", 1)),
+                    },
+                },
             }) HideoutDatabase.RegisterStation(st);
 
             foreach (var r in new[]
@@ -128,6 +188,18 @@ namespace Dollcov.Data
                 R(StationType.Kitchen, "r_stew", "food_stew", 1, 2, ("food_can", 1), ("drink_water", 1)),
                 R(StationType.Kitchen, "r_meal", "food_meal", 1, 3, ("food_can", 2), ("drink_soda", 1)),
                 R(StationType.Kitchen, "r_ration", "food_ration", 2, 4, ("food_can", 1), ("food_bar", 2), ("drink_water", 1)),
+                R(StationType.Kitchen, "r_stirfry", "food_stirfry", 1, 2, ("crop_veg", 3)),
+                R(StationType.Tailor, "r_t_bandage", "med_bandage", 3, 1, ("mat_cloth", 2)),
+                R(StationType.Tailor, "r_t_bag", "bag_small", 1, 2, ("mat_cloth", 4), ("mat_wire", 1)),
+                R(StationType.Tailor, "r_t_vest", "arm_light", 1, 3, ("mat_cloth", 5), ("mat_joint", 2)),
+                R(StationType.Tailor, "r_t_helm", "hel_light", 1, 3, ("mat_cloth", 2), ("mat_bolts", 3), ("mat_joint", 1)),
+                R(StationType.Tailor, "r_t_tbag", "bag_tactical", 1, 4, ("mat_cloth", 5), ("mat_wire", 2), ("mat_joint", 2)),
+                R(StationType.Tailor, "r_t_tactical", "arm_tactical", 1, 5, ("mat_cloth", 5), ("mat_joint", 3), ("val_dress", 1)),
+                R(StationType.Lab, "r_l_pain", "med_painkiller", 1, 1, ("crop_herb", 2)),
+                R(StationType.Lab, "r_l_chem", "mat_chem", 1, 2, ("crop_herb", 2), ("drink_water", 1)),
+                R(StationType.Lab, "r_l_kit", "med_kit", 1, 3, ("mat_chem", 1), ("crop_herb", 1), ("mat_cloth", 2)),
+                R(StationType.Lab, "r_l_stim", "med_stim", 1, 4, ("mat_chem", 2), ("crop_herb", 1)),
+                R(StationType.Lab, "r_l_surgery", "med_surgery", 2, 5, ("mat_chem", 3), ("mat_joint", 2), ("crop_herb", 2)),
                 R(StationType.Kitchen, "r_feast", "food_feast", 1, 5, ("food_can", 2), ("drink_soda", 2), ("mat_chem", 1)),
             }) HideoutDatabase.RegisterRecipe(r);
         }

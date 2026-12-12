@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Dollcov.Core.Items;
+using Dollcov.Core.Progress;
 
 namespace Dollcov.Core.Profile
 {
@@ -130,7 +131,7 @@ namespace Dollcov.Core.Profile
         /// <summary>창고에 있는 물건을 판다. 배낭 내용물도 함께 팔린다.</summary>
         public int Sell(PlayerProfile profile, ItemInstance item)
         {
-            int price = SellPriceOf(item);
+            int price = (int)(SellPriceOf(item) * HideoutLogic.SellMultiplier(profile));
             item.Owner?.Remove(item);
             var slot = profile.Loadout.SlotOf(item);
             if (slot.HasValue) profile.Loadout.Unequip(slot.Value);

@@ -94,6 +94,8 @@ namespace Dollcov.Core.Profile
         public List<long> traderSpent = new List<long>();
         public int[] stations = new int[HideoutLogic.StationCount];
         public List<CompanionSave> companions = new List<CompanionSave>();
+        public int gardenSince = -1;
+        public List<string> relics = new List<string>();
         public long generatorSince;
         public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
@@ -122,6 +124,8 @@ namespace Dollcov.Core.Profile
                 body = p.Body.ToText(),
                 bodySlots = new List<string>(p.BodySlots),
             };
+            s.gardenSince = p.GardenSince;
+            s.relics = new List<string>(p.ReadRelics);
             foreach (var c in p.Companions)
                 s.companions.Add(new CompanionSave
                 {
@@ -194,6 +198,8 @@ namespace Dollcov.Core.Profile
             if (s.stations != null)
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();
+            p.GardenSince = s.gardenSince;
+            if (s.relics != null) foreach (var r in s.relics) p.ReadRelics.Add(r);
             if (s.companions != null)
                 foreach (var c in s.companions)
                     if (!string.IsNullOrEmpty(c.id))

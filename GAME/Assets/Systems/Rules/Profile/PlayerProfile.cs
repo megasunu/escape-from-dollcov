@@ -172,6 +172,10 @@ namespace Dollcov.Core.Profile
         public readonly int[] StationLevels = new int[HideoutLogic.StationCount];
         /// <summary>동료 인형들의 합류·신뢰도 상태.</summary>
         public readonly List<CompanionState> Companions = new List<CompanionState>();
+        /// <summary>재배실이 마지막으로 수확한 출격 번호 (-1이면 아직 짓지 않음).</summary>
+        public int GardenSince = -1;
+        /// <summary>해독한 인간 시대 유물.</summary>
+        public readonly HashSet<string> ReadRelics = new HashSet<string>();
         /// <summary>발전기에서 마지막으로 돈을 거둔 시각 (0이면 아직 가동 전).</summary>
         public long GeneratorSince;
         /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>
