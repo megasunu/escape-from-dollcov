@@ -13,7 +13,7 @@
   <뒷머리 모양>       롱헤어, 포니테일, 트윈테일 … (묶는 끈은 <이름>__tie)
   견본에서 옮긴 뒷머리: short, short_twin, bob, odango, shag, side_pony, wolf, long, low_tail, bob_side, medium, half_up, pony
                      무료 배포 VRoid 견본(CC0)을 우리 머리에 맞춰 옮긴 것 (hair_vroid.py 의 SOURCES)
-  나머지 뒷머리(롱헤어 스트레이트·웨이브, 히메컷, 트윈테일, 양갈래, 땋은머리 둘, 똥머리)는 절차적으로 만든다.
+  조각 잇기 뒷머리(hair_kit.py): long_straight, long_wave, hime, twin, pigtails, braid, side_braid, buns
 
 가닥 하나는 가운데 선을 따라 납작한 렌즈 모양 단면을 이어 붙인 것이다. 가운데 선은
 뿌리에서 두피를 따라 흐르다가 중력으로 떨어지고, 머리·몸에 부딪히면 밖으로 밀린다.
@@ -408,54 +408,15 @@ class Hair:
 def build_styles(H, Bd):
     hr = Hair(H, Bd)
     out = {}
-    def mk(name, fn):
-        m = Mesh(); tie = Mesh(); fn(m, tie); out[name] = (0, *m.arrays())
-        if tie.n: out[name + "__tie"] = (1, *tie.arrays())
-
     m = Mesh(); hr.cap(m); out["cap"] = (0, *m.arrays())
-    # 앞머리·옆머리는 모두 견본에서 옮긴 것을 쓴다 (아래 hair_vroid). 절차적 앞머리·옆머리(front, side)는 히메컷 옆머리에만 쓴다.
-
-    waist, mid, chest = 1.0, 1.12, 1.2
-    back_T = lambda az, el: H.surf(az, el, 0.01)
-
-
-    def long_straight(m, t): hr.back_fall(m, waist - 0.02, blunt=True, stiff=0.9, w=0.028)
-    def long_wave(m, t): hr.back_fall(m, waist, wave=0.012, wl=0.15, w=0.034, maxn_lock=60, tipk=0.2)
-    def hime(m, t):
-        hr.back_fall(m, waist - 0.02, az_range=(112, 248), blunt=True, stiff=0.9, w=0.03); hr.side(m, "side_ear", hime=True)
-
-
-    def twin(m, t):
-        for s in (-1, 1):
-            T = back_T(s * 120, 38); hr.gathered(m, s * 120, 38, roots=[(a, e) for e in (10, 30, 52, 70) for a in (np.arange(0, 180, 20) * s)])
-            d = (s * 0.9, 0.35, -0.4); hr.tail(m, T, d, 0.55, n=12, spread=0.026, pref="back"); hr.tie(t, T, d)
-    def pigtails(m, t):
-        for s in (-1, 1):
-            T = back_T(s * 128, -8); hr.gathered(m, s * 128, -8, roots=[(a, e) for e in (8, 30, 52, 70) for a in (np.arange(0, 180, 20) * s)])
-            d = (s * 0.55, -0.5, 0.55); hr.tail(m, T, d, 0.3, n=11, spread=0.02, pref="front", width=0.02); hr.tie(t, T, d)
-    def braid(m, t):
-        T = back_T(180, -22); hr.gathered(m, 180, -22)
-        end, tg = hr.braid(m, T, (0, -1, -0.3), 0.42); hr.tie(t, end, tg, r=0.012)
-        hr.tail(m, end, tg, 0.05, n=6, spread=0.008, width=0.01)
-    def buns(m, t):
-        T = back_T(180, 62); hr.gathered(m, 180, 62)
-        out_d = (T - H.c) / np.linalg.norm(T - H.c); hr.bun(m, T + out_d * 0.03, 0.042, out_d); hr.tie(t, T + out_d * 0.004, out_d, r=0.02)
-
-
-    def side_braid(m, t):
-        T = back_T(118, -12); hr.gathered(m, 118, -12)
-        end, tg = hr.braid(m, T, (0.4, -1, 0.5), 0.3, pref="front"); hr.tie(t, end, tg, r=0.011)
-        hr.tail(m, end, tg, 0.045, n=6, spread=0.008, width=0.01, pref="front")
-
-    styles = {"long_straight": long_straight, "long_wave": long_wave, "hime": hime,
-              "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
-              "buns": buns}
-    for k, fn in styles.items():
-        mk(k, fn)
+    # 앞머리·옆머리·뒷머리는 모두 무료 배포본에서: 견본을 옮기거나(hair_vroid) 견본 조각을 잇는다(hair_kit).
 
     # 무료 배포 머리 견본(VRoid, CC0)을 우리 머리에 맞춰 옮긴 모양 (hair_vroid.SOURCES 의 이름 표)
     import hair_vroid
     out.update(hair_vroid.fit_all(H, Bd))
+    # 맞는 견본이 없는 뒷머리는 견본 조각을 이어 만든다 (hair_kit.py)
+    import hair_kit
+    out.update(hair_kit.build(H, Bd, hr))
     return out
 
 

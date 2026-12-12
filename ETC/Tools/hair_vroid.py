@@ -338,6 +338,9 @@ def tip_ratio(st, Hs):
     return t
 
 
+STRANDS = {}  # 견본 이름 → {'front'|'side'|'back'|'tie': [(P, T, F) 가닥마다]} (우리 머리에 맞춘 뒤)
+
+
 def fit_style(name, Ho, body=None, report=print):
     """견본 하나를 우리 머리 Ho 에 맞춰 {'front'|'side'|'back'|'tie': (V,T,F)} 로."""
     from hair_gen import Head
@@ -381,6 +384,7 @@ def fit_style(name, Ho, body=None, report=print):
             P[m, 1] = T0[1] + y + (ny - y) * w; P[m, 2] = T0[2] + z + (nz - z) * w
             if body is not None:
                 for i in np.nonzero(m)[0]: P[i] = body.collide(P[i], "back", 0.006)
+    STRANDS[name] = groups  # 조각 잇기(hair_kit.py)가 가닥 단위로 다시 쓴다
     out = {}
     for k, L in groups.items():
         if not L: continue
