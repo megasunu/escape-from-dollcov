@@ -11,9 +11,9 @@
   front_*            앞머리 (일자, 옆으로 넘긴, 갈라진, 삐친, 가운데로 모인, 흐트러진) — 모두 견본에서
   side_*             옆머리 (짧은, 귀 덮는, 가슴까지, 얼굴 감싸는, 흐트러진) — 모두 견본에서
   <뒷머리 모양>       롱헤어, 포니테일, 트윈테일 … (묶는 끈은 <이름>__tie)
-  견본에서 옮긴 뒷머리: short, short_twin, bob, odango, shag, side_pony, wolf, long
+  견본에서 옮긴 뒷머리: short, short_twin, bob, odango, shag, side_pony, wolf, long, low_tail, bob_side, medium, half_up, pony
                      무료 배포 VRoid 견본(CC0)을 우리 머리에 맞춰 옮긴 것 (hair_vroid.py 의 SOURCES)
-  나머지 뒷머리(롱헤어 스트레이트·웨이브, 히메컷, 포니테일, 트윈테일, 양갈래, 땋은머리, 똥머리, 하프업)는 절차적으로 만든다.
+  나머지 뒷머리(롱헤어 스트레이트·웨이브, 히메컷, 트윈테일, 양갈래, 땋은머리 둘, 똥머리)는 절차적으로 만든다.
 
 가닥 하나는 가운데 선을 따라 납작한 렌즈 모양 단면을 이어 붙인 것이다. 가운데 선은
 뿌리에서 두피를 따라 흐르다가 중력으로 떨어지고, 머리·몸에 부딪히면 밖으로 밀린다.
@@ -424,8 +424,6 @@ def build_styles(H, Bd):
     def hime(m, t):
         hr.back_fall(m, waist - 0.02, az_range=(112, 248), blunt=True, stiff=0.9, w=0.03); hr.side(m, "side_ear", hime=True)
 
-    def pony(m, t):
-        T = back_T(180, 32); hr.gathered(m, 180, 32); hr.tail(m, T, (0, 0.35, -1), 0.42, n=14, spread=0.028, pref="back"); hr.tie(t, T, (0, 0.35, -1))
 
     def twin(m, t):
         for s in (-1, 1):
@@ -443,19 +441,15 @@ def build_styles(H, Bd):
         T = back_T(180, 62); hr.gathered(m, 180, 62)
         out_d = (T - H.c) / np.linalg.norm(T - H.c); hr.bun(m, T + out_d * 0.03, 0.042, out_d); hr.tie(t, T + out_d * 0.004, out_d, r=0.02)
 
-    def half_up(m, t):
-        T = back_T(180, 26)
-        hr.gathered(m, 180, 26, roots=[(a, e) for e in (34, 52, 70) for a in np.arange(-180, 180, 20)])
-        hr.tail(m, T, (0, 0.2, -1), 0.14, n=8, width=0.02); hr.tie(t, T, (0, 0.2, -1), r=0.012)
-        hr.back_fall(m, waist + 0.04, els=(16, 0), flip=0.02)
+
     def side_braid(m, t):
         T = back_T(118, -12); hr.gathered(m, 118, -12)
         end, tg = hr.braid(m, T, (0.4, -1, 0.5), 0.3, pref="front"); hr.tie(t, end, tg, r=0.011)
         hr.tail(m, end, tg, 0.045, n=6, spread=0.008, width=0.01, pref="front")
 
     styles = {"long_straight": long_straight, "long_wave": long_wave, "hime": hime,
-              "pony": pony, "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
-              "buns": buns, "half_up": half_up}
+              "twin": twin, "pigtails": pigtails, "braid": braid, "side_braid": side_braid,
+              "buns": buns}
     for k, fn in styles.items():
         mk(k, fn)
 

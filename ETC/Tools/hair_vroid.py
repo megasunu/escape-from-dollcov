@@ -36,7 +36,19 @@ SOURCES = {
     "sakurada": {"vrm": "Sakurada Fumiriya.vrm", "names": {"front": "front_spiky", "back": "wolf"}},
     "shino": {"vrm": "Sendagaya Shino.vrm", "roles": {"HAIR_02": "drop"}, "side_x": 0.2,
               "names": {"side": "side_long", "back": "long"}},
+    # VRoid 가 아닌 모형 (GLB: 블렌더 파일은 hair_glb.py 로 바꿔 둔다). 한 덩어리 곡면이라 연결된 조각으로 가닥을 나누고,
+    # 앞·옆머리를 따로 쓰지 않고 뒷머리에 합친다 ("merge"). head/face/hair 는 "마디 이름|재질 이름" 에 맞추는 정규식.
+    "seed": {"glb": "Seed-san.vrm", "hair": r"^hair(_tail)?\|hair$", "tie": r"^hair\|huku_bake$", "head": r"^head\|body_bake$",
+             "merge": True, "drape": True, "names": {"back": "low_tail", "tie": "low_tail__tie"}},
+    "quechan": {"glb": "quechan.glb", "hair": r"\|hair$", "head": r"^body\|(skin|face)$", "face": r"^body\|face$",
+                "merge": True, "names": {"back": "bob_side"}},
+    "schoolgirl": {"glb": "schoolgirl02.glb", "hair": r"\|hair$", "head": r"^body\|(skin\.001|face)$", "face": r"^body\|face$",
+                   "merge": True, "names": {"back": "medium"}},
+    "dor": {"glb": "dorpose.glb", "hair": r"^hair\|", "head": r"^face\|", "face": r"^face\|", "merge": True,
+            "names": {"back": "half_up"}},
+    "micket": {"glb": "ponytail.glb", "hair": r".", "headless": True, "lift": 0.004, "merge": True, "names": {"back": "pony"}},
 }
+REF_RADIUS = 0.1128  # VRoid 견본 머리의 평균 반지름 (m). 다른 모형은 이 크기로 맞춰 둔다 (나누는 기준 길이가 같게)
 
 
 def _role(src, mat):
@@ -98,6 +110,127 @@ def extract(src, vrm_path):
     print("%s (%s): 가닥 %d개, 삼각형 %d → %d → %s" % (os.path.basename(vrm_path), meta.get("title", ""), len(strands), tot, nf.sum(), out))
 
 
+def _glb(path):
+    """GLB(또는 VRM) → [(마디 이름, 재질 이름, 세계 좌표 V, UV 의 v, F)] (스킨 없는 마디는 마디 변환을 곱한다)."""
+    import json, struct
+    CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+    NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+    b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); off = 20 + n
+    bl = struct.unpack("<I", b[off:off + 4])[0]; bin_ = b[off + 8:off + 8 + bl]
+    def acc(k):
+        a = j["accessors"][k]; bv = j["bufferViews"][a["bufferView"]]; dt = np.dtype(CT[a["componentType"]]); nc = NC[a["type"]]
+        o = bv.get("byteOffset", 0) + a.get("byteOffset", 0); st = bv.get("byteStride", 0)
+        if st and st != dt.itemsize * nc:
+            raw = np.frombuffer(bin_, np.uint8, st * a["count"], o).reshape(a["count"], st)
+            return raw[:, :dt.itemsize * nc].copy().view(dt).reshape(a["count"], nc)
+        return np.frombuffer(bin_, dt, a["count"] * nc, o).reshape(a["count"], nc).copy()
+    def local(nd):
+        if "matrix" in nd: return np.array(nd["matrix"]).reshape(4, 4).T
+        t = nd.get("translation", [0, 0, 0]); x, y, z, w = nd.get("rotation", [0, 0, 0, 1]); sc = nd.get("scale", [1, 1, 1])
+        R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        M = np.eye(4); M[:3, :3] = R * np.array(sc); M[:3, 3] = t; return M
+    par = {c: i for i, nd in enumerate(j["nodes"]) for c in nd.get("children", [])}
+    def world(i):
+        M = local(j["nodes"][i])
+        while i in par: i = par[i]; M = local(j["nodes"][i]) @ M
+        return M
+    out = []
+    for i, nd in enumerate(j["nodes"]):
+        if "mesh" not in nd: continue
+        M = np.eye(4) if "skin" in nd else world(i)
+        for pr in j["meshes"][nd["mesh"]]["primitives"]:
+            if "indices" not in pr: continue
+            P = acc(pr["attributes"]["POSITION"]).astype(np.float64) @ M[:3, :3].T + M[:3, 3]
+            uv = acc(pr["attributes"]["TEXCOORD_0"])[:, 1].astype(np.float64) if "TEXCOORD_0" in pr["attributes"] else np.zeros(len(P))
+            F = acc(pr["indices"]).reshape(-1, 3).astype(np.int64)
+            mat = j["materials"][pr["material"]]["name"] if "material" in pr else ""
+            out.append((nd.get("name", ""), mat, P, uv, F))
+    return out
+
+
+def _components(V, F):
+    """위치로 묶은 그물에서 서로 이어진 조각마다 면 번호."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, key = np.unique(np.round(V / 1e-5).astype(np.int64), axis=0, return_inverse=True); key = key.ravel()
+    E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]]]); E = key[E]
+    n = key.max() + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(n, n)), directed=False)
+    fl = lab[key[F[:, 0]]]
+    return [np.nonzero(fl == c)[0] for c in np.unique(fl)]
+
+
+def extract_glb(src, path):
+    """VRoid 가 아닌 GLB: 머리카락 곡면을 이어진 조각(가닥)으로 나누고, 머리 겉면·턱을 찾아(없으면 머리카락 안쪽에 맞춘 공으로)
+    견본 머리 반지름이 REF_RADIUS 가 되게 크기를 맞춰 저장한다. 뿌리→끝 비율은 조각마다 높이로 매긴다."""
+    import re
+    cfg = SOURCES[src]
+    prims = _glb(path)
+    hair, tie, head, face = [], [], [], []
+    for nn, mat, P, uv, F in prims:
+        key = nn + "|" + mat
+        if cfg.get("tie") and re.search(cfg["tie"], key): tie.append((P, F))
+        elif re.search(cfg["hair"], key): hair.append((P, F))
+        elif cfg.get("head") and re.search(cfg["head"], key): head.append(P[F])
+        if cfg.get("face") and re.search(cfg["face"], key): face.append(P[np.unique(F)])
+    HV = np.concatenate([P[np.unique(F)] for P, F in hair])
+    if cfg.get("headless"):
+        # 단위가 미터가 아닐 수 있어, 위쪽 머리카락 폭이 18cm 가 되게 먼저 맞춘다
+        top0 = HV[:, 1].max(); w0 = np.ptp(HV[HV[:, 1] > top0 - 0.35 * np.ptp(HV[:, 0])][:, 0])
+        k0 = 0.18 / w0; HV = HV * k0; hair = [(P * k0, F) for P, F in hair]; tie = [(P * k0, F) for P, F in tie]
+        # 머리 없는 머리카락: 귀 높이 위 머리카락 폭으로 공 모양 머리를 만든다
+        top = HV[:, 1].max(); cap = HV[HV[:, 1] > top - 0.35 * (HV[:, 0].max() - HV[:, 0].min())]
+        R = 0.42 * (cap[:, 0].max() - cap[:, 0].min()); c = np.array([cap[:, 0].mean(), top - R * 1.05, cap[:, 2].mean() + 0.1 * R])
+        u, v = np.meshgrid(np.linspace(0, np.pi, 72), np.linspace(0, 2 * np.pi, 48), indexing="ij")
+        S = c + R * np.stack([np.sin(u) * np.sin(v), np.cos(u), np.sin(u) * np.cos(v)], -1).reshape(-1, 3)
+        T = []
+        for a in range(71):
+            for b in range(48):
+                i0, i1, i2, i3 = a * 48 + b, a * 48 + (b + 1) % 48, (a + 1) * 48 + b, (a + 1) * 48 + (b + 1) % 48
+                T += [[i0, i2, i1], [i1, i2, i3]]
+        head_tris = np.concatenate([P[F] for P, F in hair]); facev = S[S[:, 1] < c[1] - 0.9 * R]
+        facev = np.vstack([facev, c + [0, -1.25 * R, 0]])
+    else:
+        head_tris = np.concatenate(head)
+        top = head_tris[:, :, 1].max()
+        facev = np.concatenate(face) if face else None
+        if facev is None:  # 얼굴 재질이 따로 없으면: 머리 꼭대기에서 머리 폭의 1.2배 아래를 턱으로
+            P = head_tris.reshape(-1, 3); band = P[np.abs(P[:, 1] - (top - 0.1 * (P[:, 1].max() - P[:, 1].min()))) < 1e9]
+            W = np.ptp(P[P[:, 1] > top - 0.5 * np.ptp(P[:, 0][P[:, 1] > top - 0.3])][:, 0])
+            facev = np.array([[0, top - 1.2 * W, P[:, 2].max()]])
+        chin = facev[:, 1].min()
+        head_tris = head_tris[head_tris[:, :, 1].min(1) > chin - 0.3 * (top - chin)]
+    from hair_gen import Head
+    Hs = SrcHead(head_tris, facev, Head, inner=bool(cfg.get("headless"))).h
+    k = REF_RADIUS / mean_radius(Hs)
+    strands = []
+    for P, F in hair:
+        for idx in _components(P, F):
+            if cfg.get("headless") and len(idx) < 40: continue  # 머리만 있는 모형: 아주 작은 조각(구슬·떨어진 면)은 뺀다
+            f = F[idx]; used = np.unique(f); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
+            V = P[used] * k
+            t = (V[:, 1].max() - V[:, 1]) / max(np.ptp(V[:, 1]), 1e-9)
+            strands.append([V, t, remap[f], "hair", False])
+    for P, F in tie:
+        used = np.unique(F); remap = -np.ones(len(P), np.int64); remap[used] = np.arange(len(used))
+        strands.append([P[used] * k, np.zeros(len(used)), remap[F], "tie", False])
+    tot = sum(len(s_[2]) for s_ in strands if s_[3] == "hair")
+    ratio = min(1.0, TARGET_TRI / max(tot, 1))
+    for s_ in strands:
+        if s_[3] == "hair" and ratio < 1:
+            V2, F2, jj = _decimate(s_[0], s_[2], ratio); s_[0], s_[1], s_[2] = V2, s_[1][jj], F2
+    nv = np.array([len(s_[0]) for s_ in strands]); nf = np.array([len(s_[2]) for s_ in strands])
+    out = os.path.join(DATA, "vroid_hair_%s.npz" % src)
+    np.savez_compressed(out, head=(head_tris * k).astype(np.float32), face=(facev * k).astype(np.float32),
+                        V=np.concatenate([s_[0] for s_ in strands]).astype(np.float32),
+                        TV=np.concatenate([s_[1] for s_ in strands]).astype(np.float32),
+                        F=np.concatenate([s_[2] for s_ in strands]).astype(np.int32), nv=nv, nf=nf,
+                        tie=np.array([s_[3] == "tie" for s_ in strands]), hb=np.array([s_[4] for s_ in strands]),
+                        title=os.path.basename(path), author="")
+    print("%s: 가닥 %d개, 삼각형 %d → %d, 크기 %.3f배 → %s" % (os.path.basename(path), len(strands), tot, nf.sum(), k, out))
+
+
 def load(name):
     d = np.load(os.path.join(DATA, "vroid_hair_%s.npz" % name))
     out = []; ov = of = 0
@@ -108,10 +241,29 @@ def load(name):
     return d["head"].astype(np.float64), d["face"].astype(np.float64), out
 
 
+def _cast_min(h, D):
+    """가운데에서 방향마다 가장 가까운 면까지 거리 (맞지 않으면 0)."""
+    T = h.tris; o = h.c
+    v0, e1, e2 = T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    out = np.zeros(len(D))
+    for i in range(0, len(D), 128):
+        d = D[i:i + 128][:, None, :]
+        p = np.cross(d, e2[None]); det = (e1[None] * p).sum(-1)
+        ok = np.abs(det) > 1e-12; inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+        s_ = (o - v0)[None]; u = (s_ * p).sum(-1) * inv
+        q = np.cross(s_, e1[None]); v = (d * q).sum(-1) * inv
+        t = (e2[None] * q).sum(-1) * inv
+        hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < 0.25)
+        tt = np.where(hit, t, 9.0).min(1)
+        out[i:i + 128] = np.where(tt < 9, tt, 0)
+    return out
+
+
 class SrcHead:
     """견본 머리: hair_gen.Head 와 같은 방향별 거리 표 (견본 머리 겉면 삼각형으로)."""
 
-    def __init__(self, tris, face, Head):
+    def __init__(self, tris, face, Head, inner=False):
+        """inner: 머리 겉면 대신 머리카락 곡면을 받아, 방향마다 가장 안쪽 면까지 거리를 쓴다 (머리가 없는 머리카락 모형)."""
         h = Head.__new__(Head)
         h.chin = face[:, 1].min()
         h.top = tris[:, :, 1].max()
@@ -123,7 +275,14 @@ class SrcHead:
         h.az = np.arange(-180, 181, 3.0); h.el = np.arange(-90, 91, 3.0)
         from hair_gen import dir_of
         A, E = np.meshgrid(h.az, h.el, indexing="ij")
-        h.r = h._cast(dir_of(A, E).reshape(-1, 3)).reshape(A.shape)
+        h.r = (_cast_min(h, dir_of(A, E).reshape(-1, 3)) if inner else h._cast(dir_of(A, E).reshape(-1, 3))).reshape(A.shape)
+        # 광선이 머리에 맞지 않은 방향(눈·귀 구멍, 얇은 곳)은 가까운 맞은 방향 값으로 메운다
+        # (메우지 않으면 기본값 9cm 로 읽혀, 그쪽 머리카락이 바깥으로 크게 튀어 나간다)
+        bad = h.r <= 0.02
+        if bad.any() and (~bad).any():
+            from scipy.ndimage import distance_transform_edt
+            _, (ia, ie) = distance_transform_edt(bad, return_indices=True)
+            h.r = h.r[ia, ie]
         self.h = h
 
 
@@ -183,7 +342,7 @@ def fit_style(name, Ho, body=None, report=print):
     """견본 하나를 우리 머리 Ho 에 맞춰 {'front'|'side'|'back'|'tie': (V,T,F)} 로."""
     from hair_gen import Head
     tris, face, strands = load(name)
-    Hs = SrcHead(tris, face, Head).h
+    Hs = SrcHead(tris, face, Head, inner=bool(SOURCES[name].get("headless"))).h
     s = mean_radius(Ho) / mean_radius(Hs)
     groups = {"front": [], "side": [], "back": [], "tie": []}
     pushed = 0
@@ -195,13 +354,33 @@ def fit_style(name, Ho, body=None, report=print):
             st = dict(st, F=st["F"][keep])
         k = "tie" if st["tie"] else classify(st, Hs, SOURCES[name].get("side_x", 0.11))
         if k is None: continue
-        t = tip_ratio(st, Hs)
+        if SOURCES[name].get("merge") and k in ("front", "side"): k = "back"
+        t = st["TV"] if "glb" in SOURCES[name] else tip_ratio(st, Hs)
         P = warp_points(st["V"], Hs, Ho, s)
+        if SOURCES[name].get("lift"):  # 머리카락 안쪽 면을 두피로 옮긴 모형: 두피가 비치지 않게 조금 띄운다
+            q = P - Ho.c; P = P + q / np.linalg.norm(q, axis=1, keepdims=True) * SOURCES[name]["lift"]
         P, n = push_out(P, Ho); pushed += n
         if body is not None:
             low = P[:, 1] < Ho.chin + 0.01
             for i in np.nonzero(low)[0]: P[i] = body.collide(P[i], "near", 0.004)
         groups[k].append((P, t, st["F"]))
+    if SOURCES[name].get("drape") and groups["tie"]:
+        # 원래 모형의 등(배낭)에 얹혀 뒤로 뜬 꼬리: 묶은 자리 아래 정점을 묶은 자리를 축으로 통째로 돌려 우리 등을 따라 내린다
+        T0 = np.concatenate([g[0] for g in groups["tie"]]).mean(0)
+        allp = np.concatenate([g[0] for g in groups["back"]])
+        tail = allp[(allp[:, 1] < T0[1] - 0.02) & (allp[:, 2] < T0[2] + 0.03)]
+        d0 = (tail - T0).mean(0); d0[0] = 0; d0 /= np.linalg.norm(d0)
+        d1 = np.array([0, -1.0, -0.12]); d1 /= np.linalg.norm(d1)
+        ang = np.arctan2(d0[2], -d0[1]) - np.arctan2(d1[2], -d1[1])
+        c_, s_ = np.cos(ang), np.sin(ang)
+        for g in groups["back"]:
+            P = g[0]; m = (P[:, 1] < T0[1] - 0.005) & (P[:, 2] < T0[2] + 0.03)
+            w = np.clip((T0[1] - 0.005 - P[:, 1]) / 0.03, 0, 1)[m]
+            y, z = P[m, 1] - T0[1], P[m, 2] - T0[2]
+            ny, nz = y * c_ - z * s_, y * s_ + z * c_
+            P[m, 1] = T0[1] + y + (ny - y) * w; P[m, 2] = T0[2] + z + (nz - z) * w
+            if body is not None:
+                for i in np.nonzero(m)[0]: P[i] = body.collide(P[i], "back", 0.006)
     out = {}
     for k, L in groups.items():
         if not L: continue
@@ -230,7 +409,10 @@ if __name__ == "__main__":
     found = {}
     for root, _, files in os.walk(sys.argv[1]):
         for f in files: found[f] = os.path.join(root, f)
+    only = sys.argv[2:]
     for src, cfg in SOURCES.items():
-        if cfg["vrm"] not in found:
-            print("없음: %s" % cfg["vrm"]); continue
-        extract(src, found[cfg["vrm"]])
+        if only and src not in only: continue
+        fn = cfg.get("vrm") or cfg.get("glb")
+        if fn not in found:
+            print("없음: %s" % fn); continue
+        (extract if "vrm" in cfg else extract_glb)(src, found[fn])

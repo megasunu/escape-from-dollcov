@@ -200,6 +200,7 @@ namespace Dollcov.Game
                 m_BodyEd.MuscleCount = m_Skeleton.MuscleCount;
                 m_BodyEd.MuscleTriangles = m_Skeleton.MuscleTriangles;
                 m_BodyEd.SkinTriangles = m_Skeleton.SkinTriangles;
+                m_BodyEd.HairCredit = HairLibrary.Credit(P.Body.Shape(Dollcov.Core.Appearance.BodyRegions.HairBack));
             }
             if (!skel && m_Skeleton != null) { Destroy(m_Skeleton.gameObject); m_Skeleton = null; }
             if (m_Preview.gameObject.activeSelf == skel) m_Preview.gameObject.SetActive(!skel);

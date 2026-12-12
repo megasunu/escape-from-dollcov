@@ -60,6 +60,18 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>출처 표시가 필요한(CC BY 등) 머리 모양의 출처 (없으면 null). ETC/Docs/Tech/asset-credits.md 와 같게.</summary>
+        public static string Credit(string shape)
+        {
+            switch (shape)
+            {
+                case "medium": return "중단발: watatita, \"anime school girl with blazer\" (CC BY 3.0, OpenGameArt)";
+                case "half_up": return "하프업: hardboileduser, \"Asian Girl\" (CC BY 4.0, OpenGameArt)";
+                case "low_tail": return "낮게 묶은 머리: Seed-san model by VirtualCast, Inc. (VRM 공개 사용권 1.0)";
+                default: return null;
+            }
+        }
+
         /// <summary>뿌리→끝 비율로 머리색과 끝 색을 섞은 정점 색.</summary>
         public static Color[] Colors(Part p, Color root, Color tip)
         {

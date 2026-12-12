@@ -22,6 +22,13 @@ for h in hairsample_female hairsample_male avatarsample_d_0 avatarsample_e avata
   [ -f ref/$h.zip ] || curl -fL -o ref/$h.zip https://opengameart.org/sites/default/files/$h.zip
   [ -d ref/x/$h ] || (mkdir -p ref/x/$h && unzip -q ref/$h.zip -d ref/x/$h)
 done
+# VRoid 가 아닌 머리카락 모형 (hair_vroid.py 의 glb 항목). 블렌더·FBX 는 blender -b --python ETC/Tools/hair_glb.py -- <입력> <출력.glb> [나누기]
+#   quechan.glb ← quechan.7z 의 practicing01_complete.blend, schoolgirl02.glb ← schoolgirl02-blazer_1.7z 의 rigged.blend,
+#   dorpose.glb ← dorposefbx.zip 의 DorPose.fbx, ponytail.glb ← female_hair_ponytail2.blend (나누기 2), Seed-san.vrm 은 그대로
+mkdir -p ref/other && for f in quechan.7z "%5Bwatatita%5Dschoolgirl02-blazer_1.7z" dorposefbx.zip female_hair_ponytail2.blend; do
+  [ -f "ref/other/$f" ] || curl -fL -o "ref/other/$f" "https://opengameart.org/sites/default/files/$f"
+done
+[ -f ref/other/Seed-san.vrm ] || curl -fL -o ref/other/Seed-san.vrm https://raw.githubusercontent.com/madjin/vrm-samples/master/Seed-san/vrm/Seed-san.vrm
 # MakeHuman 기본 몸·변형 (CC0, MPFB 2.0.0-a2 안의 data 폴더)
 [ -f mh/mpfb.zip ] || curl -fL -o mh/mpfb.zip https://download.tuxfamily.org/makehuman/releases/mpfb-2.0.0-a2.zip
 [ -d mh/x ] || (mkdir -p mh/x && unzip -q mh/mpfb.zip -d mh/x)

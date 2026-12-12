@@ -106,6 +106,9 @@ namespace Dollcov.Data
             S(BodyRegions.HairBack, "short_twin", "짧은 트윈테일");
             S(BodyRegions.HairBack, "shag", "층진 단발");
             S(BodyRegions.HairBack, "wolf", "울프컷");
+            S(BodyRegions.HairBack, "low_tail", "낮게 묶은 머리");
+            S(BodyRegions.HairBack, "bob_side", "옆가르마 단발");
+            S(BodyRegions.HairBack, "medium", "중단발");
 
             S(BodyRegions.HairTuft, "tuft_none", "없음");
             S(BodyRegions.HairTuft, "tuft_one", "한 가닥");

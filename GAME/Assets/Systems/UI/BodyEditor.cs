@@ -33,6 +33,7 @@ namespace Dollcov.Game
         static readonly string[] s_Layers = { "뼈", "근육", "피부" };
         /// <summary>근육 층에서 만든 근육 수·삼각형 수 (화면에 적는다).</summary>
         public int MuscleCount, MuscleTriangles, SkinTriangles;
+        public string HairCredit;  // 지금 머리 모양의 출처 (CC BY 등, 없으면 null)
         /// <summary>뼈대 보기에서 만든 뼈·관절 수 (화면에 적는다).</summary>
         public int SkeletonBones, SkeletonJoints, SkeletonTriangles;
         public float SkeletonLikeness;
@@ -659,8 +660,8 @@ namespace Dollcov.Game
                     ? "실제 모형 " + SkeletonReal + "개 · 삼각형 " + SkeletonTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)"
                     : Layer == SkeletonView.Layer.Muscle
                     ? "근육 " + MuscleCount + "개 · 삼각형 " + MuscleTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)"
-                    : "피부 삼각형 " + SkinTriangles.ToString("N0") + "\n자료: VRoid 기본 여성 몸 (CC0)";
-                GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 40),
+                    : "피부 삼각형 " + SkinTriangles.ToString("N0") + "\n자료: VRoid 기본 여성 몸 (CC0)" + (HairCredit != null ? "\n" + HairCredit : "");
+                GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 58),
                     "<size=12><color=#99a>" + info + "</color></size>", UiStyle.Small);
             }
             else
