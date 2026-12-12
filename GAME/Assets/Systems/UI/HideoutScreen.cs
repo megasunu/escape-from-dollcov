@@ -45,6 +45,10 @@ namespace Dollcov.Game
         string m_SelectedRoom = "g_hall";
         /// <summary>방금 들은 동료 대화 사건.</summary>
         string[] m_PairShown;
+        /// <summary>동료 탭에서 3차원으로 세워 보는 동료 (없으면 내 인형).</summary>
+        string m_ViewCompanion;
+        /// <summary>사진 찍기: 화면을 가리는 창을 잠깐 숨기고 찍는다.</summary>
+        int m_PhotoStep;
         /// <summary>동료별로 마지막에 들은 말.</summary>
         readonly Dictionary<string, string> m_CompanionLine = new Dictionary<string, string>();
         MapDefinition m_SelectedMap;
@@ -102,6 +106,8 @@ namespace Dollcov.Game
         void Update()
         {
             m_Inv.Loadout = P.Loadout;
+            if (m_Tab != Tab.Companions) m_ViewCompanion = null;
+            UpdatePhoto();
             UpdatePreview();
             m_BodyEd.Tick();
             if (m_Tab != Tab.Looks) m_BodyEd.SaveIfDirty();
@@ -163,16 +169,19 @@ namespace Dollcov.Game
             if (PreviewRoot == null) return;
             bool looks = m_Tab == Tab.Looks;
             bool bare = looks && m_BodyEd.Bare;
-            string key = P.Body.ToText() + "|" + P.OutfitColorIndex + "|" + P.AccessoryIndex + "|" + bare + "|" + BodyDatabase.Version + "|" + LookDatabase.Version;
+            var mate = m_ViewCompanion != null ? CompanionDatabase.Get(m_ViewCompanion) : null;
+            var body = mate != null ? CompanionLogic.LookOf(mate) : P.Body;
+            int outfit = mate != null ? mate.Outfit : P.OutfitColorIndex, acc = mate != null ? mate.Accessory : P.AccessoryIndex;
+            string key = body.ToText() + "|" + outfit + "|" + acc + "|" + bare + "|" + (mate?.Id ?? "") + "|" + BodyDatabase.Version + "|" + LookDatabase.Version;
             if (m_Preview == null || m_PreviewKey != key)
             {
                 if (m_PreviewHolder != null) Destroy(m_PreviewHolder.gameObject);
                 m_PreviewHolder = new GameObject("미리보기").transform;
                 m_PreviewHolder.SetParent(PreviewRoot, false);
                 m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
-                var costume = DollVisual.PlayerPalette(P.OutfitColorIndex, P.AccessoryIndex);
+                var costume = DollVisual.PlayerPalette(outfit, acc);
                 costume.Bare = bare;
-                m_Preview = DollVisual.Build(m_PreviewHolder, null, P.Body, costume);
+                m_Preview = DollVisual.Build(m_PreviewHolder, null, body, costume);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
                 m_PreviewKey = key;
                 m_ShownWeapon = m_ShownArmor = m_ShownBag = null;
@@ -181,13 +190,14 @@ namespace Dollcov.Game
             }
             // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
-            var weapon = looks ? null : lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
+            bool plain = looks || mate != null;
+            var weapon = plain ? null : lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
             int look = (weapon?.AttachVersion ?? 0) + (looks ? 100000 : 0);
             if (weapon != m_ShownWeapon || look != m_ShownLook) { m_ShownWeapon = weapon; m_ShownLook = look; m_Preview.SetWeapon(weapon?.Def, weapon); }
-            var armor = looks ? null : lo.Get(EquipSlot.Armor);
-            if (armor != m_ShownArmor || (armor == null && looks)) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
-            var bag = looks ? null : lo.Get(EquipSlot.Backpack);
-            if (bag != m_ShownBag || (bag == null && looks)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
+            var armor = plain ? null : lo.Get(EquipSlot.Armor);
+            if (armor != m_ShownArmor || (armor == null && plain)) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
+            var bag = plain ? null : lo.Get(EquipSlot.Backpack);
+            if (bag != m_ShownBag || (bag == null && plain)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
             m_Preview.ShowHands(looks && m_BodyEd.ShowHands);
             m_Preview.ShowAnatomy(looks && m_BodyEd.Anatomy);
             // 뼈대 보기: 인형을 숨기고 뼈대 206개를 보여 준다
@@ -205,7 +215,7 @@ namespace Dollcov.Game
             {
                 m_Skeleton.Animate = m_BodyEd.SkelFocus == BodyEditor.SkelView.Full;
                 m_Skeleton.SetLayer(m_BodyEd.Layer);
-                if (m_BodyEd.Layer == SkeletonView.Layer.Skin) m_Skeleton.SetHair(P.Body);
+                if (m_BodyEd.Layer == SkeletonView.Layer.Skin) m_Skeleton.SetHair(body);
                 m_BodyEd.MuscleCount = m_Skeleton.MuscleCount;
                 m_BodyEd.MuscleTriangles = m_Skeleton.MuscleTriangles;
                 m_BodyEd.SkinTriangles = m_Skeleton.SkinTriangles;
@@ -809,7 +819,11 @@ namespace Dollcov.Game
                     + " · " + Ok(CompanionLogic.JoinedCount(P) >= DwellingLogic.GradeCompanions[g], $"동료 {CompanionLogic.JoinedCount(P)}/{DwellingLogic.GradeCompanions[g]}명");
                 GUI.Label(new Rect(x, y, w, 24), $"다음 {g}등급 {DwellingLogic.GradeNames[g]}: " + need, UiStyle.Tiny);
             }
-            else GUI.Label(new Rect(x, y, w, 24), "<color=#e8c860>최고 등급 · 출격 지원 동료 +1명 · 사진 찍기 열림</color>", UiStyle.Tiny);
+            else
+            {
+                GUI.Label(new Rect(x, y, w - 170, 24), "<color=#e8c860>최고 등급 · 출격 지원 동료 +1명 · 사진 찍기 열림</color>", UiStyle.Tiny);
+                if (GUI.Button(new Rect(r.xMax - 180, r.y + 6, 164, 34), "사진 찍기", UiStyle.Button)) TakePhoto();
+            }
             y += 24;
             var cozyText = new System.Text.StringBuilder("아늑함 효과: ");
             for (int i = 1; i < DwellingLogic.CozySteps.Length; i++)
@@ -958,6 +972,22 @@ namespace Dollcov.Game
         void DrawCompanions(float W, float H)
         {
             var area = PreviewArea(W, H);
+            var viewing = m_ViewCompanion != null ? CompanionDatabase.Get(m_ViewCompanion) : null;
+            if (viewing != null)
+            {
+                // 동료를 가운데에 세워 두고, 아래에 이름과 한마디만 적는다 (끌어서 돌려 볼 수 있다)
+                var bar = new Rect(area.x + 10, area.yMax - 130, area.width - 20, 120);
+                UiStyle.PanelBox(bar, $"{viewing.Name}  ·  {viewing.Role}");
+                string said = m_CompanionLine.TryGetValue(viewing.Id, out var l) && !string.IsNullOrEmpty(l) ? l : viewing.JoinLine;
+                GUI.Label(new Rect(bar.x + 14, bar.y + 44, bar.width - 200, 30), $"<color=#aaa>{viewing.Origin}</color>", UiStyle.Small);
+                GUI.Label(new Rect(bar.x + 14, bar.y + 74, bar.width - 200, 30), $"<color=#f0e0b0>“{said}”</color>", UiStyle.Small);
+                if (GUI.Button(new Rect(bar.xMax - 170, bar.y + 50, 156, 50), "돌아가기", UiStyle.Button))
+                {
+                    m_ViewCompanion = null;
+                    Sfx.Play2D(Sfx.UiClick);
+                }
+                return;
+            }
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
             UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩 · 창고 물건을 우클릭해 선물 · 지원 동료 최대 {CompanionLogic.SupporterLimit(P)}명)");
             var list = CompanionDatabase.All;
@@ -1063,6 +1093,12 @@ namespace Dollcov.Game
                             CompanionLogic.TogglePick(P, c);
                             Flow.SaveNow();
                         }
+                    }
+                    if (GUI.Button(new Rect(bx, row.y + 146, 160, 36), "모습 보기", UiStyle.Button))
+                    {
+                        m_ViewCompanion = c.Id;
+                        m_PreviewYaw = 0f;
+                        Sfx.Play2D(Sfx.UiClick);
                     }
                     bool talked = st.TalkRaid == P.Stats.Raids;
                     if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button))
@@ -1173,11 +1209,44 @@ namespace Dollcov.Game
 
         Rect PreviewArea(float W, float H) => new Rect(600, 80, W - 600 - (P.Stash.Width * InventoryUI.Cell + 80), H - 100);
 
+        /// <summary>거처 최고 등급: 창을 모두 숨기고 은신처 화면을 사진으로 남긴다.</summary>
+        void TakePhoto()
+        {
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                Notice.Show("브라우저판에서는 사진을 파일로 남길 수 없습니다", UiStyle.Warn);
+                return;
+            }
+            if (m_PhotoStep == 0) m_PhotoStep = 3;
+        }
+
+        string m_PhotoPath;
+
+        void UpdatePhoto()
+        {
+            if (m_PhotoStep <= 0) return;
+            m_PhotoStep--;
+            if (m_PhotoStep == 2) HideUi = true;
+            else if (m_PhotoStep == 1)
+            {
+                var dir = System.IO.Path.Combine(Application.persistentDataPath, "사진");
+                System.IO.Directory.CreateDirectory(dir);
+                m_PhotoPath = System.IO.Path.Combine(dir, "은신처_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+                ScreenCapture.CaptureScreenshot(m_PhotoPath);
+            }
+            else
+            {
+                HideUi = false;
+                Sfx.Play2D(Sfx.UiClick);
+                Notice.Show("사진을 남겼습니다: " + m_PhotoPath, UiStyle.Good, 5f);
+            }
+        }
+
         void HandlePreviewDrag(float W, float H)
         {
             var e = Event.current;
             var area = m_Tab == Tab.Looks ? new Rect(680, 80, W - 680 - 620, H - 230) : PreviewArea(W, H);
-            if (m_Tab != Tab.Stash && m_Tab != Tab.Looks) return;
+            if (m_Tab != Tab.Stash && m_Tab != Tab.Looks && m_ViewCompanion == null) return;
             if (e.type == EventType.MouseDown && e.button == 0 && area.Contains(e.mousePosition) && !m_Inv.IsDragging && !m_Inv.MenuOpen)
             {
                 m_DraggingPreview = true;

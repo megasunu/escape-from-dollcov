@@ -641,6 +641,12 @@ static class Program
 
         // 대화와 선물은 출격 한 번에 한 번
         var haedam = CompanionDatabase.Get("haedam");
+        // 동료마다 모습이 다르다
+        var lookA = CompanionLogic.LookOf(haedam);
+        var lookB = CompanionLogic.LookOf(CompanionDatabase.Get("pureum"));
+        Check(lookA.ToText() != lookB.ToText(), "동료 모습이 서로 다름");
+        Check(lookA.Colors[Dollcov.Core.Appearance.BodyColors.Hair] == haedam.HairColor, "동료 머리색 적용");
+        foreach (var c in CompanionDatabase.All) Check(c.HairColor != 0 && !string.IsNullOrEmpty(c.HairStyle), "동료 모습 정해짐: " + c.Name);
         var hs = CompanionLogic.StateOf(p, "haedam");
         hs.Joined = true;
         Check(CompanionLogic.Talk(p, haedam, out var line) == CompanionLogic.Result.Ok && hs.Trust == CompanionLogic.TalkTrust && line != null, "대화 신뢰도");

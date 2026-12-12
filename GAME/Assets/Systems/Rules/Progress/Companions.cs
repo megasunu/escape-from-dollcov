@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Appearance;
 using Dollcov.Core.Items;
 using Dollcov.Core.Profile;
 
@@ -44,6 +45,20 @@ namespace Dollcov.Core.Progress
         public string Hint;
         /// <summary>합류할 때 하는 말.</summary>
         public string JoinLine;
+
+        // ── 모습 (은신처에서 3차원으로 세워 볼 때) ──
+        /// <summary>머리색 (0xRRGGBB, 0이면 기본).</summary>
+        public int HairColor;
+        /// <summary>눈동자색 (0xRRGGBB, 0이면 기본).</summary>
+        public int IrisColor;
+        /// <summary>살갗색 (0xRRGGBB, 0이면 기본).</summary>
+        public int SkinColor;
+        /// <summary>뒷머리 모양 (twin, pony, bob, long, buns).</summary>
+        public string HairStyle = "bob";
+        /// <summary>옷 색 번호.</summary>
+        public int Outfit;
+        /// <summary>장신구 번호.</summary>
+        public int Accessory;
 
         // ── 관계 ──
         /// <summary>대화할 때 돌아가며 하는 말.</summary>
@@ -134,6 +149,18 @@ namespace Dollcov.Core.Progress
 
     public static class CompanionLogic
     {
+        /// <summary>동료 인형의 몸 (기본 몸에 동료의 머리·눈·살갗을 입힌다).</summary>
+        public static BodyPreset LookOf(CompanionDefinition c)
+        {
+            var b = BodyPreset.PlayerDefault();
+            if (c == null) return b;
+            if (c.HairColor != 0) b.Colors[BodyColors.Hair] = c.HairColor;
+            if (c.IrisColor != 0) b.Colors[BodyColors.Iris] = c.IrisColor;
+            if (c.SkinColor != 0) b.Colors[BodyColors.Skin] = c.SkinColor;
+            if (!string.IsNullOrEmpty(c.HairStyle)) b.Shapes[BodyRegions.HairBack] = c.HairStyle;
+            return b;
+        }
+
         /// <summary>신뢰도 단계별 누적 점수. [1]이 1단계.</summary>
         public static readonly int[] TrustSteps = { 0, 100, 300, 600, 1000, 1500 };
         public const int MaxTrustLevel = 5;
