@@ -255,6 +255,19 @@ namespace Dollcov.Game
             var list = new List<MenuEntry>();
             var lo = P.Loadout;
             var slot = lo.SlotOf(it);
+            // 창고 물건은 동료에게 선물할 수 있다 (출격 한 번에 한 번)
+            if (it.Owner == P.Stash && it.Contents == null)
+                foreach (var c in CompanionDatabase.All)
+                {
+                    var cs = CompanionLogic.IsJoined(P, c.Id) ? CompanionLogic.StateOf(P, c.Id) : null;
+                    if (cs == null || cs.GiftRaid == P.Stats.Raids) continue;
+                    var comp = c;
+                    list.Add(new MenuEntry("선물: " + c.Name + (CompanionLogic.Likes(c, it.Def.Id) ? " ♥" : ""), () =>
+                    {
+                        var res = CompanionLogic.Gift(P, comp, it, out int gained);
+                        if (res == CompanionLogic.Result.Ok) { Notice.Show($"{comp.Name}에게 선물 — 신뢰도 +{gained}", UiStyle.Good); Flow.SaveNow(); }
+                    }));
+                }
             if (!slot.HasValue)
             {
                 foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
@@ -946,7 +959,7 @@ namespace Dollcov.Game
         {
             var area = PreviewArea(W, H);
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
-            UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩)");
+            UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩 · 창고 물건을 우클릭해 선물 · 지원 동료 최대 {CompanionLogic.SupporterLimit(P)}명)");
             var list = CompanionDatabase.All;
             float rh = 196;
             var talks = CompanionLogic.AvailableTalks(P);
@@ -1042,6 +1055,15 @@ namespace Dollcov.Game
                     else if (st.StoryDone)
                         GUI.Label(new Rect(row.x + 14, row.y + 162, row.width - 220, 24), $"<color=#9e9>전용 의뢰 「{c.StoryTitle}」 완료</color>", UiStyle.Tiny);
 
+                    if (CompanionLogic.CanSupport(P, c))
+                    {
+                        bool picked = P.SupportPicks.Contains(c.Id);
+                        if (GUI.Button(new Rect(bx - 170, row.y + 8, 160, 40), picked ? "지원 동료 ✔" : "지원 동료로", picked ? UiStyle.TabOn : UiStyle.Button))
+                        {
+                            CompanionLogic.TogglePick(P, c);
+                            Flow.SaveNow();
+                        }
+                    }
                     bool talked = st.TalkRaid == P.Stats.Raids;
                     if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button))
                     {

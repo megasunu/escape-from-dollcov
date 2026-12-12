@@ -99,6 +99,7 @@ namespace Dollcov.Core.Profile
         public List<string> roomOwnerRooms = new List<string>();
         public List<string> roomOwnerIds = new List<string>();
         public int branch;
+        public List<string> supportPicks = new List<string>();
         public List<string> pairIds = new List<string>();
         public List<int> pairRaid = new List<int>();
         public List<int> pairCount = new List<int>();
@@ -135,6 +136,7 @@ namespace Dollcov.Core.Profile
             s.rooms = new List<string>(p.RestoredRooms);
             foreach (var kv in p.RoomOwner) { s.roomOwnerRooms.Add(kv.Key); s.roomOwnerIds.Add(kv.Value); }
             s.branch = p.Branch;
+            s.supportPicks = new List<string>(p.SupportPicks);
             foreach (var kv in p.RoomItems)
                 foreach (var it in kv.Value.Items) Write(s.items, it, "room:" + kv.Key);
             foreach (var kv in p.PairCount)
@@ -220,6 +222,7 @@ namespace Dollcov.Core.Profile
             if (s.roomOwnerRooms != null && s.roomOwnerIds != null)
                 for (int i = 0; i < s.roomOwnerRooms.Count && i < s.roomOwnerIds.Count; i++) p.RoomOwner[s.roomOwnerRooms[i]] = s.roomOwnerIds[i];
             p.Branch = s.branch;
+            if (s.supportPicks != null) p.SupportPicks.AddRange(s.supportPicks);
             if (s.pairIds != null && s.pairCount != null && s.pairRaid != null)
                 for (int i = 0; i < s.pairIds.Count && i < s.pairCount.Count && i < s.pairRaid.Count; i++)
                 {

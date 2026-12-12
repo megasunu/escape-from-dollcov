@@ -763,6 +763,22 @@ static class Program
         foreach (var rc in HideoutDatabase.Recipes)
             if (!string.IsNullOrEmpty(rc.Partner)) Check(CompanionDatabase.Get(rc.Partner) != null && CompanionDatabase.ForStation(rc.Station)?.Id != rc.Partner, "협업 상대 " + rc.Id);
 
+        // 지원 동료 고르기
+        var pk = PlayerProfile.CreateNew();
+        foreach (var c in CompanionDatabase.All) { var cs = CompanionLogic.StateOf(pk, c.Id); cs.Joined = true; cs.Trust = 300 + c.Id.Length; }
+        var low = CompanionDatabase.Get("moa");
+        CompanionLogic.StateOf(pk, "moa").Trust = 300;
+        Check(CompanionLogic.TogglePick(pk, low) && CompanionLogic.Supporters(pk)[0].Id == "moa", "고른 동료가 먼저 지원");
+        foreach (var id in new[] { "haedam", "arin", "galpi" }) CompanionLogic.TogglePick(pk, CompanionDatabase.Get(id));
+        Check(pk.SupportPicks.Count == CompanionLogic.SupporterLimit(pk) && !pk.SupportPicks.Contains("moa"), "고른 수는 한도까지");
+        Check(!CompanionLogic.TogglePick(pk, CompanionDatabase.Get("haedam")) && !pk.SupportPicks.Contains("haedam"), "다시 누르면 뺌");
+        Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(pk)).SupportPicks.Count == pk.SupportPicks.Count, "지원 동료 저장");
+        var nogift = PlayerProfile.CreateNew();
+        CompanionLogic.StateOf(nogift, "haedam").Joined = true;
+        var plain = ItemDatabase.Create("mat_bolts");
+        nogift.Stash.TryAdd(plain);
+        Check(CompanionLogic.Gift(nogift, CompanionDatabase.Get("haedam"), plain, out int pg) == CompanionLogic.Result.Ok && pg == CompanionLogic.GiftTrust, "아무 물건 선물");
+
         // 저장과 불러오기
         var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
         Check(CompanionLogic.IsBonded(back, "mushoe") && HideoutLogic.LevelOf(back, StationType.Infirmary) == 5, "동료 상태 저장");

@@ -375,6 +375,22 @@ namespace Dollcov.Core.Progress
             return Result.Ok;
         }
 
+        public static bool CanSupport(PlayerProfile p, CompanionDefinition c)
+        {
+            var s = Find(p, c.Id);
+            return s != null && s.Joined && TrustLevel(s.Trust) >= SupportLevel && !string.IsNullOrEmpty(c.SupportItem);
+        }
+
+        /// <summary>출격 지원 동료로 고르거나 뺀다. 고른 수가 한도를 넘으면 가장 먼저 고른 동료가 빠진다.</summary>
+        public static bool TogglePick(PlayerProfile p, CompanionDefinition c)
+        {
+            if (p.SupportPicks.Remove(c.Id)) return false;
+            if (!CanSupport(p, c)) return false;
+            p.SupportPicks.Add(c.Id);
+            while (p.SupportPicks.Count > SupporterLimit(p)) p.SupportPicks.RemoveAt(0);
+            return true;
+        }
+
         /// <summary>한 번에 지원받을 수 있는 동료 수: 기본 3명, 아늑함 5단계와 은신처 5등급에서 한 명씩 더.</summary>
         public static int SupporterLimit(PlayerProfile p)
             => MaxSupporters + (DwellingLogic.CozyLevel(p) >= 5 ? 1 : 0) + (DwellingLogic.Grade(p) >= DwellingLogic.MaxGrade ? 1 : 0);
@@ -390,7 +406,14 @@ namespace Dollcov.Core.Progress
                 if (c == null || string.IsNullOrEmpty(c.SupportItem) || ItemDatabase.Get(c.SupportItem) == null) continue;
                 list.Add(new KeyValuePair<CompanionDefinition, int>(c, s.Trust));
             }
-            list.Sort((a, b) => b.Value.CompareTo(a.Value));
+            // 고른 동료가 먼저, 그다음 신뢰도 순
+            list.Sort((a, b) =>
+            {
+                int pa = p.SupportPicks.IndexOf(a.Key.Id), pb = p.SupportPicks.IndexOf(b.Key.Id);
+                if ((pa >= 0) != (pb >= 0)) return pa >= 0 ? -1 : 1;
+                if (pa >= 0) return pa.CompareTo(pb);
+                return b.Value.CompareTo(a.Value);
+            });
             var res = new List<CompanionDefinition>();
             int limit = SupporterLimit(p);
             for (int i = 0; i < list.Count && i < limit; i++) res.Add(list[i].Key);

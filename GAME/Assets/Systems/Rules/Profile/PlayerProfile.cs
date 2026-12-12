@@ -184,6 +184,8 @@ namespace Dollcov.Core.Profile
         public readonly Dictionary<string, GridInventory> RoomItems = new Dictionary<string, GridInventory>();
         public readonly Dictionary<string, string> RoomOwner = new Dictionary<string, string>();
         public int Branch;
+        /// <summary>플레이어가 고른 출격 지원 동료 (비면 신뢰도 순으로 자동).</summary>
+        public readonly List<string> SupportPicks = new List<string>();
         /// <summary>발전기에서 마지막으로 돈을 거둔 시각 (0이면 아직 가동 전).</summary>
         public long GeneratorSince;
         /// <summary>상인별 누적 구매액 (신뢰도 계산용).</summary>
