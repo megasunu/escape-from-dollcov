@@ -95,6 +95,9 @@ namespace Dollcov.Core.Profile
         public int[] stations = new int[HideoutLogic.StationCount];
         public List<CompanionSave> companions = new List<CompanionSave>();
         public int gardenSince = -1;
+        public List<string> pairIds = new List<string>();
+        public List<int> pairRaid = new List<int>();
+        public List<int> pairCount = new List<int>();
         public List<string> relics = new List<string>();
         public long generatorSince;
         public List<QuestSave> quests = new List<QuestSave>();
@@ -125,6 +128,11 @@ namespace Dollcov.Core.Profile
                 bodySlots = new List<string>(p.BodySlots),
             };
             s.gardenSince = p.GardenSince;
+            foreach (var kv in p.PairCount)
+            {
+                s.pairIds.Add(kv.Key); s.pairCount.Add(kv.Value);
+                s.pairRaid.Add(p.PairRaid.TryGetValue(kv.Key, out var pr) ? pr : -1);
+            }
             s.relics = new List<string>(p.ReadRelics);
             foreach (var c in p.Companions)
                 s.companions.Add(new CompanionSave
@@ -199,6 +207,12 @@ namespace Dollcov.Core.Profile
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();
             p.GardenSince = s.gardenSince;
+            if (s.pairIds != null && s.pairCount != null && s.pairRaid != null)
+                for (int i = 0; i < s.pairIds.Count && i < s.pairCount.Count && i < s.pairRaid.Count; i++)
+                {
+                    p.PairCount[s.pairIds[i]] = s.pairCount[i];
+                    p.PairRaid[s.pairIds[i]] = s.pairRaid[i];
+                }
             if (s.relics != null) foreach (var r in s.relics) p.ReadRelics.Add(r);
             if (s.companions != null)
                 foreach (var c in s.companions)

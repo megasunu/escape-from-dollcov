@@ -20,6 +20,14 @@ namespace Dollcov.Data
         static Recipe R(string id, string output, int count, int bench, params (string id, int n)[] inputs)
             => R(StationType.Workbench, id, output, count, bench, inputs);
 
+        /// <summary>협업 제작: 시설 담당과 partner 동료가 모두 있어야 한다.</summary>
+        static Recipe Co(StationType station, string partner, string id, string output, int count, int level, params (string id, int n)[] inputs)
+        {
+            var r = R(station, id, output, count, level, inputs);
+            r.Partner = partner;
+            return r;
+        }
+
         static Recipe R(StationType station, string id, string output, int count, int level, params (string id, int n)[] inputs)
         {
             var r = new Recipe { Id = id, OutputId = output, OutputCount = count, WorkbenchLevel = level, Station = station };
@@ -200,6 +208,12 @@ namespace Dollcov.Data
                 R(StationType.Lab, "r_l_kit", "med_kit", 1, 3, ("mat_chem", 1), ("crop_herb", 1), ("mat_cloth", 2)),
                 R(StationType.Lab, "r_l_stim", "med_stim", 1, 4, ("mat_chem", 2), ("crop_herb", 1)),
                 R(StationType.Lab, "r_l_surgery", "med_surgery", 2, 5, ("mat_chem", 3), ("mat_joint", 2), ("crop_herb", 2)),
+                Co(StationType.Kitchen, "pureum", "co_garden", "food_garden", 1, 4, ("crop_veg", 2), ("crop_fruit", 1), ("crop_herb", 1), ("food_can", 1)),
+                Co(StationType.Workbench, "mushoe", "co_suppressor", "att_suppressor", 1, 4, ("mat_joint", 2), ("mat_bolts", 3), ("mat_battery", 1)),
+                Co(StationType.Lab, "mushoe", "co_nanokit", "med_nanokit", 1, 4, ("mat_chem", 2), ("mat_joint", 2), ("mat_battery", 1)),
+                Co(StationType.Training, "galpi", "co_cachekey", "key_cache", 1, 4, ("mat_wire", 3), ("mat_battery", 1), ("val_camera", 1)),
+                Co(StationType.Generator, "meari", "co_flash", "thr_flash", 3, 4, ("mat_battery", 1), ("mat_powder", 1)),
+                Co(StationType.Workbench, "arin", "co_556ap", "ammo_556_ap", 40, 5, ("mat_powder", 3), ("mat_chem", 1), ("mat_joint", 1)),
                 R(StationType.Kitchen, "r_feast", "food_feast", 1, 5, ("food_can", 2), ("drink_soda", 2), ("mat_chem", 1)),
             }) HideoutDatabase.RegisterRecipe(r);
         }

@@ -67,6 +67,8 @@ namespace Dollcov.Core.Progress
         /// <summary>이 단계 이상인 시설(Station)에서 만든다. 이름은 예전 모드와 맞추려고 그대로 둔다.</summary>
         public int WorkbenchLevel = 1;
         public StationType Station = StationType.Workbench;
+        /// <summary>협업 제작: 시설 담당 동료와 함께 이 동료도 합류해 있어야 한다.</summary>
+        public string Partner;
         public List<KeyValuePair<string, int>> Inputs = new List<KeyValuePair<string, int>>();
     }
 
@@ -184,6 +186,11 @@ namespace Dollcov.Core.Progress
         public static Result CanCraft(PlayerProfile p, Recipe r)
         {
             if (LevelOf(p, r.Station) < r.WorkbenchLevel) return Result.LowLevel;
+            if (!string.IsNullOrEmpty(r.Partner))
+            {
+                var keeper = CompanionDatabase.ForStation(r.Station);
+                if ((keeper != null && !CompanionLogic.IsJoined(p, keeper.Id)) || !CompanionLogic.IsJoined(p, r.Partner)) return Result.NoCompanion;
+            }
             if (!HasItems(p, r.Inputs)) return Result.NoItems;
             return Result.Ok;
         }
@@ -192,17 +199,36 @@ namespace Dollcov.Core.Progress
         {
             var c = CanCraft(p, r);
             if (c != Result.Ok) return c;
-            var item = ItemDatabase.Create(r.OutputId, OutputCount(p, r));
-            // 공간 먼저 확인: 임시로 넣어 보고 실패하면 취소
-            if (!p.Stash.TryAdd(item)) return Result.NoSpace;
+            // 묶음 한도에 맞춰 나눠 넣는다. 자리가 모자라면 넣은 것을 되돌린다.
+            var def = ItemDatabase.Get(r.OutputId);
+            int left = OutputCount(p, r), stack = System.Math.Max(1, def?.MaxStack ?? 1);
+            var placed = new List<ItemInstance>();
+            while (left > 0)
+            {
+                var item = ItemDatabase.Create(r.OutputId, System.Math.Min(stack, left));
+                left -= item.Count;
+                if (!p.Stash.TryAdd(item))
+                {
+                    foreach (var it in placed) p.Stash.Remove(it);
+                    return Result.NoSpace;
+                }
+                placed.Add(item);
+            }
             TakeItems(p, r.Inputs);
             CompanionLogic.OnCrafted(p, r.Station);
+            if (!string.IsNullOrEmpty(r.Partner)) CompanionLogic.OnCraftedBy(p, r.Partner);
             return Result.Ok;
         }
 
         /// <summary>실제로 만들어지는 수: 맡은 동료가 있으면 조금 더 나온다.</summary>
         public static int OutputCount(PlayerProfile p, Recipe r)
-            => CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station));
+        {
+            int n = CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station));
+            // 협업 제작: 두 동료가 친하면 하나 더
+            var keeper = CompanionDatabase.ForStation(r.Station);
+            if (!string.IsNullOrEmpty(r.Partner) && keeper != null && CompanionLogic.PairFriends(p, keeper.Id, r.Partner)) n++;
+            return n;
+        }
 
         // ── 재배실: 출격 횟수로 자란다 ──
 

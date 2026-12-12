@@ -40,6 +40,8 @@ namespace Dollcov.Game
         Vector2 m_QuestScroll;
         Vector2 m_StationScroll;
         Vector2 m_CompanionScroll;
+        /// <summary>방금 들은 동료 대화 사건.</summary>
+        string[] m_PairShown;
         /// <summary>동료별로 마지막에 들은 말.</summary>
         readonly Dictionary<string, string> m_CompanionLine = new Dictionary<string, string>();
         MapDefinition m_SelectedMap;
@@ -718,7 +720,16 @@ namespace Dollcov.Game
             GUI.Label(new Rect(row.x + 14, row.y + 4, 560, 26), outDef.Name + (outCount > 1 ? " ×" + outCount : "") +
                 (outCount > rc.OutputCount ? " <color=#9cf>(+" + (outCount - rc.OutputCount) + ")</color>" : "") +
                 (unlocked ? "" : $"  <color=#f88>{rc.WorkbenchLevel}단계 필요</color>"), UiStyle.Label);
-            GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), CostText(rc.Inputs), UiStyle.Tiny);
+            string coop = "";
+            if (!string.IsNullOrEmpty(rc.Partner))
+            {
+                var keeper = CompanionDatabase.ForStation(rc.Station);
+                var partner = CompanionDatabase.Get(rc.Partner);
+                string Nm(CompanionDefinition c) => c == null ? "?" : Ok(CompanionLogic.IsJoined(P, c.Id), c.Name);
+                coop = "<color=#e8c860>협업</color> " + Nm(keeper) + " + " + Nm(partner)
+                       + (keeper != null && CompanionLogic.PairFriends(P, keeper.Id, rc.Partner) ? " <color=#9cf>(친한 사이 +1)</color>" : "") + " · ";
+            }
+            GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), coop + CostText(rc.Inputs), UiStyle.Tiny);
             if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 6, 120, 36), "제작", UiStyle.Button))
             {
                 var res = HideoutLogic.Craft(P, rc);
@@ -812,10 +823,42 @@ namespace Dollcov.Game
             UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩)");
             var list = CompanionDatabase.All;
             float rh = 196;
+            var talks = CompanionLogic.AvailableTalks(P);
+            float top = (talks.Count > 0 ? 44 + talks.Count * 46 : 0) + (m_PairShown != null ? 30 + m_PairShown.Length * 26 : 0);
             var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
-            var content = new Rect(0, 0, view.width - 20, list.Count * rh);
+            var content = new Rect(0, 0, view.width - 20, top + list.Count * rh);
             m_CompanionScroll = GUI.BeginScrollView(view, m_CompanionScroll, content);
             float y = 0;
+            if (m_PairShown != null)
+            {
+                var box = new Rect(0, y, content.width, 22 + m_PairShown.Length * 26);
+                UiStyle.Fill(box, new Color(1f, 0.85f, 0.5f, 0.08f));
+                for (int i = 0; i < m_PairShown.Length; i++)
+                    GUI.Label(new Rect(14, y + 10 + i * 26, content.width - 28, 26), "<color=#f0e0b0>" + m_PairShown[i] + "</color>", UiStyle.Small);
+                y += box.height + 8;
+            }
+            if (talks.Count > 0)
+            {
+                GUI.Label(new Rect(4, y + 6, content.width, 30), "<b>은신처 이야기</b>  <color=#aaa>동료끼리 나누는 대화 (출격 한 번에 한 번씩, 두 동료 신뢰도 +" + CompanionLogic.PairTrust + ")</color>", UiStyle.Label);
+                y += 44;
+                foreach (var x in talks)
+                {
+                    var a = CompanionDatabase.Get(x.A); var b = CompanionDatabase.Get(x.B);
+                    var row = new Rect(0, y, content.width, 40);
+                    UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
+                    int heard = CompanionLogic.PairHeard(P, x.Id);
+                    string friends = heard >= CompanionLogic.FriendTalks ? "  <color=#9cf>친한 사이</color>" : $"  <color=#888>친해지기까지 {CompanionLogic.FriendTalks - heard}번</color>";
+                    GUI.Label(new Rect(14, y + 8, content.width - 200, 26), $"{a?.Name} · {b?.Name}  <color=#aaa>{x.Relation}</color>" + friends, UiStyle.Small);
+                    if (GUI.Button(new Rect(content.width - 130, y + 2, 120, 36), "듣기", UiStyle.Button))
+                    {
+                        m_PairShown = CompanionLogic.NextTalk(P, x);
+                        CompanionLogic.HearPair(P, x);
+                        Sfx.Play2D(Sfx.UiClick);
+                        Flow.SaveNow();
+                    }
+                    y += 46;
+                }
+            }
             foreach (var c in list)
             {
                 var row = new Rect(0, y, content.width, rh - 8);

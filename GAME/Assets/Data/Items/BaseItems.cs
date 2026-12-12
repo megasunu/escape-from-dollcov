@@ -214,6 +214,11 @@ namespace Dollcov.Data
                 Description = "화학자 아린이 조합한 주사. 5분간 통증을 잊고, 기력 20과 수분 10을 채운다.",
                 Medical = new MedicalStats { PainkillerDuration = 300f, Energy = 20, Hydration = 10, UseTime = 2f } });
 
+            R(new ItemDefinition { Id = "med_nanokit", Name = "나노 수리 장치", ShortName = "나노수리", Category = ItemCategory.Medical,
+                Width = 1, Height = 2, BasePrice = 30000, LootWeight = 0, Color = 0x60F0C0, Rarity = ItemRarity.Rare,
+                Description = "아린과 무쇠가 함께 만든 수리 장치. 치료량 500, 모든 출혈을 멈추고 골절을 고친다.",
+                Medical = new MedicalStats { HealPool = 500, HealPerSecond = 45, StopsLightBleeding = true, StopsHeavyBleeding = true, FixesFracture = true, UseTime = 6f } });
+
             // ── 부착물 ────────────────────────────
             R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Rarity = ItemRarity.Uncommon,

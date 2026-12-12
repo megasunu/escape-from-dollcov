@@ -78,9 +78,30 @@ namespace Dollcov.Core.Progress
         public int LineIndex;
     }
 
+    /// <summary>두 동료 사이의 관계. 둘 다 합류하면 은신처에서 짧은 대화 사건이 생긴다.</summary>
+    public sealed class CompanionPair
+    {
+        public string Id;
+        public string A;
+        public string B;
+        /// <summary>관계 한 줄 설명.</summary>
+        public string Relation;
+        /// <summary>대화 사건들. 한 사건은 여러 줄이며 "이름: 말" 꼴로 쓴다.</summary>
+        public List<string[]> Talks = new List<string[]>();
+    }
+
     public static class CompanionDatabase
     {
         static readonly List<CompanionDefinition> s_All = new List<CompanionDefinition>();
+        static readonly List<CompanionPair> s_Pairs = new List<CompanionPair>();
+
+        public static IReadOnlyList<CompanionPair> Pairs => s_Pairs;
+        public static CompanionPair GetPair(string id)
+        {
+            foreach (var x in s_Pairs) if (x.Id == id) return x;
+            return null;
+        }
+        public static void RegisterPair(CompanionPair x) => Registry.Put(s_Pairs, x, v => v.Id);
 
         public static IReadOnlyList<CompanionDefinition> All => s_All;
 
@@ -99,7 +120,11 @@ namespace Dollcov.Core.Progress
 
         public static void Register(CompanionDefinition c) => Registry.Put(s_All, c, x => x.Id);
         public static bool Remove(string id) => s_All.RemoveAll(c => c.Id == id) > 0;
-        public static void Clear() => s_All.Clear();
+        public static void Clear()
+        {
+            s_All.Clear();
+            s_Pairs.Clear();
+        }
     }
 
     public static class CompanionLogic
@@ -260,6 +285,13 @@ namespace Dollcov.Core.Progress
             AddTrust(s, add);
         }
 
+        /// <summary>협업 제작에 함께한 동료도 같은 규칙으로 신뢰도가 오른다.</summary>
+        public static void OnCraftedBy(PlayerProfile p, string companionId)
+        {
+            var c = CompanionDatabase.Get(companionId);
+            if (c != null) OnCrafted(p, c.Station);
+        }
+
         public static bool StoryOpen(PlayerProfile p, CompanionDefinition c)
         {
             var s = Find(p, c.Id);
@@ -289,6 +321,48 @@ namespace Dollcov.Core.Progress
 
         public static int BonusCount(int baseCount, float mul)
             => baseCount <= 1 ? baseCount : (int)System.Math.Floor(baseCount * mul + 0.0001);
+
+        // ── 동료 사이의 대화 사건 ──
+
+        public const int PairTrust = 5;
+        /// <summary>이만큼 대화를 들으면 두 동료가 친해져 협업 제작이 더 나온다.</summary>
+        public const int FriendTalks = 3;
+
+        public static int PairHeard(PlayerProfile p, string pairId) => p.PairCount.TryGetValue(pairId, out var n) ? n : 0;
+        public static bool PairFriends(PlayerProfile p, string a, string b)
+        {
+            foreach (var x in CompanionDatabase.Pairs)
+                if ((x.A == a && x.B == b) || (x.A == b && x.B == a)) return PairHeard(p, x.Id) >= FriendTalks;
+            return false;
+        }
+
+        /// <summary>이번 귀환에 들을 수 있는 대화 사건들 (두 동료 모두 합류, 아직 안 들음).</summary>
+        public static List<CompanionPair> AvailableTalks(PlayerProfile p)
+        {
+            var l = new List<CompanionPair>();
+            foreach (var x in CompanionDatabase.Pairs)
+            {
+                if (x.Talks.Count == 0 || !IsJoined(p, x.A) || !IsJoined(p, x.B)) continue;
+                if (p.PairRaid.TryGetValue(x.Id, out var r) && r == p.Stats.Raids) continue;
+                l.Add(x);
+            }
+            return l;
+        }
+
+        /// <summary>다음에 들을 대화 사건 (여러 번 들으면 돌아가며 나온다).</summary>
+        public static string[] NextTalk(PlayerProfile p, CompanionPair x) => x.Talks[PairHeard(p, x.Id) % x.Talks.Count];
+
+        /// <summary>대화 사건을 듣는다. 두 동료 신뢰도가 조금씩 오른다.</summary>
+        public static Result HearPair(PlayerProfile p, CompanionPair x)
+        {
+            if (!IsJoined(p, x.A) || !IsJoined(p, x.B)) return Result.NotJoined;
+            if (p.PairRaid.TryGetValue(x.Id, out var r) && r == p.Stats.Raids) return Result.AlreadyToday;
+            p.PairRaid[x.Id] = p.Stats.Raids;
+            p.PairCount[x.Id] = PairHeard(p, x.Id) + 1;
+            AddTrust(StateOf(p, x.A), PairTrust);
+            AddTrust(StateOf(p, x.B), PairTrust);
+            return Result.Ok;
+        }
 
         /// <summary>이번 출격에 지원하는 동료 (신뢰도가 높은 순으로 최대 3명).</summary>
         public static List<CompanionDefinition> Supporters(PlayerProfile p)

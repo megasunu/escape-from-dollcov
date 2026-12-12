@@ -739,6 +739,29 @@ static class Program
         foreach (var d in ItemDatabase.All)
             if (d.IsRelic) Check(d.LootWeight > 0 && d.Category == ItemCategory.Valuable, "유물은 전리품으로 나옴 " + d.Id);
 
+        // 협업 제작과 동료 대화 사건
+        var co = PlayerProfile.CreateNew();
+        co.StationLevels[(int)StationType.Kitchen] = 4;
+        var dish = HideoutDatabase.GetRecipe("co_garden");
+        Stock(co, "crop_veg", 4); Stock(co, "crop_fruit", 2); Stock(co, "crop_herb", 2); Stock(co, "food_can", 2);
+        CompanionLogic.StateOf(co, "haedam").Joined = true;
+        Check(HideoutLogic.CanCraft(co, dish) == HideoutLogic.Result.NoCompanion, "협업 상대 없으면 제작 불가");
+        CompanionLogic.StateOf(co, "pureum").Joined = true;
+        Check(HideoutLogic.OutputCount(co, dish) == 1, "친해지기 전 협업 수");
+        var pair = CompanionDatabase.GetPair("haedam_pureum");
+        Check(pair != null && CompanionLogic.AvailableTalks(co).Contains(pair), "대화 사건 열림");
+        int t0 = CompanionLogic.StateOf(co, "pureum").Trust;
+        Check(CompanionLogic.HearPair(co, pair) == CompanionLogic.Result.Ok && CompanionLogic.StateOf(co, "pureum").Trust == t0 + CompanionLogic.PairTrust, "대화 사건 신뢰도");
+        Check(CompanionLogic.HearPair(co, pair) == CompanionLogic.Result.AlreadyToday && !CompanionLogic.AvailableTalks(co).Contains(pair), "대화 사건은 귀환마다 한 번");
+        for (int i = 1; i < CompanionLogic.FriendTalks; i++) { co.Stats.Raids++; CompanionLogic.HearPair(co, pair); }
+        Check(CompanionLogic.PairFriends(co, "pureum", "haedam") && HideoutLogic.OutputCount(co, dish) == 2, "친한 사이면 협업 하나 더");
+        var cr = HideoutLogic.Craft(co, dish); Check(cr == HideoutLogic.Result.Ok && co.Stash.CountOf("food_garden") == 2, "협업 요리 " + cr + " " + co.Stash.CountOf("food_garden"));
+        var cb = ProfileSerializer.FromSave(ProfileSerializer.ToSave(co));
+        Check(CompanionLogic.PairHeard(cb, pair.Id) == CompanionLogic.FriendTalks && !CompanionLogic.AvailableTalks(cb).Contains(pair), "대화 사건 저장");
+        foreach (var x in CompanionDatabase.Pairs) Check(CompanionDatabase.Get(x.A) != null && CompanionDatabase.Get(x.B) != null && x.Talks.Count > 0, "관계 자료 " + x.Id);
+        foreach (var rc in HideoutDatabase.Recipes)
+            if (!string.IsNullOrEmpty(rc.Partner)) Check(CompanionDatabase.Get(rc.Partner) != null && CompanionDatabase.ForStation(rc.Station)?.Id != rc.Partner, "협업 상대 " + rc.Id);
+
         // 저장과 불러오기
         var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
         Check(CompanionLogic.IsBonded(back, "mushoe") && HideoutLogic.LevelOf(back, StationType.Infirmary) == 5, "동료 상태 저장");
@@ -770,7 +793,7 @@ static class Program
         Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 18, "임무 18개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
-        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 34, "은신처 시설 11개·제작법 34개");
+        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 40, "은신처 시설 11개·제작법 40개");
         Check(CompanionDatabase.All.Count == 11, "동료 인형 11명 등록");
         Check(EnemyDatabase.All.Count == 6, "적 6종 등록");
         Check(ContainerDatabase.All.Count == 5, "상자 5종 등록");
