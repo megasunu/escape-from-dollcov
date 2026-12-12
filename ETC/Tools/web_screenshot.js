@@ -81,6 +81,29 @@ const HAIR_STEPS = [
 ];
 for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 3000], ['shot', 'hair_' + String(i).padStart(2, '0')]);
 
+// 왼쪽 꾸미기 칸을 아래로 내리며 찍기 (단추 자리 찾기용)
+const SCROLL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 828, 29], ['wait', 2500], ['shot', 'scroll_0']];
+for (let i = 1; i <= 6; i++) SCROLL_STEPS.push(['drag', 540, 200 + (i - 1) * 120, 120], ['wait', 800], ['shot', 'scroll_' + i]);
+
+// 뒷머리 모양마다 (hairs): 왼쪽 칸 맨 아래 앞머리·옆머리·뒷머리 단추를 눌러 피부 층 정면·옆을 찍는다 (SCALE=2 권장).
+// 단추 자리는 꾸미기 칸을 맨 아래로 내린 상태 기준 (scroll 모드로 확인). 뒷머리는 BaseBody.cs 순서대로 3열.
+const FRONT = { '일자': [173, 555], '옆으로 넘긴': [280, 555], '갈라진': [386, 555], '삐친': [173, 583], '없음': [280, 583], '가운데로 모인': [386, 583], '흐트러진': [173, 612] };
+const SIDE = { '짧은': [173, 682], '없음': [280, 682], '귀 덮는': [386, 682], '가슴까지': [173, 714], '얼굴 감싸는': [280, 714], '흐트러진': [386, 714] };
+const BACKS = [['트윈테일', '일자', '없음'], ['포니테일', '없음', '없음'], ['단발', '옆으로 넘긴', '짧은'], ['롱헤어', '일자', '가슴까지'],
+  ['똥머리', '일자', '없음'], ['롱헤어 스트레이트', '일자', '없음'], ['롱헤어 웨이브', '갈라진', '없음'], ['히메컷', '일자', '없음'],
+  ['사이드 포니테일', '일자', '없음'], ['양갈래머리', '일자', '없음'], ['땋은머리', '일자', '없음'], ['옆으로 땋은머리', '일자', '없음'],
+  ['하프업', '없음', '없음'], ['양쪽 똥머리', '일자', '귀 덮는'], ['숏컷', '흐트러진', '흐트러진'], ['짧은 트윈테일', '가운데로 모인', '얼굴 감싸는'],
+  ['층진 단발', '갈라진', '없음'], ['울프컷', '삐친', '흐트러진'], ['낮게 묶은 머리', '없음', '없음'], ['옆가르마 단발', '없음', '없음'], ['중단발', '없음', '없음']];
+const HAIRS_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 828, 29], ['wait', 2500]];
+for (let i = 0; i < 6; i++) HAIRS_STEPS.push(['drag', 540, 200 + i * 120, 120], ['wait', 300]);
+HAIRS_STEPS.push(['click', 887, 1115], ['wait', 3000], ['click', 817, 1114], ['wait', 7000]);
+BACKS.forEach(([name, f, sd], i) => {
+  const x = 173 + (i % 3) * 107, y = 786 + Math.floor(i / 3) * 30;
+  const n = String(i + 1).padStart(2, '0');
+  HAIRS_STEPS.push(['click', ...FRONT[f]], ['wait', 300], ['click', ...SIDE[sd]], ['wait', 300], ['click', x, y], ['wait', 3500], ['shot', 'hairs_' + n + '_front'],
+    ['click', 921, 1149], ['wait', 3500], ['shot', 'hairs_' + n + '_side'], ['click', 646, 1149], ['wait', 2500]);
+});
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
@@ -94,7 +117,7 @@ for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 30
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -107,6 +130,8 @@ for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 30
       await page.mouse.down({ button: 'right' }); await page.waitForTimeout(st[3]);
       await page.screenshot({ path: out + st[4] + '.png', clip: b }); await page.mouse.up({ button: 'right' });
     }
+    else if (st[0] === 'drag') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + st[1] * k, b.y + (st[2] + st[3] * i / 10) * k); await page.waitForTimeout(50); } await page.mouse.up(); }
+    else if (st[0] === 'wheelat') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, st[3] / 5); await page.waitForTimeout(100); } }
     else if (st[0] === 'wheel') { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, st[1] / 6); await page.waitForTimeout(150); } }
   }
   console.log(logs.length ? logs.join('\n') : '게임 오류 기록 없음');
