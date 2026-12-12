@@ -50,6 +50,8 @@ namespace Dollcov.Core.Progress
         public List<string> Lines = new List<string>();
         /// <summary>좋아하는 선물 (물건 이름표).</summary>
         public List<string> LikedGifts = new List<string>();
+        /// <summary>개인 방에서 좋아하는 꾸미기 주제 (DwellingDatabase.Themes).</summary>
+        public string LikedTheme;
 
         // ── 전용 의뢰 (신뢰도 최대에서 열림) ──
         public string StoryTitle;
@@ -227,6 +229,15 @@ namespace Dollcov.Core.Progress
             return Result.Ok;
         }
 
+        /// <summary>다른 체계(개인 방 등)에서 신뢰도를 줄 때.</summary>
+        public static void GiveTrust(PlayerProfile p, string id, int amount)
+        {
+            var s = Find(p, id);
+            if (s != null && s.Joined) AddTrust(s, amount);
+        }
+
+        static int Scaled(PlayerProfile p, int amount) => (int)System.Math.Round(amount * DwellingLogic.TrustMultiplier(p));
+
         static void AddTrust(CompanionState s, int amount)
         {
             s.Trust = System.Math.Min(TrustSteps[MaxTrustLevel], s.Trust + System.Math.Max(0, amount));
@@ -245,7 +256,7 @@ namespace Dollcov.Core.Progress
             }
             if (s.TalkRaid == p.Stats.Raids) return Result.AlreadyToday;
             s.TalkRaid = p.Stats.Raids;
-            AddTrust(s, TalkTrust);
+            AddTrust(s, Scaled(p, TalkTrust + (DwellingLogic.CozyLevel(p) >= 1 ? 2 : 0)));
             return Result.Ok;
         }
 
@@ -259,7 +270,7 @@ namespace Dollcov.Core.Progress
             if (s == null || !s.Joined) return Result.NotJoined;
             if (s.GiftRaid == p.Stats.Raids) return Result.AlreadyToday;
             if (item == null || item.Owner != p.Stash) return Result.NoItems;
-            gained = Likes(c, item.Def.Id) ? LikedGiftTrust : GiftTrust;
+            gained = Scaled(p, Likes(c, item.Def.Id) ? LikedGiftTrust : GiftTrust);
             if (item.Count > 1) item.Count--;
             else p.Stash.Remove(item);
             s.GiftRaid = p.Stats.Raids;
@@ -359,10 +370,14 @@ namespace Dollcov.Core.Progress
             if (p.PairRaid.TryGetValue(x.Id, out var r) && r == p.Stats.Raids) return Result.AlreadyToday;
             p.PairRaid[x.Id] = p.Stats.Raids;
             p.PairCount[x.Id] = PairHeard(p, x.Id) + 1;
-            AddTrust(StateOf(p, x.A), PairTrust);
-            AddTrust(StateOf(p, x.B), PairTrust);
+            AddTrust(StateOf(p, x.A), Scaled(p, PairTrust));
+            AddTrust(StateOf(p, x.B), Scaled(p, PairTrust));
             return Result.Ok;
         }
+
+        /// <summary>한 번에 지원받을 수 있는 동료 수: 기본 3명, 아늑함 5단계와 은신처 5등급에서 한 명씩 더.</summary>
+        public static int SupporterLimit(PlayerProfile p)
+            => MaxSupporters + (DwellingLogic.CozyLevel(p) >= 5 ? 1 : 0) + (DwellingLogic.Grade(p) >= DwellingLogic.MaxGrade ? 1 : 0);
 
         /// <summary>이번 출격에 지원하는 동료 (신뢰도가 높은 순으로 최대 3명).</summary>
         public static List<CompanionDefinition> Supporters(PlayerProfile p)
@@ -377,7 +392,8 @@ namespace Dollcov.Core.Progress
             }
             list.Sort((a, b) => b.Value.CompareTo(a.Value));
             var res = new List<CompanionDefinition>();
-            for (int i = 0; i < list.Count && i < MaxSupporters; i++) res.Add(list[i].Key);
+            int limit = SupporterLimit(p);
+            for (int i = 0; i < list.Count && i < limit; i++) res.Add(list[i].Key);
             return res;
         }
 

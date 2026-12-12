@@ -11,7 +11,7 @@ namespace Dollcov.Data
             ContainerDatabase.Register(new ContainerDefinition
             {
                 Kind = ContainerKind.Junk, Name = "잡동사니 상자", Width = 5, Height = 4, MinItems = 1, MaxItems = 5,
-                Categories = { ItemCategory.Material, ItemCategory.Valuable, ItemCategory.Ammo, ItemCategory.Food, ItemCategory.Key },
+                Categories = { ItemCategory.Material, ItemCategory.Valuable, ItemCategory.Ammo, ItemCategory.Food, ItemCategory.Key, ItemCategory.Furniture },
                 ExtraItems = { "med_bandage" },
             });
             ContainerDatabase.Register(new ContainerDefinition

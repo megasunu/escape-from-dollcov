@@ -18,7 +18,8 @@ namespace Dollcov.Core.Progress
         public static int XpFor(ItemDefinition d) => 150 * ((int)d.Rarity + 1);
 
         /// <summary>연구실 5단계(갈피의 서고)에서는 경험치가 두 배.</summary>
-        public static int XpFor(PlayerProfile p, ItemDefinition d) => XpFor(d) * (HideoutLogic.LevelOf(p, StationType.Study) >= 5 ? 2 : 1);
+        public static int XpFor(PlayerProfile p, ItemDefinition d)
+            => XpFor(d) * (HideoutLogic.LevelOf(p, StationType.Study) >= 5 ? 2 : 1) * (DwellingLogic.BranchOf(p) == Branch.Recon ? 3 : 2) / 2;
 
         public static IEnumerable<ItemDefinition> AllRelics()
         {

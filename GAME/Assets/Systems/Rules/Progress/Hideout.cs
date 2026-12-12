@@ -223,7 +223,7 @@ namespace Dollcov.Core.Progress
         /// <summary>실제로 만들어지는 수: 맡은 동료가 있으면 조금 더 나온다.</summary>
         public static int OutputCount(PlayerProfile p, Recipe r)
         {
-            int n = CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station));
+            int n = CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station) + DwellingLogic.BranchCraftBonus(p, r.Station));
             // 협업 제작: 두 동료가 친하면 하나 더
             var keeper = CompanionDatabase.ForStation(r.Station);
             if (!string.IsNullOrEmpty(r.Partner) && keeper != null && CompanionLogic.PairFriends(p, keeper.Id, r.Partner)) n++;
@@ -235,12 +235,20 @@ namespace Dollcov.Core.Progress
         /// <summary>쌓아 둘 수 있는 수확 횟수.</summary>
         public static int GardenCap(int level) => level <= 0 ? 0 : 2 + level;
 
+        /// <summary>아늑함 3단계 +1, 보급 가지 +2.</summary>
+        public static int GardenCapOf(PlayerProfile p)
+        {
+            int lv = LevelOf(p, StationType.Garden);
+            if (lv <= 0) return 0;
+            return GardenCap(lv) + (DwellingLogic.CozyLevel(p) >= 3 ? 1 : 0) + (DwellingLogic.BranchOf(p) == Branch.Supply ? 2 : 0);
+        }
+
         /// <summary>지금 거둘 수 있는 수확 횟수.</summary>
         public static int GardenPending(PlayerProfile p)
         {
             int lv = LevelOf(p, StationType.Garden);
             if (lv <= 0 || p.GardenSince < 0) return 0;
-            return System.Math.Min(GardenCap(lv), System.Math.Max(0, p.Stats.Raids - p.GardenSince));
+            return System.Math.Min(GardenCapOf(p), System.Math.Max(0, p.Stats.Raids - p.GardenSince));
         }
 
         /// <summary>수확 한 번에 나오는 것.</summary>
@@ -305,7 +313,8 @@ namespace Dollcov.Core.Progress
         public static float SellMultiplier(PlayerProfile p)
         {
             float[] mul = { 1f, 1.02f, 1.04f, 1.06f, 1.08f, 1.1f };
-            return mul[System.Math.Max(0, System.Math.Min(LevelOf(p, StationType.Exchange), mul.Length - 1))];
+            return mul[System.Math.Max(0, System.Math.Min(LevelOf(p, StationType.Exchange), mul.Length - 1))]
+                   + (DwellingLogic.CozyLevel(p) >= 4 ? 0.03f : 0f) + (DwellingLogic.BranchOf(p) == Branch.Community ? 0.02f : 0f);
         }
 
         public static int ExtraStashRows(int storageLevel)
@@ -318,7 +327,8 @@ namespace Dollcov.Core.Progress
         {
             int lv = LevelOf(p, StationType.Training);
             float[] mul = { 1f, 1.1f, 1.25f, 1.35f, 1.45f, 1.6f };
-            return mul[System.Math.Max(0, System.Math.Min(lv, mul.Length - 1))];
+            return mul[System.Math.Max(0, System.Math.Min(lv, mul.Length - 1))]
+                   + (DwellingLogic.CozyLevel(p) >= 2 ? 0.03f : 0f) + (DwellingLogic.BranchOf(p) == Branch.Recon ? 0.1f : 0f);
         }
 
         /// <summary>의무실 출격 지원품.</summary>

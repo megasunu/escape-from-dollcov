@@ -14,6 +14,17 @@ namespace Dollcov.Core.Items
         Attachment,
         Food,
         Key,
+        /// <summary>가구와 장식: 은신처 방에 놓는다</summary>
+        Furniture,
+    }
+
+    /// <summary>은신처 방에 놓는 가구의 성질.</summary>
+    public sealed class DecorStats
+    {
+        /// <summary>아늑함 점수.</summary>
+        public int Comfort;
+        /// <summary>주제 묶음 이름표 (DwellingDatabase.Themes).</summary>
+        public string Theme;
     }
 
     public enum AttachmentSlot
@@ -155,6 +166,8 @@ namespace Dollcov.Core.Items
 
         /// <summary>인간 시대 유물의 기록 (연구실에서 해독하면 읽힌다). 비어 있으면 유물이 아니다.</summary>
         public string Lore;
+        /// <summary>가구라면 아늑함과 주제.</summary>
+        public DecorStats Decor;
         public bool IsRelic => !string.IsNullOrEmpty(Lore);
     }
 }

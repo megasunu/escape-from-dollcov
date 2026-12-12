@@ -20,6 +20,7 @@ namespace Dollcov.Game
             Quests,
             Stations,
             Companions,
+            Dwelling,
             Looks,
             Records,
         }
@@ -40,6 +41,8 @@ namespace Dollcov.Game
         Vector2 m_QuestScroll;
         Vector2 m_StationScroll;
         Vector2 m_CompanionScroll;
+        Vector2 m_RoomScroll;
+        string m_SelectedRoom = "g_hall";
         /// <summary>방금 들은 동료 대화 사건.</summary>
         string[] m_PairShown;
         /// <summary>동료별로 마지막에 들은 말.</summary>
@@ -385,6 +388,7 @@ namespace Dollcov.Game
                 case Tab.Quests: DrawQuests(W, H); break;
                 case Tab.Stations: DrawStations(W, H); break;
                 case Tab.Companions: DrawCompanions(W, H); break;
+                case Tab.Dwelling: DrawDwelling(W, H); break;
                 case Tab.Looks: DrawLooks(W, H); break;
                 case Tab.Records: DrawRecords(W, H); break;
             }
@@ -411,11 +415,11 @@ namespace Dollcov.Game
             int canJoin = 0;
             foreach (var c in CompanionDatabase.All)
                 if (CompanionLogic.CanJoin(P, c) == CompanionLogic.Result.Ok || CompanionLogic.StoryOpen(P, c)) canJoin++;
-            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", canJoin > 0 ? "동료 (" + canJoin + ")" : "동료", "외형", "기록" };
+            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", canJoin > 0 ? "동료 (" + canJoin + ")" : "동료", "거처", "외형", "기록" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(440 + i * 112, 14, 106, 42), tabs[i], style))
+                if (GUI.Button(new Rect(430 + i * 100, 14, 94, 42), tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
@@ -772,6 +776,128 @@ namespace Dollcov.Game
             }
             return y;
         }
+
+        /// <summary>거처 탭: 은신처 등급, 특화 가지, 방 되찾기, 꾸미기.</summary>
+        void DrawDwelling(float W, float H)
+        {
+            var area = PreviewArea(W, H);
+            var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
+            int grade = DwellingLogic.Grade(P);
+            int comfort = DwellingLogic.TotalComfort(P), cozy = DwellingLogic.CozyLevel(P);
+            UiStyle.PanelBox(r, $"거처  {grade}등급 {DwellingLogic.GradeNames[grade]}  · 아늑함 {comfort} ({cozy}단계)");
+            float y = r.y + 44, x = r.x + 14, w = r.width - 28;
+
+            // 다음 등급 조건
+            if (grade < DwellingLogic.MaxGrade)
+            {
+                int g = grade + 1;
+                string need = Ok(DwellingLogic.RestoredCount(P) >= DwellingLogic.GradeRooms[g], $"되찾은 방 {DwellingLogic.RestoredCount(P)}/{DwellingLogic.GradeRooms[g]}")
+                    + " · " + Ok(DwellingLogic.StationSum(P) >= DwellingLogic.GradeStations[g], $"시설 단계 합 {DwellingLogic.StationSum(P)}/{DwellingLogic.GradeStations[g]}")
+                    + " · " + Ok(CompanionLogic.JoinedCount(P) >= DwellingLogic.GradeCompanions[g], $"동료 {CompanionLogic.JoinedCount(P)}/{DwellingLogic.GradeCompanions[g]}명");
+                GUI.Label(new Rect(x, y, w, 24), $"다음 {g}등급 {DwellingLogic.GradeNames[g]}: " + need, UiStyle.Tiny);
+            }
+            else GUI.Label(new Rect(x, y, w, 24), "<color=#e8c860>최고 등급 · 출격 지원 동료 +1명 · 사진 찍기 열림</color>", UiStyle.Tiny);
+            y += 24;
+            var cozyText = new System.Text.StringBuilder("아늑함 효과: ");
+            for (int i = 1; i < DwellingLogic.CozySteps.Length; i++)
+                cozyText.Append(i > 1 ? " · " : "").Append(Ok(cozy >= i, DwellingLogic.CozySteps[i] + " " + DwellingLogic.CozyEffects[i]));
+            GUI.Label(new Rect(x, y, w, 40), cozyText.ToString(), UiStyle.Tiny);
+            y += 42;
+
+            // 특화 가지
+            var br = DwellingLogic.BranchOf(P);
+            GUI.Label(new Rect(x, y, w, 24), grade >= DwellingLogic.BranchGrade
+                ? $"특화 가지: <b>{DwellingLogic.BranchNames[(int)br]}</b> <color=#aaa>{DwellingLogic.BranchEffects[(int)br]}</color>" + (br != Branch.None ? $" <color=#888>(바꾸면 {DwellingLogic.BranchChangeCost:N0})</color>" : "")
+                : $"<color=#888>특화 가지는 {DwellingLogic.BranchGrade}등급부터 고를 수 있습니다</color>", UiStyle.Small);
+            y += 26;
+            if (grade >= DwellingLogic.BranchGrade)
+            {
+                float bw = (w - 30) / 4f;
+                for (int i = 1; i <= 4; i++)
+                {
+                    var b = (Branch)i;
+                    if (GUI.Button(new Rect(x + (i - 1) * (bw + 10), y, bw, 34), DwellingLogic.BranchNames[i], br == b ? UiStyle.TabOn : UiStyle.Button))
+                    {
+                        var res = DwellingLogic.ChooseBranch(P, b);
+                        if (res == DwellingLogic.Result.Ok) { Notice.Show(DwellingLogic.BranchNames[i] + " 가지 — " + DwellingLogic.BranchEffects[i], UiStyle.Good, 4f); Flow.SaveNow(); }
+                        else if (res == DwellingLogic.Result.NoMoney) Notice.Show("돈이 부족합니다", UiStyle.Warn);
+                    }
+                }
+                y += 42;
+            }
+
+            // 방 목록 (왼쪽)과 고른 방 (오른쪽)
+            float listW = Mathf.Min(380, w * 0.48f);
+            var listRect = new Rect(x, y, listW, r.yMax - y - 10);
+            var rooms = DwellingDatabase.Rooms;
+            float rowH = 50;
+            var content = new Rect(0, 0, listW - 20, rooms.Count * rowH + 5 * 30);
+            m_RoomScroll = GUI.BeginScrollView(listRect, m_RoomScroll, content);
+            float ly = 0;
+            for (int f = 0; f < DwellingLogic.FloorNames.Length; f++)
+            {
+                var floor = (Floor)f;
+                bool open = grade >= DwellingLogic.FloorGrade(floor);
+                GUI.Label(new Rect(4, ly + 2, content.width, 26), "<b>" + DwellingLogic.FloorNames[f] + "</b>" + (open ? "" : $"  <color=#f88>{DwellingLogic.FloorGrade(floor)}등급에 열림</color>"), UiStyle.Small);
+                ly += 30;
+                foreach (var room in rooms)
+                {
+                    if (room.Floor != floor) continue;
+                    bool restored = DwellingLogic.IsRestored(P, room);
+                    var row = new Rect(0, ly, content.width, rowH - 4);
+                    UiStyle.Fill(row, m_SelectedRoom == room.Id ? new Color(0.4f, 0.6f, 1f, 0.15f) : new Color(1, 1, 1, restored ? 0.06f : 0.03f));
+                    string owner = DwellingLogic.OwnerOf(P, room);
+                    string sub = restored
+                        ? $"<color=#9e9>아늑함 {DwellingLogic.RoomComfort(P, room)}/{room.ComfortCap}</color>" + (owner != null ? " · " + CompanionDatabase.Get(owner)?.Name + "의 방" : "")
+                        : $"<color=#aaa>{room.Money:N0} · </color>" + CostText(room.Items);
+                    GUI.Label(new Rect(10, ly + 2, row.width - 110, 24), room.Name + "  <color=#888>" + KindName(room.Kind) + "</color>", UiStyle.Small);
+                    GUI.Label(new Rect(10, ly + 24, row.width - 110, 22), sub, UiStyle.Tiny);
+                    if (restored)
+                    {
+                        if (GUI.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "보기", UiStyle.Button)) m_SelectedRoom = room.Id;
+                    }
+                    else if (open && GUI.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "되찾기", UiStyle.Button))
+                    {
+                        var res = DwellingLogic.Restore(P, room);
+                        if (res == DwellingLogic.Result.Ok) { m_SelectedRoom = room.Id; Notice.Show(room.Name + "을(를) 되찾았습니다", UiStyle.Good); Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
+                        else Notice.Show(res == DwellingLogic.Result.NoMoney ? "돈이 부족합니다" : "재료가 부족합니다", UiStyle.Warn);
+                    }
+                    ly += rowH;
+                }
+            }
+            GUI.EndScrollView();
+
+            var sel = DwellingDatabase.GetRoom(m_SelectedRoom);
+            if (sel == null || !DwellingLogic.IsRestored(P, sel)) return;
+            float rx = x + listW + 16, rw = w - listW - 16;
+            GUI.Label(new Rect(rx, y, rw, 26), $"<b>{sel.Name}</b>  <color=#aaa>{DwellingLogic.FloorNames[(int)sel.Floor]} · {KindName(sel.Kind)}</color>", UiStyle.Label);
+            GUI.Label(new Rect(rx, y + 26, rw, 40), "<color=#ccc>" + sel.Description + "</color>", UiStyle.Tiny);
+            var themesDone = DwellingLogic.CompletedThemes(P, sel);
+            GUI.Label(new Rect(rx, y + 48, rw, 24), $"아늑함 <b>{DwellingLogic.RoomComfort(P, sel)}</b> / {sel.ComfortCap}"
+                + (themesDone.Count > 0 ? "  <color=#e8c860>묶음 완성: " + string.Join(", ", themesDone) + "</color>" : ""), UiStyle.Small);
+            float gy = y + 106;
+            m_Inv.DrawGrid(DwellingLogic.GridOf(P, sel), new Vector2(rx, gy), "가구와 유물을 창고에서 끌어다 놓으세요");
+            gy += sel.Height * InventoryUI.Cell + 16;
+            if (sel.Kind == RoomKind.Living)
+            {
+                string owner = DwellingLogic.OwnerOf(P, sel);
+                var oc = owner != null ? CompanionDatabase.Get(owner) : null;
+                string taste = oc != null ? $"  <color=#aaa>좋아하는 주제: {DwellingDatabase.GetTheme(oc.LikedTheme)?.Name} · 귀환마다 신뢰도 +{DwellingLogic.RoomTrust(P, oc)}</color>" : "";
+                GUI.Label(new Rect(rx, gy, rw, 24), "방 주인: <b>" + (oc != null ? oc.Name : "없음") + "</b>" + taste, UiStyle.Small);
+                if (GUI.Button(new Rect(rx, gy + 28, 200, 36), "주인 바꾸기 ▶", UiStyle.Button))
+                {
+                    // 합류한 동료를 차례로 돌며 고른다 (끝나면 비움)
+                    var joined = new List<string>();
+                    foreach (var c in CompanionDatabase.All) if (CompanionLogic.IsJoined(P, c.Id)) joined.Add(c.Id);
+                    int idx = owner == null ? -1 : joined.IndexOf(owner);
+                    string next = idx + 1 < joined.Count ? joined[idx + 1] : null;
+                    DwellingLogic.AssignRoom(P, sel, next);
+                    Flow.SaveNow();
+                }
+            }
+        }
+
+        static string KindName(RoomKind k) => k == RoomKind.Living ? "생활 방" : k == RoomKind.Display ? "전시 방" : "작업 방";
 
         string CompanionNeedText(StationType t, CompanionNeed need)
         {

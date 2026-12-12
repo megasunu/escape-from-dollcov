@@ -276,6 +276,7 @@ namespace Dollcov.Game
 
             var s = Profile.Stats;
             s.Raids++;
+            DwellingLogic.OnRaidReturn(Profile);
             s.Kills += o.Kills;
             s.EliteKills += o.EliteKills;
             s.BossKills += o.BossKills;

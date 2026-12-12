@@ -95,6 +95,10 @@ namespace Dollcov.Core.Profile
         public int[] stations = new int[HideoutLogic.StationCount];
         public List<CompanionSave> companions = new List<CompanionSave>();
         public int gardenSince = -1;
+        public List<string> rooms = new List<string>();
+        public List<string> roomOwnerRooms = new List<string>();
+        public List<string> roomOwnerIds = new List<string>();
+        public int branch;
         public List<string> pairIds = new List<string>();
         public List<int> pairRaid = new List<int>();
         public List<int> pairCount = new List<int>();
@@ -128,6 +132,11 @@ namespace Dollcov.Core.Profile
                 bodySlots = new List<string>(p.BodySlots),
             };
             s.gardenSince = p.GardenSince;
+            s.rooms = new List<string>(p.RestoredRooms);
+            foreach (var kv in p.RoomOwner) { s.roomOwnerRooms.Add(kv.Key); s.roomOwnerIds.Add(kv.Value); }
+            s.branch = p.Branch;
+            foreach (var kv in p.RoomItems)
+                foreach (var it in kv.Value.Items) Write(s.items, it, "room:" + kv.Key);
             foreach (var kv in p.PairCount)
             {
                 s.pairIds.Add(kv.Key); s.pairCount.Add(kv.Value);
@@ -207,6 +216,10 @@ namespace Dollcov.Core.Profile
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();
             p.GardenSince = s.gardenSince;
+            if (s.rooms != null) foreach (var r in s.rooms) p.RestoredRooms.Add(r);
+            if (s.roomOwnerRooms != null && s.roomOwnerIds != null)
+                for (int i = 0; i < s.roomOwnerRooms.Count && i < s.roomOwnerIds.Count; i++) p.RoomOwner[s.roomOwnerRooms[i]] = s.roomOwnerIds[i];
+            p.Branch = s.branch;
             if (s.pairIds != null && s.pairCount != null && s.pairRaid != null)
                 for (int i = 0; i < s.pairIds.Count && i < s.pairCount.Count && i < s.pairRaid.Count; i++)
                 {
@@ -276,6 +289,11 @@ namespace Dollcov.Core.Profile
                         continue;
                     }
                     target = p.Stash;
+                }
+                else if (e.where != null && e.where.StartsWith("room:"))
+                {
+                    var room = DwellingDatabase.GetRoom(e.where.Substring(5));
+                    if (room != null) target = DwellingLogic.GridOf(p, room);
                 }
                 else if (e.where != null && e.where.StartsWith("in:"))
                 {

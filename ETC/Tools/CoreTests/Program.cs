@@ -48,6 +48,7 @@ static class Program
         StockTests();
         GeneratorTests();
         CompanionTests();
+        DwellingTests();
         MedicalTests();
         ProgressTests();
         ContentTests();
@@ -774,6 +775,81 @@ static class Program
         Check(ol.StationLevels.Length == HideoutLogic.StationCount && CompanionLogic.JoinedCount(ol) == 0, "예전 저장 파일 불러오기");
     }
 
+    static void DwellingTests()
+    {
+        Check(DwellingDatabase.Rooms.Count == 22 && DwellingDatabase.Themes.Count == 7, "방 22개·주제 7개");
+        foreach (var th in DwellingDatabase.Themes)
+            foreach (var id in th.Items) Check(ItemDatabase.Get(id)?.Decor?.Theme == th.Id, "주제 가구 " + id);
+        foreach (var c in CompanionDatabase.All) Check(DwellingDatabase.GetTheme(c.LikedTheme) != null, "동료 취향 주제 " + c.Id);
+
+        var p = PlayerProfile.CreateNew();
+        p.Money = 10_000_000;
+        Check(DwellingLogic.Grade(p) == 1 && DwellingLogic.RestoredCount(p) == 1, "시작은 1등급, 방 하나");
+        var bed = DwellingDatabase.GetRoom("s_bed1");
+        Check(DwellingLogic.CanRestore(p, bed) == DwellingLogic.Result.Locked, "2층은 3등급부터");
+        var side = DwellingDatabase.GetRoom("g_side");
+        Check(DwellingLogic.CanRestore(p, side) == DwellingLogic.Result.NoItems, "방 복구 재료 부족");
+        Stock(p, "mat_cloth", 2); Stock(p, "mat_bolts", 2);
+        long m = p.Money;
+        Check(DwellingLogic.Restore(p, side) == DwellingLogic.Result.Ok && p.Money == m - side.Money && DwellingLogic.RestoredCount(p) == 2, "방 복구");
+
+        // 아늑함: 같은 물건 반복은 줄고, 주제를 맞추면 늘어난다
+        var hall = DwellingDatabase.GetRoom("g_hall");
+        var g = DwellingLogic.GridOf(p, hall);
+        Check(!g.TryAdd(ItemDatabase.Create("ammo_9", 10)), "방에는 가구와 유물만");
+        g.TryAdd(ItemDatabase.Create("deco_home_clock"));
+        Check(DwellingLogic.RoomComfort(p, hall) == 3, "가구 하나 아늑함");
+        g.TryAdd(ItemDatabase.Create("deco_home_clock"));
+        g.TryAdd(ItemDatabase.Create("deco_home_clock"));
+        Check(DwellingLogic.RoomComfort(p, hall) == 5, "같은 가구 반복 " + DwellingLogic.RoomComfort(p, hall));
+        g.TryAdd(ItemDatabase.Create("deco_home_table"));
+        g.TryAdd(ItemDatabase.Create("deco_home_sofa"));
+        Check(DwellingLogic.CompletedThemes(p, hall).Contains("옛 가정집") && DwellingLogic.RoomComfort(p, hall) == (int)System.Math.Round((3 + 1.5f + 6 + 8) * 1.5f), "주제 묶음 완성 1.5배 " + DwellingLogic.RoomComfort(p, hall));
+        g.TryAdd(ItemDatabase.Create("rel_ring"));
+        int withRelic = DwellingLogic.RoomComfort(p, hall);
+        Check(withRelic > 28, "유물도 아늑함");
+        Check(DwellingLogic.ComfortOf(ItemDatabase.Get("rel_ring"), RoomKind.Display) > DwellingLogic.ComfortOf(ItemDatabase.Get("rel_ring"), RoomKind.Living), "전시 방에서 유물 아늑함 증가");
+
+        // 개인 방과 취향
+        var haedam = CompanionDatabase.Get("haedam");
+        Check(DwellingLogic.AssignRoom(p, hall, "haedam") == DwellingLogic.Result.NotJoined, "합류 전엔 방 못 줌");
+        CompanionLogic.StateOf(p, "haedam").Joined = true;
+        Check(DwellingLogic.AssignRoom(p, DwellingDatabase.GetRoom("g_work"), "haedam") == DwellingLogic.Result.NotRestored, "안 되찾은 방");
+        Check(DwellingLogic.AssignRoom(p, hall, "haedam") == DwellingLogic.Result.Ok && DwellingLogic.RoomOfCompanion(p, "haedam") == hall, "개인 방 내주기");
+        Check(DwellingLogic.TasteMatch(p, haedam) == 1f && DwellingLogic.RoomTrust(p, haedam) == 20, "가정집 취향 꼭 맞음");
+        int t0 = CompanionLogic.StateOf(p, "haedam").Trust;
+        DwellingLogic.OnRaidReturn(p);
+        Check(CompanionLogic.StateOf(p, "haedam").Trust == t0 + 20, "귀환마다 개인 방 신뢰도");
+        Check(DwellingLogic.AssignRoom(p, side, "haedam") == DwellingLogic.Result.Ok && DwellingLogic.OwnerOf(p, hall) == null, "방 옮기면 예전 방 비움");
+
+        // 저장
+        var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(DwellingLogic.RestoredCount(back) == 2 && DwellingLogic.RoomComfort(back, hall) == withRelic && DwellingLogic.OwnerOf(back, side) == "haedam", "방과 가구 저장");
+
+        // 등급과 특화 가지
+        var q = PlayerProfile.CreateNew();
+        q.Money = 10_000_000;
+        Check(DwellingLogic.ChooseBranch(q, Branch.Supply) == DwellingLogic.Result.LowGrade, "4등급 전엔 가지 못 고름");
+        int i = 0;
+        foreach (var r in DwellingDatabase.Rooms) if (i++ < 13) q.RestoredRooms.Add(r.Id);
+        for (int k = 0; k < HideoutLogic.StationCount; k++) q.StationLevels[k] = 3;
+        Check(DwellingLogic.Grade(q) == 1, "동료가 없으면 1등급 " + DwellingLogic.Grade(q));
+        foreach (var c in new[] { "mushoe", "haedam" }) CompanionLogic.StateOf(q, c).Joined = true;
+        Check(DwellingLogic.Grade(q) == 3, "동료 둘이면 3등급 " + DwellingLogic.Grade(q));
+        foreach (var c in new[] { "byeorim", "bulssi", "gyeol" }) CompanionLogic.StateOf(q, c).Joined = true;
+        Check(DwellingLogic.Grade(q) == 4, "4등급");
+        long qm = q.Money;
+        Check(DwellingLogic.ChooseBranch(q, Branch.Supply) == DwellingLogic.Result.Ok && q.Money == qm, "첫 가지는 무료");
+        q.StationLevels[(int)StationType.Garden] = 1; q.GardenSince = 0;
+        Check(HideoutLogic.GardenCapOf(q) == HideoutLogic.GardenCap(1) + 2, "보급 가지 재배 상한");
+        var soup = HideoutDatabase.GetRecipe("r_ration");
+        Check(HideoutLogic.OutputCount(q, soup) == 2, "도시락 2개는 1.2배여도 2개");
+        Check(DwellingLogic.ChooseBranch(q, Branch.Recon) == DwellingLogic.Result.Ok && q.Money == qm - DwellingLogic.BranchChangeCost, "가지 바꾸기 비용");
+        Check(System.Math.Abs(HideoutLogic.XpMultiplier(q) - (1.35f + 0.1f)) < 0.001f, "정찰 가지 경험치");
+        Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(q)).Branch == (int)Branch.Recon, "가지 저장");
+        Check(CompanionLogic.SupporterLimit(q) == CompanionLogic.MaxSupporters, "지원 인원 기본");
+    }
+
     static void LootTests()
     {
         var rng = new Random(7);
@@ -793,7 +869,7 @@ static class Program
         Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 18, "임무 18개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
-        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 40, "은신처 시설 11개·제작법 40개");
+        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 61, "은신처 시설 11개·제작법 61개");
         Check(CompanionDatabase.All.Count == 11, "동료 인형 11명 등록");
         Check(EnemyDatabase.All.Count == 6, "적 6종 등록");
         Check(ContainerDatabase.All.Count == 5, "상자 5종 등록");
