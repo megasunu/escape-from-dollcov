@@ -89,7 +89,8 @@ Mods/
 | `quests` | `q_first_steps` | 가능 | `Data/Quests/BaseQuests.cs` |
 | `traders` | `mira`, `kasha` | 가능 | `Data/Traders/BaseTraders.cs` |
 | `recipes` | `r_ammo9` | 가능 | `Data/Hideout/BaseHideout.cs` |
-| `stations` | `workbench`, `storage`, `infirmary`, `training`, `generator` | 불가 (효과가 코드) | `Data/Hideout/BaseHideout.cs` |
+| `stations` | `workbench`, `storage`, `infirmary`, `training`, `generator`, `kitchen` | 불가 (효과가 코드) | `Data/Hideout/BaseHideout.cs` |
+| `companions` | `mushoe`, `haedam`, `byeorim`, `bulssi`, `gyeol`, `meari` | 가능 (시설 하나에 한 명) | `Data/Hideout/BaseCompanions.cs` |
 | `containers` | `junk`, `weapons`, `medical`, `safe`, `enemybody` | 불가 | `Data/Loot/BaseContainers.cs` |
 | `enemies` | `soldier`, `rusher`, `sniper`, `elite`, `boss`, `bomber` | 불가 (행동이 코드) | `Data/Enemies/BaseEnemies.cs` |
 | `hair`, `eyes`, `outfits`, `skin`, `lips`, `sclera`, `nails` | `pink`, `blue`, `navy`, `fair`, `rose`, `white`, `red` | 가능 | `Data/Appearance/BaseLooks.cs` |
