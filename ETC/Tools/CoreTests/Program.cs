@@ -49,6 +49,7 @@ static class Program
         GeneratorTests();
         CompanionTests();
         DwellingTests();
+        LayoutTests();
         MedicalTests();
         ProgressTests();
         ContentTests();
@@ -885,6 +886,83 @@ static class Program
         Check(System.Math.Abs(HideoutLogic.XpMultiplier(q) - (1.35f + 0.1f)) < 0.001f, "정찰 가지 경험치");
         Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(q)).Branch == (int)Branch.Recon, "가지 저장");
         Check(CompanionLogic.SupporterLimit(q) == CompanionLogic.MaxSupporters, "지원 인원 기본");
+    }
+
+    static bool Overlap(RoomPlot a, RoomPlot b) =>
+        a.X < b.X + b.W && b.X < a.X + a.W && a.Z < b.Z + b.D && b.Z < a.Z + a.D;
+
+    static void LayoutTests()
+    {
+        var rooms = DwellingDatabase.Rooms;
+        var stations = new List<StationType>();
+        foreach (var s in HideoutDatabase.Stations) stations.Add(s.Type);
+        var floors = HideoutLayout.Floors(rooms);
+        Check(floors.Count == 5 && floors[0] == Floor.Basement && floors[1] == Floor.Ground && floors[4] == Floor.Roof, "층 순서: 지하부터 옥상까지");
+        int placed = 0;
+        foreach (var f in floors)
+        {
+            var plan = HideoutLayout.Plan(f, rooms, stations);
+            int want = rooms.Count(r => r.Floor == f);
+            placed += plan.Rooms.Count;
+            Check(plan.Rooms.Count == want, "층 방 수 " + f);
+            for (int i = 0; i < plan.Rooms.Count; i++)
+                for (int j = i + 1; j < plan.Rooms.Count; j++)
+                    Check(!Overlap(plan.Rooms[i], plan.Rooms[j]), $"방 겹침 없음 {plan.Rooms[i].Room.Id}·{plan.Rooms[j].Room.Id}");
+            float half = HideoutLayout.CorridorWidth * 0.5f;
+            foreach (var r in plan.Rooms)
+            {
+                // 방은 복도에 맞닿고, 계단칸과 겹치지 않는다
+                Check(r.X >= HideoutLayout.StairLength && r.X + r.W <= plan.CorridorX1 + 0.001f, "방이 복도 옆에 " + r.Room.Id);
+                Check(Math.Abs(r.DoorZ - (r.North ? half : -half)) < 0.001f, "문이 복도 쪽 " + r.Room.Id);
+                // 가구 칸 네 귀퉁이가 모두 방 바닥 안
+                HideoutLayout.CellCenter(r, 0, 0, 1, 1, out float ax, out float az);
+                HideoutLayout.CellCenter(r, r.Room.Width - 1, r.Room.Height - 1, 1, 1, out float bx, out float bz);
+                Check(r.Contains(ax, az) && r.Contains(bx, bz), "가구 칸이 방 안 " + r.Room.Id);
+                // 첫 줄(gy = 0)은 안쪽 벽, 마지막 줄은 문 쪽
+                Check(Math.Abs(bz - r.DoorZ) < Math.Abs(az - r.DoorZ), "가구 줄은 안쪽 벽부터 " + r.Room.Id);
+                Check(Math.Abs(Math.Abs(bz - r.DoorZ) - (HideoutLayout.Pad + 0.5f)) < 0.001f, "문 앞 걸을 띠 " + r.Room.Id);
+                for (int k = 0; k < 3; k++)
+                {
+                    HideoutLayout.StandSpot(r, k, out float sx, out float sz);
+                    Check(r.Contains(sx, sz) && Math.Abs(sz - r.DoorZ) < HideoutLayout.Pad, "동료 자리가 방 안 띠 " + r.Room.Id);
+                }
+                HideoutLayout.StandSpot(r, 0, out float s0, out _);
+                Check(Math.Abs(s0 - r.DoorX) > HideoutLayout.DoorWidth * 0.5f + 0.25f, "동료가 문을 막지 않음 " + r.Room.Id);
+            }
+            HideoutLayout.Arrival(plan, null, out float px, out float pz);
+            Check(plan.RoomAt(px, pz) == null && Math.Abs(pz) < half, "처음 서는 곳은 복도");
+            if (f == Floor.Ground)
+            {
+                Check(plan.HasHall && plan.Stations.Count == stations.Count && stations.Count == 11, "1층 작업 마당에 시설 11곳");
+                foreach (var sp in plan.Stations)
+                {
+                    Check(sp.X > plan.HallX0 && sp.X < plan.HallX1 && Math.Abs(sp.Z) < HideoutLayout.HallDepth * 0.5f, "시설이 작업 마당 안 " + sp.Type);
+                    HideoutLayout.KeeperSpot(sp, out float kx, out float kz);
+                    Check(kx < plan.HallX1 && Math.Abs(kz) < HideoutLayout.HallDepth * 0.5f, "담당 동료 자리 " + sp.Type);
+                }
+                Check(plan.Down == Floor.Basement && plan.Up == Floor.Second, "1층 위아래");
+            }
+            else Check(!plan.HasHall && plan.Stations.Count == 0, "시설은 1층에만 " + f);
+            if (f == Floor.Roof) Check(plan.Up == null && plan.Down == Floor.Third, "옥상은 꼭대기");
+            if (f == Floor.Basement) Check(plan.Down == null, "지하는 바닥");
+        }
+        Check(placed == rooms.Count, "모든 방 배치");
+
+        // 방이 늘거나 빠져도 동작한다 (모드)
+        var extra = new List<RoomDefinition>(rooms);
+        for (int i = 0; i < 6; i++)
+            extra.Add(new RoomDefinition { Id = "mod_room" + i, Name = "모드 방", Floor = Floor.Roof, Kind = RoomKind.Living, Width = 3 + i, Height = 2 + i % 3 });
+        var roof = HideoutLayout.Plan(Floor.Roof, extra, null);
+        Check(roof.Rooms.Count == 7, "모드 방이 옥상에 더해짐");
+        bool ok = true;
+        for (int i = 0; i < roof.Rooms.Count; i++)
+            for (int j = i + 1; j < roof.Rooms.Count; j++) if (Overlap(roof.Rooms[i], roof.Rooms[j])) ok = false;
+        Check(ok, "모드 방도 겹치지 않음");
+        var noBasement = rooms.Where(r => r.Floor != Floor.Basement).ToList();
+        var g2 = HideoutLayout.Plan(Floor.Ground, noBasement, stations);
+        Check(g2.Down == null && HideoutLayout.Floors(noBasement).Count == 4, "지하 방이 없으면 지하 계단도 없음");
+        var empty = HideoutLayout.Plan(Floor.Ground, new List<RoomDefinition>(), stations);
+        Check(empty.Rooms.Count == 0 && empty.Up == null && empty.Down == null && empty.CorridorX1 > empty.CorridorX0 && empty.HasHall, "방이 하나도 없어도 1층은 있음");
     }
 
     static void LootTests()

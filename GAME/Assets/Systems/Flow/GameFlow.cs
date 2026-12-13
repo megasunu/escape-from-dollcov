@@ -28,6 +28,12 @@ namespace Dollcov.Game
         RaidHud m_Hud;
         TopDownCamera m_TopDown;
         TitleScreen m_Title;
+        HideoutWalk m_Walk;
+
+        /// <summary>해 (걸어 다니는 은신처가 층마다 밝기를 바꾼다).</summary>
+        public Light Sun => m_Sun;
+        /// <summary>은신처를 걸어 다니는 중인가.</summary>
+        public bool Walking => m_Walk != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -99,6 +105,8 @@ namespace Dollcov.Game
         void SetLighting(bool raid, bool night = false)
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
+            m_Sun.shadows = LightShadows.Soft;
+            QualitySettings.shadowDistance = 70f;
             // 출격 중에는 원래 해 방향, 은신처에서는 캐릭터 얼굴을 앞쪽 위에서 비춘다
             m_Sun.transform.rotation = raid ? Quaternion.Euler(52f, -35f, 0f) : Quaternion.Euler(38f, 160f, 0f);
             if (raid && night)
@@ -139,6 +147,7 @@ namespace Dollcov.Game
 
         void EnterHideout(RaidOutcome? outcome)
         {
+            EndWalk();
             if (m_World != null) Destroy(m_World.gameObject);
             if (m_Hud != null) Destroy(m_Hud);
             if (m_TopDown != null) Destroy(m_TopDown);
@@ -196,6 +205,51 @@ namespace Dollcov.Game
             fill.intensity = 0.9f;
         }
 
+        // ── 걸어 다니는 은신처 ──────────────────────
+
+        /// <summary>은신처 화면을 잠시 숨기고, 내 인형으로 은신처 건물을 걸어 다닌다.</summary>
+        public void EnterWalk()
+        {
+            if (m_Walk != null || m_Hideout == null || m_Title != null) return;
+            m_Hideout.enabled = false;
+            if (m_HideoutRoot != null) m_HideoutRoot.SetActive(false);
+            Notice.Clear();
+            m_Cam.fieldOfView = 50f;
+            m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
+            m_Walk = new GameObject("걸어 다니는 은신처").AddComponent<HideoutWalk>();
+            m_Walk.Begin(this, m_TopDown);
+        }
+
+        /// <summary>걷기를 마치고 은신처 화면으로 돌아간다. then 으로 화면의 탭을 고를 수 있다.</summary>
+        public void ExitWalk(System.Action<HideoutScreen> then = null)
+        {
+            if (m_Walk == null) return;
+            EndWalk();
+            SetLighting(false);
+            if (m_HideoutRoot != null) m_HideoutRoot.SetActive(true);
+            m_Cam.transform.SetPositionAndRotation(new Vector3(0.15f, 1.25f, 3.4f), Quaternion.Euler(6f, 180f, 0f));
+            m_Cam.fieldOfView = 40f;
+            if (m_Hideout != null)
+            {
+                m_Hideout.enabled = true;
+                then?.Invoke(m_Hideout);
+            }
+        }
+
+        void EndWalk()
+        {
+            if (m_Walk == null) return;
+            Destroy(m_Walk.gameObject);
+            m_Walk = null;
+            if (m_TopDown != null)
+            {
+                m_TopDown.enabled = false;
+                Destroy(m_TopDown);
+            }
+            m_TopDown = null;
+            Notice.Clear();
+        }
+
         // ── 출격 ────────────────────────────────
 
         OperatorRun.Held m_Held;
@@ -204,6 +258,7 @@ namespace Dollcov.Game
 
         public void StartRaid(MapDefinition map, bool asOperator = false)
         {
+            EndWalk();
             if (m_Hideout != null) Destroy(m_Hideout);
             if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
             m_Hideout = null;

@@ -103,6 +103,69 @@ namespace Dollcov.Game
 
         public void ShowResult(RaidOutcome o) => m_Result = o;
 
+        // ── 걸어 다니는 은신처에서 돌아올 때 ──
+
+        /// <summary>시설 탭에서 이 시설이 보이도록 연다.</summary>
+        StationType? m_FocusStation;
+        float m_FocusUntil;
+
+        void CloseOverlays()
+        {
+            m_Result = null;
+            m_ChoosingMap = false;
+            m_ConfirmNoWeapon = false;
+            m_ConfirmReset = false;
+        }
+
+        public void OpenCompanion(string id)
+        {
+            CloseOverlays();
+            m_Tab = Tab.Companions;
+            m_ViewCompanion = id;
+            m_PreviewYaw = 0f;
+        }
+
+        public void OpenStation(StationType t)
+        {
+            CloseOverlays();
+            m_Tab = Tab.Stations;
+            m_ViewCompanion = null;
+            m_FocusStation = t;
+            m_FocusUntil = Time.unscaledTime + 4f;
+            // 시설 탭과 같은 높이 계산으로 그 시설 줄까지 내린다
+            float y = 0;
+            foreach (var st in HideoutDatabase.Stations)
+            {
+                if (st.Type == t) break;
+                y += StationRowH;
+                foreach (var rc in HideoutDatabase.Recipes) if (rc.Station == st.Type) y += RecipeRowH;
+                if (st.Type == StationType.Study) y += 40 + RelicLogic.TotalRelics() * RelicRowH;
+            }
+            m_StationScroll = new Vector2(0, y);
+        }
+
+        public void OpenRoom(string roomId)
+        {
+            CloseOverlays();
+            m_Tab = Tab.Dwelling;
+            m_ViewCompanion = null;
+            m_SelectedRoom = roomId;
+            float y = 0;
+            for (int f = 0; f < DwellingLogic.FloorNames.Length; f++)
+            {
+                bool found = false;
+                y += 30;
+                foreach (var room in DwellingDatabase.Rooms)
+                {
+                    if ((int)room.Floor != f) continue;
+                    if (room.Id == roomId) { found = true; break; }
+                    y += 50;
+                }
+                if (found) break;
+            }
+            m_RoomScroll = new Vector2(0, Mathf.Max(0, y - 60));
+        }
+
         void Update()
         {
             m_Inv.Loadout = P.Loadout;
@@ -451,10 +514,16 @@ namespace Dollcov.Game
 
             // 등급과 경험치
             long cur = PlayerProfile.XpForLevel(P.Level), next = PlayerProfile.XpForLevel(P.Level + 1);
-            GUI.Label(new Rect(W - 600, 8, 300, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
-            UiStyle.Bar(new Rect(W - 600, 40, 300, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+            GUI.Label(new Rect(W - 680, 8, 280, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
+            UiStyle.Bar(new Rect(W - 680, 40, 270, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
 
-            if (GUI.Button(new Rect(W - 280, 10, 260, 52), "출격 ▶", UiStyle.BigButton))
+            if (GUI.Button(new Rect(W - 390, 10, 180, 52), "걸어 다니기", UiStyle.Button))
+            {
+                Sfx.Play2D(Sfx.UiClick);
+                m_BodyEd.SaveIfDirty();
+                Flow.EnterWalk();
+            }
+            if (GUI.Button(new Rect(W - 200, 10, 180, 52), "출격 ▶", UiStyle.BigButton))
             {
                 m_ChoosingMap = true;
                 Sfx.Play2D(Sfx.UiClick);
@@ -646,6 +715,8 @@ namespace Dollcov.Game
             return sb.ToString();
         }
 
+        const float StationRowH = 118, RecipeRowH = 56, RelicRowH = 74;
+
         void DrawStations(float W, float H)
         {
             var area = PreviewArea(W, H);
@@ -653,7 +724,7 @@ namespace Dollcov.Game
             UiStyle.PanelBox(r, "은신처 시설과 제작  (재료는 창고에서 꺼내 씁니다 · 담당 동료가 있으면 더 많이 나옵니다)");
             var stations = HideoutDatabase.Stations;
             var recipes = HideoutDatabase.Recipes;
-            const float sh = 118, rh = 56, relicH = 74;
+            const float sh = StationRowH, rh = RecipeRowH, relicH = RelicRowH;
             float total = 0;
             foreach (var st in stations)
             {
@@ -685,6 +756,8 @@ namespace Dollcov.Game
         {
             int lv = HideoutLogic.LevelOf(P, st.Type);
             UiStyle.Fill(row, new Color(1, 1, 1, 0.06f));
+            if (m_FocusStation == st.Type && Time.unscaledTime < m_FocusUntil)
+                UiStyle.Frame(row, new Color(1f, 0.85f, 0.4f, Mathf.Clamp01((m_FocusUntil - Time.unscaledTime) / 1.5f)), 2f);
             var keeper = CompanionDatabase.ForStation(st.Type);
             string keeperText = keeper == null ? "" : CompanionLogic.IsJoined(P, keeper.Id)
                 ? $"  <color=#9cf>담당 {keeper.Role} {keeper.Name}</color>" : $"  <color=#777>담당 {keeper.Role} 없음</color>";
@@ -980,7 +1053,17 @@ namespace Dollcov.Game
                 UiStyle.PanelBox(bar, $"{viewing.Name}  ·  {viewing.Role}");
                 string said = m_CompanionLine.TryGetValue(viewing.Id, out var l) && !string.IsNullOrEmpty(l) ? l : viewing.JoinLine;
                 GUI.Label(new Rect(bar.x + 14, bar.y + 44, bar.width - 200, 30), $"<color=#aaa>{viewing.Origin}</color>", UiStyle.Small);
-                GUI.Label(new Rect(bar.x + 14, bar.y + 74, bar.width - 200, 30), $"<color=#f0e0b0>“{said}”</color>", UiStyle.Small);
+                GUI.Label(new Rect(bar.x + 14, bar.y + 74, bar.width - 540, 30), $"<color=#f0e0b0>“{said}”</color>", UiStyle.Small);
+                if (CompanionLogic.IsJoined(P, viewing.Id))
+                {
+                    var vs = CompanionLogic.StateOf(P, viewing.Id);
+                    if (GUI.Button(new Rect(bar.xMax - 510, bar.y + 50, 156, 50), vs.TalkRaid == P.Stats.Raids ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(viewing);
+                    var vg = CompanionLogic.FindLikedGift(P, viewing);
+                    bool vgifted = vs.GiftRaid == P.Stats.Raids;
+                    GUI.enabled = vg != null && !vgifted;
+                    if (GUI.Button(new Rect(bar.xMax - 340, bar.y + 50, 156, 50), vgifted ? "선물 (완료)" : vg != null ? "선물: " + vg.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(viewing, vg);
+                    GUI.enabled = true;
+                }
                 if (GUI.Button(new Rect(bar.xMax - 170, bar.y + 50, 156, 50), "돌아가기", UiStyle.Button))
                 {
                     m_ViewCompanion = null;
@@ -1101,27 +1184,11 @@ namespace Dollcov.Game
                         Sfx.Play2D(Sfx.UiClick);
                     }
                     bool talked = st.TalkRaid == P.Stats.Raids;
-                    if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button))
-                    {
-                        var res = CompanionLogic.Talk(P, c, out var line);
-                        if (line != null) m_CompanionLine[c.Id] = line;
-                        if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
-                        Sfx.Play2D(Sfx.UiClick);
-                    }
+                    if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(c);
                     var gift = CompanionLogic.FindLikedGift(P, c);
                     bool gifted = st.GiftRaid == P.Stats.Raids;
                     GUI.enabled = gift != null && !gifted;
-                    if (GUI.Button(new Rect(bx, row.y + 54, 160, 40), gifted ? "선물 (완료)" : gift != null ? "선물: " + gift.Def.ShortName : "선물할 것 없음", UiStyle.Button))
-                    {
-                        var res = CompanionLogic.Gift(P, c, gift, out int gained);
-                        if (res == CompanionLogic.Result.Ok)
-                        {
-                            Notice.Show($"{c.Name}에게 {gift.Def.Name}을(를) 주었습니다 — 신뢰도 +{gained}", UiStyle.Good);
-                            Sfx.Play2D(Sfx.Pickup);
-                            Flow.SaveNow();
-                        }
-                        else Notice.Show(CompanionResultText(res), UiStyle.Warn);
-                    }
+                    if (GUI.Button(new Rect(bx, row.y + 54, 160, 40), gifted ? "선물 (완료)" : gift != null ? "선물: " + gift.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(c, gift);
                     GUI.enabled = true;
                     if (CompanionLogic.StoryOpen(P, c) && GUI.Button(new Rect(bx, row.y + 100, 160, 40), "의뢰 물건 건네기", UiStyle.Button))
                     {
@@ -1139,6 +1206,27 @@ namespace Dollcov.Game
                 y += rh;
             }
             GUI.EndScrollView();
+        }
+
+        void TalkTo(CompanionDefinition c)
+        {
+            var res = CompanionLogic.Talk(P, c, out var line);
+            if (line != null) m_CompanionLine[c.Id] = line;
+            if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
+            Sfx.Play2D(Sfx.UiClick);
+        }
+
+        void GiftTo(CompanionDefinition c, ItemInstance gift)
+        {
+            if (gift == null) return;
+            var res = CompanionLogic.Gift(P, c, gift, out int gained);
+            if (res == CompanionLogic.Result.Ok)
+            {
+                Notice.Show($"{c.Name}에게 {gift.Def.Name}을(를) 주었습니다 — 신뢰도 +{gained}", UiStyle.Good);
+                Sfx.Play2D(Sfx.Pickup);
+                Flow.SaveNow();
+            }
+            else Notice.Show(CompanionResultText(res), UiStyle.Warn);
         }
 
         static string ResultText(HideoutLogic.Result r, string ok)
