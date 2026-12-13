@@ -1,0 +1,163 @@
+// 돌코프 출격 지역 겉면: 바닥·벽·지붕용. 세계 좌표로 무늬를 입히므로 상자 크기와 상관없이 무늬 크기가 같다.
+// 넓은 면에서 같은 무늬가 되풀이돼 보이지 않도록 큰 얼룩(두 크기의 잡음)으로 색과 무늬를 섞는다.
+// 정점 색(알파 = 무늬 세기)을 쓰면 창문 유리·창틀처럼 무늬 없는 부분도 한 그물에 담을 수 있다.
+// 기본 그리기 방식(내장 렌더링)용. Systems/World/Surfaces.cs 에서 재질을 만든다.
+Shader "Dollcov/Surface"
+{
+    Properties
+    {
+        _Color ("기본 색", Color) = (1,1,1,1)
+        _MainTex ("무늬 (밝기 약 0.8)", 2D) = "white" {}
+        _Noise ("큰 얼룩 잡음", 2D) = "gray" {}
+        _Scale ("무늬 한 장 크기 (m)", Float) = 4
+        _Gain ("무늬 밝기 보정", Float) = 1.25
+        _MacroScale ("큰 얼룩 크기 (m)", Float) = 30
+        _MacroAmt ("큰 얼룩 세기", Float) = 1
+        _MacroA ("얼룩 색 가", Color) = (0.85,0.85,0.85,1)
+        _MacroB ("얼룩 색 나", Color) = (1.1,1.1,1.1,1)
+        _UseVColor ("정점 색 사용", Float) = 0
+        _Grime ("벽 아래 때", Float) = 0.15
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+
+        CGINCLUDE
+        #include "UnityCG.cginc"
+        sampler2D _MainTex, _Noise;
+        fixed4 _Color, _MacroA, _MacroB;
+        half _Scale, _Gain, _MacroScale, _MacroAmt, _UseVColor, _Grime;
+
+        // 면 방향에 따라 세계 좌표로 무늬 좌표를 고른다 (윗면: xz, 옆면: 벽을 따라가는 축과 높이)
+        float2 SurfUV(float3 wp, float3 n)
+        {
+            float3 a = abs(n);
+            // 기운 지붕면은 처마와 나란하게 줄이 가도록 돈다 (평평한 면은 xz)
+            if (a.y > 0.6) return a.x > a.z ? wp.zx : wp.xz;
+            return a.x > a.z ? wp.zy : wp.xy;
+        }
+
+        // 무늬 + 큰 얼룩을 입힌 바탕 색
+        float3 SurfBase(float3 wp, float3 n, fixed4 vc)
+        {
+            float4 v = lerp(float4(1,1,1,1), vc, _UseVColor);
+            float2 uv = SurfUV(wp, n) / _Scale;
+            float m1 = tex2D(_Noise, wp.xz / _MacroScale).r;
+            float m2 = tex2D(_Noise, wp.xz / (_MacroScale * 0.37) + float2(0.31, 0.57)).r;
+            float macro = saturate(m1 * 0.65 + m2 * 0.35);
+            // 같은 무늬를 다른 크기·자리로 한 번 더 읽어 얼룩에 따라 섞는다 (되풀이 무늬 숨기기)
+            float3 t1 = tex2D(_MainTex, uv).rgb;
+            float3 t2 = tex2D(_MainTex, uv * 0.43 + float2(0.37, 0.71)).rgb;
+            float3 t = lerp(t1, t2, smoothstep(0.35, 0.65, m2) * 0.6);
+            t = lerp(float3(1, 1, 1), t * _Gain, v.a);
+            float3 tint = lerp(float3(1,1,1), lerp(_MacroA.rgb, _MacroB.rgb, smoothstep(0.2, 0.8, macro)), _MacroAmt * v.a);
+            float3 col = _Color.rgb * v.rgb * t * tint;
+            // 세운 면은 땅에 가까울수록 살짝 때가 탄다
+            float side = 1.0 - saturate(abs(n.y) * 2.0);
+            col *= 1.0 - _Grime * side * v.a * (1.0 - saturate(wp.y / 1.1));
+            return col;
+        }
+        ENDCG
+
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdbase
+            #pragma multi_compile_fog
+            #include "Lighting.cginc"
+            #include "AutoLight.cginc"
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 n : TEXCOORD0;
+                float3 wp : TEXCOORD1;
+                fixed4 vc : TEXCOORD2;
+                SHADOW_COORDS(3)
+                UNITY_FOG_COORDS(4)
+            };
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.n = UnityObjectToWorldNormal(v.normal);
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.vc = v.color;
+                TRANSFER_SHADOW(o);
+                UNITY_TRANSFER_FOG(o, o.pos);
+                return o;
+            }
+
+            fixed4 frag (v2f i) : SV_Target
+            {
+                float3 n = normalize(i.n);
+                float3 base = SurfBase(i.wp, n, i.vc);
+                float sh = SHADOW_ATTENUATION(i);
+                float ndl = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)));
+                float3 col = base * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(n, 1)));
+                fixed4 c = fixed4(col, 1);
+                UNITY_APPLY_FOG(i.fogCoord, c);
+                return c;
+            }
+            ENDCG
+        }
+
+        // 점 조명 (밤 지도의 건물 전등)
+        Pass
+        {
+            Tags { "LightMode"="ForwardAdd" }
+            Blend One One
+            ZWrite Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdadd
+            #pragma multi_compile_fog
+            #include "Lighting.cginc"
+            #include "AutoLight.cginc"
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 n : TEXCOORD0;
+                float3 wp : TEXCOORD1;
+                fixed4 vc : TEXCOORD2;
+                LIGHTING_COORDS(3, 4)
+                UNITY_FOG_COORDS(5)
+            };
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.n = UnityObjectToWorldNormal(v.normal);
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.vc = v.color;
+                TRANSFER_VERTEX_TO_FRAGMENT(o);
+                UNITY_TRANSFER_FOG(o, o.pos);
+                return o;
+            }
+
+            fixed4 frag (v2f i) : SV_Target
+            {
+                float3 n = normalize(i.n);
+                float3 base = SurfBase(i.wp, n, i.vc);
+                float3 l = normalize(_WorldSpaceLightPos0.xyz - i.wp * _WorldSpaceLightPos0.w);
+                float atten = LIGHT_ATTENUATION(i);
+                fixed4 c = fixed4(base * _LightColor0.rgb * saturate(dot(n, l)) * atten, 1);
+                UNITY_APPLY_FOG_COLOR(i.fogCoord, c, fixed4(0, 0, 0, 0));
+                return c;
+            }
+            ENDCG
+        }
+
+        UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+    }
+    Fallback "Legacy Shaders/Diffuse"
+}

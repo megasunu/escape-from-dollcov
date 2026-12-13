@@ -76,6 +76,13 @@ namespace Dollcov.Game
         public event Action<RaidOutcome> Ended;
 
         System.Random m_Rng;
+        /// <summary>겉모습(벽 색·지붕 장식 등)만 고르는 난수. 지도 배치 난수와 따로 두어 배치가 바뀌지 않게 한다.</summary>
+        System.Random m_Deco;
+        /// <summary>코드로 만든 벽·지붕 그물 (전장이 사라질 때 지운다).</summary>
+        readonly List<Mesh> m_Meshes = new List<Mesh>();
+        /// <summary>창문을 내지 않을 자리 (칸막이가 바깥벽과 만나는 곳).</summary>
+        readonly List<Vector3> m_NoWindow = new List<Vector3>();
+        GroundLook m_Look;
         readonly List<Rect> m_Occupied = new List<Rect>();
         readonly List<Vector3> m_EnemySpots = new List<Vector3>();
         Vector3 m_EliteSpot;
@@ -92,6 +99,7 @@ namespace Dollcov.Game
             Current = w;
             w.Map = map;
             w.m_Rng = new System.Random(seed);
+            w.m_Deco = new System.Random(seed * 31 + 7);
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             w.Generate(profile, cam);
@@ -103,6 +111,7 @@ namespace Dollcov.Game
         void OnDestroy()
         {
             if (m_Nav.valid) NavMesh.RemoveNavMeshData(m_Nav);
+            foreach (var m in m_Meshes) if (m != null) Destroy(m);
             if (Current == this) Current = null;
         }
 
@@ -115,19 +124,21 @@ namespace Dollcov.Game
         void Generate(PlayerProfile profile, TopDownCamera cam)
         {
             var t = transform;
-            var grass = new Color(0.34f, 0.39f, 0.27f);
-            var asphalt = new Color(0.24f, 0.24f, 0.26f);
-            var concrete = new Color(0.55f, 0.54f, 0.5f);
+            m_Look = GroundLook.For(Map);
+            var grass = m_Look.Grass;
+            var asphalt = m_Look.Asphalt;
+            var concrete = m_Look.Concrete;
 
-            Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅");
+            Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅"), Surf.Grass, grass);
             // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음)
-            Prim.Box(t, new Vector3(0, -0.53f, 0), new Vector3(700f, 1f, 700f), Color.Lerp(grass, Color.black, 0.35f), false, "바깥 땅");
+            var outer = Color.Lerp(grass, Color.black, 0.35f);
+            Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, 0), new Vector3(700f, 1f, 700f), outer, false, "바깥 땅"), Surf.Grass, outer);
 
             // 도로 (칸 사이) — 공장 지도만
             foreach (float c in Map.Layout == MapLayout.Factory ? new[] { -23f, 23f } : new float[0])
             {
-                Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로");
-                Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로");
+                Surfaces.Paint(Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로"), Surf.Asphalt, asphalt);
+                Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로"), Surf.Asphalt, asphalt);
                 for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
                     Prim.Box(t, new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f), false, "차선");
             }
@@ -372,40 +383,121 @@ namespace Dollcov.Game
 
         void BuildFence(Transform t, Color c)
         {
-            float h = 4f, L = HalfSize * 2 + 2;
+            float h = 4f;
             var root = new GameObject("담장").transform;
             root.SetParent(t, false);
-            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, -HalfSize - 1), h, 1f, c);
-            Wall(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, c);
-            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, c);
-            Wall(root, new Vector3(HalfSize + 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, c);
-            _ = L;
+            var st = new WallStyle { Surf = Surf.Concrete, Body = c, Band = c * 0.82f, BandH = 0.6f, Trim = Color.Lerp(c, Color.white, 0.15f), Posts = true };
+            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, -HalfSize - 1), h, 1f, st);
+            Wall(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
+            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, st);
+            Wall(root, new Vector3(HalfSize + 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
         }
 
-        /// <summary>a에서 b까지 벽 한 토막.</summary>
-        GameObject Wall(Transform parent, Vector3 a, Vector3 b, float h, float thick, Color c, float baseY = 0f)
+        /// <summary>a에서 b까지 벽 한 토막. 질감 셰이더가 있으면 벽 아래 띠·윗면 테두리·창문을 한 그물로 만든다.</summary>
+        GameObject Wall(Transform parent, Vector3 a, Vector3 b, float h, float thick, WallStyle st, float baseY = 0f, bool windows = true)
         {
             Vector3 mid = (a + b) * 0.5f;
             Vector3 d = b - a;
             float len = d.magnitude;
             if (len < 0.05f) return null;
-            var go = Prim.Box(parent, Vector3.zero, new Vector3(thick, h, len + thick * 0.5f), c, true, "벽");
+            float L = len + thick * 0.5f;
+            GameObject go;
+            if (!Surfaces.Available)
+                go = Prim.Box(parent, Vector3.zero, new Vector3(thick, h, L), st.Body, true, "벽");
+            else
+            {
+                go = new GameObject("벽");
+                go.transform.SetParent(parent, false);
+                go.AddComponent<BoxCollider>().size = new Vector3(thick, h, L);
+            }
             go.transform.position = new Vector3(mid.x, baseY + h * 0.5f, mid.z);
             go.transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0, d.z));
+            if (Surfaces.Available)
+            {
+                var sm = new SurfMesh();
+                float y0 = -h * 0.5f;
+                sm.Box(Vector3.zero, new Vector3(thick, h, L), st.Body);
+                // 벽 아래 띠 (땅에 닿는 벽만)
+                if (baseY < 0.01f && st.BandH > 0f && h > st.BandH + 0.3f)
+                    sm.Box(new Vector3(0, y0 + st.BandH * 0.5f, 0), new Vector3(thick + 0.06f, st.BandH, L + 0.02f), st.Band, 0.7f);
+                // 윗면 테두리 (지붕이 숨었을 때나 담장에서 보인다)
+                sm.Box(new Vector3(0, h * 0.5f - 0.05f, 0), new Vector3(thick + 0.08f, 0.12f, L + 0.04f), st.Trim, 0.4f);
+                if (st.Posts)
+                    for (float z = -len * 0.5f; z <= len * 0.5f + 0.01f; z += len / Mathf.Max(1, Mathf.Round(len / 6f)))
+                        sm.Box(new Vector3(0, 0.06f, z), new Vector3(thick + 0.22f, h + 0.12f, 0.45f), st.Band, 0.8f);
+                if (windows && baseY < 0.01f && st.Windows > 0) WallWindows(sm, go.transform, len, h, thick, st);
+                // 문 위 상인방이면 문틀 (상인방과 함께 숨는다)
+                if (baseY > 0.01f && thick < 0.5f)
+                {
+                    float fd = thick + 0.08f;
+                    sm.Box(new Vector3(0, y0 + 0.05f, 0), new Vector3(fd, 0.1f, len), st.Frame, 0.2f);
+                    sm.Box(new Vector3(0, y0 - baseY * 0.5f, -len * 0.5f + 0.05f), new Vector3(fd, baseY, 0.1f), st.Frame, 0.2f);
+                    sm.Box(new Vector3(0, y0 - baseY * 0.5f, len * 0.5f - 0.05f), new Vector3(fd, baseY, 0.1f), st.Frame, 0.2f);
+                }
+                var mesh = sm.Bake("벽");
+                m_Meshes.Add(mesh);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = Surfaces.Painted(st.Surf);
+                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            }
             go.AddComponent<Occluder>();
             return go;
         }
 
-        /// <summary>문 구멍이 있는 벽. doorT는 a에서 문 중심까지의 거리 (음수면 문 없음).</summary>
-        void WallWithDoor(Transform parent, Vector3 a, Vector3 b, float h, Color c, float doorT, float doorW = 2.3f)
+        /// <summary>벽 양면에 창문 (어두운 유리, 창틀, 창턱). Windows 1: 보통 창, 2: 높이 달린 띠 창 (창고·공장).</summary>
+        void WallWindows(SurfMesh sm, Transform wall, float len, float h, float thick, WallStyle st)
         {
-            if (doorT < 0) { Wall(parent, a, b, h, 0.3f, c); return; }
+            bool strip = st.Windows == 2;
+            if (!strip && h < 2.8f) return;
+            float ww = strip ? 2.6f : 1.15f, wh = strip ? (h >= 4.5f ? 1f : 0.7f) : 1.2f;
+            float bottom = strip ? h - wh - (h >= 4.5f ? 0.6f : 0.5f) : 0.95f;
+            float spacing = strip ? 4.6f : 3.3f;
+            int n = Mathf.FloorToInt((len - 0.8f) / spacing);
+            if (n < 1 && len >= ww + 1.2f) n = 1;
+            if (n < 1) return;
+            ww = Mathf.Min(ww, len / n - 0.9f);
+            if (ww < 0.7f) return;
+            float y0 = -h * 0.5f;
+            float cy = y0 + bottom + wh * 0.5f;
+            var glass = new Color(0.1f, 0.13f, 0.17f);
+            var sky = new Color(0.34f, 0.42f, 0.5f);
+            float fd = thick + 0.07f;
+            for (int i = 0; i < n; i++)
+            {
+                float z = -len * 0.5f + len * (i + 0.5f) / n;
+                var world = wall.TransformPoint(new Vector3(0, 0, z));
+                bool skip = false;
+                foreach (var p in m_NoWindow)
+                    if (new Vector2(p.x - world.x, p.z - world.z).magnitude < ww * 0.5f + 0.5f) skip = true;
+                if (skip) continue;
+                sm.Box(new Vector3(0, cy, z), new Vector3(thick + 0.02f, wh, ww), glass, 0f, sky);
+                sm.Box(new Vector3(0, cy + wh * 0.5f + 0.045f, z), new Vector3(fd, 0.09f, ww + 0.18f), st.Frame, 0.2f);
+                sm.Box(new Vector3(0, cy - wh * 0.5f - 0.04f, z), new Vector3(thick + 0.18f, 0.08f, ww + 0.28f), st.Trim, 0.3f);
+                sm.Box(new Vector3(0, cy, z - ww * 0.5f - 0.045f), new Vector3(fd, wh, 0.09f), st.Frame, 0.2f);
+                sm.Box(new Vector3(0, cy, z + ww * 0.5f + 0.045f), new Vector3(fd, wh, 0.09f), st.Frame, 0.2f);
+                if (strip)
+                    for (float m = -ww * 0.5f + 0.65f; m < ww * 0.5f - 0.1f; m += 0.65f)
+                        sm.Box(new Vector3(0, cy, z + m), new Vector3(thick + 0.05f, wh, 0.05f), st.Frame, 0.2f);
+                else
+                {
+                    sm.Box(new Vector3(0, cy, z), new Vector3(thick + 0.05f, wh, 0.05f), st.Frame, 0.2f);
+                    sm.Box(new Vector3(0, cy + wh * 0.18f, z), new Vector3(thick + 0.05f, 0.05f, ww), st.Frame, 0.2f);
+                }
+            }
+        }
+
+        /// <summary>문 구멍이 있는 벽. doorT는 a에서 문 중심까지의 거리 (음수면 문 없음).</summary>
+        void WallWithDoor(Transform parent, Vector3 a, Vector3 b, float h, WallStyle st, float doorT, float doorW = 2.3f, bool windows = true)
+        {
+            if (doorT < 0) { Wall(parent, a, b, h, 0.3f, st, 0f, windows); return; }
             Vector3 dir = (b - a).normalized;
             Vector3 d0 = a + dir * (doorT - doorW * 0.5f);
             Vector3 d1 = a + dir * (doorT + doorW * 0.5f);
-            Wall(parent, a, d0, h, 0.3f, c);
-            Wall(parent, d1, b, h, 0.3f, c);
-            Wall(parent, d0, d1, h - 2.5f, 0.3f, c, 2.5f); // 문 위 상인방
+            Wall(parent, a, d0, h, 0.3f, st, 0f, windows);
+            Wall(parent, d1, b, h, 0.3f, st, 0f, windows);
+            Wall(parent, d0, d1, h - 2.5f, 0.3f, st, 2.5f); // 문 위 상인방
         }
 
         void BuildHouse(Vector3 center, float w, float d)
@@ -415,10 +507,11 @@ namespace Dollcov.Game
             root.position = center;
             float h = 3.2f;
             Color wallC = Color.Lerp(new Color(0.62f, 0.58f, 0.52f), new Color(0.5f, 0.42f, 0.38f), (float)m_Rng.NextDouble());
+            var hs = HouseStyle(center, w, d, wallC);
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
 
-            Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.42f, 0.38f, 0.34f), true, "바닥");
+            Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), hs.Floor, true, "바닥"), hs.FloorSurf, hs.Floor);
 
             Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
             Vector3 c10 = center + new Vector3(w / 2, 0, -d / 2);
@@ -429,17 +522,25 @@ namespace Dollcov.Game
             int doorA = RI(0, 4);
             int doorB = (doorA + RI(1, 4)) % 4;
             float Door(int side, float len) => (side == doorA || side == doorB) ? R(1.8f, len - 1.8f) : -1f;
-            WallWithDoor(root, c00, c10, h, wallC, Door(0, w));
-            WallWithDoor(root, c10, c11, h, wallC, Door(1, d));
-            WallWithDoor(root, c11, c01, h, wallC, Door(2, w));
-            WallWithDoor(root, c01, c00, h, wallC, Door(3, d));
+            // 난수를 예전과 같은 순서로 뽑은 뒤 짓는다 (칸막이 자리를 알아야 바깥벽 창문을 피할 수 있다)
+            float door0 = Door(0, w), door1 = Door(1, d), door2 = Door(2, w), door3 = Door(3, d);
+            float partX = 0f, partDoor = -1f;
+            if (w > 13f) { partX = R(-w * 0.15f, w * 0.15f); partDoor = d * R(0.3f, 0.7f); }
+            m_NoWindow.Clear();
+            if (partDoor >= 0f)
+            {
+                m_NoWindow.Add(center + new Vector3(partX, 0, -d / 2));
+                m_NoWindow.Add(center + new Vector3(partX, 0, d / 2));
+            }
+            WallWithDoor(root, c00, c10, h, hs.Wall, door0);
+            WallWithDoor(root, c10, c11, h, hs.Wall, door1);
+            WallWithDoor(root, c11, c01, h, hs.Wall, door2);
+            WallWithDoor(root, c01, c00, h, hs.Wall, door3);
 
             // 칸막이
-            if (w > 13f)
-            {
-                float x = R(-w * 0.15f, w * 0.15f);
-                WallWithDoor(root, center + new Vector3(x, 0, -d / 2), center + new Vector3(x, 0, d / 2), h, wallC * 0.95f, d * R(0.3f, 0.7f));
-            }
+            if (partDoor >= 0f)
+                WallWithDoor(root, center + new Vector3(partX, 0, -d / 2), center + new Vector3(partX, 0, d / 2), h, hs.Wall.Darker(0.95f), partDoor, 2.3f, false);
+            m_NoWindow.Clear();
 
             // 선반
             for (int i = 0; i < 2; i++)
@@ -451,8 +552,7 @@ namespace Dollcov.Game
             }
 
             // 지붕
-            var roof = Prim.Box(root, Vector3.zero, new Vector3(w + 0.6f, 0.3f, d + 0.6f), new Color(0.32f, 0.22f, 0.2f), false, "지붕");
-            roof.transform.position = center + Vector3.up * (h + 0.15f);
+            var roof = MakeRoof(root, center + Vector3.up * (h + 0.15f), new Vector3(w + 0.6f, 0.3f, d + 0.6f), hs.Roof, new Color(0.32f, 0.22f, 0.2f));
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
 
@@ -488,22 +588,24 @@ namespace Dollcov.Game
             root.position = center;
             float w = 28f, d = 22f, h = 5f;
             var wallC = new Color(0.45f, 0.47f, 0.5f);
+            var ws = new WallStyle { Surf = Surf.Metal, Body = new Color(0.5f, 0.55f, 0.58f), Band = m_Look.Concrete * 0.9f, BandH = 1.1f, Trim = new Color(0.36f, 0.38f, 0.4f), Frame = new Color(0.25f, 0.27f, 0.3f), Windows = 2 };
+            var inner = new WallStyle { Surf = Surf.Concrete, Body = wallC * 1.25f, Band = wallC * 0.9f, BandH = 0.3f, Trim = wallC, Frame = ws.Frame };
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
 
-            Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.38f, 0.38f, 0.4f), true, "바닥");
+            Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.38f, 0.38f, 0.4f), true, "바닥"), Surf.Concrete, new Color(0.46f, 0.46f, 0.47f));
             Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
             Vector3 c10 = center + new Vector3(w / 2, 0, -d / 2);
             Vector3 c11 = center + new Vector3(w / 2, 0, d / 2);
             Vector3 c01 = center + new Vector3(-w / 2, 0, d / 2);
-            WallWithDoor(root, c00, c10, h, wallC, w * 0.5f, 3.5f);
-            WallWithDoor(root, c10, c11, h, wallC, d * 0.3f);
-            WallWithDoor(root, c11, c01, h, wallC, w * 0.5f, 3.5f);
-            WallWithDoor(root, c01, c00, h, wallC, d * 0.7f);
+            WallWithDoor(root, c00, c10, h, ws, w * 0.5f, 3.5f);
+            WallWithDoor(root, c10, c11, h, ws, d * 0.3f);
+            WallWithDoor(root, c11, c01, h, ws, w * 0.5f, 3.5f);
+            WallWithDoor(root, c01, c00, h, ws, d * 0.7f);
 
             // 내부 작업실
-            WallWithDoor(root, center + new Vector3(-w / 2, 0, 3f), center + new Vector3(-4f, 0, 3f), 3.2f, wallC * 0.9f, 4f);
-            WallWithDoor(root, center + new Vector3(-4f, 0, 3f), center + new Vector3(-4f, 0, d / 2), 3.2f, wallC * 0.9f, 3f);
+            WallWithDoor(root, center + new Vector3(-w / 2, 0, 3f), center + new Vector3(-4f, 0, 3f), 3.2f, inner, 4f, 2.3f, false);
+            WallWithDoor(root, center + new Vector3(-4f, 0, 3f), center + new Vector3(-4f, 0, d / 2), 3.2f, inner, 3f, 2.3f, false);
 
             // 생산 설비 (엄폐물)
             for (int i = 0; i < 5; i++)
@@ -522,8 +624,8 @@ namespace Dollcov.Game
                 s.AddComponent<Occluder>();
             }
 
-            var roof = Prim.Box(root, Vector3.zero, new Vector3(w + 0.8f, 0.4f, d + 0.8f), new Color(0.3f, 0.32f, 0.34f), false, "지붕");
-            roof.transform.position = center + Vector3.up * (h + 0.2f);
+            var roof = MakeRoof(root, center + Vector3.up * (h + 0.2f), new Vector3(w + 0.8f, 0.4f, d + 0.8f),
+                new RoofStyle { Metal = true, Color = new Color(0.42f, 0.45f, 0.48f), Eave = new Color(0.3f, 0.32f, 0.34f), Edge = m_Look.Concrete * 0.95f }, new Color(0.3f, 0.32f, 0.34f));
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
 
@@ -550,7 +652,9 @@ namespace Dollcov.Game
             for (int i = 0; i < n; i++)
             {
                 var p = center + new Vector3(R(-10, 10), 0, R(-10, 10));
-                var box = Prim.Box(root, Vector3.zero, new Vector3(2.5f, 2.6f, 6f), cols[RI(0, cols.Length)], true, "화물 컨테이너");
+                var cc = cols[RI(0, cols.Length)];
+                var box = Prim.Box(root, Vector3.zero, new Vector3(2.5f, 2.6f, 6f), cc, true, "화물 컨테이너");
+                Surfaces.Paint(box, Surf.Metal, cc);
                 box.transform.position = p + Vector3.up * 1.3f;
                 box.transform.rotation = Quaternion.Euler(0, RI(0, 4) * 90 + R(-8, 8), 0);
                 box.AddComponent<Occluder>();
@@ -585,7 +689,8 @@ namespace Dollcov.Game
             {
                 var p = new Vector3(R(-HalfSize + 5, HalfSize - 5), 0, R(-HalfSize + 5, HalfSize - 5));
                 if (Blocked(p, 3f)) continue;
-                var wall = Wall(transform, p, p + Quaternion.Euler(0, RI(0, 2) * 90, 0) * Vector3.forward * R(4, 8), 1.6f, 0.25f, new Color(0.6f, 0.55f, 0.5f));
+                var garden = new WallStyle { Surf = Surf.Brick, Body = new Color(0.62f, 0.42f, 0.34f), Band = new Color(0.5f, 0.48f, 0.45f), BandH = 0.3f, Trim = new Color(0.72f, 0.7f, 0.66f) };
+                var wall = Wall(transform, p, p + Quaternion.Euler(0, RI(0, 2) * 90, 0) * Vector3.forward * R(4, 8), 1.6f, 0.25f, garden);
                 Occupy(p, 3f);
                 _ = wall;
             }
@@ -596,9 +701,9 @@ namespace Dollcov.Game
         {
             var t = transform;
             // 흙길 두 줄기 (십자)
-            var dirt = new Color(0.42f, 0.35f, 0.25f);
-            Prim.Box(t, new Vector3(R(-8, 8), 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길");
-            Prim.Box(t, new Vector3(0, 0.012f, R(-8, 8)), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길");
+            var dirt = m_Look.Dirt;
+            Surfaces.Paint(Prim.Box(t, new Vector3(R(-8, 8), 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길"), Surf.Dirt, dirt);
+            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, R(-8, 8)), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길"), Surf.Dirt, dirt);
 
             // 가운데 연구소: 큰 건물 + 금고 + 정예
             BuildHouse(Vector3.zero, 20f, 15f);
@@ -662,7 +767,7 @@ namespace Dollcov.Game
         {
             var t = transform;
             // 바닥: 콘크리트 부두
-            Prim.Box(t, new Vector3(0, 0.01f, 0), new Vector3(HalfSize * 2, 0.02f, HalfSize * 2), new Color(0.46f, 0.46f, 0.45f), false, "부두 바닥");
+            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.01f, 0), new Vector3(HalfSize * 2, 0.02f, HalfSize * 2), m_Look.Pier, false, "부두 바닥"), Surf.Concrete, m_Look.Pier);
 
             // 관제실 (가운데)
             BuildHouse(Vector3.zero, 13f, 10f);
@@ -706,7 +811,9 @@ namespace Dollcov.Game
                     int levels = Chance(0.45f) ? 2 : 1;
                     for (int lv = 0; lv < levels; lv++)
                     {
-                        var box = Prim.Box(root, Vector3.zero, new Vector3(2.45f, 2.6f, 6f), cols[RI(0, cols.Length)], true, "화물 컨테이너");
+                        var cc = cols[RI(0, cols.Length)];
+                        var box = Prim.Box(root, Vector3.zero, new Vector3(2.45f, 2.6f, 6f), cc, true, "화물 컨테이너");
+                        Surfaces.Paint(box, Surf.Metal, cc);
                         box.transform.position = pos + Vector3.up * (1.3f + lv * 2.6f);
                         box.transform.rotation = Quaternion.Euler(0, alongX ? 0 : 90, 0);
                         box.AddComponent<Occluder>();
@@ -741,6 +848,237 @@ namespace Dollcov.Game
                 root.gameObject.AddComponent<Occluder>();
                 OccupyRect(p, 9f, 7f);
             }
+        }
+
+        // ── 겉모습 (바닥·벽·지붕 질감과 색) ────────────
+
+        /// <summary>지도마다 다른 바닥 색조.</summary>
+        struct GroundLook
+        {
+            public Color Grass, Asphalt, Dirt, Concrete, Pier;
+
+            public static GroundLook For(MapDefinition map)
+            {
+                // 공장지대 (맑은 낮): 여름 풀밭, 회색 아스팔트
+                var k = new GroundLook
+                {
+                    Grass = new Color(0.34f, 0.39f, 0.27f), Asphalt = new Color(0.25f, 0.25f, 0.27f), Dirt = new Color(0.45f, 0.37f, 0.27f),
+                    Concrete = new Color(0.55f, 0.54f, 0.5f), Pier = new Color(0.47f, 0.47f, 0.46f),
+                };
+                if (map.Night)
+                {
+                    // 밤 공장: 빛바랜 풀, 차가운 콘크리트 (달빛 아래 푸르게 보이도록)
+                    k.Grass = new Color(0.3f, 0.36f, 0.29f); k.Asphalt = new Color(0.23f, 0.24f, 0.27f); k.Concrete = new Color(0.5f, 0.51f, 0.52f);
+                }
+                else if (map.Layout == MapLayout.Residential)
+                {
+                    // 주택가: 손질된 잔디, 따뜻한 담장
+                    k.Grass = new Color(0.36f, 0.42f, 0.25f); k.Concrete = new Color(0.6f, 0.56f, 0.5f);
+                }
+                else if (map.Layout == MapLayout.Port)
+                {
+                    // 항구: 소금기에 바랜 회청색 바닥
+                    k.Grass = new Color(0.33f, 0.36f, 0.29f); k.Concrete = new Color(0.52f, 0.53f, 0.53f); k.Pier = new Color(0.46f, 0.47f, 0.48f);
+                }
+                else if (map.Layout == MapLayout.Woods)
+                {
+                    // 숲: 짙은 이끼빛 땅, 젖은 흙길
+                    k.Grass = new Color(0.27f, 0.34f, 0.22f); k.Dirt = new Color(0.4f, 0.33f, 0.24f); k.Concrete = new Color(0.5f, 0.5f, 0.47f);
+                }
+                return k;
+            }
+        }
+
+        sealed class WallStyle
+        {
+            public Surf Surf = Surf.Plaster;
+            public Color Body, Band, Trim, Frame = new Color(0.86f, 0.84f, 0.8f);
+            /// <summary>벽 아래 띠 높이 (0이면 없음).</summary>
+            public float BandH = 0.45f;
+            /// <summary>0: 창 없음, 1: 보통 창, 2: 높이 달린 띠 창.</summary>
+            public int Windows;
+            /// <summary>담장 기둥.</summary>
+            public bool Posts;
+
+            public WallStyle Darker(float k) => new WallStyle { Surf = Surf, Body = Body * k, Band = Band, Trim = Trim, Frame = Frame, BandH = BandH, Windows = 0, Posts = Posts };
+        }
+
+        sealed class RoofStyle
+        {
+            /// <summary>참이면 평평한 철판 지붕 (난간·채광창·환기구), 아니면 기와 모임지붕.</summary>
+            public bool Metal;
+            public Surf Surf = Surf.RoofTile;
+            public Color Color, Eave, Edge;
+        }
+
+        struct HouseLook
+        {
+            public WallStyle Wall;
+            public RoofStyle Roof;
+            public Surf FloorSurf;
+            public Color Floor;
+        }
+
+        static Color Pick(System.Random r, Color[] cols) => cols[r.Next(cols.Length)];
+
+        /// <summary>지도 종류와 건물 크기에 맞는 벽·지붕·바닥. 겉모습 전용 난수만 쓴다.</summary>
+        HouseLook HouseStyle(Vector3 center, float w, float d, Color oldWall)
+        {
+            var r = m_Deco;
+            var white = new Color(0.88f, 0.86f, 0.82f);
+            var band = Color.Lerp(m_Look.Concrete, Color.black, 0.2f);
+            Color[] plaster = { new Color(0.86f, 0.8f, 0.66f), new Color(0.85f, 0.71f, 0.62f), new Color(0.7f, 0.75f, 0.78f), new Color(0.72f, 0.77f, 0.65f), new Color(0.86f, 0.85f, 0.81f) };
+            Color[] brick = { new Color(0.64f, 0.36f, 0.28f), new Color(0.52f, 0.37f, 0.29f), new Color(0.74f, 0.6f, 0.46f) };
+            Color[] tiles = { new Color(0.6f, 0.3f, 0.22f), new Color(0.3f, 0.32f, 0.36f), new Color(0.27f, 0.37f, 0.31f), new Color(0.26f, 0.33f, 0.46f), new Color(0.42f, 0.3f, 0.24f) };
+            Color[] siding = { new Color(0.33f, 0.47f, 0.5f), new Color(0.32f, 0.4f, 0.55f), new Color(0.58f, 0.36f, 0.27f), new Color(0.6f, 0.61f, 0.62f), new Color(0.62f, 0.55f, 0.36f) };
+            var wood = new Color(0.58f, 0.45f, 0.34f);
+            var tile = Pick(r, tiles);
+            var k = new HouseLook
+            {
+                Wall = new WallStyle { Surf = Surf.Plaster, Body = Pick(r, plaster), Band = band, Trim = white, Frame = white, Windows = 1 },
+                Roof = new RoofStyle { Color = tile, Eave = Color.Lerp(tile, Color.black, 0.45f), Edge = Color.Lerp(tile, Color.black, 0.3f) },
+                FloorSurf = Surf.Wood, Floor = wood,
+            };
+            var metalRoof = new RoofStyle { Metal = true, Color = new Color(0.45f, 0.48f, 0.5f), Eave = new Color(0.32f, 0.34f, 0.36f), Edge = Color.Lerp(m_Look.Concrete, Color.white, 0.05f) };
+
+            if (Map.Layout == MapLayout.Woods)
+            {
+                if (w >= 18f)
+                {
+                    // 숲 속 연구소: 흰 회벽, 철판 지붕, 띠 창
+                    k.Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.8f, 0.82f, 0.8f), Band = band, Trim = new Color(0.6f, 0.62f, 0.62f), Frame = new Color(0.3f, 0.33f, 0.36f), Windows = 2, BandH = 0.6f };
+                    k.Roof = metalRoof; k.FloorSurf = Surf.Concrete; k.Floor = new Color(0.62f, 0.63f, 0.62f);
+                }
+                else
+                {
+                    // 오두막: 나무 판자벽, 돌 받침, 어두운 지붕
+                    var dark = Pick(r, new[] { new Color(0.3f, 0.27f, 0.23f), new Color(0.25f, 0.32f, 0.26f), new Color(0.4f, 0.27f, 0.2f) });
+                    k.Wall = new WallStyle { Surf = Surf.Wood, Body = Color.Lerp(new Color(0.55f, 0.4f, 0.28f), new Color(0.45f, 0.34f, 0.25f), (float)r.NextDouble()), Band = new Color(0.42f, 0.41f, 0.38f), BandH = 0.5f, Trim = new Color(0.36f, 0.27f, 0.2f), Frame = new Color(0.82f, 0.78f, 0.68f), Windows = 1 };
+                    k.Roof = new RoofStyle { Color = dark, Eave = Color.Lerp(dark, Color.black, 0.45f), Edge = Color.Lerp(dark, Color.black, 0.3f) };
+                }
+            }
+            else if (Map.Layout == MapLayout.Port)
+            {
+                if (center.sqrMagnitude < 1f)
+                {
+                    // 관제실: 흰 회벽, 철판 지붕
+                    k.Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.78f, 0.79f, 0.77f), Band = band, Trim = new Color(0.55f, 0.57f, 0.58f), Frame = new Color(0.3f, 0.36f, 0.42f), Windows = 1 };
+                    k.Roof = metalRoof; k.FloorSurf = Surf.Concrete; k.Floor = new Color(0.55f, 0.55f, 0.54f);
+                }
+                else
+                {
+                    // 창고: 골함석 벽, 높이 달린 띠 창, 철판 지붕
+                    var c = Pick(r, siding);
+                    k.Wall = new WallStyle { Surf = Surf.Metal, Body = c, Band = band, BandH = 0.7f, Trim = Color.Lerp(c, Color.black, 0.35f), Frame = new Color(0.28f, 0.3f, 0.32f), Windows = 2 };
+                    k.Roof = metalRoof; k.FloorSurf = Surf.Concrete; k.Floor = new Color(0.5f, 0.5f, 0.5f);
+                }
+            }
+            else if (Map.Layout == MapLayout.Residential)
+            {
+                // 주택: 파스텔 회벽 또는 벽돌, 여러 색 기와
+                if (r.NextDouble() < 0.4) k.Wall.Surf = Surf.Brick;
+                if (k.Wall.Surf == Surf.Brick) k.Wall.Body = Pick(r, brick);
+            }
+            else
+            {
+                // 공장지대: 벽돌 사무동이나 회색 회벽 창고
+                if (r.NextDouble() < 0.5) { k.Wall.Surf = Surf.Brick; k.Wall.Body = Pick(r, brick); }
+                else { k.Wall.Body = Color.Lerp(oldWall, new Color(0.7f, 0.7f, 0.68f), 0.5f); k.Wall.Frame = new Color(0.32f, 0.35f, 0.38f); }
+                if (r.NextDouble() < 0.5) { k.Roof = metalRoof; k.FloorSurf = Surf.Concrete; k.Floor = new Color(0.5f, 0.49f, 0.47f); }
+            }
+            return k;
+        }
+
+        /// <summary>지붕. 기와는 네 면이 기운 모임지붕, 철판은 난간·채광창·환기구가 있는 평지붕. 셰이더가 없으면 예전 상자.</summary>
+        GameObject MakeRoof(Transform parent, Vector3 pos, Vector3 size, RoofStyle rs, Color fallback)
+        {
+            GameObject go;
+            if (!Surfaces.Available)
+            {
+                go = Prim.Box(parent, Vector3.zero, size, fallback, false, "지붕");
+                go.transform.position = pos;
+                return go;
+            }
+            go = new GameObject("지붕");
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var sm = new SurfMesh();
+            float w = size.x, t = size.y, d = size.z, top = t * 0.5f;
+            var r = m_Deco;
+            // 처마 테두리: 지붕판 둘레의 어두운 띠
+            sm.Box(Vector3.zero, new Vector3(w, t, d), rs.Eave, 0.4f);
+            if (rs.Metal)
+            {
+                sm.Box(new Vector3(0, top - 0.01f, 0), new Vector3(w - 0.1f, 0.04f, d - 0.1f), rs.Color);
+                // 난간
+                float pw = 0.3f, ph = 0.45f, py = top + ph * 0.5f - 0.02f;
+                sm.Box(new Vector3(0, py, d * 0.5f - pw * 0.5f), new Vector3(w, ph, pw), rs.Edge, 0.8f);
+                sm.Box(new Vector3(0, py, -d * 0.5f + pw * 0.5f), new Vector3(w, ph, pw), rs.Edge, 0.8f);
+                sm.Box(new Vector3(w * 0.5f - pw * 0.5f, py, 0), new Vector3(pw, ph, d - pw * 2f), rs.Edge, 0.8f);
+                sm.Box(new Vector3(-w * 0.5f + pw * 0.5f, py, 0), new Vector3(pw, ph, d - pw * 2f), rs.Edge, 0.8f);
+                // 채광창 줄
+                int n = Mathf.Max(1, Mathf.FloorToInt(w / 7f));
+                for (int i = 0; i < n; i++)
+                {
+                    float x = -w * 0.5f + w * (i + 0.5f) / n;
+                    sm.Box(new Vector3(x, top + 0.04f, 0), new Vector3(1.6f, 0.1f, d * 0.6f + 0.2f), rs.Eave, 0.3f);
+                    sm.Box(new Vector3(x, top + 0.08f, 0), new Vector3(1.3f, 0.1f, d * 0.6f), new Color(0.16f, 0.2f, 0.25f), 0f, new Color(0.38f, 0.46f, 0.54f));
+                }
+                // 환기구
+                int vents = r.Next(2, 5);
+                for (int i = 0; i < vents; i++)
+                {
+                    var p = new Vector3(((float)r.NextDouble() - 0.5f) * (w - 3f), top, ((float)r.NextDouble() - 0.5f) * (d - 3f));
+                    if (Mathf.Abs(p.z) < d * 0.3f + 0.8f) p.z = Mathf.Sign(p.z + 0.01f) * (d * 0.3f + 0.9f);
+                    sm.Box(p + Vector3.up * 0.3f, new Vector3(0.8f, 0.6f, 0.8f), new Color(0.55f, 0.57f, 0.58f), 0.6f);
+                    sm.Box(p + Vector3.up * 0.65f, new Vector3(1.05f, 0.1f, 1.05f), new Color(0.4f, 0.42f, 0.44f), 0.6f);
+                }
+            }
+            else
+            {
+                // 모임지붕: 긴 쪽을 따라 용마루, 네 면이 처마로 기운다
+                float hx = w * 0.5f, hz = d * 0.5f;
+                float rise = Mathf.Min(w, d) * 0.16f;
+                float yb = top, yt = top + rise;
+                bool alongX = w >= d;
+                float rr = alongX ? hx - hz : hz - hx;
+                var r0 = alongX ? new Vector3(-rr, yt, 0) : new Vector3(0, yt, -rr);
+                var r1 = alongX ? new Vector3(rr, yt, 0) : new Vector3(0, yt, rr);
+                Vector3 a = new Vector3(-hx, yb, -hz), b = new Vector3(hx, yb, -hz), c = new Vector3(hx, yb, hz), e = new Vector3(-hx, yb, hz);
+                var col = rs.Color;
+                if (alongX)
+                {
+                    sm.Quad(a, b, r1, r0, new Vector3(0, 1, -1), col);
+                    sm.Quad(c, e, r0, r1, new Vector3(0, 1, 1), col);
+                    sm.Quad(b, c, r1, r1, new Vector3(1, 1, 0), col);
+                    sm.Quad(e, a, r0, r0, new Vector3(-1, 1, 0), col);
+                    sm.Box(new Vector3(0, yt + 0.04f, 0), new Vector3(rr * 2f + 0.3f, 0.12f, 0.28f), rs.Edge, 0.5f);
+                }
+                else
+                {
+                    sm.Quad(b, c, r1, r0, new Vector3(1, 1, 0), col);
+                    sm.Quad(e, a, r0, r1, new Vector3(-1, 1, 0), col);
+                    sm.Quad(a, b, r0, r0, new Vector3(0, 1, -1), col);
+                    sm.Quad(c, e, r1, r1, new Vector3(0, 1, 1), col);
+                    sm.Box(new Vector3(0, yt + 0.04f, 0), new Vector3(0.28f, 0.12f, rr * 2f + 0.3f), rs.Edge, 0.5f);
+                }
+                // 굴뚝
+                if (r.NextDouble() < 0.55)
+                {
+                    float cx = ((float)r.NextDouble() - 0.5f) * w * 0.4f, cz = ((float)r.NextDouble() - 0.5f) * d * 0.3f;
+                    var brick = new Color(0.55f, 0.36f, 0.3f);
+                    sm.Box(new Vector3(cx, yb + rise * 0.5f + 0.3f, cz), new Vector3(0.6f, rise + 0.6f, 0.6f), brick, 0.6f);
+                    sm.Box(new Vector3(cx, yb + rise + 0.62f, cz), new Vector3(0.75f, 0.08f, 0.75f), new Color(0.4f, 0.4f, 0.4f), 0.5f);
+                }
+            }
+            var mesh = sm.Bake("지붕");
+            m_Meshes.Add(mesh);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Surfaces.Painted(rs.Metal ? Surf.Metal : rs.Surf);
+            mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            return go;
         }
 
         Vector3 FreeSpot(Vector3 p)
