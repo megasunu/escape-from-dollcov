@@ -65,11 +65,9 @@ namespace Dollcov.Game
 
             var sunGo = new GameObject("태양");
             m_Sun = sunGo.AddComponent<Light>();
-            m_Sun.type = LightType.Directional;
-            m_Sun.shadows = LightShadows.Soft;
+            SceneLighting.InitSun(m_Sun);
             m_Sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
 
-            QualitySettings.shadowDistance = 70f;
             Sfx.EnsureBuilt();
 
             // 게임 자료: 기본 자료 → 모드 순서로 등록 (저장 파일을 읽기 전에 해야 물건을 알아본다)
@@ -102,46 +100,8 @@ namespace Dollcov.Game
             SaveSystem.Save(Profile);
         }
 
-        void SetLighting(bool raid, bool night = false)
-        {
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            m_Sun.shadows = LightShadows.Soft;
-            QualitySettings.shadowDistance = 70f;
-            // 출격 중에는 원래 해 방향, 은신처에서는 캐릭터 얼굴을 앞쪽 위에서 비춘다
-            m_Sun.transform.rotation = raid ? Quaternion.Euler(52f, -35f, 0f) : Quaternion.Euler(38f, 160f, 0f);
-            if (raid && night)
-            {
-                m_Sun.intensity = 0.12f;
-                m_Sun.color = new Color(0.55f, 0.65f, 1f);
-                RenderSettings.ambientLight = new Color(0.07f, 0.08f, 0.12f);
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = new Color(0.03f, 0.04f, 0.07f);
-                RenderSettings.fogStartDistance = 18f;
-                RenderSettings.fogEndDistance = 70f;
-                m_Cam.backgroundColor = new Color(0.03f, 0.04f, 0.07f);
-            }
-            else if (raid)
-            {
-                m_Sun.intensity = 1.15f;
-                m_Sun.color = new Color(1f, 0.95f, 0.86f);
-                RenderSettings.ambientLight = new Color(0.46f, 0.48f, 0.54f);
-                RenderSettings.fog = true;
-                RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = new Color(0.62f, 0.66f, 0.7f);
-                RenderSettings.fogStartDistance = 55f;
-                RenderSettings.fogEndDistance = 150f;
-                m_Cam.backgroundColor = new Color(0.62f, 0.66f, 0.7f);
-            }
-            else
-            {
-                m_Sun.intensity = 0.85f;
-                m_Sun.color = new Color(1f, 0.9f, 0.8f);
-                RenderSettings.ambientLight = new Color(0.32f, 0.3f, 0.34f);
-                RenderSettings.fog = false;
-                m_Cam.backgroundColor = new Color(0.08f, 0.07f, 0.09f);
-            }
-        }
+        /// <summary>은신처·시작 화면 조명 (출격 조명은 <see cref="SceneLighting.Raid"/>).</summary>
+        void SetHideoutLighting() => SceneLighting.Hideout(m_Sun, m_Cam);
 
         // ── 은신처 ──────────────────────────────
 
@@ -158,7 +118,7 @@ namespace Dollcov.Game
             Notice.Clear();
             Time.timeScale = 1f;
 
-            SetLighting(false);
+            SetHideoutLighting();
             BuildHideoutRoom();
             m_Cam.transform.SetPositionAndRotation(new Vector3(0.15f, 1.25f, 3.4f), Quaternion.Euler(6f, 180f, 0f));
             m_Cam.fieldOfView = 40f;
@@ -225,7 +185,7 @@ namespace Dollcov.Game
         {
             if (m_Walk == null) return;
             EndWalk();
-            SetLighting(false);
+            SetHideoutLighting();
             if (m_HideoutRoot != null) m_HideoutRoot.SetActive(true);
             m_Cam.transform.SetPositionAndRotation(new Vector3(0.15f, 1.25f, 3.4f), Quaternion.Euler(6f, 180f, 0f));
             m_Cam.fieldOfView = 40f;
@@ -265,17 +225,7 @@ namespace Dollcov.Game
             m_HideoutRoot = null;
             Notice.Clear();
 
-            SetLighting(true, map.Night);
-            if (map.Layout == MapLayout.Woods && !map.Night)
-            {
-                // 안개 낀 숲
-                RenderSettings.fogColor = new Color(0.6f, 0.66f, 0.62f);
-                RenderSettings.fogStartDistance = 16f;
-                RenderSettings.fogEndDistance = 80f;
-                RenderSettings.ambientLight = new Color(0.42f, 0.46f, 0.44f);
-                m_Sun.intensity = 0.85f;
-                m_Cam.backgroundColor = RenderSettings.fogColor;
-            }
+            SceneLighting.Raid(map, m_Sun, m_Cam);
             if (asOperator)
             {
                 // 원래 장비가 그대로인 상태로 대기 시간만 먼저 저장한다 (도중에 꺼져도 장비는 안전)

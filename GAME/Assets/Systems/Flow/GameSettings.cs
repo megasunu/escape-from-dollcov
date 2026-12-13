@@ -33,29 +33,10 @@ namespace Dollcov.Game
         {
             QualitySettings.vSyncCount = VSync ? 1 : 0;
             Application.targetFrameRate = VSync ? -1 : 144;
-            switch (Graphics)
-            {
-                case 0:
-                    QualitySettings.shadows = ShadowQuality.Disable;
-                    QualitySettings.antiAliasing = 0;
-                    QualitySettings.pixelLightCount = 1;
-                    break;
-                case 1:
-                    QualitySettings.shadows = ShadowQuality.HardOnly;
-                    QualitySettings.shadowDistance = 60f;
-                    QualitySettings.shadowResolution = ShadowResolution.Medium;
-                    QualitySettings.antiAliasing = 2;
-                    QualitySettings.pixelLightCount = 3;
-                    break;
-                default:
-                    QualitySettings.shadows = ShadowQuality.All;
-                    QualitySettings.shadowDistance = 90f;
-                    QualitySettings.shadowResolution = ShadowResolution.High;
-                    QualitySettings.antiAliasing = 4;
-                    QualitySettings.pixelLightCount = 6;
-                    break;
-            }
+            // 그림자·다중 표본·광원 수는 조명 정리 쪽에서 장면 사정과 함께 정한다
+            SceneLighting.ApplyQuality();
         }
+
         public static readonly string[] DifficultyNames = { "쉬움", "보통", "어려움" };
         /// <summary>적이 주는 피해 배율</summary>
         public static float EnemyDamageMul => Difficulty == 0 ? 0.6f : Difficulty == 2 ? 1.3f : 1f;

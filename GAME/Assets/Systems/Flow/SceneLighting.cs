@@ -1,0 +1,198 @@
+using Dollcov.Core.Progress;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 조명 한곳 정리: 화질 단계별 그림자·계단 현상 처리, 지도별 해·하늘·주변광·안개.
+    /// 장면은 "그림자가 필요한 거리"만 알려 주고, 실제 거리는 화질 단계가 정한다.
+    /// </summary>
+    public static class SceneLighting
+    {
+        /// <summary>장면이 바라는 그림자 거리 (보통 화질 기준).</summary>
+        static float s_ShadowRange = 45f;
+        static Light s_Sun;
+
+        /// <summary>장면이 필요로 하는 그림자 거리를 알려 준다. 화질 단계에 따라 줄이거나 늘린다.</summary>
+        public static void SetShadowRange(float meters)
+        {
+            s_ShadowRange = meters;
+            ApplyQuality();
+        }
+
+        /// <summary>화질 단계(낮음·보통·높음)를 그림자·계단 현상 처리에 반영한다.</summary>
+        public static void ApplyQuality()
+        {
+            int g = GameSettings.Graphics;
+            // 카메라가 움직여도 그림자 가장자리가 반짝이지 않게 고정 맞춤
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.shadowNearPlaneOffset = 3f;
+            switch (g)
+            {
+                case 0:
+                    // 낮음: 딱딱한 그림자 하나, 짧은 거리, 다중 표본 끔
+                    QualitySettings.shadows = ShadowQuality.HardOnly;
+                    QualitySettings.shadowResolution = ShadowResolution.Medium;
+                    QualitySettings.shadowCascades = 1;
+                    QualitySettings.shadowDistance = s_ShadowRange * 0.7f;
+                    QualitySettings.antiAliasing = 0;
+                    QualitySettings.pixelLightCount = 1;
+                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                    break;
+                case 1:
+                    // 보통: 부드러운 그림자, 두 단계 나눔, 다중 표본 2배
+                    QualitySettings.shadows = ShadowQuality.All;
+                    QualitySettings.shadowResolution = ShadowResolution.High;
+                    QualitySettings.shadowCascades = 2;
+                    QualitySettings.shadowCascade2Split = 0.3f;
+                    QualitySettings.shadowDistance = s_ShadowRange;
+                    QualitySettings.antiAliasing = 2;
+                    QualitySettings.pixelLightCount = 3;
+                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.Enable;
+                    break;
+                default:
+                    // 높음: 부드러운 그림자, 네 단계 나눔, 큰 그림자 지도, 다중 표본 4배
+                    QualitySettings.shadows = ShadowQuality.All;
+                    QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+                    QualitySettings.shadowCascades = 4;
+                    QualitySettings.shadowCascade4Split = new Vector3(0.12f, 0.3f, 0.6f);
+                    QualitySettings.shadowDistance = s_ShadowRange * 1.3f;
+                    QualitySettings.antiAliasing = 4;
+                    QualitySettings.pixelLightCount = 6;
+                    QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+                    break;
+            }
+            ApplySunResolution();
+        }
+
+        static void ApplySunResolution()
+        {
+            if (s_Sun == null) return;
+            // 화면 크기와 상관없이 단계별로 정한 크기의 그림자 지도를 쓴다 (브라우저판에서도 같은 결과)
+            s_Sun.shadowCustomResolution = GameSettings.Graphics == 0 ? 1024 : GameSettings.Graphics == 1 ? 2048 : 4096;
+        }
+
+        /// <summary>해를 처음 만들 때 한 번 부른다.</summary>
+        public static void InitSun(Light sun)
+        {
+            s_Sun = sun;
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            // 그림자 여드름(줄무늬)과 떠 보이는 그림자 사이에서 맞춘 편향값
+            sun.shadowBias = 0.04f;
+            sun.shadowNormalBias = 0.3f;
+            ApplySunResolution();
+        }
+
+        struct Look
+        {
+            public Vector3 SunAngle;
+            public Color Sun;
+            public float SunIntensity;
+            public float ShadowStrength;
+            public Color Sky, Equator, Ground;
+            public bool Fog;
+            public Color FogColor;
+            public float FogStart, FogEnd;
+            public Color Background;
+        }
+
+        static void Apply(Look k, Light sun, Camera cam)
+        {
+            sun.transform.rotation = Quaternion.Euler(k.SunAngle);
+            sun.color = k.Sun;
+            sun.intensity = k.SunIntensity;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = k.ShadowStrength;
+            // 위(하늘)·옆(지평선)·아래(땅)가 다른 주변광: 그늘 속 면도 방향마다 밝기가 달라 입체감이 난다
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = k.Sky;
+            RenderSettings.ambientEquatorColor = k.Equator;
+            RenderSettings.ambientGroundColor = k.Ground;
+            RenderSettings.fog = k.Fog;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = k.FogColor;
+            RenderSettings.fogStartDistance = k.FogStart;
+            RenderSettings.fogEndDistance = k.FogEnd;
+            cam.backgroundColor = k.Background;
+        }
+
+        /// <summary>출격 지역 조명. 지도마다 시간대·날씨가 다르다.</summary>
+        public static void Raid(MapDefinition map, Light sun, Camera cam)
+        {
+            Look k;
+            if (map.Night)
+            {
+                // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다)
+                var fog = new Color(0.03f, 0.04f, 0.07f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(55f, -120f, 0f), Sun = new Color(0.55f, 0.65f, 1f), SunIntensity = 0.14f, ShadowStrength = 0.7f,
+                    Sky = new Color(0.08f, 0.09f, 0.15f), Equator = new Color(0.07f, 0.08f, 0.12f), Ground = new Color(0.035f, 0.035f, 0.05f),
+                    Fog = true, FogColor = fog, FogStart = 18f, FogEnd = 70f, Background = fog,
+                };
+            }
+            else if (map.Layout == MapLayout.Woods)
+            {
+                // 안개 낀 숲: 흐린 빛, 짙은 초록빛 안개
+                var fog = new Color(0.6f, 0.66f, 0.62f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(58f, -40f, 0f), Sun = new Color(0.95f, 0.97f, 0.9f), SunIntensity = 0.8f, ShadowStrength = 0.6f,
+                    Sky = new Color(0.5f, 0.56f, 0.55f), Equator = new Color(0.42f, 0.46f, 0.43f), Ground = new Color(0.2f, 0.23f, 0.19f),
+                    Fog = true, FogColor = fog, FogStart = 16f, FogEnd = 80f, Background = fog,
+                };
+            }
+            else if (map.Layout == MapLayout.Port)
+            {
+                // 흐린 바닷가: 해가 구름에 가려 그림자가 옅고, 회청색 바다 안개
+                var fog = new Color(0.64f, 0.68f, 0.72f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(62f, 20f, 0f), Sun = new Color(0.9f, 0.94f, 1f), SunIntensity = 0.8f, ShadowStrength = 0.55f,
+                    Sky = new Color(0.56f, 0.6f, 0.66f), Equator = new Color(0.47f, 0.49f, 0.52f), Ground = new Color(0.25f, 0.25f, 0.26f),
+                    Fog = true, FogColor = fog, FogStart = 24f, FogEnd = 110f, Background = fog,
+                };
+            }
+            else if (map.Layout == MapLayout.Residential)
+            {
+                // 늦은 오후: 낮게 비치는 주황빛 해, 긴 그림자, 따뜻한 먼지 안개
+                var fog = new Color(0.76f, 0.7f, 0.64f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(40f, -62f, 0f), Sun = new Color(1f, 0.85f, 0.66f), SunIntensity = 1.1f, ShadowStrength = 0.8f,
+                    Sky = new Color(0.46f, 0.5f, 0.64f), Equator = new Color(0.5f, 0.45f, 0.4f), Ground = new Color(0.23f, 0.19f, 0.16f),
+                    Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 120f, Background = fog,
+                };
+            }
+            else
+            {
+                // 맑은 낮 (공장지대 등): 따뜻한 해, 푸른 하늘빛 그늘, 옅은 아지랑이
+                var fog = new Color(0.7f, 0.75f, 0.8f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(50f, -35f, 0f), Sun = new Color(1f, 0.94f, 0.84f), SunIntensity = 1.15f, ShadowStrength = 0.82f,
+                    Sky = new Color(0.5f, 0.57f, 0.72f), Equator = new Color(0.46f, 0.47f, 0.46f), Ground = new Color(0.25f, 0.23f, 0.2f),
+                    Fog = true, FogColor = fog, FogStart = 30f, FogEnd = 130f, Background = fog,
+                };
+            }
+            Apply(k, sun, cam);
+            // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
+            SetShadowRange(45f);
+        }
+
+        /// <summary>은신처 방과 시작 화면: 따뜻한 등불 같은 해, 부드러운 그림자.</summary>
+        public static void Hideout(Light sun, Camera cam)
+        {
+            Apply(new Look
+            {
+                SunAngle = new Vector3(34f, 148f, 0f), Sun = new Color(1f, 0.86f, 0.7f), SunIntensity = 0.85f, ShadowStrength = 0.72f,
+                Sky = new Color(0.38f, 0.37f, 0.43f), Equator = new Color(0.34f, 0.3f, 0.29f), Ground = new Color(0.15f, 0.12f, 0.11f),
+                Fog = false, Background = new Color(0.08f, 0.07f, 0.09f),
+            }, sun, cam);
+            // 방이 작아서 짧은 거리면 충분하다 (그만큼 그림자가 또렷하다)
+            SetShadowRange(14f);
+        }
+    }
+}
