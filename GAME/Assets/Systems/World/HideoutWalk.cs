@@ -33,10 +33,14 @@ namespace Dollcov.Game
             public Color Color;
         }
 
-        struct Resident
+        sealed class Resident
         {
             public Transform T;
             public float Yaw;
+            public CompanionDefinition Def;
+            /// <summary>가까이 다가왔을 때 건네는 한마디 (멀어지면 비움).</summary>
+            public string Line;
+            public float LineAt;
         }
 
         GameFlow m_Flow;
@@ -50,6 +54,12 @@ namespace Dollcov.Game
         readonly List<Tag> m_Tags = new List<Tag>();
         readonly List<Resident> m_Residents = new List<Resident>();
         int m_Focus = -1;
+        /// <summary>화면을 덮는 검은 막 (1 = 완전히 검음). 층을 옮기면 덮였다가 걷힌다.</summary>
+        float m_Fade = 1f;
+        /// <summary>상호작용할 수 있는 대상 발밑의 빛나는 고리.</summary>
+        Transform m_Ring;
+        Material m_RingMat;
+        readonly System.Random m_Rng = new System.Random();
 
         PlayerProfile P => m_Flow.Profile;
 
@@ -60,6 +70,12 @@ namespace Dollcov.Game
             m_Walker = HideoutWalker.Spawn(transform, Vector3.zero, 90f, P);
             m_Walker.Cam = cam;
             cam.Target = m_Walker.transform;
+            m_Ring = Prim.Make(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(1.2f, 0.005f, 1.2f), Color.white, false, "고리").transform;
+            m_RingMat = new Material(Mats.Unlit) { color = new Color(1f, 0.85f, 0.4f, 0.45f) };
+            var ringR = m_Ring.GetComponent<Renderer>();
+            ringR.sharedMaterial = m_RingMat;
+            ringR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            m_Ring.gameObject.SetActive(false);
             GoTo(Floor.Ground, null);
             cam.SnapTo(0f);
         }
@@ -67,6 +83,7 @@ namespace Dollcov.Game
         void OnDestroy()
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
+            if (m_RingMat != null) Destroy(m_RingMat);
         }
 
         static List<StationType> StationTypes()
@@ -91,6 +108,7 @@ namespace Dollcov.Game
             m_Tags.Clear();
             m_Residents.Clear();
             m_Focus = -1;
+            m_Fade = 1f;
             m_Floor = floor;
             m_Plan = HideoutLayout.Plan(floor, DwellingDatabase.Rooms, StationTypes());
             m_FloorRoot = new GameObject(FloorName(floor));
@@ -118,6 +136,7 @@ namespace Dollcov.Game
             QualitySettings.shadowDistance = 40f;
             RenderSettings.fog = false;
             var cam = m_Cam.Camera;
+            // 위는 밝고 아래는 어두운 세 방향 주변광: 점 조명 없이도 입체감이 난다
             switch (m_Floor)
             {
                 case Floor.Basement:
@@ -136,6 +155,11 @@ namespace Dollcov.Game
                     cam.backgroundColor = new Color(0.07f, 0.065f, 0.08f);
                     break;
             }
+            var amb = RenderSettings.ambientLight;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = amb * 1.25f + new Color(0.02f, 0.02f, 0.05f);
+            RenderSettings.ambientEquatorColor = amb * new Color(1.05f, 0.95f, 0.85f);
+            RenderSettings.ambientGroundColor = amb * 0.45f;
         }
 
         // ── 짓기 ──────────────────────────────
@@ -368,6 +392,29 @@ namespace Dollcov.Game
                     b.Box(new Vector3(cx, WallH * 0.5f, bz), new Vector3(r.W, WallH, WallThick), wall, true);
                     // 걸레받이
                     b.Box(new Vector3(cx, 0.06f, bz - r.Inward * 0.09f), new Vector3(r.W - 0.3f, 0.12f, 0.03f), wall * 0.7f);
+                    float face = bz - r.Inward * (WallThick * 0.5f + 0.015f);
+                    if (m_Floor != Floor.Basement && WallH > 2f)
+                    {
+                        // 창문: 틀과 하늘빛 유리, 가운데 창살
+                        int wins = r.W > 6.5f ? 2 : 1;
+                        for (int i = 0; i < wins; i++)
+                        {
+                            float wx = r.X + r.W * (i + 1f) / (wins + 1f);
+                            b.Box(new Vector3(wx, 1.55f, face), new Vector3(1.1f, 0.95f, 0.04f), new Color(0.45f, 0.33f, 0.22f));
+                            b.Box(new Vector3(wx, 1.55f, face - r.Inward * 0.01f), new Vector3(0.96f, 0.81f, 0.04f), new Color(0.62f, 0.76f, 0.9f));
+                            b.Box(new Vector3(wx, 1.55f, face - r.Inward * 0.02f), new Vector3(0.05f, 0.81f, 0.03f), new Color(0.45f, 0.33f, 0.22f));
+                            b.Box(new Vector3(wx, 1.06f, face - r.Inward * 0.05f), new Vector3(1.2f, 0.05f, 0.12f), new Color(0.55f, 0.42f, 0.3f));
+                        }
+                    }
+                    else
+                    {
+                        // 지하는 벽등 두 개
+                        foreach (float lx in new[] { r.X + r.W * 0.25f, r.X + r.W * 0.75f })
+                        {
+                            b.Box(new Vector3(lx, 1.85f, face), new Vector3(0.18f, 0.24f, 0.05f), new Color(0.3f, 0.28f, 0.25f));
+                            b.Box(new Vector3(lx, 1.88f, face - r.Inward * 0.05f), new Vector3(0.12f, 0.14f, 0.06f), new Color(1f, 0.88f, 0.55f));
+                        }
+                    }
                 }
                 else
                 {
@@ -470,7 +517,7 @@ namespace Dollcov.Game
             var v = DollVisual.Build(go.transform, null, CompanionLogic.LookOf(c), DollVisual.PlayerPalette(c.Outfit, c.Accessory), false);
             foreach (var hb in v.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             v.SetWeapon(null);
-            m_Residents.Add(new Resident { T = go.transform, Yaw = yaw });
+            m_Residents.Add(new Resident { T = go.transform, Yaw = yaw, Def = c });
             m_Tags.Add(new Tag { Pos = pos + Vector3.up * 2.05f, Text = $"{c.Name}  <color=#9cf>{c.Role}</color>", Range = 7f, Color = Color.white });
             string id = c.Id;
             m_Spots.Add(new Spot
@@ -528,13 +575,31 @@ namespace Dollcov.Game
             }
             if (m_Focus >= 0 && GameInput.Interact) { m_Spots[m_Focus].Act?.Invoke(); return; }
 
+            m_Fade = Mathf.MoveTowards(m_Fade, 0f, Time.unscaledDeltaTime * 2.2f);
+            if (m_Focus >= 0)
+            {
+                if (!m_Ring.gameObject.activeSelf) m_Ring.gameObject.SetActive(true);
+                float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.08f;
+                m_Ring.position = m_Spots[m_Focus].Pos + Vector3.up * 0.02f;
+                m_Ring.localScale = new Vector3(1.2f * pulse, 0.005f, 1.2f * pulse);
+            }
+            else if (m_Ring.gameObject.activeSelf) m_Ring.gameObject.SetActive(false);
+
             // 동료는 가까이 오면 나를 본다
             foreach (var r in m_Residents)
             {
                 if (r.T == null) continue;
                 var d = pos - r.T.position;
                 d.y = 0;
-                float yaw = d.magnitude < 3.5f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : r.Yaw;
+                float dist = d.magnitude;
+                float yaw = dist < 3.5f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : r.Yaw;
+                if (dist < 3f && r.Line == null && r.Def != null)
+                {
+                    var lines = r.Def.Lines;
+                    r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
+                    r.LineAt = Time.unscaledTime;
+                }
+                else if (dist > 4.5f) r.Line = null;
                 var want = Quaternion.Euler(0, yaw, 0);
                 r.T.rotation = Quaternion.Slerp(r.T.rotation, want, 1f - Mathf.Exp(-Time.deltaTime * 4f));
             }
@@ -577,7 +642,67 @@ namespace Dollcov.Game
             GUI.Label(new Rect(top.x + 16, top.y + 42, top.width - 32, 26), "<color=#99a>" + keys + "</color>", UiStyle.Tiny);
 
             if (GUI.Button(new Rect(W - 280, 16, 260, 52), "은신처 화면으로", UiStyle.Button)) Leave(null);
+            // 동료 말풍선
+            foreach (var r in m_Residents)
+            {
+                if (r.T == null || string.IsNullOrEmpty(r.Line)) continue;
+                var sp = cam.WorldToScreenPoint(r.T.position + Vector3.up * 2.45f);
+                if (sp.z <= 0) continue;
+                float a = Mathf.Clamp01((Time.unscaledTime - r.LineAt) * 4f);
+                var size = UiStyle.Small.CalcSize(new GUIContent(r.Line));
+                float bw = Mathf.Min(460, size.x + 28), bh = Mathf.Max(34, UiStyle.Small.CalcHeight(new GUIContent(r.Line), bw - 24) + 12);
+                var rb = new Rect(sp.x / s - bw * 0.5f, (Screen.height - sp.y) / s - bh, bw, bh);
+                UiStyle.Fill(rb, new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
+                UiStyle.Fill(new Rect(rb.center.x - 6, rb.yMax, 12, 8), new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
+                var old = GUI.color;
+                GUI.color = new Color(1, 1, 1, a);
+                GUI.Label(new Rect(rb.x + 12, rb.y + 6, rb.width - 24, rb.height - 12), "<color=#3a2c28>" + r.Line + "</color>", UiStyle.Small);
+                GUI.color = old;
+            }
+
+            DrawMiniMap(new Rect(W - 300, 80, 280, 170));
             Notice.Draw(W, Hh - 260);
+
+            if (m_Fade > 0.001f) UiStyle.Fill(new Rect(0, 0, W, Hh), new Color(0, 0, 0, m_Fade));
+        }
+
+        /// <summary>지금 층의 작은 지도: 방(되찾음·무너짐), 시설, 동료, 계단, 내 위치.</summary>
+        void DrawMiniMap(Rect box)
+        {
+            var p = m_Plan;
+            UiStyle.Fill(box, new Color(0.05f, 0.05f, 0.06f, 0.78f));
+            UiStyle.Frame(box, new Color(1, 1, 1, 0.15f));
+            var inner = new Rect(box.x + 10, box.y + 10, box.width - 20, box.height - 20);
+            float spanX = Mathf.Max(1f, p.MaxX - p.MinX), spanZ = Mathf.Max(1f, p.MaxZ - p.MinZ);
+            float k = Mathf.Min(inner.width / spanX, inner.height / spanZ);
+            float ox = inner.x + (inner.width - spanX * k) * 0.5f, oy = inner.y + (inner.height - spanZ * k) * 0.5f;
+            System.Func<float, float, Vector2> M = (x, z) => new Vector2(ox + (x - p.MinX) * k, oy + (p.MaxZ - z) * k);
+            void R(float x0, float z0, float x1, float z1, Color c)
+            {
+                var a = M(x0, z1); var b = M(x1, z0);
+                UiStyle.Fill(new Rect(a.x, a.y, Mathf.Max(1, b.x - a.x), Mathf.Max(1, b.y - a.y)), c);
+            }
+            float half = HideoutLayout.CorridorWidth * 0.5f;
+            R(0, -half, p.CorridorX1, half, new Color(0.55f, 0.5f, 0.45f, 0.8f));
+            R(0, -half, HideoutLayout.StairLength, half, new Color(0.8f, 0.7f, 0.4f, 0.8f));
+            if (p.HasHall) R(p.HallX0, -HideoutLayout.HallDepth * 0.5f, p.HallX1, HideoutLayout.HallDepth * 0.5f, new Color(0.5f, 0.55f, 0.45f, 0.8f));
+            foreach (var r in p.Rooms)
+            {
+                bool ok = DwellingLogic.IsRestored(P, r.Room);
+                R(r.X + 0.1f, r.Z + 0.1f, r.X + r.W - 0.1f, r.Z + r.D - 0.1f, ok ? new Color(0.45f, 0.62f, 0.85f, 0.85f) : new Color(0.4f, 0.22f, 0.2f, 0.85f));
+            }
+            foreach (var st in p.Stations) R(st.X - 0.8f, st.Z - 0.5f, st.X + 0.8f, st.Z + 0.5f, HideoutLogic.LevelOf(P, st.Type) > 0 ? new Color(1f, 0.75f, 0.35f) : new Color(0.4f, 0.38f, 0.35f));
+            foreach (var r in m_Residents)
+            {
+                if (r.T == null) continue;
+                var c = M(r.T.position.x, r.T.position.z);
+                UiStyle.Fill(new Rect(c.x - 2.5f, c.y - 2.5f, 5, 5), new Color(0.6f, 0.85f, 1f));
+            }
+            var me = m_Walker.transform.position;
+            var mc = M(me.x, me.z);
+            UiStyle.Fill(new Rect(mc.x - 4, mc.y - 4, 8, 8), Color.white);
+            UiStyle.Frame(new Rect(mc.x - 5, mc.y - 5, 10, 10), UiStyle.Accent, 1.5f);
+            GUI.Label(new Rect(box.x + 8, box.yMax - 24, box.width - 16, 20), "<color=#aaa>" + FloorName(m_Floor) + "</color>", UiStyle.Tiny);
         }
     }
 }
