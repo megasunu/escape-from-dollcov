@@ -80,8 +80,8 @@ namespace Dollcov.Game
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
             // 그림자 여드름(줄무늬)과 떠 보이는 그림자 사이에서 맞춘 편향값
-            sun.shadowBias = 0.04f;
-            sun.shadowNormalBias = 0.3f;
+            sun.shadowBias = 0.06f;
+            sun.shadowNormalBias = 0.4f;
             ApplySunResolution();
         }
 
