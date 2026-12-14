@@ -326,6 +326,18 @@ namespace Dollcov.Game
         /// <summary>총을 겨누는 중 (긴 총은 어깨에 견착, 권총은 두 손으로 앞으로).</summary>
         public void SetAiming(bool on) => m_AimTarget = on;
 
+        /// <summary>
+        /// 쏘는 순간 낮춰 든 총을 곧바로 겨눈 자세로 올린다. 첫 발의 총구 불꽃·탄피가
+        /// 아직 들리는 중인 총에서 아래를 향해 나오지 않게 한다 (총알은 원래 조준 방향으로 날아감).
+        /// </summary>
+        public void SnapReady()
+        {
+            m_ReadyUntil = Time.time + 1.3f;
+            if (!m_Armed || m_Dead || m_AimW >= 0.999f) return;
+            m_AimW = 1f;
+            Pose(0f);
+        }
+
         /// <summary>쏜 반동: 총이 위로 튀고 뒤로 밀린다 (strength 는 총의 세기, 연사하면 조금씩 쌓인다).</summary>
         public void Kick(float strength = 1f)
         {

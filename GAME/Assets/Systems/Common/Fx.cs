@@ -556,6 +556,7 @@ namespace Dollcov.Game
         public static void FireWeapon(DollVisual v, bool forceLight)
         {
             if (v == null || v.Muzzle == null) return;
+            v.SnapReady();
             var m = v.Muzzle;
             MuzzleFlash(m.position, m.forward, v.GunPower, v.GunSuppressed, forceLight);
             if (v.GunCasing >= 0)
