@@ -442,7 +442,8 @@ namespace Dollcov.Game
                 up = gh.normal;
                 SpawnDecal(CellScorch, gh.point, gh.normal, radius * 0.75f, A(Color.white, 0.85f), 30f, gh.collider);
             }
-            Flash(pos + Vector3.up * 0.6f, new Color(1f, 0.68f, 0.35f), radius * 3.5f, 7f, 0.3f, true);
+            // 불빛: 너무 넓고 세면 빛이 닿는 끝이 바닥에 둥근 테로 보여서 범위와 세기를 줄였다
+            Flash(pos + Vector3.up * 0.8f, new Color(1f, 0.66f, 0.32f), radius * 2.6f, 4.5f, 0.35f, true);
 
             var hot = new Color(1f, 0.92f, 0.6f);
             var fire = new Color(1f, 0.5f, 0.12f);
@@ -452,13 +453,30 @@ namespace Dollcov.Game
             st.Rot = Random.Range(0f, 360f);
             st.C0 = A(Color.white, 1f); st.C1 = A(hot, 0f);
             st.Add = true;
-            // 불덩이
+            // 둘레를 물들이는 큰 빛무리
+            ref var glow = ref Spawn(Mode.Billboard, CellSoft, pos + Vector3.up * 0.6f, 0.28f);
+            glow.Size0 = 3.5f * k; glow.Size1 = 5.5f * k;
+            glow.C0 = A(fire, 0.55f); glow.C1 = A(fire, 0f);
+            glow.Add = true;
+            // 불덩이 몸통: 덮어 그리는 주황 덩어리라 밝은 땅 위에서도 묽게 바래지 않고, 식으며 검붉은 연기로 바뀐다
+            var ember = new Color(0.95f, 0.42f, 0.1f);
+            var soot = new Color(0.22f, 0.15f, 0.12f);
+            for (int i = 0; i < 7; i++)
+            {
+                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.5f * k + Vector3.up * 0.5f, Random.Range(0.45f, 0.75f));
+                f.Vel = (Random.insideUnitSphere * 0.8f + Vector3.up * 0.9f) * Random.Range(2f, 4f) * k;
+                f.Drag = 4.5f;
+                f.Size0 = 0.8f * k; f.Size1 = Random.Range(2f, 2.8f) * k;
+                f.Rot = Random.Range(0f, 360f); f.RotVel = Random.Range(-90f, 90f);
+                f.C0 = A(ember, 0.95f); f.C1 = A(soot, 0f);
+            }
+            // 뜨거운 속불 (더해 그려 환하게)
             for (int i = 0; i < 9; i++)
             {
-                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.4f * k + Vector3.up * 0.3f, Random.Range(0.3f, 0.55f));
+                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.4f * k + Vector3.up * 0.4f, Random.Range(0.3f, 0.55f));
                 f.Vel = (Random.insideUnitSphere + Vector3.up * 0.6f) * Random.Range(2f, 4.5f) * k;
                 f.Drag = 5f;
-                f.Size0 = 0.6f * k; f.Size1 = Random.Range(1.6f, 2.4f) * k;
+                f.Size0 = 0.7f * k; f.Size1 = Random.Range(1.6f, 2.4f) * k;
                 f.Rot = Random.Range(0f, 360f); f.RotVel = Random.Range(-120f, 120f);
                 f.C0 = A(hot, 1f); f.C1 = A(fire, 0f);
                 f.Add = true;
