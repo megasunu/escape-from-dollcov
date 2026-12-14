@@ -491,39 +491,54 @@ namespace Dollcov.Game
 
         void DrawTopBar(float W)
         {
-            UiStyle.Fill(new Rect(0, 0, W, 70), new Color(0.05f, 0.05f, 0.06f, 0.92f));
-            UiStyle.Fill(new Rect(0, 69, W, 1), UiStyle.Accent);
-            GUI.Label(new Rect(24, 12, 300, 44), "은신처", UiStyle.Title);
-            GUI.Label(new Rect(200, 24, 380, 30), "<color=#e8c860>" + UiStyle.Money(P.Money) + "</color>", UiStyle.Large);
+            UiStyle.Fill(new Rect(0, 0, W, 70), new Color(0.05f, 0.05f, 0.06f, 0.94f));
+            UiStyle.Fill(new Rect(0, 68, W, 2), UiStyle.Accent);
+            GUI.Label(new Rect(24, 10, 170, 50), "은신처", UiStyle.Title);
+            // 돈은 제목 옆 두 줄: 작은 이름 + 금액
+            GUI.Label(new Rect(196, 10, 210, 20), "<color=#998f70>가진 돈</color>", UiStyle.Tiny);
+            GUI.Label(new Rect(194, 26, 220, 32), "<color=#e8c860>" + UiStyle.Money(P.Money) + "</color>", UiStyle.Large);
 
             int ready = 0;
             foreach (var q in P.Quests) if (q.Status == QuestStatus.ReadyToClaim) ready++;
             int canJoin = 0;
             foreach (var c in CompanionDatabase.All)
                 if (CompanionLogic.CanJoin(P, c) == CompanionLogic.Result.Ok || CompanionLogic.StoryOpen(P, c)) canJoin++;
-            string[] tabs = { "창고", "상인", ready > 0 ? "임무 (" + ready + ")" : "임무", "시설", canJoin > 0 ? "동료 (" + canJoin + ")" : "동료", "거처", "외형", "기록" };
+            string[] tabs = { "창고", "상인", "임무", "시설", "동료", "거처", "외형", "기록" };
+            int[] badges = { 0, 0, ready, 0, canJoin, 0, 0, 0 };
+            // 탭 줄: 한 덩어리 띠 위에 붙여 놓고, 알릴 것이 있으면 오른쪽 위에 작은 숫자 표시
+            const float tx = 424, tw = 96, tg = 2;
+            UiStyle.Fill(new Rect(tx - 4, 10, tabs.Length * (tw + tg) + 6, 50), new Color(0, 0, 0, 0.35f));
             for (int i = 0; i < tabs.Length; i++)
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(430 + i * 100, 14, 94, 42), tabs[i], style))
+                var br = new Rect(tx + i * (tw + tg), 13, tw, 44);
+                if (GUI.Button(br, tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
+                }
+                if (badges[i] > 0)
+                {
+                    var b = new Rect(br.xMax - 22, br.y - 4, 20, 18);
+                    UiStyle.Round(b, new Color(0.95f, 0.3f, 0.35f, 1f), 9);
+                    GUI.Label(b, "<b>" + badges[i] + "</b>", UiStyle.TinyCenter);
                 }
             }
 
             // 등급과 경험치
             long cur = PlayerProfile.XpForLevel(P.Level), next = PlayerProfile.XpForLevel(P.Level + 1);
-            GUI.Label(new Rect(W - 680, 8, 280, 28), $"<b>{P.Level}등급</b>  <color=#aaa>{P.Experience - cur:N0} / {next - cur:N0}</color>", UiStyle.Label);
-            UiStyle.Bar(new Rect(W - 680, 40, 270, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+            float lx = W - 668;
+            GUI.Label(new Rect(lx, 12, 260, 28), $"<b>{P.Level}등급</b>  <color=#aaa><size=14>{P.Experience - cur:N0} / {next - cur:N0}</size></color>", UiStyle.Label);
+            UiStyle.Bar(new Rect(lx, 44, 250, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
+            UiStyle.Frame(new Rect(lx - 1, 43, 252, 10), new Color(1, 1, 1, 0.1f));
 
-            if (GUI.Button(new Rect(W - 390, 10, 180, 52), "걸어 다니기", UiStyle.Button))
+            if (GUI.Button(new Rect(W - 396, 13, 180, 44), "걸어 다니기", UiStyle.Button))
             {
                 Sfx.Play2D(Sfx.UiClick);
                 m_BodyEd.SaveIfDirty();
                 Flow.EnterWalk();
             }
-            if (GUI.Button(new Rect(W - 200, 10, 180, 52), "출격 ▶", UiStyle.BigButton))
+            if (GUI.Button(new Rect(W - 204, 10, 184, 50), "출격 ▶", UiStyle.BigButton))
             {
                 m_ChoosingMap = true;
                 Sfx.Play2D(Sfx.UiClick);
@@ -1366,10 +1381,14 @@ namespace Dollcov.Game
             var area = PreviewArea(W, H);
             var s = P.Stats;
             float rate = s.Raids > 0 ? s.Survived * 100f / s.Raids : 0;
-            var r = new Rect(area.x + 20, area.y + 14, area.width - 40, 64);
-            UiStyle.Fill(r, new Color(0.05f, 0.05f, 0.07f, 0.6f));
-            GUI.Label(new Rect(r.x, r.y + 6, r.width, 28), $"<b>{P.Name}</b>   <color=#aaa>출격 {s.Raids} · 생존 {rate:0}% · 처치 {s.Kills}</color>", UiStyle.Center);
-            GUI.Label(new Rect(r.x, r.y + 36, r.width, 22), "<color=#99a>끌어서 돌려 보기 · 능력치와 업적은 [기록] 탭</color>", UiStyle.Center);
+            float bw = Mathf.Min(520f, area.width - 40);
+            var r = new Rect(area.center.x - bw / 2, area.y + 16, bw, 62);
+            UiStyle.Fill(new Rect(r.x + 3, r.y + 3, r.width, r.height), new Color(0, 0, 0, 0.25f));
+            UiStyle.Fill(r, new Color(0.05f, 0.05f, 0.065f, 0.86f));
+            UiStyle.Frame(r, new Color(1f, 1f, 1f, 0.09f));
+            UiStyle.Fill(new Rect(r.x, r.y, r.width, 2), UiStyle.Accent);
+            GUI.Label(new Rect(r.x, r.y + 7, r.width, 28), $"<b>{P.Name}</b>   <color=#aaa>출격 {s.Raids} · 생존 {rate:0}% · 처치 {s.Kills}</color>", UiStyle.Center);
+            GUI.Label(new Rect(r.x, r.y + 36, r.width, 20), "<color=#8a8c99><size=14>끌어서 돌려 보기 · 능력치와 업적은 [기록] 탭</size></color>", UiStyle.Center);
         }
 
         /// <summary>기록 탭: 능력치, 업적, 전적.</summary>
@@ -1432,8 +1451,7 @@ namespace Dollcov.Game
             {
                 var b = new Rect(r.x + 100 + i * 190, r.y + 6, 180, 32);
                 bool on = i == m_TraderIndex;
-                if (GUI.Button(b, traders[i].Name, UiStyle.Button)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
-                if (on) UiStyle.Frame(b, UiStyle.Accent, 2);
+                if (GUI.Button(b, traders[i].Name, on ? UiStyle.TabOn : UiStyle.Tab)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
             }
             Trader.Restock(P, GameFlow.NowUnix);
             long restockIn = System.Math.Max(0, P.RestockAt - GameFlow.NowUnix);
