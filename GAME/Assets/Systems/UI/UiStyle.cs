@@ -233,6 +233,28 @@ namespace Dollcov.Game
             GUI.DrawTexture(r, s_FadeTex, ScaleMode.StretchToFill, true, 0, c, 0, 0);
         }
 
+        static Texture2D s_FadeDownTex;
+
+        /// <summary>위쪽 절반 남짓은 c 로 덮고, 그 아래로 부드럽게 투명해지는 띠.</summary>
+        public static void FadeDown(Rect r, Color c)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (s_FadeDownTex == null)
+            {
+                const int N = 64;
+                s_FadeDownTex = new Texture2D(1, N, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                for (int i = 0; i < N; i++)
+                {
+                    // 무늬의 y=0 이 아래쪽
+                    float t = 1f - i / (N - 1f);
+                    float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, t));
+                    s_FadeDownTex.SetPixel(0, i, new Color(1f, 1f, 1f, a));
+                }
+                s_FadeDownTex.Apply();
+            }
+            GUI.DrawTexture(r, s_FadeDownTex, ScaleMode.StretchToFill, true, 0, c, 0, 0);
+        }
+
         /// <summary>모서리가 둥근 상자.</summary>
         public static void Round(Rect r, Color c, float radius)
         {

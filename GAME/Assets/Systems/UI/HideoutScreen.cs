@@ -1383,6 +1383,9 @@ namespace Dollcov.Game
             float rate = s.Raids > 0 ? s.Survived * 100f / s.Raids : 0;
             float bw = Mathf.Min(520f, area.width - 40);
             var r = new Rect(area.center.x - bw / 2, area.y + 16, bw, 62);
+            // 정보 띠 뒤: 두 판 사이 위쪽을 어둡게 덮고 아래로 흐리게 풀어 방 천장의 회색 상자가 띠 뒤로 비치지 않게 한다
+            float left = 24 + 560, right = W - P.Stash.Width * InventoryUI.Cell - 70;
+            UiStyle.FadeDown(new Rect(left, 70, right - left, 190), new Color(0.05f, 0.05f, 0.065f, 0.9f));
             UiStyle.Fill(new Rect(r.x + 3, r.y + 3, r.width, r.height), new Color(0, 0, 0, 0.25f));
             UiStyle.Fill(r, new Color(0.05f, 0.05f, 0.065f, 0.86f));
             UiStyle.Frame(r, new Color(1f, 1f, 1f, 0.09f));
