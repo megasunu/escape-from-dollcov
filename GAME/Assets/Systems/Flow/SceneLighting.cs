@@ -124,13 +124,13 @@ namespace Dollcov.Game
             Look k;
             if (map.Night)
             {
-                // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다)
-                var fog = new Color(0.03f, 0.04f, 0.07f);
+                // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다). 바닥·벽 무늬가 읽힐 만큼은 달빛과 주변광을 둔다
+                var fog = new Color(0.04f, 0.05f, 0.085f);
                 k = new Look
                 {
-                    SunAngle = new Vector3(55f, -120f, 0f), Sun = new Color(0.55f, 0.65f, 1f), SunIntensity = 0.14f, ShadowStrength = 0.7f,
-                    Sky = new Color(0.08f, 0.09f, 0.15f), Equator = new Color(0.07f, 0.08f, 0.12f), Ground = new Color(0.035f, 0.035f, 0.05f),
-                    Fog = true, FogColor = fog, FogStart = 18f, FogEnd = 70f, Background = fog,
+                    SunAngle = new Vector3(55f, -120f, 0f), Sun = new Color(0.58f, 0.68f, 1f), SunIntensity = 0.24f, ShadowStrength = 0.65f,
+                    Sky = new Color(0.13f, 0.145f, 0.22f), Equator = new Color(0.1f, 0.11f, 0.16f), Ground = new Color(0.05f, 0.05f, 0.07f),
+                    Fog = true, FogColor = fog, FogStart = 22f, FogEnd = 78f, Background = fog,
                 };
             }
             else if (map.Layout == MapLayout.Woods)
