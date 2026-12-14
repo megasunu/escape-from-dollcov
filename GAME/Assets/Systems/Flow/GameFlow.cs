@@ -100,6 +100,24 @@ namespace Dollcov.Game
             SaveSystem.Save(Profile);
         }
 
+        /// <summary>
+        /// 개발용 (화면 찍기 도구가 브라우저에서 SendMessage 로 부른다): 화면 자리 "가로,세로" (0~1, 왼쪽 위 기준)가
+        /// 가리키는 땅에 적 병사를 세운다. 출격 중이 아니면 아무것도 하지 않는다.
+        /// </summary>
+        public void TestSpawnEnemy(string at)
+        {
+            var world = RaidWorld.Current;
+            if (world == null || m_Cam == null || string.IsNullOrEmpty(at)) return;
+            var parts = at.Split(',');
+            if (parts.Length < 2) return;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float fx)) return;
+            if (!float.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out float fy)) return;
+            var ray = m_Cam.ScreenPointToRay(new Vector3(fx * Screen.width, (1f - fy) * Screen.height, 0f));
+            if (!Physics.Raycast(ray, out var hit, 300f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return;
+            EnemyAI.Spawn(world.transform, hit.point, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
+        }
+
         /// <summary>은신처·시작 화면 조명 (출격 조명은 <see cref="SceneLighting.Raid"/>).</summary>
         void SetHideoutLighting() => SceneLighting.Hideout(m_Sun, m_Cam);
 

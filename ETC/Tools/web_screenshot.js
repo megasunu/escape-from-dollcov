@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -136,9 +136,34 @@ const WALK_STEPS = [
   ['kdown', 's'], ['wait', 1500], ['kup', 's'], ['wait', 1200], ['shot', 'walk_4_stop'],
 ];
 
+// 사격과 교전 (fight): 기관단총을 들고 출격해 땅·벽을 쏘고, 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨린다.
+// 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).
+const FIGHT_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['cclick', 1230, 160], ['wait', 2000],                         // 창고 첫 칸의 기관단총 장착
+  ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
+  ['zoom', 3], ['wait', 1500], ['shot', 'fight_01_ready'],
+  ['move', 1150, 560], ['wait', 600], ['burst', 6, 120, 'fight_02_fire_ground'], ['wait', 1200], ['shot', 'fight_03_after'],
+  ['kdown', 'd'], ['move', 1150, 560], ['burst', 4, 150, 'fight_04_fire_moving'], ['kup', 'd'], ['wait', 800],
+  ['spawn', 0.66, 0.36], ['move', 1056, 432], ['wait', 2500], ['shot', 'fight_05_enemy'],
+  ['rdown'], ['wait', 500], ['burst', 8, 110, 'fight_06_hit'], ['shot', 'fight_07_after_hit'], ['wait', 250], ['shot', 'fight_08_fall'], ['wait', 400], ['shot', 'fight_09_fall'], ['rup'],
+  ['wait', 1500], ['shot', 'fight_10_dead'],
+  ['spawn', 0.36, 0.33], ['move', 576, 396], ['wait', 3500], ['shot', 'fight_11_enemy2'],
+  ['burst', 10, 110, 'fight_12_duel'], ['wait', 300], ['shot', 'fight_13_after'], ['wait', 1200], ['shot', 'fight_14_after'],
+  ['zoom', 8], ['wait', 1500], ['move', 1000, 500], ['rdown'], ['wait', 600], ['burst', 5, 100, 'fight_15_close'], ['rup'],
+  ['zoom', -8], ['wait', 1500], ['press', 'g'], ['wait', 600], ['move', 1100, 500], ['click', 1100, 500], ['wait', 2550], ['shot', 'fight_16_boom'], ['wait', 120], ['shot', 'fight_17_boom'], ['wait', 600], ['shot', 'fight_18_smoke'], ['wait', 2000], ['shot', 'fight_19_scorch'],
+];
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
+  // 개발용 SendMessage 를 쓰려고 유니티 인스턴스를 붙잡아 둔다
+  await page.addInitScript(() => {
+    let real;
+    Object.defineProperty(window, 'createUnityInstance', { configurable: true,
+      get() { return real; },
+      set(f) { real = (...a) => f(...a).then(u => { window.__unity = u; return u; }); } });
+  });
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
@@ -149,7 +174,7 @@ const WALK_STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -163,6 +188,12 @@ const WALK_STEPS = [
     else if (st[0] === 'kdown') await page.keyboard.down(st[1]);
     else if (st[0] === 'kup') await page.keyboard.up(st[1]);
     else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
+    else if (st[0] === 'spawn') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestSpawnEnemy', x + ',' + y), [st[1], st[2]]);
+    else if (st[0] === 'burst') {   // 왼쪽 단추를 누른 채 여러 장 찍기
+      await page.mouse.down();
+      for (let i = 1; i <= st[1]; i++) { await page.waitForTimeout(st[2]); await page.screenshot({ path: out + st[3] + '_' + i + '.png', clip: b }); }
+      await page.mouse.up();
+    }
     else if (st[0] === 'rdown') await page.mouse.down({ button: 'right' });
     else if (st[0] === 'rup') await page.mouse.up({ button: 'right' });
     else if (st[0] === 'rhold') {   // 마우스를 옮겨 우클릭을 누른 채 기다렸다가 찍고 놓는다
