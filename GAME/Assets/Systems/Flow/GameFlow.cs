@@ -104,9 +104,15 @@ namespace Dollcov.Game
         /// 개발용 (화면 찍기 도구가 브라우저에서 SendMessage 로 부른다): 화면 자리 "가로,세로" (0~1, 왼쪽 위 기준)가
         /// 가리키는 땅에 적 병사를 세운다. 출격 중이 아니면 아무것도 하지 않는다.
         /// </summary>
+        /// <remarks>"가로,세로,교전" 처럼 셋째 값을 주면 주인공이 피해를 받지 않고 이 적을 저절로 겨눈다 (찍는 동안 게임 시간이 흘러도 교전 장면을 얻도록).</remarks>
         public void TestSpawnEnemy(string at)
         {
-            if (TestGround(at, out var p)) EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
+            if (!TestGround(at, out var p)) return;
+            var e = EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
+            var player = RaidWorld.Current.Player;
+            if (e == null || player == null || at.Split(',').Length < 3) return;
+            player.TestInvulnerable = true;
+            player.TestAimTarget = e;
         }
 
         /// <summary>개발용 (화면 찍기 도구): 화면 자리가 가리키는 땅에서 수류탄 폭발을 일으킨다.</summary>

@@ -26,6 +26,8 @@ namespace Dollcov.Game
         public Gun CurrentGun { get; private set; }
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
+        /// <summary>개발용 (화면 찍기 도구): 살아 있는 동안 마우스 대신 이 상대의 가슴을 겨눈다.</summary>
+        public Actor TestAimTarget;
         int m_GunLook;
         float m_Weight, m_NextWeigh;
         /// <summary>들고 있는 무게(킬로그램). 0.5초마다 다시 잰다.</summary>
@@ -309,7 +311,8 @@ namespace Dollcov.Game
         {
             if (Cam == null || Cam.Camera == null) return;
             if (!InputBlocked)
-                AimPoint = ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
+                AimPoint = TestAimTarget != null && !TestAimTarget.IsDead ? TestAimTarget.ChestPosition
+                    : ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
 
             // 카메라를 조준 방향으로 조금 밀어 앞을 더 보이게 한다 (정조준 중엔 더 멀리)
             Vector3 ahead = AimPoint - transform.position;

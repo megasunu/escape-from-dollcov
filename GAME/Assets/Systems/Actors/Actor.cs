@@ -25,6 +25,8 @@ namespace Dollcov.Game
         public bool IsDead => Health == null || Health.IsDead;
         /// <summary>섬광에 눈이 먼 시각까지.</summary>
         public float BlindUntil;
+        /// <summary>개발용 (화면 찍기 도구): 맞아도 피해를 받지 않는다 (효과는 그대로 보인다).</summary>
+        public bool TestInvulnerable;
         public bool Blind => Time.time < BlindUntil;
 
         /// <summary>시야 판정에 쓰는 눈 높이 위치.</summary>
@@ -51,6 +53,7 @@ namespace Dollcov.Game
         public virtual DamageResult TakeHit(BodyPartType part, float damage, float penetration, Actor attacker, Vector3 hitPoint, Vector3 dir)
         {
             if (IsDead) return default;
+            if (TestInvulnerable) damage = 0f;
             float absorbed = 0f;
             var armor = ArmorFor(part);
             if (armor != null && armor.Def.Armor != null && armor.Durability > 0f)
