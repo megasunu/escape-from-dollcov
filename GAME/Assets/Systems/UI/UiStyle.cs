@@ -20,7 +20,7 @@ namespace Dollcov.Game
         public static readonly Color Warn = new Color(1f, 0.8f, 0.4f);
         public static readonly Color Muted = new Color(0.65f, 0.66f, 0.7f);
 
-        public static GUIStyle TinyCenter, ItemName, TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight, TitleCenter;
+        public static GUIStyle TinyCenter, ItemName, ItemCount, TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight, TitleCenter;
         static Font s_Font;
         static bool s_Ready;
         static readonly Dictionary<Color, Texture2D> s_Tex = new Dictionary<Color, Texture2D>();
@@ -111,11 +111,12 @@ namespace Dollcov.Game
             TabOn.active.background = TabOn.hover.background;
             TabOn.normal.textColor = TabOn.hover.textColor = TabOn.active.textColor = TabOn.focused.textColor = new Color(0.1f, 0.04f, 0.07f);
 
-            ItemName = new GUIStyle(GUI.skin.label) { font = s_Font, fontSize = 11, richText = false, wordWrap = false, clipping = TextClipping.Clip };
+            ItemName = new GUIStyle(GUI.skin.label) { font = s_Font, fontSize = 11, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             ItemName.padding = new RectOffset(0, 0, 0, 0);
             ItemName.margin = new RectOffset(0, 0, 0, 0);
             ItemName.normal.textColor = new Color(0.96f, 0.96f, 0.97f);
-            ItemName.alignment = TextAnchor.UpperLeft;
+            ItemName.alignment = TextAnchor.MiddleLeft;
+            ItemCount = new GUIStyle(ItemName) { alignment = TextAnchor.MiddleRight };
         }
 
         /// <summary>단추 테두리 두께 (기준 화면 점). 화면이 줄어도 사라지지 않게 2로 둔다.</summary>

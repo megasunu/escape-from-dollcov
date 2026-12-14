@@ -482,7 +482,7 @@ namespace Dollcov.Game
             else if (it.Contents != null && it.Contents.Items.Count > 0) bottom = "내용물 " + it.Contents.Items.Count;
             bool showBottom = bottom != null && showDetails && inner.height >= 30;
             bool big = inner.height >= 60 && inner.width >= 60;
-            float nameH = named ? 13f : 0f;
+            float nameH = named ? 15f : 0f;
             // 큰 칸은 아래 글자 자리를 비우고, 작은 칸은 그림을 조금 줄여 아래 글자가 그림 구석에 얹히게 한다
             float bottomH = showBottom ? (big ? 13f : 4f) : 2f;
             var iconArea = new Rect(inner.x + 3, inner.y + 3 + nameH, inner.width - 6, inner.height - 4 - nameH - bottomH);
@@ -495,7 +495,7 @@ namespace Dollcov.Game
             var ns = UiStyle.ItemName;
             int keep = ns.fontSize;
             ns.fontSize = size;
-            var nr = new Rect(inner.x + 3, inner.y + 3 + (11 - size) * 0.5f, inner.width - 4, 13);
+            var nr = new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 14);
             var oldC = ns.normal.textColor;
             ns.normal.textColor = new Color(0, 0, 0, 0.7f * alpha);
             GUI.Label(new Rect(nr.x + 1, nr.y + 1, nr.width, nr.height), nm, ns);
@@ -506,16 +506,16 @@ namespace Dollcov.Game
             if (it.Insured) UiStyle.Fill(new Rect(inner.xMax - 9, inner.y + 6, 6, 6), new Color(0.5f, 0.8f, 1f, alpha));
             if (showBottom)
             {
-                var st = UiStyle.TinyRight;
+                var st = UiStyle.ItemCount;
                 s_Tmp.text = bottom;
-                var size2 = st.CalcSize(s_Tmp);
-                var br = new Rect(inner.xMax - size2.x - 3, inner.yMax - 14, size2.x + 2, 13);
+                float tw = st.CalcSize(s_Tmp).x;
+                var br = new Rect(inner.xMax - tw - 4, inner.yMax - 14, tw + 3, 13);
                 // 작은 칸에서는 그림 위에 얹히므로 어두운 바탕을 깐다
-                if (!big) UiStyle.Fill(new Rect(br.x - 1, br.y + 1, br.width + 2, br.height - 1), new Color(0, 0, 0, 0.55f * alpha));
-                var old = st.alignment;
-                st.alignment = TextAnchor.MiddleRight;
-                GUI.Label(new Rect(br.x - 4, br.y, br.width + 4, br.height), bottom, st);
-                st.alignment = old;
+                if (!big) UiStyle.Fill(br, new Color(0, 0, 0, 0.6f * alpha));
+                var oc = st.normal.textColor;
+                st.normal.textColor = new Color(oc.r, oc.g, oc.b, alpha);
+                GUI.Label(new Rect(br.x, br.y, br.width - 1, br.height), bottom, st);
+                st.normal.textColor = oc;
             }
         }
 
