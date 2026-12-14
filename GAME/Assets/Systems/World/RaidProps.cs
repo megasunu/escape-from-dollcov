@@ -1094,11 +1094,12 @@ namespace Dollcov.Game
             if (roll < 0.55f)
             {
                 m_Kit.Shadow = false;
-                var dirt = Vary(Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.25f), 0.08f);
+                var dirt = Vary(Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.4f), 0.08f);
                 for (int i = DI(2, 5); i > 0; i--)
                 {
+                    // 대부분 땅속에 묻고 윗면만 아주 낮게 내밀어 판처럼 두꺼운 옆면이 보이지 않게
                     float w = D(1.2f, 2.6f);
-                    m_Kit.Blob(f.W(D(-1.2f, 1.2f), 0.004f, D(-1f, 1f)), new Vector3(w, 0.05f, w * D(0.5f, 0.85f)), Quaternion.Euler(0, D(0, 360), 0),
+                    m_Kit.Blob(f.W(D(-1.2f, 1.2f), -0.01f, D(-1f, 1f)), new Vector3(w, 0.035f, w * D(0.5f, 0.85f)), Quaternion.Euler(0, D(0, 360), 0),
                         Vary(dirt, 0.06f), Surf.Dirt, 1f, DI(1, 99999), 0.3f, false);
                 }
                 m_Kit.Shadow = true;

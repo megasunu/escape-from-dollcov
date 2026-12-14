@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -178,11 +178,24 @@ const UI_STEPS = [
   ['hurt'], ['wait', 1000], ['shot', 'ui_18_raid_hurt'],
 ];
 
+// 긴 총 겨누기 (aim): 기관단총을 들고 출격해 가까이 당긴 뒤 화면 아래(카메라 쪽)·왼쪽·오른쪽·위를 겨눠 팔 모양을 여러 방향에서 찍는다.
+const AIM_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['cclick', 1230, 160], ['wait', 2000],
+  ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
+  ['hurt'], ['zoom', 9], ['wait', 1500],
+  ['move', 800, 1150], ['rdown'], ['wait', 1200], ['shot', 'aim_1_front'],
+  ['move', 150, 640], ['wait', 1200], ['shot', 'aim_2_left'],
+  ['move', 1450, 640], ['wait', 1200], ['shot', 'aim_3_right'],
+  ['move', 800, 150], ['wait', 1200], ['shot', 'aim_4_back'], ['rup'],
+  ['move', 800, 1150], ['wait', 1500], ['shot', 'aim_5_front_rest'],
+];
+
 // 폭발 (boom): 아주 느린 화면에서 폭발을 일으켜 불덩이가 커지고 연기로 바뀌는 모습을 여러 장 찍는다.
 const BOOM_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
-  ['zoom', 3], ['wait', 800], ['slow', 0.02], ['blast', 0.5, 0.3],
+  ['zoom', 3], ['wait', 800], ['slow', 0.02], ['blast', 0.36, 0.42],
 ];
 for (let i = 1; i <= 8; i++) BOOM_STEPS.push(['shot', 'boom_' + String(i).padStart(2, '0')]);
 BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow', 1], ['wait', 3000], ['shot', 'boom_10_after']);
@@ -206,7 +219,7 @@ BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });

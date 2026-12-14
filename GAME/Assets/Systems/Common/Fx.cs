@@ -461,22 +461,22 @@ namespace Dollcov.Game
             // 불덩이 몸통: 덮어 그리는 주황 덩어리라 밝은 땅 위에서도 묽게 바래지 않고, 식으며 검붉은 연기로 바뀐다
             var ember = new Color(0.95f, 0.42f, 0.1f);
             var soot = new Color(0.22f, 0.15f, 0.12f);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 9; i++)
             {
-                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.5f * k + Vector3.up * 0.5f, Random.Range(0.45f, 0.75f));
-                f.Vel = (Random.insideUnitSphere * 0.8f + Vector3.up * 0.9f) * Random.Range(2f, 4f) * k;
+                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.6f * k + Vector3.up * 0.7f, Random.Range(0.5f, 0.8f));
+                f.Vel = (Random.insideUnitSphere * 0.8f + Vector3.up * 1f) * Random.Range(2f, 4.2f) * k;
                 f.Drag = 4.5f;
-                f.Size0 = 0.8f * k; f.Size1 = Random.Range(2f, 2.8f) * k;
+                f.Size0 = 1f * k; f.Size1 = Random.Range(2.4f, 3.3f) * k;
                 f.Rot = Random.Range(0f, 360f); f.RotVel = Random.Range(-90f, 90f);
                 f.C0 = A(ember, 0.95f); f.C1 = A(soot, 0f);
             }
             // 뜨거운 속불 (더해 그려 환하게)
             for (int i = 0; i < 9; i++)
             {
-                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.4f * k + Vector3.up * 0.4f, Random.Range(0.3f, 0.55f));
-                f.Vel = (Random.insideUnitSphere + Vector3.up * 0.6f) * Random.Range(2f, 4.5f) * k;
+                ref var f = ref Spawn(Mode.Billboard, CellPuff, pos + Random.insideUnitSphere * 0.4f * k + Vector3.up * 0.6f, Random.Range(0.3f, 0.55f));
+                f.Vel = (Random.insideUnitSphere + Vector3.up * 0.7f) * Random.Range(2f, 4.5f) * k;
                 f.Drag = 5f;
-                f.Size0 = 0.7f * k; f.Size1 = Random.Range(1.6f, 2.4f) * k;
+                f.Size0 = 0.8f * k; f.Size1 = Random.Range(1.8f, 2.7f) * k;
                 f.Rot = Random.Range(0f, 360f); f.RotVel = Random.Range(-120f, 120f);
                 f.C0 = A(hot, 1f); f.C1 = A(fire, 0f);
                 f.Add = true;
