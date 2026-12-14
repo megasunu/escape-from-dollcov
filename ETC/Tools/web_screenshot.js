@@ -173,9 +173,9 @@ const UI_STEPS = [
   ['click', 393, 29], ['wait', 1000],
   ['click', 1475, 29], ['wait', 2000], ['shot', 'ui_14_maps'], ['click', 293, 731], ['wait', 20000],
   ['shot', 'ui_15_raid'],
-  ['hurt'], ['wait', 1200], ['shot', 'ui_16_raid_hurt'],
-  ['press', 'Tab'], ['wait', 2000], ['shot', 'ui_17_inventory'],
-  ['cclick', 70, 355], ['wait', 1500], ['shot', 'ui_18_inventory_ctrl'],
+  ['press', 'Tab'], ['wait', 2000], ['shot', 'ui_16_inventory'],
+  ['cclick', 70, 355], ['wait', 1500], ['shot', 'ui_17_inventory_ctrl'], ['press', 'Tab'], ['wait', 800],
+  ['hurt'], ['wait', 1000], ['shot', 'ui_18_raid_hurt'],
 ];
 
 (async () => {

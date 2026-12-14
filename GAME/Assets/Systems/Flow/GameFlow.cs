@@ -139,9 +139,9 @@ namespace Dollcov.Game
             var parts = pl.Health.Parts;
             parts[(int)Dollcov.Core.Health.BodyPartType.Head].Current *= 0.8f;
             var chest = parts[(int)Dollcov.Core.Health.BodyPartType.Chest];
-            chest.Current *= 0.45f; chest.Bleeding = Dollcov.Core.Health.BleedLevel.Heavy;
+            chest.Current *= 0.7f; chest.Bleeding = Dollcov.Core.Health.BleedLevel.Light;
             var la = parts[(int)Dollcov.Core.Health.BodyPartType.LeftArm];
-            la.Current *= 0.6f; la.Bleeding = Dollcov.Core.Health.BleedLevel.Light;
+            la.Current *= 0.6f; la.Bleeding = Dollcov.Core.Health.BleedLevel.Heavy;
             parts[(int)Dollcov.Core.Health.BodyPartType.RightArm].Current = 0f;
             var rl = parts[(int)Dollcov.Core.Health.BodyPartType.RightLeg];
             rl.Current *= 0.3f; rl.Fractured = true;
