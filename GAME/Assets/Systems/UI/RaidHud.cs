@@ -391,7 +391,7 @@ namespace Dollcov.Game
         void DrawHealth(float H)
         {
             var h = Player.Health;
-            var r = new Rect(20, H - 312, 420, 296);
+            var r = new Rect(20, H - 334, 420, 318);
             UiStyle.HudBox(r, "상태", h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>" : null);
 
             // 왼쪽: 부위별 인형 그림 (뒤에서 본 모습이라 왼팔이 왼쪽)
@@ -421,7 +421,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(x0 + 200, y + 4, 70, 22), $"{Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Tiny);
 
             // 아래 띠: 기력·수분
-            float by = r.yMax - 32;
+            float by = r.yMax - 30;
             UiStyle.Fill(new Rect(r.x + 3, by - 6, r.width - 3, 1), new Color(1f, 1f, 1f, 0.08f));
             GUI.Label(new Rect(r.x + 16, by, 40, 22), "기력", UiStyle.Tiny);
             UiStyle.Bar(new Rect(r.x + 52, by + 7, 140, 8), h.Energy / HealthModel.MaxEnergy,
@@ -480,7 +480,11 @@ namespace Dollcov.Game
                     var fr = new Rect(rr.x, rr.yMax - rr.height * ratio, rr.width, rr.height * ratio);
                     UiStyle.Round(fr, c, Mathf.Min(radius[i], fr.height * 0.5f));
                 }
-                if (p.Destroyed) GUI.Label(rr, "<color=#f55><b>×</b></color>", UiStyle.CenterLarge);
+                if (p.Destroyed)
+                {
+                    UiStyle.RoundFrame(rr, new Color(0.75f, 0.2f, 0.2f, 0.9f), 2f, radius[i]);
+                    GUI.Label(new Rect(rr.center.x - 12, rr.center.y - 12, 24, 24), "<color=#f55><b>×</b></color>", UiStyle.Center);
+                }
                 if (p.Bleeding != BleedLevel.None)
                 {
                     bool heavy = p.Bleeding == BleedLevel.Heavy;
@@ -500,9 +504,12 @@ namespace Dollcov.Game
                     UiStyle.Fill(new Rect(rr.x - 2, my + 5, rr.width + 4, 4), band);
                 }
             }
-            // 아래에 작은 범례
-            GUI.Label(new Rect(area.x - 4, area.yMax + 4, area.width + 30, 18),
-                "<color=#f66>●</color><color=#99a> 출혈  </color><color=#fc6>▬</color><color=#99a> 골절</color>", UiStyle.Tiny);
+            // 아래에 작은 범례 (글꼴에 없는 기호 대신 직접 그린다)
+            float ly = area.yMax + 8;
+            UiStyle.Round(new Rect(area.x + 4, ly + 4, 8, 10), new Color(0.95f, 0.1f, 0.1f, 0.95f), 4);
+            GUI.Label(new Rect(area.x + 16, ly, 40, 18), "<color=#99a>출혈</color>", UiStyle.Tiny);
+            UiStyle.Fill(new Rect(area.x + 58, ly + 7, 14, 4), new Color(1f, 0.8f, 0.25f, 0.95f));
+            GUI.Label(new Rect(area.x + 76, ly, 40, 18), "<color=#99a>골절</color>", UiStyle.Tiny);
         }
 
         void DrawWeapon(float W, float H)
