@@ -290,6 +290,7 @@ namespace Dollcov.Game
             var hand = new GameObject("손").transform;
             hand.SetParent(wrist, false);
             hand.localScale = Vector3.one * hs;
+            m_HandScale = hs;
 
             if (!m_Detail)
             {
@@ -336,6 +337,7 @@ namespace Dollcov.Game
                 {
                     var piv = Pivot("손가락 관절", j, at);
                     piv.localRotation = Quaternion.Euler(0, 0, curl * bend[k] * (1f + 0.18f * (f - 1)));
+                    m_Fingers.Add(new FingerJoint { T = piv, Base = piv.localRotation, Side = side, Seg = k, Dir = curl });
                     float sl = segLen[k] * L, r = segR[k] * (f == 4 ? 0.9f : 1f);
                     Piece(PrimitiveType.Capsule, piv, new Vector3(0, -sl * 0.5f, 0), new Vector3(r * 2f, sl * 0.5f + r, r * 2f), col, sm, segName[k], 0f, !mech);
                     if (k == 0) Piece(PrimitiveType.Sphere, piv, new Vector3(out_ * 0.004f, 0.001f, 0), Vector3.one * 0.0115f, col, sm, "손가락 관절", 0f, !mech);
@@ -1088,8 +1090,8 @@ namespace Dollcov.Game
             switch (part)
             {
                 case BodyPartType.Head: parent = m_Head; at = new Vector3(0.05f, 0.04f, 0.13f); r = 0.03f; break;
-                case BodyPartType.Chest: parent = Model; at = new Vector3(0.04f, m_Sk.T(1.12f), 0.1f * m_Sk.Width); r = 0.04f; break;
-                case BodyPartType.Stomach: parent = Model; at = new Vector3(-0.03f, m_Sk.T(0.93f), 0.088f * m_Sk.Width); r = 0.03f; break;
+                case BodyPartType.Chest: parent = m_Spine; at = new Vector3(0.04f, m_Sk.T(1.12f) - m_SpineY, 0.1f * m_Sk.Width); r = 0.04f; break;
+                case BodyPartType.Stomach: parent = m_Spine; at = new Vector3(-0.03f, m_Sk.T(0.93f) - m_SpineY, 0.088f * m_Sk.Width); r = 0.03f; break;
                 case BodyPartType.LeftArm: parent = m_ElbowL; at = new Vector3(0, -0.06f, 0.036f); r = 0.025f; break;
                 case BodyPartType.RightArm: parent = m_ElbowR; at = new Vector3(0, -0.06f, 0.036f); r = 0.025f; break;
                 case BodyPartType.LeftLeg: parent = m_LegL; at = new Vector3(0, -0.2f, 0.062f); r = 0.035f; break;

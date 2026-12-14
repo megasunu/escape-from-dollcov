@@ -165,7 +165,6 @@ namespace Dollcov.Game
             var muzzle = new GameObject("총구");
             muzzle.transform.SetParent(m_Gun.transform, false);
             Muzzle = muzzle.transform;
-            m_GunY = sk.T(1.12f);
 
             // 장비 겉모습
             m_Armor = Prim.Box(Model, new Vector3(0, sk.T(1.08f), 0), new Vector3(0.36f * sk.Width, 0.34f, 0.28f * sk.Width), new Color(0.3f, 0.36f, 0.28f), false, "방탄조끼");
@@ -176,12 +175,11 @@ namespace Dollcov.Game
             m_Backpack.SetActive(false);
             m_Helmet.SetActive(false);
 
+            // 아래몸·윗몸으로 나누고 발목 관절을 만든다 (자세와 동작은 DollVisual.Pose.cs)
+            BuildRig(sk);
             SetWeapon(null);
-            ApplyArmPose(0f);
             ToonPass(Model);
         }
-
-        float m_GunY = 1.12f;
 
         /// <summary>기본 재질로 만든 조각(장식·장비·총)을 만화풍 재질로 바꾼다.</summary>
         static void ToonPass(Transform root)
@@ -223,7 +221,11 @@ namespace Dollcov.Game
         /// <summary>들고 있는 총의 모양을 바꾼다.</summary>
         public void SetWeapon(ItemDefinition def) => SetWeapon(def, null);
 
-        /// <summary>총을 든 모습. 물건을 주면 부착물도 그린다.</summary>
+        /// <summary>
+        /// 총을 든 모습. 물건을 주면 부착물도 그린다.
+        /// 총의 원점은 오른손이 쥐는 손잡이 윗부분이고 +z 가 총구 쪽이다.
+        /// 너비 3칸 이상은 긴 총(개머리·앞손잡이), 그보다 작으면 권총으로 만든다.
+        /// </summary>
         public void SetWeapon(ItemDefinition def, ItemInstance inst)
         {
             for (int i = m_Gun.transform.childCount - 1; i >= 0; i--)
@@ -235,44 +237,86 @@ namespace Dollcov.Game
             m_Gun.SetActive(m_Armed);
             if (!m_Armed)
             {
-                m_Gun.transform.localPosition = new Vector3(0.12f, m_GunY - 0.02f, 0.3f);
                 Muzzle.localPosition = new Vector3(0, 0, 0.2f);
-                ApplyArmPose(m_Recoil);
+                Pose(0f);
                 return;
             }
-            float length = 0.18f + def.Width * 0.13f;
-            float thick = def.Height >= 2 ? 0.09f : 0.065f;
+            var gt = m_Gun.transform;
             var col = Mats.Hex(def.Color);
-            m_Gun.transform.localPosition = new Vector3(0.1f, m_GunY, 0.3f);
-            Prim.Box(m_Gun.transform, new Vector3(0, 0, length * 0.5f - 0.08f), new Vector3(0.05f, thick, length), col, false, "총몸");
-            Prim.Box(m_Gun.transform, new Vector3(0, -thick * 0.9f, 0.02f), new Vector3(0.04f, 0.1f, 0.05f), col * 0.8f, false, "손잡이");
-            if (def.Height >= 2)
-                Prim.Box(m_Gun.transform, new Vector3(0, -thick, length * 0.35f), new Vector3(0.04f, 0.12f, 0.06f), col * 0.7f, false, "탄창");
-            float muzzleZ = length - 0.06f;
+            var dark = Color.Lerp(col, Color.black, 0.35f);
+            dark.a = 1f;
+            float t = def.Height >= 2 ? 0.07f : 0.058f;
+            float muzzleZ, muzzleY, magZ, magY, opticY, opticZ;
+            m_LongGun = def.Width >= 3;
+            m_GripR = new Vector3(0.03f, -0.032f, -0.014f);
+            if (m_LongGun)
+            {
+                // 손잡이에서 총구까지 길이. 몸집이 작은 인형이라 실제보다 짧게 줄였다
+                float front = 0.3f + def.Width * 0.07f;
+                m_StockLen = 0.22f;
+                Prim.Box(gt, new Vector3(0, 0.02f, -0.12f), new Vector3(0.04f, t * 0.95f, 0.2f), Color.Lerp(col, dark, 0.4f), false, "개머리");
+                Prim.Box(gt, new Vector3(0, 0.03f, 0.07f), new Vector3(0.046f, t, 0.2f), col, false, "총몸");
+                float hg = Mathf.Min(0.22f, front - 0.21f);
+                Prim.Box(gt, new Vector3(0, 0.03f, 0.17f + hg * 0.5f), new Vector3(0.05f, t * 0.85f, hg), Color.Lerp(col, dark, 0.2f), false, "총열 덮개");
+                float bs = 0.17f + hg;
+                Prim.Box(gt, new Vector3(0, 0.036f, (bs + front) * 0.5f), new Vector3(0.022f, 0.022f, front - bs), dark, false, "총열");
+                var grip = Prim.Box(gt, new Vector3(0, -0.035f, -0.012f), new Vector3(0.034f, 0.085f, 0.04f), dark, false, "손잡이");
+                grip.transform.localRotation = Quaternion.Euler(15f, 0, 0);
+                magZ = 0.1f;
+                magY = -0.05f;
+                if (def.Height >= 2)
+                {
+                    var mag = Prim.Box(gt, new Vector3(0, magY, magZ), new Vector3(0.034f, 0.11f, 0.05f), dark, false, "탄창");
+                    mag.transform.localRotation = Quaternion.Euler(-10f, 0, 0);
+                }
+                // 왼손은 총열 덮개 아래를 받친다 (손바닥 가운데 자리)
+                m_GripL = new Vector3(0, 0.03f - t * 0.425f - 0.016f, 0.17f + hg * 0.25f);
+                muzzleZ = front;
+                muzzleY = 0.036f;
+                opticY = 0.03f + t * 0.5f + 0.024f;
+                opticZ = 0.06f;
+            }
+            else
+            {
+                m_StockLen = 0f;
+                const float len = 0.17f;
+                Prim.Box(gt, new Vector3(0, 0.028f, len * 0.5f - 0.035f), new Vector3(0.03f, 0.034f, len), col, false, "총몸");
+                Prim.Box(gt, new Vector3(0, 0.006f, 0.035f), new Vector3(0.028f, 0.02f, 0.13f), dark, false, "몸통 아래");
+                var grip = Prim.Box(gt, new Vector3(0, -0.034f, -0.016f), new Vector3(0.028f, 0.085f, 0.038f), dark, false, "손잡이");
+                grip.transform.localRotation = Quaternion.Euler(15f, 0, 0);
+                // 왼손은 오른손을 왼쪽 아래에서 감싼다
+                m_GripL = new Vector3(-0.028f, -0.05f, -0.004f);
+                magZ = -0.02f;
+                magY = -0.1f;
+                muzzleZ = len - 0.035f;
+                muzzleY = 0.028f;
+                opticY = 0.06f;
+                opticZ = 0.03f;
+            }
             if (inst?.Attachments != null)
             {
-                var dark = Mats.Hex(0x26262A);
+                var black = Mats.Hex(0x26262A);
                 var muzzle = inst.GetAttachment(AttachmentSlot.Muzzle);
                 if (muzzle != null)
                 {
                     float ml = muzzle.Def.Id == "att_suppressor" ? 0.2f : 0.07f;
                     float mt = muzzle.Def.Id == "att_suppressor" ? 0.05f : 0.042f;
-                    Prim.Box(m_Gun.transform, new Vector3(0, 0, muzzleZ + ml * 0.5f), new Vector3(mt, mt, ml), dark, false, "총구");
+                    Prim.Box(gt, new Vector3(0, muzzleY, muzzleZ + ml * 0.5f), new Vector3(mt, mt, ml), black, false, "총구");
                     muzzleZ += ml;
                 }
                 var optic = inst.GetAttachment(AttachmentSlot.Optic);
                 if (optic != null)
                 {
                     float ol = optic.Def.Width >= 2 ? 0.16f : 0.07f;
-                    Prim.Box(m_Gun.transform, new Vector3(0, thick * 0.5f + 0.03f, length * 0.3f), new Vector3(0.035f, 0.045f, ol), dark, false, "조준기");
+                    Prim.Box(gt, new Vector3(0, opticY, opticZ), new Vector3(0.035f, 0.045f, ol), black, false, "조준기");
                 }
                 var mag = inst.GetAttachment(AttachmentSlot.Magazine);
                 if (mag != null)
-                    Prim.Box(m_Gun.transform, new Vector3(0, -thick - 0.05f, length * 0.35f), new Vector3(0.042f, 0.2f, 0.065f), dark, false, "확장탄창");
+                    Prim.Box(gt, new Vector3(0, magY - 0.04f, magZ), new Vector3(0.04f, 0.17f, 0.055f), black, false, "확장탄창");
             }
-            Muzzle.localPosition = new Vector3(0, 0, muzzleZ);
-            ApplyArmPose(m_Recoil);
-            ToonPass(m_Gun.transform);
+            Muzzle.localPosition = new Vector3(0, muzzleY, muzzleZ);
+            Pose(0f);
+            ToonPass(gt);
         }
 
         public void SetArmor(bool on, ItemDefinition def = null)
@@ -339,7 +383,7 @@ namespace Dollcov.Game
             if (!on) return;
             float s = def != null && def.Backpack != null && def.Backpack.GridWidth >= 5 ? 1.25f : 1f;
             m_Backpack.transform.localScale = new Vector3(0.3f * s, 0.34f * s, 0.16f * s);
-            m_Backpack.transform.localPosition = new Vector3(0, m_BackpackY, -0.18f - 0.04f * s);
+            m_Backpack.transform.localPosition = new Vector3(0, m_BackpackY - m_SpineY, -0.18f - 0.04f * s);
             if (def != null) m_Backpack.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
             ToonPass(m_Backpack.transform);
         }
@@ -358,10 +402,36 @@ namespace Dollcov.Game
         /// <summary>꾸미기 화면: 두 손을 얼굴 앞으로 들어 손등(손톱)을 보여 준다.</summary>
         public void ShowHands(bool on) => m_ShowHands = on;
 
-        /// <summary>이동 속도(미터/초)를 알려 주면 걷기 동작을 한다.</summary>
-        public void SetMoveSpeed(float speed) => m_Speed = speed;
+        /// <summary>이동 속도(미터/초)를 알려 주면 걷기 동작을 한다 (몸이 향한 쪽으로 걷는다고 본다).</summary>
+        public void SetMoveSpeed(float speed)
+        {
+            m_Speed = speed;
+            m_MoveDir = Vector3.forward;
+        }
 
-        public void Kick() => m_Recoil = 1f;
+        /// <summary>
+        /// 이동 속도(세계 기준)를 알려 준다. 몸이 향한 쪽과 다르면 다리가 걷는 쪽으로 돌아가고
+        /// (옆걸음·뒷걸음), 윗몸은 그대로 겨눈 쪽을 본다.
+        /// </summary>
+        public void SetMoveVelocity(Vector3 worldVelocity)
+        {
+            worldVelocity.y = 0f;
+            m_Speed = worldVelocity.magnitude;
+            var parent = Model.parent != null ? Model.parent : Model;
+            var d = parent.InverseTransformDirection(worldVelocity);
+            d.y = 0f;
+            m_MoveDir = d.sqrMagnitude > 0.0001f ? d.normalized : Vector3.forward;
+        }
+
+        /// <summary>총을 겨누는 중 (긴 총은 어깨에 견착, 권총은 두 손으로 앞으로).</summary>
+        public void SetAiming(bool on) => m_AimTarget = on;
+
+        public void Kick()
+        {
+            m_Recoil = 1f;
+            // 쏘면 잠깐 총을 들어 겨눈다
+            m_ReadyUntil = Time.time + 1.3f;
+        }
 
         /// <summary>총알이 날아온 방향(세계 기준)으로 몸을 잠깐 젖힌다. 세게 맞을수록 크게.</summary>
         public void Flinch(Vector3 worldDir, float strength)
@@ -385,56 +455,6 @@ namespace Dollcov.Game
                 if (hb != null) hb.GetComponent<Collider>().enabled = false;
         }
 
-        void ApplyArmPose(float recoil)
-        {
-            Quaternion elbowL = Quaternion.identity, elbowR = Quaternion.identity;
-            Quaternion wristL = Quaternion.identity, wristR = Quaternion.identity;
-            if (m_ShowHands)
-            {
-                // 위팔은 앞아래로, 아래팔은 앞위로 접어 손이 가슴 앞에 오게 하고, 손등이 앞을 보게 손목을 돌린다
-                float breathe = Mathf.Sin(Time.unscaledTime * 1.6f) * 2f;
-                m_ArmL.localRotation = Quaternion.Euler(-45f + breathe, 40f, 0f);
-                m_ArmR.localRotation = Quaternion.Euler(-45f + breathe, -40f, 0f);
-                elbowL = elbowR = Quaternion.Euler(-95f, 0, 0);
-            }
-            else if (m_HeldNade != null && m_HeldNade.activeSelf)
-            {
-                // 조준: 팔을 머리 위 뒤로 / 그냥 들기: 앞으로 살짝
-                m_ArmR.localRotation = m_NadeAiming ? Quaternion.Euler(-160f + recoil * 120f, 0, 8f) : Quaternion.Euler(-55f + recoil * 40f, -6f, 4f);
-                m_ArmL.localRotation = Quaternion.Euler(m_NadeAiming ? -70f : -20f, 20f, -6f);
-            }
-            else if (m_Blade != null && m_Blade.activeSelf)
-            {
-                m_ArmR.localRotation = Quaternion.Euler(-30f - recoil * 50f, 0, 10f);
-                float s2 = Mathf.Sin(m_Phase) * Mathf.Clamp01(m_Speed / 3f) * 28f;
-                m_ArmL.localRotation = Quaternion.Euler(s2, 0, -6f);
-            }
-            else if (m_Armed)
-            {
-                m_ArmR.localRotation = Quaternion.Euler(-82f + recoil * 12f, -8f, 0f);
-                m_ArmL.localRotation = Quaternion.Euler(-78f + recoil * 10f, 28f, 0f);
-                m_Gun.transform.localRotation = Quaternion.Euler(-recoil * 8f, 0, 0);
-            }
-            else
-            {
-                float s = Mathf.Sin(m_Phase) * Mathf.Clamp01(m_Speed / 3f) * 28f;
-                m_ArmR.localRotation = Quaternion.Euler(-s, 0, 6f);
-                m_ArmL.localRotation = Quaternion.Euler(s, 0, -6f);
-                // 걸을 때 팔꿈치를 살짝 굽힌다
-                elbowL = elbowR = Quaternion.Euler(-8f - Mathf.Clamp01(m_Speed / 3f) * 14f, 0, 0);
-            }
-            m_ElbowL.localRotation = elbowL;
-            m_ElbowR.localRotation = elbowR;
-            m_WristL.localRotation = wristL;
-            m_WristR.localRotation = wristR;
-            if (m_ShowHands)
-            {
-                // 손가락은 위로, 손등(바깥쪽 면)은 몸 앞쪽(카메라)으로
-                m_WristR.rotation = Quaternion.LookRotation(Model.right, -Model.up);
-                m_WristL.rotation = Quaternion.LookRotation(-Model.right, -Model.up);
-            }
-        }
-
         Vector3 m_HeadBase;
         float m_NextBlink, m_BlinkEnd;
 
@@ -444,7 +464,9 @@ namespace Dollcov.Game
             float t = Time.time;
             float move = Mathf.Clamp01(m_Speed / 3.5f);
             m_Head.localPosition = m_HeadBase + new Vector3(0, Mathf.Sin(t * 1.7f) * 0.0025f * (1f - move), 0);
-            m_Head.localRotation = Quaternion.Euler(Mathf.Sin(t * 0.6f) * 1.5f * (1f - move), Mathf.Sin(t * 0.37f) * 3f * (1f - move), Mathf.Sin(t * 0.45f) * 2.5f * (1f - move));
+            // 윗몸이 숙이거나 비틀린 만큼 고개는 되돌려 겨눈 쪽을 본다
+            m_Head.localRotation = Quaternion.Euler(-m_Lean * 0.75f, -m_Twist * 0.85f, 0f)
+                * Quaternion.Euler(Mathf.Sin(t * 0.6f) * 1.5f * (1f - move), Mathf.Sin(t * 0.37f) * 3f * (1f - move), Mathf.Sin(t * 0.45f) * 2.5f * (1f - move));
             if (t > m_NextBlink)
             {
                 SetEyesClosed(true);
@@ -469,7 +491,6 @@ namespace Dollcov.Game
         void Update()
         {
             UpdateWounds();
-            if (!m_Dead) UpdateLife();
             if (m_Dead)
             {
                 m_DeathT = Mathf.Min(1f, m_DeathT + Time.deltaTime * 2.5f);
@@ -478,23 +499,11 @@ namespace Dollcov.Game
                 Model.localPosition = new Vector3(0, Mathf.Lerp(0, 0.16f, e), 0);
                 return;
             }
-            float amount = Mathf.Clamp01(m_Speed / 3.5f);
-            m_Phase += Time.deltaTime * (4f + m_Speed * 2.2f);
-            float swing = Mathf.Sin(m_Phase) * 32f * amount;
-            m_LegL.localRotation = Quaternion.Euler(swing, 0, 0);
-            m_LegR.localRotation = Quaternion.Euler(-swing, 0, 0);
-            // 다리가 뒤로 갈 때 무릎을 굽힌다
-            m_KneeL.localRotation = Quaternion.Euler(Mathf.Max(0f, Mathf.Sin(m_Phase - 1.2f)) * 38f * amount, 0, 0);
-            m_KneeR.localRotation = Quaternion.Euler(Mathf.Max(0f, -Mathf.Sin(m_Phase - 1.2f)) * 38f * amount, 0, 0);
-            float bob = Mathf.Abs(Mathf.Sin(m_Phase)) * 0.035f * amount;
-            // 다리를 제외한 몸통을 살짝 들썩이게: 모델 전체를 올리면 발이 뜨므로 작게만
-            Model.localPosition = new Vector3(0, bob * 0.5f, 0);
-            m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, Time.deltaTime * 6f);
-            Model.localScale = new Vector3(1f, Mathf.Lerp(1f, 0.68f, m_Crouch), 1f);
+            UpdateLife();
             m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * 9f);
             m_Flinch = Mathf.MoveTowards(m_Flinch, 0f, Time.deltaTime * 6f);
             Model.localRotation = Quaternion.AngleAxis(m_Flinch * 14f, m_FlinchAxis);
-            ApplyArmPose(m_Recoil);
+            Pose(Time.deltaTime);
         }
     }
 }

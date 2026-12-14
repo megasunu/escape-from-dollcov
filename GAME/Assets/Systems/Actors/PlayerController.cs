@@ -285,7 +285,8 @@ namespace Dollcov.Game
             }
 
             float horizontal = new Vector3(m_Velocity.x, 0, m_Velocity.z).magnitude;
-            Visual.SetMoveSpeed(horizontal);
+            Visual.SetMoveVelocity(m_Velocity);
+            Visual.SetAiming(IsAiming);
 
             // 발소리
             if (horizontal > 0.5f)

@@ -325,7 +325,8 @@ namespace Dollcov.Game
                 case State.Search: UpdateSearch(); break;
             }
 
-            Visual.SetMoveSpeed(m_Agent.velocity.magnitude);
+            Visual.SetMoveVelocity(m_Agent.velocity);
+            Visual.SetAiming(Current == State.Combat && m_TargetVisible);
         }
 
         /// <summary>가까이 떨어진 수류탄에서 도망친다.</summary>
