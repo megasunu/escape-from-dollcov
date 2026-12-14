@@ -56,12 +56,12 @@ namespace Dollcov.Game
                 Player.ShotLanded += h =>
                 {
                     // 한 번 쏜 산탄이 여러 발 맞아도 가장 센 표시(처치 > 머리 > 보통)를 남긴다
-                    bool fresh = Time.unscaledTime - m_HitMarkerBorn > 0.05f;
+                    bool fresh = Time.time - m_HitMarkerBorn > 0.05f;
                     m_HitMarkerKill = h.Killed || (!fresh && m_HitMarkerKill);
                     m_HitMarkerHead = h.Headshot || (!fresh && m_HitMarkerHead);
                     m_HitMarkerArmor = h.Armored && (fresh || m_HitMarkerArmor);
-                    m_HitMarkerBorn = Time.unscaledTime;
-                    m_HitMarkerUntil = Time.unscaledTime + (m_HitMarkerKill ? 0.5f : m_HitMarkerHead ? 0.3f : 0.18f);
+                    m_HitMarkerBorn = Time.time;
+                    m_HitMarkerUntil = Time.time + (m_HitMarkerKill ? 0.5f : m_HitMarkerHead ? 0.3f : 0.18f);
                     if (h.Killed) Notice.Show(h.Headshot ? "머리 명중! 처치" : "처치", UiStyle.Accent, 1.5f);
                     if (GameSettings.ShowDamageNumbers)
                     {
@@ -672,7 +672,7 @@ namespace Dollcov.Game
             }
             want = Mathf.Clamp(want, 4f, 140f);
             m_CrossGap = Mathf.Lerp(m_CrossGap, want, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 20f));
-            float since = Time.unscaledTime - m_HitMarkerBorn;
+            float since = Time.time - m_HitMarkerBorn;
             float pulse = since < 0.12f ? (1f - since / 0.12f) : 0f;
             float gap = m_CrossGap + pulse * 5f;
 
@@ -685,10 +685,10 @@ namespace Dollcov.Game
             Tick(new Rect(m.x + gap, m.y - 1, L, 2), c, sh);
             UiStyle.Fill(new Rect(m.x - 1.5f, m.y - 1.5f, 3, 3), UiStyle.Accent);
 
-            if (Time.unscaledTime < m_HitMarkerUntil)
+            if (Time.time < m_HitMarkerUntil)
             {
                 var hc = m_HitMarkerKill ? UiStyle.Bad : m_HitMarkerHead ? new Color(1f, 0.82f, 0.3f) : m_HitMarkerArmor ? new Color(0.6f, 0.8f, 1f) : Color.white;
-                float fade = Mathf.Clamp01((m_HitMarkerUntil - Time.unscaledTime) / 0.12f);
+                float fade = Mathf.Clamp01((m_HitMarkerUntil - Time.time) / 0.12f);
                 hc.a *= fade;
                 float inner = 6f + pulse * 3f;
                 float len = m_HitMarkerKill ? 12f : m_HitMarkerHead ? 9f : 6f;
