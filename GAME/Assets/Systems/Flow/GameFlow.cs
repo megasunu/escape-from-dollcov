@@ -131,6 +131,14 @@ namespace Dollcov.Game
             wall.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 출격 중 게임 빠르기를 바꾼다 (느린 화면 찍기에서 짧은 효과를 잡으려고). 일시 정지 중이면 무시.</summary>
+        public void TestTimeScale(string scale)
+        {
+            if (RaidWorld.Current == null || Time.timeScale <= 0f) return;
+            if (float.TryParse(scale, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float k))
+                Time.timeScale = Mathf.Clamp(k, 0.02f, 1f);
+        }
+
         bool TestGround(string at, out Vector3 point)
         {
             point = default;
