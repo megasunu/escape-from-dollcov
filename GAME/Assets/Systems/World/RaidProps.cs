@@ -1078,7 +1078,7 @@ namespace Dollcov.Game
                 {
                     var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
                     // 둘레 3.5m 가 다 빈 넓은 자리만 (길·문·탈출 지점·상자·다른 소품에서 떨어진 곳)
-                    if (!Clear(p, 3.5f, Spot.Field) || !DC(0.6f)) continue;
+                    if (!Clear(p, 3f, Spot.Field) || !DC(0.8f)) continue;
                     BuildMeadowPatch(p);
                     Placed(p, 2.2f);
                 }
@@ -1106,9 +1106,9 @@ namespace Dollcov.Game
             }
             // 키 큰 풀 무더기
             var col = Vary(m_Look.Grass, 0.1f);
-            for (int i = DI(5, 11); i > 0; i--)
+            for (int i = DI(8, 16); i > 0; i--)
             {
-                float a = D(0, Mathf.PI * 2f), d = D(0.4f, 2.4f);
+                float a = D(0, Mathf.PI * 2f), d = D(0.4f, 3f);
                 BuildTuft(p + new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d), col, false);
             }
             // 덤불이나 작은 잔해 하나
