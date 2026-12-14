@@ -155,7 +155,7 @@ namespace Dollcov.Game
                 case MapLayout.Port:
                     return new[] { new Color(0.3f, 0.38f, 0.22f), new Color(0.34f, 0.4f, 0.24f) };
                 default:
-                    return new[] { new Color(0.25f, 0.4f, 0.2f), new Color(0.3f, 0.42f, 0.19f), new Color(0.23f, 0.37f, 0.21f) };
+                    return new[] { new Color(0.24f, 0.36f, 0.19f), new Color(0.29f, 0.38f, 0.19f), new Color(0.22f, 0.34f, 0.2f) };
             }
         }
 
@@ -226,7 +226,7 @@ namespace Dollcov.Game
                 var under = Color.Lerp(green, Color.black, 0.45f);
                 void Clump(Vector3 c, Vector3 size, Color col)
                 {
-                    if (crown != null) crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 1f, seed++, 0.2f, false, Color.Lerp(col, Color.black, 0.45f));
+                    if (crown != null) crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 0.65f, seed++, 0.18f, false, Color.Lerp(col, Color.black, 0.5f), 5, 9);
                     else m_Kit.Blob(c, size, Quaternion.identity, col, Surf.Leaf, 1f, seed++, 0.2f, false, under);
                 }
                 var mid = new Vector3(top.x, p.y + ch, top.z);
@@ -436,7 +436,7 @@ namespace Dollcov.Game
                 float t = i / (float)Seg;
                 var q = Vector3.Lerp(a, b, t) + Vector3.down * sag * 4f * t * (1f - t);
                 var d = q - prev;
-                m_Kit.Box((prev + q) * 0.5f, new Vector3(0.035f, 0.035f, d.magnitude + 0.02f), Quaternion.LookRotation(d), new Color(0.08f, 0.08f, 0.09f), Surf.Metal, 0f);
+                m_Kit.Box((prev + q) * 0.5f, new Vector3(0.055f, 0.055f, d.magnitude + 0.02f), Quaternion.LookRotation(d), new Color(0.08f, 0.08f, 0.09f), Surf.Metal, 0f);
                 prev = q;
             }
             m_Kit.Shadow = true;
@@ -656,7 +656,7 @@ namespace Dollcov.Game
                 float s = size * D(0.55f, 0.85f);
                 var c = f.W(D(-0.4f, 0.4f) * size * stretch, s * 0.32f, D(-0.3f, 0.3f) * size);
                 var col = Vary(Color.Lerp(green, PickD(leaves), 0.25f), 0.08f);
-                m_Kit.Blob(c, new Vector3(s, s * D(0.6f, 0.8f), s), Quaternion.Euler(0, D(0, 360), 0), col, Surf.Leaf, 1f, DI(1, 99999), 0.25f, false, Color.Lerp(col, Color.black, 0.5f));
+                m_Kit.Blob(c, new Vector3(s, s * D(0.6f, 0.8f), s), Quaternion.Euler(0, D(0, 360), 0), col, Surf.Leaf, 0.7f, DI(1, 99999), 0.25f, false, Color.Lerp(col, Color.black, 0.5f));
             }
         }
 
@@ -762,15 +762,15 @@ namespace Dollcov.Game
             m_Kit.Shadow = false;
             int n = DI(5, 9);
             var tip = Color.Lerp(baseCol * 1.35f, new Color(0.75f, 0.7f, 0.42f), D(0f, 0.45f));
-            float hMax = D(0.25f, 0.55f);
+            float hMax = D(0.35f, 0.75f);
             for (int i = 0; i < n; i++)
             {
                 float a = D(0, Mathf.PI * 2f);
                 var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                 var root = p + dir * D(0f, 0.12f);
                 var tp = root + dir * D(0.06f, 0.2f) + Vector3.up * hMax * D(0.6f, 1f);
-                var side = new Vector3(-dir.z, 0, dir.x) * 0.035f;
-                m_Kit.Blade(root, tp, side, baseCol * 0.75f, tip, Surf.Grass, 0.35f);
+                var side = new Vector3(-dir.z, 0, dir.x) * 0.05f;
+                m_Kit.Blade(root, tp, side, baseCol * 0.7f, tip, Surf.Grass, 0.3f);
             }
             if (flowers && DC(0.35f))
             {
@@ -783,6 +783,7 @@ namespace Dollcov.Game
 
         // ── 배치 ─────────────────────────────
 
+        /// <summary>Field: 빈 풀밭, Wall: 벽·컨테이너 옆, Line: 길가 기둥 (길 가장자리에 붙어도 된다).</summary>
         enum Spot { Field, Wall, Line }
 
         static bool InBox(Vector3 p, Vector4 box, Vector2 half, float r)
@@ -814,7 +815,6 @@ namespace Dollcov.Game
         {
             float lim = HalfSize - 1f - r;
             if (Mathf.Abs(p.x) > lim || Mathf.Abs(p.z) > lim) return false;
-            if (spot == Spot.Field && Blocked(p, r)) return false;
             // 이미 놓인 벽·차·나무·상자 등의 충돌체와 겹치지 않게
             if (Physics.CheckBox(new Vector3(p.x, 0.75f, p.z), new Vector3(r, 0.6f, r), Quaternion.identity, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return false;
             if (spot != Spot.Line && OnRoad(p, r)) return false;
@@ -929,7 +929,7 @@ namespace Dollcov.Game
                 float w = b.z, d = b.w;
                 for (int side = 0; side < 4; side++)
                 {
-                    int n = DI(0, 3);
+                    int n = DI(1, 4);
                     var nrm = side == 0 ? Vector3.back : side == 1 ? Vector3.right : side == 2 ? Vector3.forward : Vector3.left;
                     var along = new Vector3(nrm.z, 0, -nrm.x);
                     float half = side % 2 == 0 ? w * 0.5f : d * 0.5f;
@@ -1011,8 +1011,8 @@ namespace Dollcov.Game
         /// <summary>빈 풀밭에 지도 종류별 소품 묶음.</summary>
         void PlaceField()
         {
-            int count = Map.Layout == MapLayout.Woods ? 70 : Map.Layout == MapLayout.Port ? 45 : Map.Layout == MapLayout.Residential ? 55 : 60;
-            for (int i = 0; i < count * 3 && count > 0; i++)
+            int count = Map.Layout == MapLayout.Woods ? 120 : Map.Layout == MapLayout.Port ? 110 : Map.Layout == MapLayout.Residential ? 110 : 120;
+            for (int i = 0; i < count * 5 && count > 0; i++)
             {
                 var p = new Vector3(D(-HalfSize + 3, HalfSize - 3), 0, D(-HalfSize + 3, HalfSize - 3));
                 float roll = D(0, 1), yaw = D(0, 360);
@@ -1077,7 +1077,7 @@ namespace Dollcov.Game
         /// <summary>풀 포기: 충돌·그림자 없이 넓게 흩뿌린다. 일부는 벽·소품 밑동에 모은다.</summary>
         void PlaceTufts()
         {
-            int count = Map.Layout == MapLayout.Port ? 110 : Map.Layout == MapLayout.Woods ? 520 : Map.Layout == MapLayout.Residential ? 460 : 380;
+            int count = Map.Layout == MapLayout.Port ? 160 : Map.Layout == MapLayout.Woods ? 520 : Map.Layout == MapLayout.Residential ? 480 : 440;
             var grass = Map.Layout == MapLayout.Port ? new Color(0.42f, 0.44f, 0.3f) : m_Look.Grass;
             bool flowers = Map.Layout == MapLayout.Residential || Map.Layout == MapLayout.Woods;
             for (int i = 0; i < count; i++)
@@ -1104,7 +1104,13 @@ namespace Dollcov.Game
                 if (InBuilding(p, 0.15f)) continue;
                 if (Map.Layout == MapLayout.Factory && OnRoad(p, 0.1f)) continue;
                 if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 1.6f || Mathf.Abs(p.z - m_PathZ) < 1.6f)) continue;
-                BuildTuft(p, Vary(grass, 0.1f), flowers);
+                // 몇 포기씩 모여 난다
+                var col = Vary(grass, 0.1f);
+                for (int k = DI(1, 4); k > 0; k--)
+                {
+                    var q = p + new Vector3(D(-0.5f, 0.5f), 0, D(-0.5f, 0.5f));
+                    if (!InBuilding(q, 0.1f)) BuildTuft(q, col, flowers);
+                }
             }
         }
     }
