@@ -93,8 +93,13 @@ namespace Dollcov.Game
                 UiStyle.Fill(Clip(pr, area), ok ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
             }
 
-            foreach (var it in g.Items)
+            // 격자를 도는 동안에는 물건을 옮기지 않는다: 빠른 이동(Ctrl+클릭)은 목록을 바꾸므로
+            // 누른 물건만 기억해 두고 순회가 끝난 뒤에 처리한다 ("Collection was modified" 방지)
+            ItemInstance quick = null;
+            var items = g.Items;
+            for (int i = 0; i < items.Count; i++)
             {
+                var it = items[i];
                 if (it == m_Drag) continue;
                 if (it.Y + it.Height <= rowOffset || it.Y >= rowOffset + rows) continue;
                 var r = new Rect(pos.x + it.X * Cell, pos.y + (it.Y - rowOffset) * Cell, it.Width * Cell, it.Height * Cell);
@@ -113,7 +118,7 @@ namespace Dollcov.Game
                     {
                         if (e.button == 0 && (e.control || e.command))
                         {
-                            if (QuickMove != null && QuickMove(it, g)) Sfx.Play2D(Sfx.UiClick);
+                            quick = it;
                             e.Use();
                         }
                         else if (e.button == 0)
@@ -131,6 +136,8 @@ namespace Dollcov.Game
                     }
                 }
             }
+
+            if (quick != null && QuickMove != null && QuickMove(quick, g)) Sfx.Play2D(Sfx.UiClick);
 
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && area.Contains(mouse))
             {
