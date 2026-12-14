@@ -10,7 +10,7 @@ require('fs').mkdirSync(out, { recursive: true });
 
 const STEPS = [
   ['shot', '1_title'],
-  ['click', 256, 578], ['wait', 4000], ['shot', '2_hideout'],   // 은신처로
+  ['click', 241, 376], ['wait', 4000], ['shot', '2_hideout'],   // 은신처로
   ['click', 883, 29], ['wait', 1500], ['shot', '2b_looks'],     // 외형 탭
   ['click', 965, 29], ['wait', 1500], ['shot', '2c_records'],   // 기록 탭
   ['click', 393, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
@@ -23,7 +23,7 @@ const STEPS = [
 
 // 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준. 화면 아래쪽 단추는 세로 1200 기준 위치)
 const LOOKS_STEPS = [
-  ['click', 256, 578], ['wait', 4000],                          // 은신처로
+  ['click', 241, 376], ['wait', 4000],                          // 은신처로
   ['click', 883, 29], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
   ['click', 737, 1114], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
   ['click', 132, 543], ['wait', 800],                           // 오드아이 켜기
@@ -61,7 +61,7 @@ const LOOKS_STEPS = [
 
 // 피부 확인 (skin): 뼈대 보기 → 피부 층에서 전신·골반·발·옆·머리. SCALE=2 를 주면 두 배 해상도로 찍는다.
 const SKIN_STEPS = [
-  ['click', 256, 578], ['wait', 4000],
+  ['click', 241, 376], ['wait', 4000],
   ['click', 883, 29], ['wait', 2500],
   ['click', 887, 1115], ['wait', 3000],
   ['click', 817, 1114], ['wait', 7000], ['shot', 'skin_1_full'],
@@ -74,7 +74,7 @@ const SKIN_STEPS = [
 
 // 머리카락 (hair): 피부 층 전신 보기에서 무작위 머리를 여러 번 바꿔 찍는다 (SCALE=2 권장).
 const HAIR_STEPS = [
-  ['click', 256, 578], ['wait', 4000],
+  ['click', 241, 376], ['wait', 4000],
   ['click', 883, 29], ['wait', 2500],
   ['click', 887, 1115], ['wait', 3000],
   ['click', 817, 1114], ['wait', 7000],
@@ -82,7 +82,7 @@ const HAIR_STEPS = [
 for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 3000], ['shot', 'hair_' + String(i).padStart(2, '0')]);
 
 // 왼쪽 꾸미기 칸을 아래로 내리며 찍기 (단추 자리 찾기용)
-const SCROLL_STEPS = [['click', 256, 578], ['wait', 4000], ['click', 883, 29], ['wait', 2500], ['shot', 'scroll_0']];
+const SCROLL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 2500], ['shot', 'scroll_0']];
 for (let i = 1; i <= 6; i++) SCROLL_STEPS.push(['drag', 540, 200 + (i - 1) * 120, 120], ['wait', 800], ['shot', 'scroll_' + i]);
 
 // 뒷머리 모양마다 (hairs): 왼쪽 칸 맨 아래 앞머리·옆머리·뒷머리 단추를 눌러 피부 층 정면·옆을 찍는다 (SCALE=2 권장).
@@ -94,7 +94,7 @@ const BACKS = [['트윈테일', '일자', '없음'], ['포니테일', '없음', 
   ['사이드 포니테일', '일자', '없음'], ['양갈래머리', '일자', '없음'], ['땋은머리', '일자', '없음'], ['옆으로 땋은머리', '일자', '없음'],
   ['하프업', '없음', '없음'], ['양쪽 똥머리', '일자', '귀 덮는'], ['숏컷', '흐트러진', '흐트러진'], ['짧은 트윈테일', '가운데로 모인', '얼굴 감싸는'],
   ['층진 단발', '갈라진', '없음'], ['울프컷', '삐친', '흐트러진'], ['낮게 묶은 머리', '없음', '없음'], ['옆가르마 단발', '없음', '없음'], ['중단발', '없음', '없음']];
-const HAIRS_STEPS = [['click', 256, 578], ['wait', 4000], ['click', 883, 29], ['wait', 2500]];
+const HAIRS_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 2500]];
 for (let i = 0; i < 6; i++) HAIRS_STEPS.push(['drag', 540, 200 + i * 120, 120], ['wait', 300]);
 HAIRS_STEPS.push(['click', 887, 1115], ['wait', 3000], ['click', 817, 1114], ['wait', 7000]);
 BACKS.forEach(([name, f, sd], i) => {
@@ -108,7 +108,7 @@ BACKS.forEach(([name, f, sd], i) => {
 // 사람 근처를 잘라 보려면 SCALE=2 로 찍는다. 창고 첫 칸의 주무기(MK)를 Ctrl+클릭으로 장착한다.
 const POSE_STEPS = [
   ['shot', 'pose_01_title'],
-  ['click', 256, 578], ['wait', 4000], ['shot', 'pose_02_hideout_pistol'],
+  ['click', 241, 376], ['wait', 4000], ['shot', 'pose_02_hideout_pistol'],
   ['cclick', 1230, 160], ['wait', 2500], ['shot', 'pose_03_hideout_rifle'],
   ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
   ['shot', 'pose_04_raid_idle'],
@@ -129,7 +129,7 @@ const POSE_STEPS = [
 
 // 걸어 다니는 은신처 (walk): 서 있기, 걷기, 달리기
 const WALK_STEPS = [
-  ['click', 256, 578], ['wait', 4000],
+  ['click', 241, 376], ['wait', 4000],
   ['click', 1349, 29], ['wait', 6000], ['shot', 'walk_1_idle'],
   ['kdown', 'w'], ['wait', 1200], ['shot', 'walk_2_move'],
   ['kdown', 'Shift'], ['wait', 900], ['shot', 'walk_3_sprint'], ['kup', 'Shift'], ['kup', 'w'],
@@ -139,7 +139,7 @@ const WALK_STEPS = [
 // 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
 // 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).
 const FIGHT_STEPS = [
-  ['click', 256, 578], ['wait', 4000],
+  ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],                         // 창고 첫 칸의 기관단총 장착
   ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
   ['zoom', 3], ['wait', 800], ['shot', 'fight_01_ready'],
@@ -157,8 +157,8 @@ const FIGHT_STEPS = [
 // 여러 탭과 탭 위에 올린 모습, 출격 화면(다친 상태: 개발용 TestHurt), 출격 중 가방과 주머니↔배낭 빠른 이동.
 const UI_STEPS = [
   ['shot', 'ui_01_title'],
-  ['move', 256, 578], ['wait', 600], ['shot', 'ui_01b_title_hover'],
-  ['click', 256, 578], ['wait', 4000], ['shot', 'ui_02_stash'],
+  ['move', 241, 376], ['wait', 600], ['shot', 'ui_01b_title_hover'],
+  ['click', 241, 376], ['wait', 4000], ['shot', 'ui_02_stash'],
   ['move', 1310, 145], ['wait', 800], ['shot', 'ui_03_hover_item'],
   ['cclick', 1230, 160], ['wait', 1500], ['shot', 'ui_04_ctrl_equip'],
   ['cclick', 56, 379], ['wait', 1500], ['shot', 'ui_05_ctrl_pocket_to_stash'],

@@ -20,8 +20,8 @@ namespace Dollcov.Game
             // 왼쪽 판: 오른쪽 끝을 부드럽게 흐려 캐릭터 쪽으로 자연스럽게 이어지게 한다
             const float PW = 720;
             UiStyle.Fill(new Rect(0, 0, PW, H), new Color(0.03f, 0.03f, 0.04f, 0.84f));
-            for (int i = 0; i < 8; i++)
-                UiStyle.Fill(new Rect(PW + i * 10, 0, 10, H), new Color(0.03f, 0.03f, 0.04f, 0.84f * (1f - (i + 1) / 9f)));
+            for (int i = 0; i < 40; i++)
+                UiStyle.Fill(new Rect(PW + i * 2, 0, 2, H), new Color(0.03f, 0.03f, 0.04f, 0.84f * (1f - (i + 1) / 41f)));
             UiStyle.Fill(new Rect(PW - 1, 0, 2, H), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.35f));
 
             if (s_Title == null || s_Title.font != UiStyle.Title.font)
@@ -31,7 +31,8 @@ namespace Dollcov.Game
             }
             // 제목 덩어리와 단추 덩어리를 화면 높이에 맞춰 가운데쯤 둔다
             float x = 88;
-            float top = Mathf.Max(80f, H * 0.5f - 330f);
+            // 단추 자리는 화면 높이와 상관없이 고정 (화면 찍기 도구가 같은 자리를 누른다)
+            const float top = 130f;
             float y = top;
             UiStyle.Fill(new Rect(x, y, 56, 4), UiStyle.Accent);
             y += 20;
