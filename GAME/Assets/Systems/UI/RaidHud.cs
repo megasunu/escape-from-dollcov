@@ -347,7 +347,7 @@ namespace Dollcov.Game
         void DrawTopBar(float W)
         {
             var r = new Rect(20, 16, 380, 74);
-            UiStyle.PanelBox(r);
+            UiStyle.HudBox(r);
             float t = Mathf.Max(0, World.TimeLeft);
             int m = (int)(t / 60), s = (int)(t % 60);
             var col = t < 120 ? UiStyle.Bad : Color.white;
@@ -359,7 +359,7 @@ namespace Dollcov.Game
 
             // 탈출 지점 목록
             var er = new Rect(W - 500, 16, 480, 40 + World.Extractions.Count * 30);
-            UiStyle.PanelBox(er, "탈출 지점");
+            UiStyle.HudBox(er, "탈출 지점");
             for (int i = 0; i < World.Extractions.Count; i++)
             {
                 var e = World.Extractions[i];
@@ -369,7 +369,7 @@ namespace Dollcov.Game
                 string line = e.Active
                     ? $"<color=#7f7>●</color> {e.DisplayName}{cond}   <color=#ccc>{d:0}m {dirText}</color>"
                     : $"<color=#f66>●</color> <color=#888>{e.DisplayName} (폐쇄)</color>";
-                GUI.Label(new Rect(er.x + 14, er.y + 40 + i * 30, er.width - 20, 28), line, UiStyle.Label);
+                GUI.Label(new Rect(er.x + 14, er.y + 36 + i * 30, er.width - 20, 28), line, UiStyle.Label);
             }
         }
 
@@ -382,73 +382,180 @@ namespace Dollcov.Game
             return names[idx];
         }
 
+        static readonly Rect[] s_DollRects = new Rect[7];
+        static readonly float[] s_DollRadius = { 16, 8, 7, 7, 7, 7, 7 };
+        static GUIStyle s_AmmoBig;
+        static readonly GUIContent s_Tmp = new GUIContent();
+        static readonly string[] s_ShortPart = { "머리", "가슴", "배", "왼팔", "오른팔", "왼다리", "오른다리" };
+
         void DrawHealth(float H)
         {
             var h = Player.Health;
-            var r = new Rect(20, H - 330, 330, 314);
-            UiStyle.PanelBox(r, "상태");
-            float y = r.y + 44;
+            var r = new Rect(20, H - 312, 420, 296);
+            UiStyle.HudBox(r, "상태", h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>" : null);
+
+            // 왼쪽: 부위별 인형 그림 (뒤에서 본 모습이라 왼팔이 왼쪽)
+            DrawBodyDoll(h, new Rect(r.x + 14, r.y + 40, 120, 212));
+
+            // 오른쪽: 부위 목록 (이름 · 막대 · 숫자 · 상태)
+            float x0 = r.x + 148, y = r.y + 42;
             for (int i = 0; i < h.Parts.Length; i++)
             {
                 var p = h.Parts[i];
                 float ratio = p.Current / p.Max;
-                Color c = p.Destroyed ? new Color(0.25f, 0.25f, 0.25f) : Color.Lerp(UiStyle.Bad, UiStyle.Good, ratio);
-                GUI.Label(new Rect(r.x + 12, y, 80, 24), HealthModel.PartNames[i], UiStyle.Small);
-                UiStyle.Bar(new Rect(r.x + 90, y + 6, 130, 12), ratio, c, new Color(0, 0, 0, 0.6f));
-                string st = Mathf.CeilToInt(p.Current) + "/" + p.Max;
-                if (p.Bleeding == BleedLevel.Heavy) st += " <color=#f44>심한출혈</color>";
-                else if (p.Bleeding == BleedLevel.Light) st += " <color=#f88>출혈</color>";
-                if (p.Fractured) st += " <color=#fc6>골절</color>";
-                GUI.Label(new Rect(r.x + 226, y, 110, 24), st, UiStyle.Tiny);
-                y += 30;
+                Color c = PartColor(p);
+                GUI.Label(new Rect(x0, y, 60, 22), p.Destroyed ? "<color=#777>" + s_ShortPart[i] + "</color>" : s_ShortPart[i], UiStyle.Tiny);
+                UiStyle.Bar(new Rect(x0 + 56, y + 8, 84, 7), ratio, c, new Color(0, 0, 0, 0.6f));
+                GUI.Label(new Rect(x0 + 144, y, 50, 22), "<color=#ccd>" + Mathf.CeilToInt(p.Current) + "</color><color=#778>/" + p.Max + "</color>", UiStyle.Tiny);
+                string st = "";
+                if (p.Bleeding == BleedLevel.Heavy) st += "<color=#f44>심한출혈</color> ";
+                else if (p.Bleeding == BleedLevel.Light) st += "<color=#f88>출혈</color> ";
+                if (p.Fractured) st += "<color=#fc6>골절</color>";
+                if (st.Length > 0) GUI.Label(new Rect(x0 + 196, y, 80, 22), st, UiStyle.Tiny);
+                y += 26;
             }
-            string status = h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>  " : "";
-            GUI.Label(new Rect(r.x + 12, y + 2, 310, 24), status + $"전체 {Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Small);
-            y += 30;
-            // 기력·수분
-            GUI.Label(new Rect(r.x + 12, y, 50, 24), "기력", UiStyle.Tiny);
-            UiStyle.Bar(new Rect(r.x + 50, y + 7, 100, 10), h.Energy / HealthModel.MaxEnergy,
+            // 전체 체력
+            float tot = h.Total / h.TotalMax;
+            GUI.Label(new Rect(x0, y + 4, 60, 22), "<b>전체</b>", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(x0 + 56, y + 11, 140, 9), tot, Color.Lerp(UiStyle.Bad, UiStyle.Good, tot), new Color(0, 0, 0, 0.6f));
+            GUI.Label(new Rect(x0 + 200, y + 4, 70, 22), $"{Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Tiny);
+
+            // 아래 띠: 기력·수분
+            float by = r.yMax - 32;
+            UiStyle.Fill(new Rect(r.x + 3, by - 6, r.width - 3, 1), new Color(1f, 1f, 1f, 0.08f));
+            GUI.Label(new Rect(r.x + 16, by, 40, 22), "기력", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(r.x + 52, by + 7, 140, 8), h.Energy / HealthModel.MaxEnergy,
                 h.Energy < 15f ? UiStyle.Bad : new Color(0.9f, 0.7f, 0.3f), new Color(0, 0, 0, 0.6f));
-            GUI.Label(new Rect(r.x + 170, y, 50, 24), "수분", UiStyle.Tiny);
-            UiStyle.Bar(new Rect(r.x + 208, y + 7, 100, 10), h.Hydration / HealthModel.MaxHydration,
+            GUI.Label(new Rect(r.x + 216, by, 40, 22), "수분", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(r.x + 252, by + 7, 140, 8), h.Hydration / HealthModel.MaxHydration,
                 h.Hydration < 15f ? UiStyle.Bad : new Color(0.4f, 0.7f, 1f), new Color(0, 0, 0, 0.6f));
 
             if (Player.UsingItem != null)
             {
                 var ur = new Rect(r.xMax + 12, H - 60, 260, 44);
-                UiStyle.PanelBox(ur);
-                GUI.Label(new Rect(ur.x + 10, ur.y + 2, 240, 22), Player.UsingItem.Def.Name + " 사용 중", UiStyle.Small);
-                UiStyle.Bar(new Rect(ur.x + 10, ur.y + 28, 240, 8), Player.UseProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
+                UiStyle.HudBox(ur);
+                GUI.Label(new Rect(ur.x + 12, ur.y + 2, 240, 22), Player.UsingItem.Def.Name + " 사용 중", UiStyle.Small);
+                UiStyle.Bar(new Rect(ur.x + 12, ur.y + 28, 236, 8), Player.UseProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
             }
+        }
+
+        static Color PartColor(BodyPartState p)
+        {
+            if (p.Destroyed) return new Color(0.22f, 0.22f, 0.24f);
+            float t = p.Current / p.Max;
+            // 초록 → 노랑 → 빨강
+            return t > 0.5f ? Color.Lerp(new Color(1f, 0.82f, 0.3f), UiStyle.Good, (t - 0.5f) * 2f)
+                            : Color.Lerp(UiStyle.Bad, new Color(1f, 0.82f, 0.3f), t * 2f);
+        }
+
+        /// <summary>부위별 체력을 작은 인형 모양으로 그린다. 출혈은 붉게 깜빡이는 테와 핏방울, 골절은 노란 부목 띠.</summary>
+        void DrawBodyDoll(HealthModel h, Rect area)
+        {
+            float cx = area.center.x, y0 = area.y;
+            // 부위 순서: 머리, 가슴, 배, 왼팔, 오른팔, 왼다리, 오른다리
+            var rects = s_DollRects;
+            rects[0] = new Rect(cx - 18, y0, 36, 36);
+            rects[1] = new Rect(cx - 24, y0 + 41, 48, 46);
+            rects[2] = new Rect(cx - 21, y0 + 90, 42, 32);
+            rects[3] = new Rect(cx - 42, y0 + 43, 15, 80);
+            rects[4] = new Rect(cx + 27, y0 + 43, 15, 80);
+            rects[5] = new Rect(cx - 21, y0 + 125, 20, 86);
+            rects[6] = new Rect(cx + 1, y0 + 125, 20, 86);
+            var radius = s_DollRadius;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f);
+            // 그림자 테
+            for (int i = 0; i < 7; i++)
+                UiStyle.Round(new Rect(rects[i].x - 2, rects[i].y - 2, rects[i].width + 4, rects[i].height + 4), new Color(0, 0, 0, 0.55f), radius[i] + 2);
+            for (int i = 0; i < 7; i++)
+            {
+                var p = h.Parts[i];
+                var rr = rects[i];
+                var c = PartColor(p);
+                c.a = 0.9f;
+                // 잃은 만큼 위에서부터 어둡게 (남은 체력이 아래에서 차오르는 모양)
+                UiStyle.Round(rr, new Color(0.13f, 0.13f, 0.15f, 0.95f), radius[i]);
+                float ratio = p.Destroyed ? 1f : Mathf.Clamp01(p.Current / p.Max);
+                if (ratio > 0.01f)
+                {
+                    var fr = new Rect(rr.x, rr.yMax - rr.height * ratio, rr.width, rr.height * ratio);
+                    UiStyle.Round(fr, c, Mathf.Min(radius[i], fr.height * 0.5f));
+                }
+                if (p.Destroyed) GUI.Label(rr, "<color=#f55><b>×</b></color>", UiStyle.CenterLarge);
+                if (p.Bleeding != BleedLevel.None)
+                {
+                    bool heavy = p.Bleeding == BleedLevel.Heavy;
+                    float a = heavy ? 0.55f + 0.45f * pulse : 0.35f + 0.35f * pulse;
+                    UiStyle.RoundFrame(new Rect(rr.x - 1, rr.y - 1, rr.width + 2, rr.height + 2), new Color(1f, 0.12f, 0.1f, a), heavy ? 3f : 2f, radius[i] + 1);
+                    // 핏방울: 부위 바깥쪽 아래에 작은 붉은 점 (심하면 두 개)
+                    float dx = i == 3 || i == 5 ? -9 : rr.width + 1;
+                    UiStyle.Round(new Rect(rr.x + dx, rr.yMax - 14, 8, 10), new Color(0.95f, 0.1f, 0.1f, 0.95f), 4);
+                    if (heavy) UiStyle.Round(new Rect(rr.x + dx, rr.yMax - 28, 8, 10), new Color(0.95f, 0.1f, 0.1f, 0.6f + 0.4f * pulse), 4);
+                }
+                if (p.Fractured)
+                {
+                    // 노란 부목 띠 두 줄
+                    var band = new Color(1f, 0.8f, 0.25f, 0.95f);
+                    float my = rr.center.y;
+                    UiStyle.Fill(new Rect(rr.x - 2, my - 9, rr.width + 4, 4), band);
+                    UiStyle.Fill(new Rect(rr.x - 2, my + 5, rr.width + 4, 4), band);
+                }
+            }
+            // 아래에 작은 범례
+            GUI.Label(new Rect(area.x - 4, area.yMax + 4, area.width + 30, 18),
+                "<color=#f66>●</color><color=#99a> 출혈  </color><color=#fc6>▬</color><color=#99a> 골절</color>", UiStyle.Tiny);
         }
 
         void DrawWeapon(float W, float H)
         {
-            var r = new Rect(W - 360, H - 130, 340, 114);
-            UiStyle.PanelBox(r);
+            var r = new Rect(W - 380, H - 136, 360, 120);
             var gun = Player.CurrentGun;
             if (gun == null)
             {
-                GUI.Label(new Rect(r.x + 14, r.y + 12, 300, 30), "맨손", UiStyle.Large);
-                GUI.Label(new Rect(r.x + 14, r.y + 50, 320, 50), "가방(Tab)에서 무기를 장착하세요", UiStyle.Small);
+                UiStyle.HudBox(r);
+                GUI.Label(new Rect(r.x + 16, r.y + 14, 300, 30), "맨손", UiStyle.Large);
+                GUI.Label(new Rect(r.x + 16, r.y + 52, 330, 50), "가방(Tab)에서 무기를 장착하세요", UiStyle.Small);
+                DrawStance(W, H);
                 return;
             }
             var def = gun.Item.Def;
-            GUI.Label(new Rect(r.x + 14, r.y + 8, 320, 30), def.Name, UiStyle.Large);
+            string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
+            UiStyle.HudBox(r, def.Name, "<color=#99a>" + slot + "</color>");
             string loadedId = AmmoLogic.LoadedId(gun.Item);
             int reserve = Profile.Loadout.CountCarried(loadedId);
-            var ammoCol = gun.Item.LoadedAmmo == 0 ? UiStyle.Bad : Color.white;
-            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 44, 200, 60), $"{gun.Item.LoadedAmmo} <size=20>/ {reserve}</size>", UiStyle.Title, ammoCol);
-            string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
-            GUI.Label(new Rect(r.x + 200, r.y + 52, 130, 24), slot, UiStyle.Small);
-            GUI.Label(new Rect(r.x + 200, r.y + 76, 140, 24), (def.Weapon.Automatic ? "자동 · " : "반자동 · ") + (ItemDatabase.Get(loadedId)?.ShortName ?? ""), UiStyle.Small);
+            int loaded = gun.Item.LoadedAmmo, mag = gun.Item.Weapon.MagazineSize;
+            var ammoCol = loaded == 0 ? UiStyle.Bad : loaded <= mag / 4 ? UiStyle.Warn : Color.white;
+            if (s_AmmoBig == null || s_AmmoBig.font != UiStyle.Title.font) s_AmmoBig = new GUIStyle(UiStyle.Title) { fontSize = 40, alignment = TextAnchor.MiddleLeft };
+            var big = s_AmmoBig;
+            UiStyle.ShadowLabel(new Rect(r.x + 16, r.y + 36, 150, 48), loaded.ToString(), big, ammoCol);
+            s_Tmp.text = loaded.ToString();
+            float numW = big.CalcSize(s_Tmp).x;
+            GUI.Label(new Rect(r.x + 20 + numW, r.y + 52, 90, 26), $"<color=#99a>/ {reserve}</color>", UiStyle.Label);
+
+            // 탄창 눈금: 남은 탄 수를 작은 칸으로 (많으면 막대)
+            var mr = new Rect(r.x + 16, r.y + 88, 170, 8);
+            if (mag <= 40)
+            {
+                float cw = mr.width / mag;
+                for (int i = 0; i < mag; i++)
+                    UiStyle.Fill(new Rect(mr.x + i * cw, mr.y, Mathf.Max(1f, cw - 1.5f), mr.height),
+                        i < loaded ? new Color(ammoCol.r, ammoCol.g, ammoCol.b, 0.9f) : new Color(1f, 1f, 1f, 0.12f));
+            }
+            else UiStyle.Bar(mr, loaded / (float)mag, new Color(ammoCol.r, ammoCol.g, ammoCol.b, 0.9f), new Color(1f, 1f, 1f, 0.12f));
+
+            // 오른쪽: 쏘는 방식, 탄 종류, 내구도
+            float rx = r.x + 200;
+            UiStyle.Fill(new Rect(rx - 8, r.y + 40, 1, 64), new Color(1f, 1f, 1f, 0.1f));
+            GUI.Label(new Rect(rx, r.y + 38, 150, 22), "<color=#99a>방식</color>  " + (def.Weapon.Automatic ? "자동" : "반자동"), UiStyle.Tiny);
+            GUI.Label(new Rect(rx, r.y + 58, 150, 22), "<color=#99a>탄</color>  " + (ItemDatabase.Get(loadedId)?.ShortName ?? ""), UiStyle.Tiny);
             float dur = Repair.Ratio(gun.Item);
-            GUI.Label(new Rect(r.x + 200, r.y + 8, 130, 24), $"<color={(dur < 0.7f ? "#fa6" : "#aaa")}>내구도 {Mathf.CeilToInt(gun.Item.Durability)}</color>", UiStyle.RightLabel);
+            GUI.Label(new Rect(rx, r.y + 78, 60, 22), "<color=#99a>내구도</color>", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(rx + 46, r.y + 86, 70, 6), dur, dur < 0.7f ? new Color(1f, 0.65f, 0.35f) : new Color(0.75f, 0.78f, 0.82f), new Color(0, 0, 0, 0.6f));
+            GUI.Label(new Rect(rx + 120, r.y + 78, 40, 22), Mathf.CeilToInt(gun.Item.Durability).ToString(), UiStyle.Tiny);
             if (gun.Jammed)
-                UiStyle.ShadowLabel(new Rect(r.x, r.y - 30, r.width, 28), $"고장! {K(GameInput.Action.Reload)} 키로 손보기", UiStyle.Center, UiStyle.Bad);
+                UiStyle.ShadowLabel(new Rect(r.x, r.y - 64, r.width, 28), $"고장! {K(GameInput.Action.Reload)} 키로 손보기", UiStyle.Center, UiStyle.Bad);
             DrawStance(W, H);
             if (gun.IsReloading)
-                UiStyle.Bar(new Rect(r.x + 14, r.yMax - 12, r.width - 28, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+                UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
         }
 
         /// <summary>맞은 방향을 화면 가운데(내 캐릭터) 둘레에 붉은 표시로 보여 준다.</summary>
@@ -560,8 +667,9 @@ namespace Dollcov.Game
                           (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
                           ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes);
             // 밝은 바닥 위에서도 읽히도록 반투명 띠를 깐다
-            var tr = new Rect(W - 360, H - 162, 340, 28);
+            var tr = new Rect(W - 380, H - 170, 360, 28);
             UiStyle.Fill(tr, new Color(0.05f, 0.05f, 0.07f, 0.72f));
+            UiStyle.Fill(new Rect(tr.x, tr.y, 3, tr.height), new Color(UiStyle.Accent.r, UiStyle.Accent.g, UiStyle.Accent.b, 0.5f));
             GUI.Label(new Rect(tr.x, tr.y + 1, tr.width - 10, 26), text, UiStyle.RightLabel);
 
             // 달리기 체력
