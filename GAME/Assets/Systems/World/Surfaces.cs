@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Dollcov.Game
 {
     /// <summary>출격 지역 겉면 종류.</summary>
-    public enum Surf { Grass, Asphalt, Dirt, Concrete, Plaster, Brick, Wood, Metal, RoofTile }
+    public enum Surf { Grass, Asphalt, Dirt, Concrete, Plaster, Brick, Wood, Metal, RoofTile, Bark, Leaf, Rock }
 
     /// <summary>
     /// 출격 지역 바닥·벽·지붕의 질감. 작은 무늬(256)를 코드로 한 번만 그려 재사용하고,
@@ -34,6 +34,9 @@ namespace Dollcov.Game
             { Surf.Wood, new Spec(2.6f, 8f, new Color(0.88f, 0.88f, 0.88f), new Color(1.08f, 1.06f, 1.02f), 0.2f) },
             { Surf.Metal, new Spec(2.4f, 10f, new Color(0.88f, 0.86f, 0.85f), new Color(1.06f, 1.06f, 1.06f), 0.15f) },
             { Surf.RoofTile, new Spec(2.2f, 10f, new Color(0.86f, 0.88f, 0.84f), new Color(1.08f, 1.05f, 1.02f)) },
+            { Surf.Bark, new Spec(1.3f, 6f, new Color(0.9f, 0.9f, 0.9f), new Color(1.06f, 1.04f, 1f)) },
+            { Surf.Leaf, new Spec(1.7f, 9f, new Color(0.9f, 0.96f, 0.9f), new Color(1.1f, 1.05f, 0.86f)) },
+            { Surf.Rock, new Spec(2.6f, 7f, new Color(0.9f, 0.92f, 0.88f), new Color(1.07f, 1.05f, 1.02f), 0.12f) },
         };
 
         static Shader s_Shader;
@@ -172,6 +175,9 @@ namespace Dollcov.Game
                 case Surf.Brick: Brick(c); break;
                 case Surf.Wood: Wood(c); break;
                 case Surf.Metal: Metal(c); break;
+                case Surf.Bark: Bark(c); break;
+                case Surf.Leaf: Leaf(c); break;
+                case Surf.Rock: Rock(c); break;
                 default: RoofTile(c); break;
             }
             t = NewTex("무늬 " + s, N);
@@ -365,6 +371,51 @@ namespace Dollcov.Game
             });
         }
 
+        /// <summary>나무껍질: 세로로 갈라진 골.</summary>
+        static void Bark(Color[] c)
+        {
+            Fill(c, (x, y, u, v) =>
+            {
+                float f = Fbm(u, v, 24, 3, 3, 91);
+                float g = Fbm(u, v, 8, 8, 3, 92);
+                float ridge = 1f - Mathf.Abs(f - 0.5f) * 2f;
+                float l = 0.62f + ridge * 0.3f + (g - 0.5f) * 0.14f + (Hash(x, y, 93) - 0.5f) * 0.06f;
+                if (ridge < 0.25f) l *= 0.75f;
+                float moss = Smooth(0.6f, 0.78f, Fbm(u, v, 4, 4, 3, 94));
+                return new Color(l * (1f - moss * 0.12f), l * (1f + moss * 0.03f), l * (1f - moss * 0.18f), 1f);
+            });
+        }
+
+        /// <summary>잎 덩어리: 작은 잎 점들과 어두운 틈.</summary>
+        static void Leaf(Color[] c)
+        {
+            Fill(c, (x, y, u, v) =>
+            {
+                float f = Fbm(u, v, 8, 8, 3, 101), g = Fbm(u, v, 32, 32, 2, 102);
+                float l = 0.74f + (f - 0.5f) * 0.3f + (g - 0.5f) * 0.3f + (Hash(x, y, 103) - 0.5f) * 0.08f;
+                float sun = Smooth(0.55f, 0.75f, Fbm(u, v, 5, 5, 3, 104));
+                return new Color(l * (1f + sun * 0.06f), l * (1f + sun * 0.03f), l * (1f - sun * 0.1f), 1f);
+            });
+            var rng = new System.Random(105);
+            for (int i = 0; i < 420; i++) Dot(c, rng.Next(N), rng.Next(N), 1.6f + (float)rng.NextDouble() * 2.2f, 0.62f);
+            for (int i = 0; i < 360; i++) Dot(c, rng.Next(N), rng.Next(N), 1.2f + (float)rng.NextDouble() * 1.6f, 1.28f);
+        }
+
+        /// <summary>바위: 거친 얼룩, 금, 이끼 점.</summary>
+        static void Rock(Color[] c)
+        {
+            Fill(c, (x, y, u, v) =>
+            {
+                float f = Fbm(u, v, 6, 6, 4, 111), g = Fbm(u, v, 24, 24, 2, 112);
+                float l = 0.78f + (f - 0.5f) * 0.3f + (g - 0.5f) * 0.16f + (Hash(x, y, 113) - 0.5f) * 0.1f;
+                float lichen = Smooth(0.62f, 0.74f, Fbm(u, v, 10, 10, 3, 114));
+                return new Color(l * (1f + lichen * 0.05f), l * (1f + lichen * 0.08f), l * (1f - lichen * 0.12f), 1f);
+            });
+            var rng = new System.Random(115);
+            for (int i = 0; i < 4; i++) Crack(c, rng, rng.Next(N), rng.Next(N), 50, 0.68f);
+            for (int i = 0; i < 120; i++) Dot(c, rng.Next(N), rng.Next(N), 1f + (float)rng.NextDouble() * 1.4f, rng.NextDouble() < 0.5 ? 1.2f : 0.8f);
+        }
+
         static void RoofTile(Color[] c)
         {
             Fill(c, (x, y, u, v) =>
@@ -432,9 +483,175 @@ namespace Dollcov.Game
             m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
         }
 
+        public int VertexCount => m_V.Count;
+
+        static Color Lin(Color c, float tex)
+        {
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) c = c.linear;
+            c.a = tex;
+            return c;
+        }
+
+        /// <summary>돌린 상자 (세계 좌표).</summary>
+        public void Box(Vector3 center, Vector3 size, Quaternion rot, Color color, float tex = 1f)
+        {
+            var col = Lin(color, tex);
+            foreach (var d in s_Dirs)
+            {
+                var a = d.y != 0 ? Vector3.forward : Vector3.up;
+                var b = Vector3.Cross(d, a);
+                int i = m_V.Count;
+                var n = rot * d;
+                m_V.Add(center + rot * Vector3.Scale((d - a - b) * 0.5f, size));
+                m_V.Add(center + rot * Vector3.Scale((d + a - b) * 0.5f, size));
+                m_V.Add(center + rot * Vector3.Scale((d + a + b) * 0.5f, size));
+                m_V.Add(center + rot * Vector3.Scale((d - a + b) * 0.5f, size));
+                for (int k = 0; k < 4; k++) { m_N.Add(n); m_C.Add(col); }
+                m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
+            }
+        }
+
+        /// <summary>
+        /// 원뿔대 (r1 이 0 이면 원뿔). center 는 몸 가운데, rot 의 위쪽이 기둥 방향.
+        /// top 을 주면 윗면(나이테 등) 색, bottom 이 참이면 아랫면도 만든다.
+        /// </summary>
+        public void Cyl(Vector3 center, Quaternion rot, float h, float r0, float r1, int sides, Color color, float tex = 1f, Color? top = null, bool bottom = false)
+        {
+            var col = Lin(color, tex);
+            var up = rot * Vector3.up;
+            Vector3 c0 = center - up * h * 0.5f, c1 = center + up * h * 0.5f;
+            float slope = (r0 - r1) / Mathf.Max(0.001f, h);
+            int b = m_V.Count;
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                var d = rot * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                var n = (d + up * slope).normalized;
+                m_V.Add(c0 + d * r0); m_N.Add(n); m_C.Add(col);
+                m_V.Add(c1 + d * r1); m_N.Add(n); m_C.Add(col);
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int a = b + i * 2;
+                m_T.Add(a); m_T.Add(a + 1); m_T.Add(a + 2);
+                m_T.Add(a + 1); m_T.Add(a + 3); m_T.Add(a + 2);
+            }
+            if (r1 > 0.01f) Disc(c1, up, rot, r1, sides, top ?? color, tex);
+            if (bottom) Disc(c0, -up, rot, r0, sides, color, tex);
+        }
+
+        void Disc(Vector3 c, Vector3 n, Quaternion rot, float r, int sides, Color color, float tex)
+        {
+            var col = Lin(color, tex);
+            int b = m_V.Count;
+            m_V.Add(c); m_N.Add(n); m_C.Add(col);
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                m_V.Add(c + rot * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * r); m_N.Add(n); m_C.Add(col);
+            }
+            bool flip = Vector3.Dot(n, rot * Vector3.up) > 0f;
+            for (int i = 0; i < sides; i++)
+            {
+                if (flip) { m_T.Add(b); m_T.Add(b + 2 + i); m_T.Add(b + 1 + i); }
+                else { m_T.Add(b); m_T.Add(b + 1 + i); m_T.Add(b + 2 + i); }
+            }
+        }
+
+        static float Jit(int i, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(i * 374761393 + seed * 668265263);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xffff) / 65535f - 0.5f;
+            }
+        }
+
+        /// <summary>
+        /// 울퉁불퉁한 공 (잎 덩어리·바위). jitter 만큼 반지름을 흔든다. flat 이면 면마다 꺾인 그늘 (바위),
+        /// 아니면 부드러운 그늘 (잎). under 를 주면 아래쪽으로 갈수록 그 색에 가까워진다 (그늘진 밑면).
+        /// </summary>
+        public void Blob(Vector3 center, Vector3 size, Quaternion rot, Color color, float tex, int seed, float jitter, bool flat, Color? under = null, int lat = 4, int lon = 7)
+        {
+            var top = Lin(color, tex);
+            var bot = Lin(under ?? color, tex);
+            var pts = new Vector3[(lat + 1) * (lon + 1)];
+            var nrm = new Vector3[pts.Length];
+            var cols = new Color[pts.Length];
+            for (int y = 0; y <= lat; y++)
+            {
+                float th = y * Mathf.PI / lat;
+                for (int x = 0; x <= lon; x++)
+                {
+                    int xi = x % lon;
+                    float ph = xi * Mathf.PI * 2f / lon + (y % 2) * 0.4f;
+                    var d = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                    int key = (y == 0 || y == lat) ? y * 1000 : y * 1000 + xi;
+                    float k = 1f + Jit(key, seed) * jitter * 2f;
+                    int i = y * (lon + 1) + x;
+                    pts[i] = center + rot * Vector3.Scale(d * 0.5f * k, size);
+                    nrm[i] = (rot * Vector3.Scale(d, new Vector3(1f / size.x, 1f / size.y, 1f / size.z))).normalized;
+                    cols[i] = Color.Lerp(bot, top, Mathf.Clamp01(d.y * 0.6f + 0.6f));
+                }
+            }
+            if (!flat)
+            {
+                // 부드러운 그늘: 정점을 나눠 쓴다 (정점 수를 줄인다)
+                int b0 = m_V.Count;
+                for (int i = 0; i < pts.Length; i++) { m_V.Add(pts[i]); m_N.Add(nrm[i]); m_C.Add(cols[i]); }
+                for (int y = 0; y < lat; y++)
+                    for (int x = 0; x < lon; x++)
+                    {
+                        int a = b0 + y * (lon + 1) + x, b = a + lon + 1;
+                        if (y > 0) { m_T.Add(a); m_T.Add(a + 1); m_T.Add(b); }
+                        if (y < lat - 1) { m_T.Add(a + 1); m_T.Add(b + 1); m_T.Add(b); }
+                    }
+                return;
+            }
+            for (int y = 0; y < lat; y++)
+                for (int x = 0; x < lon; x++)
+                {
+                    int a = y * (lon + 1) + x, b = a + lon + 1;
+                    if (y > 0) Tri(pts, nrm, cols, a, a + 1, b, true);
+                    if (y < lat - 1) Tri(pts, nrm, cols, a + 1, b + 1, b, true);
+                }
+        }
+
+        void Tri(Vector3[] p, Vector3[] n, Color[] c, int a, int b, int d, bool flat)
+        {
+            int i = m_V.Count;
+            m_V.Add(p[a]); m_V.Add(p[b]); m_V.Add(p[d]);
+            if (flat)
+            {
+                var fn = Vector3.Cross(p[b] - p[a], p[d] - p[a]).normalized;
+                m_N.Add(fn); m_N.Add(fn); m_N.Add(fn);
+            }
+            else { m_N.Add(n[a]); m_N.Add(n[b]); m_N.Add(n[d]); }
+            m_C.Add(c[a]); m_C.Add(c[b]); m_C.Add(c[d]);
+            m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2);
+        }
+
+        /// <summary>풀잎 하나 (양면 세모). 뿌리 색에서 끝 색으로. 땅과 같은 빛을 받도록 법선은 위를 본다.</summary>
+        public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color rootCol, Color tipCol, float tex)
+        {
+            var c0 = Lin(rootCol, tex); var c1 = Lin(tipCol, tex);
+            int i = m_V.Count;
+            for (int k = 0; k < 2; k++)
+            {
+                m_V.Add(root - side); m_V.Add(root + side); m_V.Add(tip);
+                m_N.Add(Vector3.up); m_N.Add(Vector3.up); m_N.Add(Vector3.up);
+                m_C.Add(c0); m_C.Add(c0); m_C.Add(c1);
+            }
+            m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 1);
+            m_T.Add(i + 3); m_T.Add(i + 4); m_T.Add(i + 5);
+        }
+
         public Mesh Bake(string name)
         {
             var m = new Mesh { name = name };
+            if (m_V.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.SetVertices(m_V);
             m.SetNormals(m_N);
             m.SetColors(m_C);

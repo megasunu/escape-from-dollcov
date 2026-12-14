@@ -40,7 +40,7 @@ namespace Dollcov.Game
     /// <summary>
     /// 한 판의 전장. 지도를 자동으로 만들고, 시간·탈출·사망을 관리한다.
     /// </summary>
-    public class RaidWorld : MonoBehaviour
+    public partial class RaidWorld : MonoBehaviour
     {
         public static RaidWorld Current { get; private set; }
         /// <summary>이번 판에 우두머리가 나왔는지.</summary>
@@ -125,6 +125,7 @@ namespace Dollcov.Game
         {
             var t = transform;
             m_Look = GroundLook.For(Map);
+            m_Kit = new PropKit(t);
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
             var concrete = m_Look.Concrete;
@@ -230,6 +231,9 @@ namespace Dollcov.Game
                 ce.SetActive(true);
                 Extractions.Add(ce);
             }
+
+            // 소품 (겉모습 난수만 쓴다)
+            PlaceProps(spawn);
 
             BuildNavMesh();
 
@@ -493,6 +497,7 @@ namespace Dollcov.Game
         {
             if (doorT < 0) { Wall(parent, a, b, h, 0.3f, st, 0f, windows); return; }
             Vector3 dir = (b - a).normalized;
+            m_Doors.Add(a + dir * doorT);
             Vector3 d0 = a + dir * (doorT - doorW * 0.5f);
             Vector3 d1 = a + dir * (doorT + doorW * 0.5f);
             Wall(parent, a, d0, h, 0.3f, st, 0f, windows);
@@ -510,6 +515,7 @@ namespace Dollcov.Game
             var hs = HouseStyle(center, w, d, wallC);
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
+            m_Buildings.Add(new Vector4(center.x, center.z, w, d));
 
             Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), hs.Floor, true, "바닥"), hs.FloorSurf, hs.Floor);
 
@@ -594,6 +600,7 @@ namespace Dollcov.Game
             var inner = new WallStyle { Surf = Surf.Concrete, Body = wallC * 1.25f, Band = wallC * 0.9f, BandH = 0.3f, Trim = wallC, Frame = ws.Frame };
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
+            m_Buildings.Add(new Vector4(center.x, center.z, w, d));
 
             Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), new Color(0.38f, 0.38f, 0.4f), true, "바닥"), Surf.Concrete, new Color(0.46f, 0.46f, 0.47f));
             Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
@@ -660,6 +667,7 @@ namespace Dollcov.Game
                 box.transform.position = p + Vector3.up * 1.3f;
                 box.transform.rotation = Quaternion.Euler(0, RI(0, 4) * 90 + R(-8, 8), 0);
                 box.AddComponent<Occluder>();
+                m_Containers.Add(new Vector4(p.x, 0, p.z, box.transform.eulerAngles.y));
             }
             for (int i = 0; i < 2; i++)
                 LootContainer.CreateCrate(root, center + new Vector3(R(-11, 11), 0, R(-11, 11)), R(0, 360),
@@ -704,8 +712,10 @@ namespace Dollcov.Game
             var t = transform;
             // 흙길 두 줄기 (십자)
             var dirt = m_Look.Dirt;
-            Surfaces.Paint(Prim.Box(t, new Vector3(R(-8, 8), 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길"), Surf.Dirt, dirt);
-            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, R(-8, 8)), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길"), Surf.Dirt, dirt);
+            m_PathX = R(-8, 8);
+            Surfaces.Paint(Prim.Box(t, new Vector3(m_PathX, 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길"), Surf.Dirt, dirt);
+            m_PathZ = R(-8, 8);
+            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, m_PathZ), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길"), Surf.Dirt, dirt);
 
             // 가운데 연구소: 큰 건물 + 금고 + 정예
             BuildHouse(Vector3.zero, 20f, 15f);
@@ -724,14 +734,12 @@ namespace Dollcov.Game
             }
 
             // 바위 무더기
-            var rock = new Color(0.45f, 0.45f, 0.44f);
             for (int i = 0; i < 26; i++)
             {
                 var p = new Vector3(R(-HalfSize + 5, HalfSize - 5), 0, R(-HalfSize + 5, HalfSize - 5));
                 if (Blocked(p, 2.5f)) continue;
                 float s = R(1.6f, 3.4f);
-                var r = Prim.Make(PrimitiveType.Sphere, t, p + Vector3.up * s * 0.3f, new Vector3(s * R(1f, 1.5f), s * 0.8f, s), rock, true, "바위");
-                r.transform.rotation = Quaternion.Euler(R(-10, 10), R(0, 360), R(-10, 10));
+                BuildRock(p, s);
                 Occupy(p, s * 0.7f);
                 if (Chance(0.35f)) m_EnemySpots.Add(p + new Vector3(s + 1f, 0, 0));
             }
@@ -819,6 +827,7 @@ namespace Dollcov.Game
                         box.transform.position = pos + Vector3.up * (1.3f + lv * 2.6f);
                         box.transform.rotation = Quaternion.Euler(0, alongX ? 0 : 90, 0);
                         box.AddComponent<Occluder>();
+                        if (lv == 0) m_Containers.Add(new Vector4(pos.x, 0, pos.z, alongX ? 0 : 90));
                     }
                 }
                 if (alongX) OccupyRect(center, width + 2f, 8f);
@@ -1087,34 +1096,6 @@ namespace Dollcov.Game
         {
             for (int i = 0; i < 12 && Blocked(p, 3f); i++) p += new Vector3(R(-4, 4), 0, R(-4, 4));
             return p;
-        }
-
-        void BuildTree(Vector3 p)
-        {
-            var root = new GameObject("나무").transform;
-            root.SetParent(transform, false);
-            root.position = p;
-            Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 1.5f, 0), new Vector3(0.35f, 1.5f, 0.35f), new Color(0.35f, 0.25f, 0.18f), true, "줄기");
-            float s = R(2.6f, 3.6f);
-            Prim.Make(PrimitiveType.Sphere, root, new Vector3(0, 3.6f, 0), new Vector3(s, s * 0.85f, s), new Color(0.22f, 0.38f, 0.2f), false, "잎");
-            root.gameObject.AddComponent<Occluder>();
-        }
-
-        void BuildCar(Vector3 p, float yaw)
-        {
-            var root = new GameObject("버려진 차").transform;
-            root.SetParent(transform, false);
-            root.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
-            var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
-            Prim.Box(root, new Vector3(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), c, true, "차체");
-            Prim.Box(root, new Vector3(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), c * 0.8f, true, "지붕");
-            root.gameObject.AddComponent<Occluder>();
-        }
-
-        void BuildBarrier(Vector3 p, float yaw)
-        {
-            var b = Prim.Box(transform, Vector3.zero, new Vector3(2.4f, 1.05f, 0.55f), new Color(0.6f, 0.6f, 0.58f), true, "방호벽");
-            b.transform.SetPositionAndRotation(p + Vector3.up * 0.525f, Quaternion.Euler(0, yaw, 0));
         }
 
         void BuildNavMesh()

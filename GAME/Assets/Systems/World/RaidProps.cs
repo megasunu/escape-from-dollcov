@@ -1,0 +1,1111 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Dollcov.Core.Progress;
+using UnityEngine.Rendering;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 출격 지역 소품을 모아 그리는 도구. 소품은 지역을 3×3 칸으로 나눠 칸마다·겉면 종류마다 그물 하나로 합친다
+    /// (물체 수백 개 대신 칸 수 × 겉면 수만큼만 그린다). 충돌체는 따로 둔다.
+    /// 질감 셰이더가 없으면 색별로 합치는 MeshBatch 로 그린다.
+    /// </summary>
+    public sealed class PropKit
+    {
+        const float Cell = 50f;
+        const int Cells = 3;
+
+        readonly Dictionary<int, SurfMesh> m_Parts = new Dictionary<int, SurfMesh>();
+        readonly MeshBatch m_Fallback;
+        readonly Transform m_Root, m_Cols;
+        int m_Cell;
+        /// <summary>그림자를 드리우는지 (풀 포기·전선은 끈다).</summary>
+        public bool Shadow = true;
+
+        public bool Textured => m_Fallback == null;
+
+        public PropKit(Transform parent)
+        {
+            m_Root = new GameObject("소품").transform;
+            m_Root.SetParent(parent, false);
+            m_Cols = new GameObject("소품 충돌").transform;
+            m_Cols.SetParent(m_Root, false);
+            if (!Surfaces.Available) m_Fallback = new MeshBatch();
+        }
+
+        /// <summary>이제부터 그릴 소품이 놓일 자리 (어느 칸 그물에 담을지 정한다).</summary>
+        public void At(Vector3 p)
+        {
+            int cx = Mathf.Clamp(Mathf.FloorToInt((p.x + Cell * Cells * 0.5f) / Cell), 0, Cells - 1);
+            int cz = Mathf.Clamp(Mathf.FloorToInt((p.z + Cell * Cells * 0.5f) / Cell), 0, Cells - 1);
+            m_Cell = cx * Cells + cz;
+        }
+
+        SurfMesh Part(Surf s)
+        {
+            int key = (m_Cell * 32 + (int)s) * 2 + (Shadow ? 1 : 0);
+            if (!m_Parts.TryGetValue(key, out var m)) m_Parts[key] = m = new SurfMesh();
+            return m;
+        }
+
+        public void Box(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex = 1f)
+        {
+            if (m_Fallback != null) m_Fallback.Box(c, size, r, col);
+            else Part(s).Box(c, size, r, col, tex);
+        }
+
+        public void Cyl(Vector3 c, Quaternion r, float h, float r0, float r1, int sides, Color col, Surf s, float tex = 1f, Color? top = null, bool bottom = false)
+        {
+            if (m_Fallback != null) m_Fallback.Cyl(c, new Vector3(r0 + r1, h, r0 + r1), r, col);
+            else Part(s).Cyl(c, r, h, r0, r1, sides, col, tex, top, bottom);
+        }
+
+        public void Blob(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex, int seed, float jitter, bool flat, Color? under = null)
+        {
+            if (m_Fallback != null) m_Fallback.Ball(c, size, col);
+            else Part(s).Blob(c, size, r, col, tex, seed, jitter, flat, under);
+        }
+
+        public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color rootCol, Color tipCol, Surf s, float tex)
+        {
+            if (m_Fallback == null) Part(s).Blade(root, tip, side, rootCol, tipCol, tex);
+        }
+
+        /// <summary>그리지 않는 상자 충돌체 (총알·길찾기 그물 장애물).</summary>
+        public void Solid(Vector3 c, Vector3 size, Quaternion r)
+        {
+            var go = new GameObject("충돌");
+            go.transform.SetParent(m_Cols, false);
+            go.transform.SetPositionAndRotation(c, r);
+            go.AddComponent<BoxCollider>().size = size;
+        }
+
+        /// <summary>모은 소품을 그물로 굽는다. 만든 그물은 meshes 에 넣는다 (전장이 사라질 때 지우도록).</summary>
+        public void Bake(List<Mesh> meshes)
+        {
+            if (m_Fallback != null)
+            {
+                var root = m_Fallback.Bake(m_Root, "소품 그물");
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>()) meshes.Add(mf.sharedMesh);
+                return;
+            }
+            foreach (var kv in m_Parts)
+            {
+                if (kv.Value.VertexCount == 0) continue;
+                var surf = (Surf)((kv.Key / 2) % 32);
+                bool shadow = kv.Key % 2 == 1;
+                var go = new GameObject("소품 " + surf);
+                go.transform.SetParent(m_Root, false);
+                var mesh = kv.Value.Bake("소품 " + surf);
+                meshes.Add(mesh);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = Surfaces.Painted(surf);
+                mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                mr.lightProbeUsage = LightProbeUsage.Off;
+                mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
+            m_Parts.Clear();
+        }
+    }
+
+    /// <summary>출격 지역 소품: 나무·바위·차량 잔해·방호벽과 가로등·전봇대·울타리·드럼통·상자 더미·덤불·풀 포기 등.</summary>
+    public partial class RaidWorld
+    {
+        PropKit m_Kit;
+        /// <summary>건물 (가운데, 너비, 깊이) — 벽 옆 소품 자리와 풀 포기를 피할 자리.</summary>
+        readonly List<Vector4> m_Buildings = new List<Vector4>();
+        /// <summary>문 가운데 (문 앞은 비운다).</summary>
+        readonly List<Vector3> m_Doors = new List<Vector3>();
+        /// <summary>화물 컨테이너 (가운데, 방향) — 주변 화물 자리.</summary>
+        readonly List<Vector4> m_Containers = new List<Vector4>();
+        /// <summary>숲 흙길 자리 (숲이 아니면 NaN).</summary>
+        float m_PathX = float.NaN, m_PathZ = float.NaN;
+        /// <summary>비워 둘 자리 (x, z, 반지름): 상자·탈출 지점·출발점·적 자리.</summary>
+        readonly List<Vector3> m_Keep = new List<Vector3>();
+        /// <summary>놓은 소품 (x, z, 반지름).</summary>
+        readonly List<Vector3> m_Props = new List<Vector3>();
+
+        // 겉모습 전용 난수 (지도 배치 난수와 따로)
+        float D(float a, float b) => a + (float)m_Deco.NextDouble() * (b - a);
+        int DI(int a, int bExclusive) => m_Deco.Next(a, bExclusive);
+        bool DC(float p) => m_Deco.NextDouble() < p;
+        Color Vary(Color c, float k) { float f = 1f + D(-k, k); return new Color(c.r * f, c.g * f, c.b * f, 1f); }
+        Color PickD(Color[] cols) => cols[m_Deco.Next(cols.Length)];
+
+        struct Fr
+        {
+            public Vector3 P;
+            public Quaternion R;
+            public Fr(Vector3 p, float yaw) { P = p; R = Quaternion.Euler(0, yaw, 0); }
+            public Vector3 W(float x, float y, float z) => P + R * new Vector3(x, y, z);
+        }
+
+        // ── 색 ─────────────────────────────
+
+        Color[] LeafColors()
+        {
+            if (Map.Night) return new[] { new Color(0.2f, 0.32f, 0.2f), new Color(0.24f, 0.34f, 0.22f), new Color(0.18f, 0.3f, 0.22f) };
+            switch (Map.Layout)
+            {
+                case MapLayout.Residential:
+                    return new[] { new Color(0.3f, 0.45f, 0.2f), new Color(0.36f, 0.46f, 0.18f), new Color(0.27f, 0.41f, 0.22f), new Color(0.5f, 0.48f, 0.2f), new Color(0.56f, 0.34f, 0.18f) };
+                case MapLayout.Woods:
+                    return new[] { new Color(0.22f, 0.36f, 0.18f), new Color(0.27f, 0.39f, 0.17f), new Color(0.2f, 0.33f, 0.2f) };
+                case MapLayout.Port:
+                    return new[] { new Color(0.3f, 0.38f, 0.22f), new Color(0.34f, 0.4f, 0.24f) };
+                default:
+                    return new[] { new Color(0.25f, 0.4f, 0.2f), new Color(0.3f, 0.42f, 0.19f), new Color(0.23f, 0.37f, 0.21f) };
+            }
+        }
+
+        static readonly Color Bark = new Color(0.36f, 0.28f, 0.21f);
+        static readonly Color EndGrain = new Color(0.66f, 0.53f, 0.37f);
+        static readonly Color Rubber = new Color(0.08f, 0.08f, 0.09f);
+
+        // ── 나무 ─────────────────────────────
+
+        void BuildTree(Vector3 p)
+        {
+            float s = R(2.6f, 3.6f); // 지도 배치 난수: 예전과 같은 횟수만 뽑는다
+            var root = new GameObject("나무").transform;
+            root.SetParent(transform, false);
+            root.position = p;
+            var cap = root.gameObject.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0, 1.5f, 0);
+            cap.height = 3f;
+            cap.radius = 0.2f;
+            root.gameObject.AddComponent<Occluder>();
+
+            float coniferChance = Map.Layout == MapLayout.Woods ? 0.6f : Map.Layout == MapLayout.Residential ? 0.08f : 0.18f;
+            bool conifer = DC(coniferChance);
+            m_Kit.At(p);
+            var bark = Vary(Bark, 0.12f);
+            float yaw = D(0, 360);
+            var crown = m_Kit.Textured ? new SurfMesh() : null;
+            int seed = DI(1, 100000);
+
+            if (conifer)
+            {
+                var green = Vary(Map.Night ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
+                float H = s * D(1.7f, 2.2f);
+                float trunkH = H * 0.4f;
+                m_Kit.Cyl(p + Vector3.up * trunkH * 0.5f, Quaternion.identity, trunkH, 0.2f, 0.12f, 7, bark, Surf.Bark);
+                int tiers = DI(3, 5);
+                for (int i = 0; i < tiers; i++)
+                {
+                    float t = i / (float)tiers;
+                    float rad = s * 0.58f * (1f - t * 0.72f) * D(0.92f, 1.08f);
+                    float h = H * (0.42f - t * 0.08f);
+                    float y = H * 0.22f + (H * 0.62f) * t + h * 0.5f;
+                    var rot = Quaternion.Euler(D(-4, 4), yaw + i * 23f, D(-4, 4));
+                    var col = Color.Lerp(green, green * 1.25f, t);
+                    if (crown != null) crown.Cyl(p + Vector3.up * y, rot, h, rad, 0f, 9, col, 0.9f, null, true);
+                    else m_Kit.Cyl(p + Vector3.up * y, rot, h, rad, 0f, 9, col, Surf.Leaf);
+                }
+            }
+            else
+            {
+                var leaves = LeafColors();
+                var green = Vary(PickD(leaves), 0.08f);
+                float k = s / 3.1f;
+                float trunkH = D(2.2f, 2.9f) * k;
+                var lean = Quaternion.Euler(D(-5, 5), 0, D(-5, 5));
+                var top = p + lean * Vector3.up * trunkH;
+                m_Kit.Cyl(p + Vector3.up * 0.16f, Quaternion.identity, 0.32f, 0.3f * k, 0.2f * k, 7, bark * 0.9f, Surf.Bark);
+                m_Kit.Cyl((p + top) * 0.5f, lean, trunkH, 0.2f * k, 0.13f * k, 7, bark, Surf.Bark);
+                int branches = DI(2, 4);
+                for (int i = 0; i < branches; i++)
+                {
+                    var br = Quaternion.Euler(0, yaw + i * 360f / branches + D(-20, 20), -D(35, 55));
+                    float len = s * D(0.35f, 0.5f);
+                    var from = p + lean * Vector3.up * trunkH * D(0.7f, 0.95f);
+                    m_Kit.Cyl(from + br * Vector3.up * len * 0.5f, br, len, 0.08f * k, 0.04f, 5, bark, Surf.Bark);
+                }
+                float ch = trunkH + s * 0.3f;
+                var under = Color.Lerp(green, Color.black, 0.45f);
+                void Clump(Vector3 c, Vector3 size, Color col)
+                {
+                    if (crown != null) crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 1f, seed++, 0.2f, false, Color.Lerp(col, Color.black, 0.45f));
+                    else m_Kit.Blob(c, size, Quaternion.identity, col, Surf.Leaf, 1f, seed++, 0.2f, false, under);
+                }
+                var mid = new Vector3(top.x, p.y + ch, top.z);
+                Clump(mid, new Vector3(s * 0.95f, s * 0.72f, s * 0.95f), green);
+                int n = DI(4, 7);
+                for (int i = 0; i < n; i++)
+                {
+                    float a = (yaw + i * 360f / n + D(-25, 25)) * Mathf.Deg2Rad;
+                    float r = s * D(0.3f, 0.45f);
+                    var c = mid + new Vector3(Mathf.Cos(a) * r, s * D(-0.22f, 0.25f), Mathf.Sin(a) * r);
+                    float sz = s * D(0.5f, 0.72f);
+                    Clump(c, new Vector3(sz, sz * D(0.7f, 0.85f), sz), Vary(Color.Lerp(green, PickD(leaves), 0.3f), 0.1f));
+                }
+                Clump(mid + Vector3.up * s * 0.34f, new Vector3(s * 0.6f, s * 0.48f, s * 0.6f), green * 1.12f);
+            }
+
+            if (crown != null)
+            {
+                // 잎은 나무마다 따로 그린다 (사람을 가릴 때 이 나무만 숨기도록)
+                var local = crown.Bake("나무 잎");
+                // 세계 좌표로 만들었으므로 뿌리 자리를 빼서 지역 좌표로 옮긴다
+                var v = local.vertices;
+                for (int i = 0; i < v.Length; i++) v[i] -= p;
+                local.vertices = v;
+                local.RecalculateBounds();
+                m_Meshes.Add(local);
+                root.gameObject.AddComponent<MeshFilter>().sharedMesh = local;
+                var mr = root.gameObject.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = Surfaces.Painted(Surf.Leaf);
+                mr.lightProbeUsage = LightProbeUsage.Off;
+                mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
+        }
+
+        // ── 바위·차량 잔해·방호벽 ─────────────────
+
+        /// <summary>숲의 바위 (배치 난수는 예전과 같은 순서로 뽑는다).</summary>
+        void BuildRock(Vector3 p, float s)
+        {
+            var scale = new Vector3(s * R(1f, 1.5f), s * 0.8f, s);
+            var rot = Quaternion.Euler(R(-10, 10), R(0, 360), R(-10, 10));
+            var center = p + Vector3.up * s * 0.3f;
+            var col = new GameObject("바위");
+            col.transform.SetParent(transform, false);
+            col.transform.SetPositionAndRotation(center, rot);
+            col.transform.localScale = scale;
+            col.AddComponent<SphereCollider>();
+            m_Kit.At(p);
+            var stone = Vary(new Color(0.47f, 0.47f, 0.45f), 0.1f);
+            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), Map.Layout == MapLayout.Woods ? 0.45f : 0.15f);
+            m_Kit.Blob(center, scale * 0.98f, rot, moss, Surf.Rock, 1f, DI(1, 99999), 0.24f, true, stone * 0.7f);
+            for (int i = DI(1, 4); i > 0; i--)
+            {
+                float a = D(0, Mathf.PI * 2f), d = s * D(0.55f, 0.85f), z = D(0.25f, 0.6f);
+                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, z * 0.25f, Mathf.Sin(a) * d), new Vector3(z * 1.3f, z * 0.7f, z), Quaternion.Euler(0, D(0, 360), 0),
+                    Vary(stone, 0.1f), Surf.Rock, 1f, DI(1, 99999), 0.3f, true, stone * 0.7f);
+            }
+        }
+
+        void BuildCar(Vector3 p, float yaw)
+        {
+            var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
+            var f = new Fr(p, yaw);
+            // 충돌체는 예전과 같은 크기 (엄폐 판정이 바뀌지 않게)
+            m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), f.R);
+            m_Kit.Solid(f.W(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), f.R);
+            m_Kit.At(p);
+            if (DC(0.3f)) c = new Color(0.42f, 0.27f, 0.18f); // 녹슨 차
+            else c = Color.Lerp(c, new Color(0.45f, 0.45f, 0.45f), D(0.1f, 0.4f)); // 빛바랜 칠
+            if (DC(0.25f)) c = PickD(new[] { new Color(0.75f, 0.74f, 0.7f), new Color(0.6f, 0.55f, 0.3f), new Color(0.28f, 0.38f, 0.3f) });
+            var lr = f.R * Quaternion.Euler(D(-2f, 2f), 0, D(-3.5f, 3.5f)); // 바퀴가 빠져 살짝 기운 차체
+            var lf = new Fr(p, 0) { R = lr };
+            var dark = new Color(0.12f, 0.12f, 0.13f);
+            var glass = new Color(0.1f, 0.13f, 0.16f);
+            m_Kit.Box(lf.W(0, 0.6f, 0), new Vector3(1.9f, 0.56f, 4.3f), lr, c, Surf.Metal, 0.35f);
+            m_Kit.Box(lf.W(0, 0.9f, 1.45f), new Vector3(1.84f, 0.12f, 1.3f), lr * Quaternion.Euler(4, 0, 0), c * 1.05f, Surf.Metal, 0.35f);
+            // 객실: 창유리와 기둥, 지붕
+            m_Kit.Box(lf.W(0, 1.2f, -0.3f), new Vector3(1.66f, 0.52f, 2.1f), lr, glass, Surf.Metal, 0f);
+            m_Kit.Box(lf.W(0, 1.5f, -0.3f), new Vector3(1.72f, 0.1f, 2.0f), lr, c * 0.95f, Surf.Metal, 0.35f);
+            foreach (float z in new[] { -1.3f, 0.7f })
+                foreach (float x in new[] { -0.82f, 0.82f })
+                    m_Kit.Box(lf.W(x, 1.2f, z), new Vector3(0.08f, 0.55f, 0.12f), lr, c * 0.85f, Surf.Metal, 0.3f);
+            // 범퍼·전조등·후미등
+            m_Kit.Box(lf.W(0, 0.38f, 2.18f), new Vector3(1.95f, 0.2f, 0.12f), lr, dark, Surf.Metal, 0.3f);
+            m_Kit.Box(lf.W(0, 0.38f, -2.18f), new Vector3(1.95f, 0.2f, 0.12f), lr, dark, Surf.Metal, 0.3f);
+            foreach (float x in new[] { -0.7f, 0.7f })
+            {
+                m_Kit.Box(lf.W(x, 0.7f, 2.16f), new Vector3(0.36f, 0.14f, 0.04f), lr, new Color(0.82f, 0.82f, 0.75f), Surf.Metal, 0f);
+                m_Kit.Box(lf.W(x, 0.72f, -2.16f), new Vector3(0.32f, 0.12f, 0.04f), lr, new Color(0.5f, 0.1f, 0.08f), Surf.Metal, 0f);
+            }
+            // 바퀴 (하나쯤 빠져 있다)
+            int missing = DC(0.4f) ? DI(0, 4) : -1;
+            for (int i = 0; i < 4; i++)
+            {
+                if (i == missing) continue;
+                var wp = lf.W(i < 2 ? -0.88f : 0.88f, 0.33f, i % 2 == 0 ? 1.35f : -1.35f);
+                m_Kit.Cyl(wp, lr * Quaternion.Euler(0, 0, 90), 0.26f, 0.34f, 0.34f, 10, Rubber, Surf.Metal, 0.2f, new Color(0.35f, 0.35f, 0.36f), true);
+            }
+            // 깨진 유리 조각·녹 자국
+            if (DC(0.5f)) m_Kit.Box(f.W(D(-1.5f, 1.5f), 0.02f, D(-2.5f, 2.5f)), new Vector3(0.6f, 0.02f, 0.5f), Quaternion.Euler(0, D(0, 360), 0), new Color(0.32f, 0.36f, 0.38f), Surf.Concrete, 0.3f);
+        }
+
+        void BuildBarrier(Vector3 p, float yaw)
+        {
+            var f = new Fr(p, yaw);
+            m_Kit.Solid(f.W(0, 0.525f, 0), new Vector3(2.4f, 1.05f, 0.55f), f.R);
+            m_Kit.At(p);
+            var con = Vary(new Color(0.62f, 0.61f, 0.58f), 0.06f);
+            var r = f.R * Quaternion.Euler(0, D(-2, 2), 0);
+            // 뉴저지 방호벽: 아래가 넓고 위로 좁아진다
+            m_Kit.Box(f.W(0, 0.14f, 0), new Vector3(2.4f, 0.28f, 0.62f), r, con * 0.92f, Surf.Concrete);
+            m_Kit.Box(f.W(0, 0.45f, 0), new Vector3(2.4f, 0.36f, 0.44f), r, con, Surf.Concrete);
+            m_Kit.Box(f.W(0, 0.83f, 0), new Vector3(2.38f, 0.42f, 0.27f), r, con * 1.04f, Surf.Concrete);
+            // 지게차 구멍
+            m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(2.42f, 0.1f, 0.3f), r, new Color(0.15f, 0.15f, 0.15f), Surf.Concrete, 0.2f);
+            if (Map.Layout != MapLayout.Woods && DC(0.4f))
+            {
+                // 붉은·흰 줄무늬
+                for (int i = 0; i < 4; i++)
+                {
+                    var stripe = i % 2 == 0 ? new Color(0.66f, 0.18f, 0.14f) : new Color(0.82f, 0.8f, 0.76f);
+                    m_Kit.Box(f.W(-0.9f + i * 0.6f, 0.83f, 0), new Vector3(0.6f, 0.36f, 0.29f), r, stripe, Surf.Concrete, 0.6f);
+                }
+            }
+        }
+
+        // ── 길가 시설 ─────────────────────────────
+
+        void BuildLamp(Vector3 p, float yaw)
+        {
+            var f = new Fr(p, yaw);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.3f, 3f, 0.3f), f.R);
+            m_Kit.At(p);
+            var pole = Map.Layout == MapLayout.Port ? new Color(0.55f, 0.5f, 0.3f) : new Color(0.34f, 0.38f, 0.37f);
+            m_Kit.Cyl(f.W(0, 0.25f, 0), Quaternion.identity, 0.5f, 0.2f, 0.17f, 8, m_Look.Concrete, Surf.Concrete);
+            m_Kit.Cyl(f.W(0, 3.4f, 0), Quaternion.identity, 6.2f, 0.09f, 0.065f, 8, pole, Surf.Metal, 0.5f);
+            var arm = f.R * Quaternion.Euler(80, 0, 0);
+            m_Kit.Cyl(f.W(0, 6.55f, 0.7f), arm, 1.45f, 0.045f, 0.04f, 6, pole, Surf.Metal, 0.5f);
+            m_Kit.Box(f.W(0, 6.62f, 1.45f), new Vector3(0.34f, 0.14f, 0.7f), f.R, pole * 0.8f, Surf.Metal, 0.4f);
+            var glow = Map.Night ? new Color(1f, 0.92f, 0.7f) : new Color(0.85f, 0.85f, 0.8f);
+            m_Kit.Box(f.W(0, 6.54f, 1.45f), new Vector3(0.26f, 0.04f, 0.56f), f.R, glow, Surf.Metal, 0f);
+            m_Props.Add(new Vector3(p.x, p.z, 0.4f));
+        }
+
+        /// <summary>높은 투광등 (항구).</summary>
+        void BuildMastLight(Vector3 p, float yaw)
+        {
+            var f = new Fr(p, yaw);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.5f, 3f, 0.5f), f.R);
+            m_Kit.At(p);
+            var steel = new Color(0.55f, 0.56f, 0.55f);
+            m_Kit.Box(f.W(0, 0.2f, 0), new Vector3(0.9f, 0.4f, 0.9f), f.R, m_Look.Concrete, Surf.Concrete);
+            m_Kit.Cyl(f.W(0, 5.2f, 0), Quaternion.identity, 9.8f, 0.2f, 0.12f, 8, steel, Surf.Metal, 0.5f);
+            m_Kit.Box(f.W(0, 10.1f, 0), new Vector3(2.2f, 0.12f, 0.6f), f.R, steel * 0.8f, Surf.Metal, 0.4f);
+            for (int i = 0; i < 3; i++)
+            {
+                var hp = f.W(-0.75f + i * 0.75f, 10.35f, 0.1f);
+                m_Kit.Box(hp, new Vector3(0.55f, 0.4f, 0.2f), f.R * Quaternion.Euler(25, 0, 0), new Color(0.3f, 0.31f, 0.32f), Surf.Metal, 0.3f);
+                m_Kit.Box(hp + f.R * new Vector3(0, -0.04f, 0.11f), new Vector3(0.46f, 0.3f, 0.03f), f.R * Quaternion.Euler(25, 0, 0), new Color(0.9f, 0.88f, 0.78f), Surf.Metal, 0f);
+            }
+            m_Props.Add(new Vector3(p.x, p.z, 0.7f));
+        }
+
+        /// <summary>전봇대 하나. 전선이 걸리는 세 점(세계 좌표)을 돌려준다.</summary>
+        Vector3[] BuildPole(Vector3 p, Vector3 lineDir)
+        {
+            float yaw = Mathf.Atan2(lineDir.x, lineDir.z) * Mathf.Rad2Deg;
+            var f = new Fr(p, yaw);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.34f, 3f, 0.34f), f.R);
+            m_Kit.At(p);
+            bool wooden = Map.Layout == MapLayout.Woods;
+            var body = wooden ? new Color(0.36f, 0.27f, 0.2f) : new Color(0.64f, 0.63f, 0.6f);
+            m_Kit.Cyl(f.W(0, 4.25f, 0), Quaternion.identity, 8.5f, 0.17f, 0.12f, 8, body, wooden ? Surf.Bark : Surf.Concrete, wooden ? 1f : 0.7f);
+            var steel = new Color(0.3f, 0.31f, 0.32f);
+            m_Kit.Box(f.W(0, 7.7f, 0), new Vector3(2.0f, 0.12f, 0.12f), f.R, steel, Surf.Metal, 0.4f);
+            m_Kit.Box(f.W(0.35f, 7.45f, 0), new Vector3(0.05f, 0.5f, 0.05f), f.R * Quaternion.Euler(0, 0, 40), steel, Surf.Metal, 0.4f);
+            m_Kit.Box(f.W(-0.35f, 7.45f, 0), new Vector3(0.05f, 0.5f, 0.05f), f.R * Quaternion.Euler(0, 0, -40), steel, Surf.Metal, 0.4f);
+            var pts = new Vector3[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -0.85f + i * 0.85f;
+                m_Kit.Cyl(f.W(x, 7.86f, 0), Quaternion.identity, 0.2f, 0.06f, 0.045f, 6, new Color(0.85f, 0.84f, 0.8f), Surf.Plaster, 0f);
+                pts[i] = f.W(x, 7.95f, 0);
+            }
+            if (!wooden && DC(0.3f))
+            {
+                // 변압기
+                m_Kit.Cyl(f.W(0, 6.3f, -0.42f), Quaternion.identity, 0.85f, 0.27f, 0.27f, 10, new Color(0.5f, 0.52f, 0.52f), Surf.Metal, 0.5f, new Color(0.38f, 0.4f, 0.4f));
+            }
+            // 발판 못
+            for (int i = 0; i < 5; i++)
+                m_Kit.Box(f.W(0, 2.6f + i * 0.9f, 0), new Vector3(0.04f, 0.04f, 0.5f), f.R * Quaternion.Euler(0, i % 2 == 0 ? 0 : 90, 0), steel, Surf.Metal, 0.2f);
+            m_Props.Add(new Vector3(p.x, p.z, 0.4f));
+            return pts;
+        }
+
+        /// <summary>처진 전선 (그림자 없음).</summary>
+        void Wire(Vector3 a, Vector3 b)
+        {
+            m_Kit.At((a + b) * 0.5f);
+            m_Kit.Shadow = false;
+            const int Seg = 5;
+            float sag = Vector3.Distance(a, b) * 0.035f;
+            var prev = a;
+            for (int i = 1; i <= Seg; i++)
+            {
+                float t = i / (float)Seg;
+                var q = Vector3.Lerp(a, b, t) + Vector3.down * sag * 4f * t * (1f - t);
+                var d = q - prev;
+                m_Kit.Box((prev + q) * 0.5f, new Vector3(0.035f, 0.035f, d.magnitude + 0.02f), Quaternion.LookRotation(d), new Color(0.08f, 0.08f, 0.09f), Surf.Metal, 0f);
+                prev = q;
+            }
+            m_Kit.Shadow = true;
+        }
+
+        // ── 작은 소품 ─────────────────────────────
+
+        /// <summary>부서진 울타리 조각. 공장·항구는 철망, 나머지는 나무 판자.</summary>
+        float BuildFence(Vector3 p, float yaw)
+        {
+            var f = new Fr(p, yaw);
+            float L = D(3f, 4.6f);
+            m_Kit.At(p);
+            m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(L, 1.2f, 0.15f), f.R);
+            bool wire = Map.Layout == MapLayout.Factory || Map.Layout == MapLayout.Port;
+            if (wire)
+            {
+                var steel = new Color(0.46f, 0.48f, 0.48f);
+                int posts = Mathf.RoundToInt(L / 2f) + 1;
+                for (int i = 0; i < posts; i++)
+                {
+                    float x = -L * 0.5f + L * i / (posts - 1);
+                    var tilt = i == posts - 1 && DC(0.5f) ? Quaternion.Euler(0, 0, D(-18, 18)) : Quaternion.identity;
+                    m_Kit.Cyl(f.W(x, 0.9f, 0), f.R * tilt, 1.8f, 0.04f, 0.04f, 6, steel, Surf.Metal, 0.4f);
+                }
+                m_Kit.Box(f.W(0, 1.78f, 0), new Vector3(L, 0.05f, 0.05f), f.R, steel, Surf.Metal, 0.4f);
+                float tear = D(-L * 0.3f, L * 0.3f);
+                for (float x = -L * 0.5f + 0.1f; x < L * 0.5f; x += 0.16f)
+                {
+                    float h = Mathf.Abs(x - tear) < 0.5f ? D(0.4f, 1f) : 1.7f;
+                    m_Kit.Box(f.W(x, 0.05f + h * 0.5f, 0.02f), new Vector3(0.012f, h, 0.012f), f.R, steel * 0.85f, Surf.Metal, 0f);
+                }
+                for (float y = 0.3f; y < 1.75f; y += 0.3f)
+                    m_Kit.Box(f.W(0, y, 0.02f), new Vector3(L, 0.012f, 0.012f), f.R, steel * 0.85f, Surf.Metal, 0f);
+            }
+            else
+            {
+                var wood = Map.Layout == MapLayout.Residential && DC(0.4f) ? new Color(0.8f, 0.78f, 0.72f) : Vary(new Color(0.52f, 0.43f, 0.33f), 0.1f);
+                int posts = Mathf.RoundToInt(L / 1.3f) + 1;
+                for (int i = 0; i < posts; i++)
+                {
+                    float x = -L * 0.5f + L * i / (posts - 1);
+                    var tilt = DC(0.25f) ? Quaternion.Euler(D(-8, 8), 0, D(-12, 12)) : Quaternion.identity;
+                    m_Kit.Box(f.W(x, 0.6f, 0), new Vector3(0.12f, 1.25f, 0.12f), f.R * tilt, wood * 0.85f, Surf.Wood, 0.5f);
+                }
+                float brk = D(-L * 0.3f, L * 0.3f);
+                foreach (float y in new[] { 0.35f, 0.9f })
+                {
+                    m_Kit.Box(f.W((-L * 0.5f + brk - 0.3f) * 0.5f, y, 0.08f), new Vector3(brk - 0.3f + L * 0.5f, 0.08f, 0.04f), f.R, wood * 0.9f, Surf.Wood, 0.4f);
+                    if (y > 0.5f && DC(0.5f))
+                        m_Kit.Box(f.W(brk + 0.3f + 0.4f, y - 0.25f, 0.08f), new Vector3(0.9f, 0.08f, 0.04f), f.R * Quaternion.Euler(0, 0, -30), wood * 0.9f, Surf.Wood, 0.4f);
+                    else
+                        m_Kit.Box(f.W((brk + 0.3f + L * 0.5f) * 0.5f, y, 0.08f), new Vector3(L * 0.5f - brk - 0.3f, 0.08f, 0.04f), f.R, wood * 0.9f, Surf.Wood, 0.4f);
+                }
+                for (float x = -L * 0.5f + 0.1f; x < L * 0.5f; x += 0.19f)
+                {
+                    if (Mathf.Abs(x - brk) < 0.35f || DC(0.18f))
+                    {
+                        // 떨어진 판자
+                        if (DC(0.3f)) m_Kit.Box(f.W(x + D(-0.3f, 0.3f), 0.03f, D(0.3f, 0.9f)), new Vector3(0.1f, 0.03f, 1f), f.R * Quaternion.Euler(0, D(-40, 40), 0), wood, Surf.Wood, 0.4f);
+                        continue;
+                    }
+                    float h = D(0.95f, 1.12f);
+                    m_Kit.Box(f.W(x, h * 0.5f, 0.11f), new Vector3(0.11f, h, 0.025f), f.R * Quaternion.Euler(0, 0, D(-3, 3)), Vary(wood, 0.06f), Surf.Wood, 0.35f);
+                }
+            }
+            return L * 0.5f;
+        }
+
+        void BuildTrash(Vector3 p)
+        {
+            m_Kit.At(p);
+            Color[] bags = { new Color(0.1f, 0.1f, 0.11f), new Color(0.16f, 0.22f, 0.16f), new Color(0.2f, 0.24f, 0.3f), new Color(0.62f, 0.6f, 0.55f) };
+            int n = DI(3, 7);
+            for (int i = 0; i < n; i++)
+            {
+                float a = D(0, Mathf.PI * 2f), d = D(0f, 0.75f), s = D(0.5f, 0.78f);
+                var c = PickD(bags);
+                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, s * 0.33f, Mathf.Sin(a) * d), new Vector3(s, s * D(0.7f, 0.95f), s * D(0.8f, 1f)), Quaternion.Euler(D(-10, 10), D(0, 360), 0),
+                    c, Surf.Plaster, 0.25f, DI(1, 99999), 0.15f, false, c * 0.6f);
+            }
+            var card = new Color(0.58f, 0.45f, 0.31f);
+            for (int i = DI(1, 4); i > 0; i--)
+            {
+                var s = new Vector3(D(0.35f, 0.6f), D(0.25f, 0.45f), D(0.35f, 0.6f));
+                if (DC(0.3f)) s.y = 0.03f;
+                m_Kit.Box(p + new Vector3(D(-1f, 1f), s.y * 0.5f, D(-1f, 1f)), s, Quaternion.Euler(D(-6, 6), D(0, 360), D(-6, 6)), Vary(card, 0.1f), Surf.Plaster, 0.5f);
+            }
+            Color[] bits = { new Color(0.7f, 0.2f, 0.15f), new Color(0.75f, 0.75f, 0.7f), new Color(0.2f, 0.4f, 0.6f), new Color(0.75f, 0.65f, 0.2f) };
+            for (int i = DI(4, 9); i > 0; i--)
+                m_Kit.Box(p + new Vector3(D(-1.4f, 1.4f), 0.04f, D(-1.4f, 1.4f)), new Vector3(D(0.06f, 0.2f), 0.07f, D(0.06f, 0.25f)), Quaternion.Euler(0, D(0, 360), 0), PickD(bits), Surf.Plaster, 0.2f);
+        }
+
+        static readonly Color[] s_DrumColors =
+        {
+            new Color(0.18f, 0.3f, 0.5f), new Color(0.55f, 0.16f, 0.12f), new Color(0.35f, 0.38f, 0.22f), new Color(0.45f, 0.28f, 0.18f), new Color(0.7f, 0.55f, 0.15f),
+        };
+
+        void Drum(Vector3 p, Color c, bool lying, float yaw)
+        {
+            if (lying)
+            {
+                var r = Quaternion.Euler(0, yaw, 90);
+                var at = p + Vector3.up * 0.29f;
+                m_Kit.Cyl(at, r, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.75f, true);
+                m_Kit.Solid(at, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0));
+                return;
+            }
+            m_Kit.Cyl(p + Vector3.up * 0.44f, Quaternion.identity, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.7f);
+            foreach (float y in new[] { 0.3f, 0.6f, 0.87f })
+                m_Kit.Cyl(p + Vector3.up * y, Quaternion.identity, 0.03f, 0.305f, 0.305f, 10, c * 0.8f, Surf.Metal, 0.5f);
+            m_Kit.Box(p + new Vector3(0.12f, 0.9f, 0.08f), new Vector3(0.07f, 0.03f, 0.07f), Quaternion.identity, new Color(0.25f, 0.25f, 0.25f), Surf.Metal, 0.2f);
+            m_Kit.Solid(p + Vector3.up * 0.45f, new Vector3(0.58f, 0.9f, 0.58f), Quaternion.identity);
+        }
+
+        float BuildDrums(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            int n = DI(1, 5);
+            var main = PickD(s_DrumColors);
+            for (int i = 0; i < n; i++)
+            {
+                var c = DC(0.7f) ? Vary(main, 0.08f) : PickD(s_DrumColors);
+                Vector3 at = f.W((i % 2) * 0.64f - 0.32f, 0, (i / 2) * 0.64f - 0.32f) + new Vector3(D(-0.04f, 0.04f), 0, D(-0.04f, 0.04f));
+                if (n == 1) at = p;
+                Drum(at, c, false, 0);
+            }
+            if (DC(0.35f)) Drum(f.W(D(-0.3f, 0.3f), 0, 1.25f), PickD(s_DrumColors), true, yaw + D(60, 120));
+            return 1.2f;
+        }
+
+        void Crate(Vector3 c, float s, Quaternion r, Color wood)
+        {
+            m_Kit.Box(c, new Vector3(s, s, s), r, wood, Surf.Wood, 0.8f);
+            var dark = wood * 0.72f;
+            // 테두리 각목
+            foreach (float y in new[] { -s * 0.42f, s * 0.42f })
+            {
+                m_Kit.Box(c + r * new Vector3(0, y, 0), new Vector3(s + 0.03f, 0.1f, s + 0.03f), r, dark, Surf.Wood, 0.6f);
+            }
+            m_Kit.Box(c, new Vector3(s + 0.03f, s * 0.9f, 0.1f), r * Quaternion.Euler(0, 0, 45), dark, Surf.Wood, 0.5f);
+            m_Kit.Box(c, new Vector3(0.1f, s * 0.9f, s + 0.03f), r * Quaternion.Euler(45, 0, 0), dark, Surf.Wood, 0.5f);
+            m_Kit.Solid(c, new Vector3(s, s, s), r);
+        }
+
+        void Pallet(Vector3 p, Quaternion r, Color wood)
+        {
+            for (int i = 0; i < 3; i++) m_Kit.Box(p + r * new Vector3(-0.5f + i * 0.5f, 0.05f, 0), new Vector3(0.1f, 0.1f, 1.2f), r, wood * 0.8f, Surf.Wood, 0.5f);
+            for (int i = 0; i < 5; i++) m_Kit.Box(p + r * new Vector3(0, 0.12f, -0.5f + i * 0.25f), new Vector3(1.1f, 0.03f, 0.16f), r, wood, Surf.Wood, 0.5f);
+        }
+
+        float BuildCrates(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            var wood = Vary(new Color(0.6f, 0.47f, 0.32f), 0.1f);
+            if (DC(0.35f))
+            {
+                // 팔레트 더미
+                int n = DI(3, 8);
+                for (int i = 0; i < n; i++) Pallet(p + Vector3.up * i * 0.15f, f.R * Quaternion.Euler(0, D(-6, 6), 0), Vary(wood, 0.08f));
+                m_Kit.Solid(p + Vector3.up * n * 0.075f, new Vector3(1.15f, n * 0.15f, 1.2f), f.R);
+                if (DC(0.5f)) Pallet(f.W(1.4f, 0, 0) + Vector3.up * 0.35f, f.R * Quaternion.Euler(0, 0, 75), wood);
+                return 1f;
+            }
+            int bottom = DI(1, 4);
+            float s0 = DC(0.5f) ? 0.95f : 1.1f;
+            for (int i = 0; i < bottom; i++)
+            {
+                var c = f.W(-((bottom - 1) * 0.55f) + i * 1.12f, s0 * 0.5f, D(-0.08f, 0.08f));
+                Crate(c, s0, f.R * Quaternion.Euler(0, D(-7, 7), 0), Vary(wood, 0.08f));
+                if (i < bottom - 1 && DC(0.5f) || bottom == 1 && DC(0.4f))
+                {
+                    float s1 = s0 * D(0.75f, 0.95f);
+                    Crate(c + f.R * new Vector3(bottom == 1 ? 0 : 0.56f, s0 * 0.5f + s1 * 0.5f, 0), s1, f.R * Quaternion.Euler(0, D(-15, 15), 0), Vary(wood, 0.08f));
+                }
+            }
+            return 0.6f + bottom * 0.56f;
+        }
+
+        float BuildTires(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            int stacks = DI(1, 4);
+            for (int s = 0; s < stacks; s++)
+            {
+                var b = f.W(-((stacks - 1) * 0.4f) + s * 0.8f, 0, D(-0.1f, 0.1f));
+                int n = DI(1, 6);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = b + new Vector3(D(-0.04f, 0.04f), 0.125f + i * 0.24f, D(-0.04f, 0.04f));
+                    m_Kit.Cyl(c, Quaternion.Euler(D(-2, 2), 0, D(-2, 2)), 0.24f, 0.37f, 0.37f, 12, Rubber, Surf.Metal, 0.25f, new Color(0.13f, 0.13f, 0.14f));
+                    m_Kit.Cyl(c + Vector3.up * 0.005f, Quaternion.identity, 0.24f, 0.2f, 0.2f, 10, new Color(0.03f, 0.03f, 0.03f), Surf.Metal, 0f);
+                }
+                if (n * 0.24f > 0.4f) m_Kit.Solid(b + Vector3.up * n * 0.12f, new Vector3(0.74f, n * 0.24f, 0.74f), f.R);
+            }
+            if (DC(0.5f))
+            {
+                // 기대어 선 타이어
+                var lean = f.R * Quaternion.Euler(70, D(-20, 20), 90);
+                m_Kit.Cyl(f.W(D(-0.5f, 0.5f), 0.36f, 0.85f), lean, 0.24f, 0.37f, 0.37f, 12, Rubber, Surf.Metal, 0.25f, new Color(0.13f, 0.13f, 0.14f), true);
+            }
+            return 0.5f + stacks * 0.4f;
+        }
+
+        void BuildBush(Vector3 p, float size, float yaw, float stretch = 1f)
+        {
+            m_Kit.At(p);
+            var leaves = LeafColors();
+            var green = Vary(PickD(leaves), 0.1f);
+            var f = new Fr(p, yaw);
+            int n = DI(3, 6) + Mathf.RoundToInt(stretch - 1f) * 2;
+            for (int i = 0; i < n; i++)
+            {
+                float s = size * D(0.55f, 0.85f);
+                var c = f.W(D(-0.4f, 0.4f) * size * stretch, s * 0.32f, D(-0.3f, 0.3f) * size);
+                var col = Vary(Color.Lerp(green, PickD(leaves), 0.25f), 0.08f);
+                m_Kit.Blob(c, new Vector3(s, s * D(0.6f, 0.8f), s), Quaternion.Euler(0, D(0, 360), 0), col, Surf.Leaf, 1f, DI(1, 99999), 0.25f, false, Color.Lerp(col, Color.black, 0.5f));
+            }
+        }
+
+        void BuildLog(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            float len = D(2.4f, 4.2f), r = D(0.22f, 0.34f);
+            var rot = Quaternion.Euler(0, yaw, 90);
+            var c = p + Vector3.up * r * 0.9f;
+            var bark = Vary(Bark, 0.12f);
+            m_Kit.Cyl(c, rot, len, r, r * 0.85f, 8, bark, Surf.Bark, 1f, EndGrain, true);
+            if (DC(0.6f)) m_Kit.Cyl(c + Quaternion.Euler(0, yaw, 0) * new Vector3(D(-0.6f, 0.6f), r * 0.6f, 0) + Vector3.up * 0.2f, Quaternion.Euler(D(-30, 30), yaw, 0), 0.6f, 0.06f, 0.03f, 5, bark, Surf.Bark);
+            m_Kit.Solid(c, new Vector3(len, r * 1.8f, r * 1.8f), Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(0, 0, 0));
+        }
+
+        void BuildStump(Vector3 p)
+        {
+            m_Kit.At(p);
+            float r = D(0.28f, 0.42f), h = D(0.3f, 0.55f);
+            m_Kit.Cyl(p + Vector3.up * h * 0.5f, Quaternion.Euler(D(-4, 4), D(0, 360), D(-4, 4)), h, r * 1.15f, r, 8, Vary(Bark, 0.12f), Surf.Bark, 1f, EndGrain);
+            m_Kit.Solid(p + Vector3.up * h * 0.5f, new Vector3(r * 1.8f, h, r * 1.8f), Quaternion.identity);
+        }
+
+        float BuildFirewood(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            int rows = DI(2, 5);
+            float w = 1.6f;
+            for (int row = 0; row < rows; row++)
+                for (float x = -w * 0.5f + 0.13f + (row % 2) * 0.12f; x < w * 0.5f - 0.1f; x += 0.25f)
+                    m_Kit.Cyl(f.W(x, 0.13f + row * 0.22f, D(-0.03f, 0.03f)), f.R * Quaternion.Euler(90, 0, 0), 0.6f, 0.12f, 0.12f, 6, Vary(Bark, 0.15f), Surf.Bark, 1f, EndGrain, true);
+            m_Kit.Solid(f.W(0, rows * 0.11f, 0), new Vector3(w, rows * 0.22f, 0.6f), f.R);
+            return 0.9f;
+        }
+
+        void BuildRubble(Vector3 p)
+        {
+            m_Kit.At(p);
+            var con = m_Look.Concrete;
+            for (int i = DI(5, 10); i > 0; i--)
+            {
+                float s = D(0.18f, 0.6f), a = D(0, Mathf.PI * 2f), d = D(0, 0.9f);
+                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, s * 0.25f, Mathf.Sin(a) * d), new Vector3(s * D(1f, 1.6f), s * 0.7f, s), Quaternion.Euler(0, D(0, 360), 0),
+                    Vary(con, 0.12f), Surf.Concrete, 0.8f, DI(1, 99999), 0.35f, true, con * 0.7f);
+            }
+            for (int i = DI(2, 6); i > 0; i--)
+                m_Kit.Box(p + new Vector3(D(-1f, 1f), 0.05f, D(-1f, 1f)), new Vector3(0.22f, 0.07f, 0.1f), Quaternion.Euler(0, D(0, 360), D(-20, 20)), Vary(new Color(0.6f, 0.34f, 0.27f), 0.1f), Surf.Brick, 0.3f);
+            for (int i = DI(1, 4); i > 0; i--)
+                m_Kit.Box(p + new Vector3(D(-0.5f, 0.5f), 0.4f, D(-0.5f, 0.5f)), new Vector3(0.025f, 0.9f, 0.025f), Quaternion.Euler(D(-40, 40), D(0, 360), D(-40, 40)), new Color(0.38f, 0.24f, 0.16f), Surf.Metal, 0.2f);
+        }
+
+        float BuildBin(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            var c = PickD(new[] { new Color(0.25f, 0.42f, 0.28f), new Color(0.35f, 0.37f, 0.4f), new Color(0.22f, 0.32f, 0.5f) });
+            int n = DI(1, 3);
+            for (int i = 0; i < n; i++)
+            {
+                var b = f.W(-((n - 1) * 0.36f) + i * 0.72f, 0, 0);
+                m_Kit.Box(b + Vector3.up * 0.45f, new Vector3(0.62f, 0.9f, 0.68f), f.R, c, Surf.Plaster, 0.3f);
+                m_Kit.Box(b + Vector3.up * 0.93f + f.R * new Vector3(0, 0, DC(0.3f) ? -0.12f : 0), new Vector3(0.66f, 0.06f, 0.74f), f.R * Quaternion.Euler(DC(0.3f) ? -25 : 0, 0, 0), c * 0.8f, Surf.Plaster, 0.3f);
+                m_Kit.Solid(b + Vector3.up * 0.45f, new Vector3(0.62f, 0.9f, 0.68f), f.R);
+            }
+            return 0.4f + n * 0.36f;
+        }
+
+        /// <summary>컨테이너 옆 화물: 비닐로 싼 짐을 얹은 팔레트, 자루.</summary>
+        float BuildCargo(Vector3 p, float yaw)
+        {
+            m_Kit.At(p);
+            var f = new Fr(p, yaw);
+            int n = DI(1, 3);
+            for (int i = 0; i < n; i++)
+            {
+                var b = f.W(-((n - 1) * 0.65f) + i * 1.3f, 0, 0);
+                var r = f.R * Quaternion.Euler(0, D(-6, 6), 0);
+                Pallet(b, r, new Color(0.62f, 0.5f, 0.35f));
+                if (DC(0.6f))
+                {
+                    float h = D(0.6f, 1.1f);
+                    var wrap = PickD(new[] { new Color(0.82f, 0.84f, 0.86f), new Color(0.3f, 0.45f, 0.6f), new Color(0.62f, 0.5f, 0.35f) });
+                    m_Kit.Box(b + Vector3.up * (0.14f + h * 0.5f), new Vector3(1.05f, h, 1.15f), r, wrap, Surf.Plaster, 0.35f);
+                    m_Kit.Box(b + Vector3.up * (0.14f + h * 0.5f), new Vector3(1.08f, h + 0.02f, 0.06f), r, new Color(0.2f, 0.2f, 0.22f), Surf.Metal, 0.2f);
+                    m_Kit.Solid(b + Vector3.up * (0.07f + h * 0.5f), new Vector3(1.1f, h + 0.14f, 1.2f), r);
+                }
+                else
+                {
+                    // 자루
+                    var sack = new Color(0.68f, 0.6f, 0.45f);
+                    for (int k = 0; k < 4; k++)
+                        m_Kit.Blob(b + r * new Vector3(k % 2 == 0 ? -0.27f : 0.27f, 0.3f + (k / 2) * 0.24f, k / 2 == 0 ? 0f : D(-0.1f, 0.1f)), new Vector3(0.5f, 0.28f, 0.9f), r, Vary(sack, 0.06f), Surf.Plaster, 0.6f, DI(1, 99999), 0.1f, false, sack * 0.7f);
+                    m_Kit.Solid(b + Vector3.up * 0.4f, new Vector3(1.1f, 0.8f, 1.2f), r);
+                }
+            }
+            return 0.7f + n * 0.65f;
+        }
+
+        void BuildTuft(Vector3 p, Color baseCol, bool flowers)
+        {
+            m_Kit.At(p);
+            m_Kit.Shadow = false;
+            int n = DI(5, 9);
+            var tip = Color.Lerp(baseCol * 1.35f, new Color(0.75f, 0.7f, 0.42f), D(0f, 0.45f));
+            float hMax = D(0.25f, 0.55f);
+            for (int i = 0; i < n; i++)
+            {
+                float a = D(0, Mathf.PI * 2f);
+                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                var root = p + dir * D(0f, 0.12f);
+                var tp = root + dir * D(0.06f, 0.2f) + Vector3.up * hMax * D(0.6f, 1f);
+                var side = new Vector3(-dir.z, 0, dir.x) * 0.035f;
+                m_Kit.Blade(root, tp, side, baseCol * 0.75f, tip, Surf.Grass, 0.35f);
+            }
+            if (flowers && DC(0.35f))
+            {
+                var fc = PickD(new[] { new Color(0.95f, 0.93f, 0.85f), new Color(0.95f, 0.82f, 0.25f), new Color(0.85f, 0.5f, 0.6f) });
+                for (int i = DI(1, 4); i > 0; i--)
+                    m_Kit.Box(p + new Vector3(D(-0.15f, 0.15f), hMax * D(0.7f, 1f), D(-0.15f, 0.15f)), new Vector3(0.07f, 0.04f, 0.07f), Quaternion.Euler(0, D(0, 90), 0), fc, Surf.Plaster, 0f);
+            }
+            m_Kit.Shadow = true;
+        }
+
+        // ── 배치 ─────────────────────────────
+
+        enum Spot { Field, Wall, Line }
+
+        static bool InBox(Vector3 p, Vector4 box, Vector2 half, float r)
+        {
+            var q = Quaternion.Euler(0, -box.w, 0) * new Vector3(p.x - box.x, 0, p.z - box.z);
+            return Mathf.Abs(q.x) < half.x + r && Mathf.Abs(q.z) < half.y + r;
+        }
+
+        bool OnRoad(Vector3 p, float r)
+        {
+            if (Map.Layout == MapLayout.Factory)
+                foreach (float c in new[] { -23f, 23f })
+                    if (Mathf.Abs(p.x - c) < 4f + r || Mathf.Abs(p.z - c) < 4f + r) return true;
+            if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 2.5f + r || Mathf.Abs(p.z - m_PathZ) < 2.5f + r)) return true;
+            return false;
+        }
+
+        bool InBuilding(Vector3 p, float r)
+        {
+            foreach (var b in m_Buildings)
+                if (Mathf.Abs(p.x - b.x) < b.z * 0.5f + r && Mathf.Abs(p.z - b.y) < b.w * 0.5f + r) return true;
+            foreach (var c in m_Containers)
+                if (InBox(p, c, new Vector2(1.25f, 3f), r)) return true;
+            return false;
+        }
+
+        /// <summary>반지름 r 인 소품을 p 에 놓아도 되는지 (길·문·탈출 지점·상자·다른 소품을 막지 않는지).</summary>
+        bool Clear(Vector3 p, float r, Spot spot)
+        {
+            float lim = HalfSize - 1f - r;
+            if (Mathf.Abs(p.x) > lim || Mathf.Abs(p.z) > lim) return false;
+            if (spot == Spot.Field && Blocked(p, r)) return false;
+            // 이미 놓인 벽·차·나무·상자 등의 충돌체와 겹치지 않게
+            if (Physics.CheckBox(new Vector3(p.x, 0.75f, p.z), new Vector3(r, 0.6f, r), Quaternion.identity, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return false;
+            if (spot != Spot.Line && OnRoad(p, r)) return false;
+            if (InBuilding(p, r + 0.2f)) return false;
+            foreach (var d in m_Doors)
+                if (new Vector2(p.x - d.x, p.z - d.z).magnitude < r + 2.8f) return false;
+            foreach (var k in m_Keep)
+                if (new Vector2(p.x - k.x, p.z - k.y).magnitude < r + k.z) return false;
+            foreach (var o in m_Props)
+                if (new Vector2(p.x - o.x, p.z - o.y).magnitude < r + o.z + 0.6f) return false;
+            return true;
+        }
+
+        void Placed(Vector3 p, float r) => m_Props.Add(new Vector3(p.x, p.z, r));
+
+        /// <summary>지도 생성 끝에 소품을 깔고 그물을 굽는다. 겉모습 난수만 쓰므로 지도 배치는 바뀌지 않는다.</summary>
+        void PlaceProps(Vector3 spawn)
+        {
+            Physics.SyncTransforms();
+            // 비워 둘 자리
+            foreach (var lc in LootContainer.All)
+                if (lc != null && lc.transform.IsChildOf(transform)) m_Keep.Add(new Vector3(lc.transform.position.x, lc.transform.position.z, 1.4f));
+            foreach (var e in Extractions) m_Keep.Add(new Vector3(e.transform.position.x, e.transform.position.z, e.Radius + 1.5f));
+            m_Keep.Add(new Vector3(spawn.x, spawn.z, 4f));
+            foreach (var s in m_EnemySpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
+            m_Keep.Add(new Vector3(m_EliteSpot.x, m_EliteSpot.z, 1.2f));
+
+            PlaceStreet();
+            PlaceAlongWalls();
+            PlaceCargo();
+            PlaceField();
+            PlaceTufts();
+            m_Kit.Bake(m_Meshes);
+        }
+
+        /// <summary>길가: 가로등과 전봇대·전선.</summary>
+        void PlaceStreet()
+        {
+            switch (Map.Layout)
+            {
+                case MapLayout.Factory:
+                    // 가로 도로에는 가로등, 세로 도로를 따라 전봇대
+                    foreach (float c in new[] { -23f, 23f })
+                    {
+                        int side = 1;
+                        for (float t = -66f; t <= 66f; t += 17f, side = -side)
+                        {
+                            if (Mathf.Abs(Mathf.Abs(t) - 23f) < 7f) continue;
+                            var p = new Vector3(t, 0, c + side * 4.8f);
+                            if (Clear(p, 0.4f, Spot.Line)) BuildLamp(p, side > 0 ? 180f : 0f);
+                        }
+                    }
+                    PoleLine(new Vector3(23f + 5.3f, 0, -70f), Vector3.forward, 140f, 16f);
+                    if (DC(0.6f)) PoleLine(new Vector3(-23f - 5.3f, 0, -70f), Vector3.forward, 140f, 16f);
+                    break;
+                case MapLayout.Residential:
+                    foreach (float c in new[] { -42f, -14f, 14f, 42f })
+                    {
+                        int side = 1;
+                        for (float t = -63f; t <= 63f; t += 14f, side = -side)
+                        {
+                            var p = new Vector3(c + side * 2.2f, 0, t);
+                            if (Clear(p, 0.4f, Spot.Line)) BuildLamp(p, side > 0 ? -90f : 90f);
+                        }
+                    }
+                    foreach (float c in new[] { -14f, 42f })
+                        PoleLine(new Vector3(-70f, 0, c + 2.4f), Vector3.right, 140f, 14f);
+                    break;
+                case MapLayout.Port:
+                    foreach (float x in new[] { -47.5f, -28.5f, -9.5f, 9.5f, 28.5f, 47.5f })
+                        foreach (float z in new[] { -47.5f, -28.5f, -9.5f, 9.5f, 28.5f, 47.5f })
+                        {
+                            if (!DC(0.45f)) continue;
+                            var p = new Vector3(x + D(-1f, 1f), 0, z + D(-1f, 1f));
+                            if (Clear(p, 0.6f, Spot.Line)) BuildMastLight(p, D(0, 360));
+                        }
+                    break;
+                case MapLayout.Woods:
+                    PoleLine(new Vector3(m_PathX + 3.4f, 0, -70f), Vector3.forward, 140f, 18f);
+                    break;
+            }
+        }
+
+        void PoleLine(Vector3 start, Vector3 dir, float length, float step)
+        {
+            Vector3[] prev = null;
+            Vector3 prevP = Vector3.zero;
+            for (float t = 0; t <= length; t += step)
+            {
+                var p = start + dir * t;
+                Vector3[] pts = null;
+                for (int k = 0; k < 3 && pts == null; k++)
+                {
+                    var q = p + dir * (k == 0 ? 0f : k == 1 ? 2.5f : -2.5f);
+                    if (Clear(q, 0.4f, Spot.Line)) { pts = BuildPole(q, dir); p = q; }
+                }
+                if (pts != null && prev != null && Vector3.Distance(prevP, p) < step * 2.2f)
+                    for (int i = 0; i < 3; i++) Wire(prev[i], pts[i]);
+                if (pts != null) { prev = pts; prevP = p; }
+                else if (prev != null && Vector3.Distance(prevP, p) > step * 1.2f) prev = null;
+            }
+        }
+
+        delegate float PropMaker(Vector3 p, float yaw);
+
+        /// <summary>건물 벽 옆: 문은 비우고 벽에 붙여 소품을 둔다.</summary>
+        void PlaceAlongWalls()
+        {
+            foreach (var b in m_Buildings)
+            {
+                var c = new Vector3(b.x, 0, b.y);
+                float w = b.z, d = b.w;
+                for (int side = 0; side < 4; side++)
+                {
+                    int n = DI(0, 3);
+                    var nrm = side == 0 ? Vector3.back : side == 1 ? Vector3.right : side == 2 ? Vector3.forward : Vector3.left;
+                    var along = new Vector3(nrm.z, 0, -nrm.x);
+                    float half = side % 2 == 0 ? w * 0.5f : d * 0.5f;
+                    float depth = side % 2 == 0 ? d * 0.5f : w * 0.5f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float t = D(-half + 1f, half - 1f);
+                        float yaw = Mathf.Atan2(nrm.x, nrm.z) * Mathf.Rad2Deg;
+                        WallProp(c + nrm * depth + along * t, nrm, yaw);
+                    }
+                }
+            }
+        }
+
+        void WallProp(Vector3 wallPt, Vector3 nrm, float yaw)
+        {
+            float roll = D(0, 1);
+            PropMaker make;
+            float r;
+            switch (Map.Layout)
+            {
+                case MapLayout.Residential:
+                    if (roll < 0.4f) { make = (q, y) => { BuildBush(q, D(0.8f, 1.1f), y, 2f); return 1.2f; }; r = 1.1f; }
+                    else if (roll < 0.62f) { make = BuildBin; r = 0.8f; }
+                    else if (roll < 0.78f) { make = (q, y) => { BuildTrash(q); return 1.2f; }; r = 1.1f; }
+                    else if (roll < 0.9f) { make = BuildTires; r = 0.9f; }
+                    else { make = BuildCrates; r = 1f; }
+                    break;
+                case MapLayout.Port:
+                    if (roll < 0.3f) { make = BuildDrums; r = 0.9f; }
+                    else if (roll < 0.6f) { make = BuildCrates; r = 1f; }
+                    else if (roll < 0.8f) { make = BuildCargo; r = 1f; }
+                    else { make = BuildTires; r = 0.9f; }
+                    break;
+                case MapLayout.Woods:
+                    if (roll < 0.35f) { make = BuildFirewood; r = 0.9f; }
+                    else if (roll < 0.55f) { make = BuildCrates; r = 1f; }
+                    else if (roll < 0.75f) { make = BuildDrums; r = 0.9f; }
+                    else { make = (q, y) => { BuildBush(q, D(0.9f, 1.3f), y, 1.4f); return 1.1f; }; r = 1.1f; }
+                    break;
+                default:
+                    if (roll < 0.25f) { make = BuildDrums; r = 0.9f; }
+                    else if (roll < 0.5f) { make = BuildCrates; r = 1f; }
+                    else if (roll < 0.65f) { make = (q, y) => { BuildTrash(q); return 1.2f; }; r = 1.1f; }
+                    else if (roll < 0.78f) { make = BuildTires; r = 0.9f; }
+                    else { make = (q, y) => { BuildRubble(q); return 1f; }; r = 1f; }
+                    break;
+            }
+            var p = wallPt + nrm * (Mathf.Min(r, 0.8f) + 0.35f);
+            if (!Clear(p, r * 0.8f, Spot.Wall)) return;
+            float got = make(p, yaw);
+            Placed(p, Mathf.Max(got, r) * 0.8f);
+        }
+
+        /// <summary>컨테이너 둘레의 화물·드럼통·상자.</summary>
+        void PlaceCargo()
+        {
+            foreach (var c in m_Containers)
+            {
+                if (!DC(0.5f)) continue;
+                var rot = Quaternion.Euler(0, c.w, 0);
+                for (int tries = 0; tries < 3; tries++)
+                {
+                    bool end = DC(0.5f);
+                    float sgn = DC(0.5f) ? 1f : -1f;
+                    var local = end ? new Vector3(D(-0.6f, 0.6f), 0, sgn * 4.3f) : new Vector3(sgn * 2.4f, 0, D(-2f, 2f));
+                    var p = new Vector3(c.x, 0, c.z) + rot * local;
+                    if (!Clear(p, 0.9f, Spot.Wall)) continue;
+                    float roll = D(0, 1);
+                    // 짐 줄이 컨테이너 면을 따라가도록
+                    float yaw = c.w + (end ? 0f : 90f);
+                    float got = roll < 0.45f ? BuildCargo(p, yaw) : roll < 0.75f ? BuildDrums(p, yaw) : BuildCrates(p, yaw);
+                    Placed(p, Mathf.Max(0.9f, got * 0.8f));
+                    break;
+                }
+            }
+        }
+
+        /// <summary>빈 풀밭에 지도 종류별 소품 묶음.</summary>
+        void PlaceField()
+        {
+            int count = Map.Layout == MapLayout.Woods ? 70 : Map.Layout == MapLayout.Port ? 45 : Map.Layout == MapLayout.Residential ? 55 : 60;
+            for (int i = 0; i < count * 3 && count > 0; i++)
+            {
+                var p = new Vector3(D(-HalfSize + 3, HalfSize - 3), 0, D(-HalfSize + 3, HalfSize - 3));
+                float roll = D(0, 1), yaw = D(0, 360);
+                float r;
+                System.Action<Vector3> make;
+                switch (Map.Layout)
+                {
+                    case MapLayout.Residential:
+                        if (roll < 0.36f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
+                        else if (roll < 0.58f) { r = 2.3f; make = q => BuildFence(q, yaw); }
+                        else if (roll < 0.72f) { r = 1.3f; make = BuildTrash; }
+                        else if (roll < 0.8f) { r = 1f; make = q => BuildDrums(q, yaw); }
+                        else if (roll < 0.88f) { r = 1.1f; make = q => BuildTires(q, yaw); }
+                        else { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                        break;
+                    case MapLayout.Port:
+                        if (roll < 0.28f) { r = 1f; make = q => BuildDrums(q, yaw); }
+                        else if (roll < 0.52f) { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                        else if (roll < 0.68f) { r = 1.4f; make = q => BuildCargo(q, yaw); }
+                        else if (roll < 0.8f) { r = 1.1f; make = q => BuildTires(q, yaw); }
+                        else if (roll < 0.9f) { r = 1.3f; make = BuildTrash; }
+                        else { r = 2.3f; make = q => BuildFence(q, yaw); }
+                        break;
+                    case MapLayout.Woods:
+                        if (roll < 0.45f) { r = 1f; make = q => BuildBush(q, D(1f, 1.8f), yaw); }
+                        else if (roll < 0.65f) { r = 2.2f; make = q => BuildLog(q, yaw); }
+                        else if (roll < 0.8f) { r = 0.5f; make = BuildStump; }
+                        else if (roll < 0.9f) { r = 1.2f; make = q => BuildRubbleRocks(q); }
+                        else if (roll < 0.95f) { r = 2.3f; make = q => BuildFence(q, yaw); }
+                        else { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                        break;
+                    default:
+                        if (roll < 0.17f) { r = 1f; make = q => BuildDrums(q, yaw); }
+                        else if (roll < 0.33f) { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                        else if (roll < 0.45f) { r = 1.1f; make = q => BuildTires(q, yaw); }
+                        else if (roll < 0.57f) { r = 1.3f; make = BuildTrash; }
+                        else if (roll < 0.69f) { r = 1.1f; make = BuildRubble; }
+                        else if (roll < 0.82f) { r = 2.3f; make = q => BuildFence(q, yaw); }
+                        else { r = 1f; make = q => BuildBush(q, D(0.9f, 1.5f), yaw); }
+                        break;
+                }
+                if (!Clear(p, r, Spot.Field)) continue;
+                make(p);
+                Placed(p, r);
+                if (--count <= 0) break;
+            }
+        }
+
+        /// <summary>숲의 작은 바위 무리 (충돌 없음).</summary>
+        void BuildRubbleRocks(Vector3 p)
+        {
+            m_Kit.At(p);
+            var stone = new Color(0.47f, 0.47f, 0.45f);
+            for (int i = DI(2, 5); i > 0; i--)
+            {
+                float s = D(0.3f, 0.7f), a = D(0, Mathf.PI * 2f), d = D(0, 0.8f);
+                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, s * 0.2f, Mathf.Sin(a) * d), new Vector3(s * 1.3f, s * 0.6f, s), Quaternion.Euler(0, D(0, 360), 0),
+                    Color.Lerp(Vary(stone, 0.1f), new Color(0.3f, 0.38f, 0.22f), 0.3f), Surf.Rock, 1f, DI(1, 99999), 0.3f, true, stone * 0.7f);
+            }
+        }
+
+        /// <summary>풀 포기: 충돌·그림자 없이 넓게 흩뿌린다. 일부는 벽·소품 밑동에 모은다.</summary>
+        void PlaceTufts()
+        {
+            int count = Map.Layout == MapLayout.Port ? 110 : Map.Layout == MapLayout.Woods ? 520 : Map.Layout == MapLayout.Residential ? 460 : 380;
+            var grass = Map.Layout == MapLayout.Port ? new Color(0.42f, 0.44f, 0.3f) : m_Look.Grass;
+            bool flowers = Map.Layout == MapLayout.Residential || Map.Layout == MapLayout.Woods;
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p;
+                if (DC(0.3f) && m_Props.Count > 0)
+                {
+                    var o = m_Props[DI(0, m_Props.Count)];
+                    float a = D(0, Mathf.PI * 2f), d = o.z + D(0.2f, 0.9f);
+                    p = new Vector3(o.x + Mathf.Cos(a) * d, 0, o.y + Mathf.Sin(a) * d);
+                }
+                else if (DC(0.25f) && m_Buildings.Count > 0)
+                {
+                    // 벽 밑동
+                    var b = m_Buildings[DI(0, m_Buildings.Count)];
+                    int side = DI(0, 4);
+                    float t = D(-0.5f, 0.5f);
+                    p = side % 2 == 0
+                        ? new Vector3(b.x + t * b.z, 0, b.y + (side == 0 ? -1 : 1) * (b.w * 0.5f + D(0.25f, 0.6f)))
+                        : new Vector3(b.x + (side == 1 ? 1 : -1) * (b.z * 0.5f + D(0.25f, 0.6f)), 0, b.y + t * b.w);
+                }
+                else p = new Vector3(D(-HalfSize + 1, HalfSize - 1), 0, D(-HalfSize + 1, HalfSize - 1));
+                if (Mathf.Abs(p.x) > HalfSize - 0.5f || Mathf.Abs(p.z) > HalfSize - 0.5f) continue;
+                if (InBuilding(p, 0.15f)) continue;
+                if (Map.Layout == MapLayout.Factory && OnRoad(p, 0.1f)) continue;
+                if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 1.6f || Mathf.Abs(p.z - m_PathZ) < 1.6f)) continue;
+                BuildTuft(p, Vary(grass, 0.1f), flowers);
+            }
+        }
+    }
+}
