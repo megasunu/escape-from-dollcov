@@ -288,8 +288,7 @@ namespace Dollcov.Game
                     for (int i = 0; i < p.Labels.Length; i++)
                     {
                         var b = new Rect(r.x + 120 + i * 82, y, 78, 26);
-                        if (GUI.Button(b, "<size=15>" + p.Labels[i] + "</size>", UiStyle.Button)) { int k = i; m_FocusRegion = rg.Id; Change(x => x.SetParam(p.Key, k)); }
-                        if ((int)v == i) UiStyle.Frame(b, UiStyle.Accent, 2);
+                        if (GUI.Button(b, "<size=15>" + p.Labels[i] + "</size>", Pick((int)v == i))) { int k = i; m_FocusRegion = rg.Id; Change(x => x.SetParam(p.Key, k)); }
                     }
                 }
                 else
@@ -308,6 +307,9 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>고른 항목은 탭과 같이 분홍으로 찬 모양, 나머지는 보통 단추.</summary>
+        static GUIStyle Pick(bool selected) => selected ? UiStyle.TabOn : UiStyle.Button;
+
         float DrawShapeButtons(BodyRegion rg, Rect r, float y, string current, System.Action<string> pick)
         {
             var shapes = BodyDatabase.ShapesOf(rg.Id, true);
@@ -316,8 +318,7 @@ namespace Dollcov.Game
             {
                 var b = new Rect(r.x + 110 + (i % perRow) * 128, y + (i / perRow) * (ShapeH + 4), 122, ShapeH);
                 var s = shapes[i];
-                if (GUI.Button(b, "<size=16>" + s.Name + "</size>", UiStyle.Button)) pick(s.Id);
-                if (s.Id == current) UiStyle.Frame(b, UiStyle.Accent, 3);
+                if (GUI.Button(b, "<size=16>" + s.Name + "</size>", Pick(s.Id == current))) pick(s.Id);
             }
             return y + Mathf.Max(1, (shapes.Count + perRow - 1) / perRow) * (ShapeH + 4);
         }
@@ -380,8 +381,7 @@ namespace Dollcov.Game
             if (none != null)
             {
                 var b = new Rect(x, sy, 60, 30);
-                if (GUI.Button(b, "<size=13>" + none + "</size>", UiStyle.Button)) pick(-1);
-                if (current < 0) UiStyle.Frame(b, Color.white, 3);
+                if (GUI.Button(b, "<size=13>" + none + "</size>", Pick(current < 0))) pick(-1);
                 x += 66;
             }
             foreach (var c in LookDatabase.Colors(slot))
@@ -460,8 +460,7 @@ namespace Dollcov.Game
             for (int i = 0; i < opts.Count; i++)
             {
                 var b = new Rect(66 + (i % perRow) * 102, y + (i / perRow) * 34, 98, 30);
-                if (GUI.Button(b, "<size=14>" + opts[i].Name + "</size>", UiStyle.Button)) pick(opts[i].Id);
-                if (opts[i].Id == (current ?? "")) UiStyle.Frame(b, UiStyle.Accent, 2);
+                if (GUI.Button(b, "<size=14>" + opts[i].Name + "</size>", Pick(opts[i].Id == (current ?? "")))) pick(opts[i].Id);
             }
             return y + Mathf.Max(1, (opts.Count + perRow - 1) / perRow) * 34 + 6;
         }
@@ -572,8 +571,7 @@ namespace Dollcov.Game
             for (int i = 0; i < DollVisual.AccessoryNames.Length; i++)
             {
                 var b = new Rect(x + 100 + (i % 4) * 124, y + (i / 4) * 38, 118, 32);
-                if (GUI.Button(b, DollVisual.AccessoryNames[i], UiStyle.Button)) { P.AccessoryIndex = i; m_DirtyAt = Time.unscaledTime; }
-                if (P.AccessoryIndex == i) UiStyle.Frame(b, UiStyle.Accent, 2);
+                if (GUI.Button(b, DollVisual.AccessoryNames[i], Pick(P.AccessoryIndex == i))) { P.AccessoryIndex = i; m_DirtyAt = Time.unscaledTime; }
             }
             y += 96;
             GUI.Label(new Rect(x, y + 4, 120, 26), "이름", UiStyle.Label);
