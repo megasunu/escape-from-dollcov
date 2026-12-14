@@ -88,7 +88,7 @@ namespace Dollcov.Game
             m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, dt * 6f);
             m_RunW = Mathf.MoveTowards(m_RunW, Mathf.Clamp01((v - 4.2f) / 1.2f), dt * 4f);
             bool ready = m_Armed && (m_AimTarget || Time.time < m_ReadyUntil);
-            m_AimW = Mathf.MoveTowards(m_AimW, ready ? 1f : 0f, dt * 6f);
+            m_AimW = Mathf.MoveTowards(m_AimW, ready ? 1f : 0f, dt * (ready ? 9f : 6f)); // 쏘면 조금 더 빨리 든다
             // 긴 총을 들면 오른 어깨를 뒤로 뺀다. 서 있을 땐 발도 같은 쪽으로 돌려 허리가 덜 비틀리게
             float gunTwist = m_Armed && m_LongGun ? Mathf.Lerp(10f, 22f, m_AimW) * (1f - 0.5f * m_RunW) : 0f;
             float drop = PoseLegs(dt, v, amount, gunTwist * 0.8f * (1f - amount));
