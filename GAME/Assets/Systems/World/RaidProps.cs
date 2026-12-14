@@ -125,6 +125,8 @@ namespace Dollcov.Game
         readonly List<Vector3> m_Keep = new List<Vector3>();
         /// <summary>놓은 소품 (x, z, 반지름).</summary>
         readonly List<Vector3> m_Props = new List<Vector3>();
+        /// <summary>가로등 전구 자리 (밤 지도의 불빛용).</summary>
+        readonly List<Vector3> m_LampHeads = new List<Vector3>();
 
         // 겉모습 전용 난수 (지도 배치 난수와 따로)
         float D(float a, float b) => a + (float)m_Deco.NextDouble() * (b - a);
@@ -369,6 +371,7 @@ namespace Dollcov.Game
             var glow = Map.Night ? new Color(1f, 0.92f, 0.7f) : new Color(0.85f, 0.85f, 0.8f);
             m_Kit.Box(f.W(0, 6.54f, 1.45f), new Vector3(0.26f, 0.04f, 0.56f), f.R, glow, Surf.Metal, 0f);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
+            m_LampHeads.Add(f.W(0, 6.5f, 1.45f));
         }
 
         /// <summary>높은 투광등 (항구).</summary>
@@ -848,6 +851,7 @@ namespace Dollcov.Game
             PlaceField();
             PlaceTufts();
             m_Kit.Bake(m_Meshes);
+            if (Map.Night && m_LampHeads.Count > 0) StreetLights.Create(transform, m_LampHeads);
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>
