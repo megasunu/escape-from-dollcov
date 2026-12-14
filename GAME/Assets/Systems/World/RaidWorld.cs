@@ -575,6 +575,8 @@ namespace Dollcov.Game
                 lamp.color = new Color(1f, 0.75f, 0.45f);
                 lamp.range = Mathf.Max(w, d) * 0.6f;
                 lamp.intensity = Chance(0.5f) ? 1.2f : 0f;
+                // 꺼진 전등은 화소 조명 자리를 차지하지 않게 끈다
+                lamp.enabled = lamp.intensity > 0f;
             }
 
             m_EnemySpots.Add(center + new Vector3(R(-w / 4, w / 4), 0, R(-d / 4, d / 4)));

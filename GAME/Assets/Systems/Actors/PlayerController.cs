@@ -455,6 +455,8 @@ namespace Dollcov.Game
                 m_Flashlight.intensity = 2.6f;
                 m_Flashlight.color = new Color(1f, 0.96f, 0.85f);
                 m_Flashlight.shadows = LightShadows.Soft;
+                // 건물 전등이 많아도 손전등은 늘 화소 단위로 비춘다 (넓은 바닥·도로에서 빛이 끊기지 않게)
+                m_Flashlight.renderMode = LightRenderMode.ForcePixel;
             }
             m_Flashlight.enabled = on;
             Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
