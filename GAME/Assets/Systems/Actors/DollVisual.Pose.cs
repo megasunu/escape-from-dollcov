@@ -90,7 +90,8 @@ namespace Dollcov.Game
             bool ready = m_Armed && (m_AimTarget || Time.time < m_ReadyUntil);
             m_AimW = Mathf.MoveTowards(m_AimW, ready ? 1f : 0f, dt * (ready ? 9f : 6f)); // 쏘면 조금 더 빨리 든다
             // 긴 총을 들면 오른 어깨를 뒤로 뺀다. 서 있을 땐 발도 같은 쪽으로 돌려 허리가 덜 비틀리게
-            float gunTwist = m_Armed && m_LongGun ? Mathf.Lerp(10f, 22f, m_AimW) * (1f - 0.5f * m_RunW) : 0f;
+            // 겨눌 때는 더 돌려(옆으로 선 자세) 왼 어깨가 앞으로 나와 앞손잡이에 손이 닿고 오른팔은 덜 접힌다
+            float gunTwist = m_Armed && m_LongGun ? Mathf.Lerp(10f, 28f, m_AimW) * (1f - 0.5f * m_RunW) : 0f;
             float drop = PoseLegs(dt, v, amount, gunTwist * 0.8f * (1f - amount));
             float s = Mathf.Sin(m_Phase);
 
@@ -181,8 +182,9 @@ namespace Dollcov.Game
                 // 낮춰 든 자세: 총구를 왼쪽 앞아래로, 개머리는 오른 겨드랑이 밑
                 lowRot = Quaternion.Euler(25f + 8f * m_RunW - 4f * m_Crouch, -50f, 0f);
                 lowPos = new Vector3(0.06f * m_Sk.Width, sh.y - 0.14f - 0.03f * m_RunW + bob, 0.13f);
-                // 견착: 개머리 끝이 오른 어깨 안쪽에 닿는다
-                var butt = new Vector3(sh.x * 0.6f, sh.y - 0.05f, sh.z - 0.03f);
+                // 견착: 개머리 끝이 오른 어깨 안쪽 가슴 앞면(어깨 오목한 곳)에 닿는다.
+                // 예전엔 어깨 관절보다 뒤(몸속)에 대어 손잡이가 어깨에 너무 가까워 오른 팔꿈치가 많이 접혔다
+                var butt = new Vector3(sh.x * 0.52f, sh.y - 0.06f, sh.z + 0.02f);
                 aimPos = butt + aimRot * new Vector3(0, -0.015f, m_StockLen);
             }
             else
@@ -209,13 +211,14 @@ namespace Dollcov.Game
             var qR = RightGrip(gRot);
             var tR = gun.TransformPoint(m_GripR) - qR * new Vector3(0, -PalmDrop * m_HandScale * k, 0);
             m_ArmR.localPosition = m_ArmBaseR + new Vector3(-0.01f, 0, 0.015f) * w;
-            var poleR = Vector3.Lerp(m_LongGun ? new Vector3(0.6f, -0.8f, -0.3f) : new Vector3(0.25f, 0f, -1f), new Vector3(0.75f, -0.65f, -0.1f), w);
+            var poleR = Vector3.Lerp(m_LongGun ? new Vector3(0.6f, -0.8f, -0.3f) : new Vector3(0.25f, 0f, -1f), m_LongGun ? new Vector3(0.85f, -0.5f, -0.1f) : new Vector3(0.75f, -0.65f, -0.1f), w);
             SolveArm(m_ArmR, m_ElbowR, m_WristR, tR, m_Spine.TransformDirection(poleR));
             m_WristR.rotation = LimitBend(m_ElbowR, qR);
 
             // 왼손: 긴 총은 앞손잡이 밑을 받치고, 권총은 겨눌 때만 오른손을 감싼다
             float on = m_LongGun ? 1f : w;
-            m_ArmL.localPosition = m_ArmBaseL + new Vector3(0.02f, 0, 0.03f) * on;
+            // 긴 총을 겨누면 왼 어깨를 앞으로 내밀어 앞손잡이까지 팔이 닿게 한다
+            m_ArmL.localPosition = m_ArmBaseL + new Vector3(0.02f, 0, 0.03f) * on + (m_LongGun ? new Vector3(0.01f, -0.01f, 0.03f) * w : Vector3.zero);
             var qS = m_LongGun ? LeftUnder(gRot) : LeftWrap(gRot);
             var tS = gun.TransformPoint(m_GripL) - qS * new Vector3(0, -PalmDrop * m_HandScale * k, 0);
             Vector3 tL = tS;
