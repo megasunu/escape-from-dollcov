@@ -370,6 +370,7 @@ namespace Dollcov.Game
             if (gun == null) return;
 
             if (gun.Tick()) Sfx.Play(Sfx.ReloadEnd, transform.position, 0.6f);
+            Bloom *= Mathf.Exp(-Time.deltaTime * (GameInput.FireHeld ? 2.5f : 5f));
 
             if (InputBlocked) { gun.Trigger(false, false, out _); return; }
 
@@ -402,15 +403,20 @@ namespace Dollcov.Game
             if (fired)
             {
                 var s = gun.Stats;
-                float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
-                float spreadMul = m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f) * (IsCrouching ? 0.7f : 1f) * (IsAiming ? 0.6f : 1f);
-                Ballistics.Fire(this, FireOrigin, AimPoint, s, spreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
+                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
                 var muzzle = Visual.Muzzle.position;
-                Fx.MuzzleFlash(muzzle);
+                Fx.FireWeapon(Visual, true);
                 Sfx.Play(Sfx.ForWeapon(gun.Item.Def), muzzle, 0.9f, 0.05f, 120f);
                 Noise.Emit(transform.position, s.NoiseRadius, this);
-                Visual.Kick();
-                if (Cam != null) Cam.Shake(s.Pellets > 1 ? 0.25f : Mathf.Clamp(s.Damage / 250f, 0.05f, 0.25f));
+                float power = Visual.GunPower;
+                Visual.Kick(power);
+                // 연사하면 조준이 조금씩 벌어진다 (쏘지 않으면 금방 돌아온다)
+                Bloom = Mathf.Min(0.9f, Bloom + 0.1f * power * (s.Automatic ? 1f : 1.6f));
+                if (Cam != null)
+                {
+                    Cam.Kick(AimPoint - transform.position, 0.035f * power);
+                    Cam.Shake(Mathf.Clamp(0.12f + 0.12f * power, 0.15f, 0.32f));
+                }
                 Repair.Wear(gun.Item);
                 if (gun.Item.LoadedAmmo > 0 && UnityEngine.Random.value < Repair.JamChance(gun.Item))
                 {
@@ -418,6 +424,20 @@ namespace Dollcov.Game
                     Sfx.Play(Sfx.Empty, transform.position, 0.9f);
                     Notice.Show("총이 고장 났습니다! " + GameInput.KeyName(GameInput.Key(GameInput.Action.Reload)) + " 키로 손보세요", new Color(1f, 0.6f, 0.4f));
                 }
+            }
+        }
+
+        /// <summary>연사로 벌어진 조준 (0이면 없음, 쏘는 동안 쌓이고 멈추면 줄어든다).</summary>
+        public float Bloom { get; private set; }
+
+        /// <summary>지금 쏘면 탄이 퍼지는 배수 (움직임·자세·정조준·부상·연사 반영). 조준점 크기에도 쓴다.</summary>
+        public float CurrentSpreadMul
+        {
+            get
+            {
+                float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
+                return m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f)
+                    * (IsCrouching ? 0.7f : 1f) * (IsAiming ? 0.6f : 1f) * (1f + Bloom);
             }
         }
 
@@ -750,7 +770,7 @@ namespace Dollcov.Game
 
         protected override void OnDamaged(DamageResult r, Actor attacker, Vector3 hitPoint)
         {
-            if (Cam != null) Cam.Shake(0.3f);
+            if (Cam != null) Cam.Shake(Mathf.Clamp(0.3f + r.Dealt / 60f, 0.3f, 0.65f));
             if (r.CausedFracture) Notice.Show("골절!", new Color(1f, 0.5f, 0.3f));
             else if (r.CausedBleeding) Notice.Show("출혈!", new Color(1f, 0.3f, 0.3f));
         }

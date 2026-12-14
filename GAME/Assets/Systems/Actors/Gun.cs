@@ -147,12 +147,20 @@ namespace Dollcov.Game
                     }
                     if (h.collider.isTrigger) continue;
                     end = h.point;
-                    Fx.Impact(h.point, h.normal, new Color(1f, 0.85f, 0.4f));
+                    Fx.ImpactSurface(h.point, h.normal, dir, SurfaceColor(h.collider), true);
                     if (UnityEngine.Random.value < 0.25f) Sfx.Play(Sfx.Ricochet, h.point, 0.35f);
                     break;
                 }
                 Fx.Shot(origin, end, tracer);
             }
+        }
+
+        /// <summary>맞은 면의 색 (먼지·파편 색). 그물이 따로 있는 합친 지형은 기본 흙빛.</summary>
+        static Color SurfaceColor(Collider c)
+        {
+            var r = c.GetComponent<Renderer>();
+            if (r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) return r.sharedMaterial.color;
+            return new Color(0.6f, 0.56f, 0.5f);
         }
 
         sealed class HitDistanceComparer : System.Collections.Generic.IComparer<RaycastHit>

@@ -613,9 +613,9 @@ namespace Dollcov.Game
 
             Vector3 origin = transform.position + Vector3.up * PlayerController.GunHeight;
             Ballistics.Fire(this, origin, aim, s, 1f, m_DamageMul, new Color(1f, 0.5f, 0.4f, 0.9f), null);
-            Fx.MuzzleFlash(Visual.Muzzle.position);
+            Fx.FireWeapon(Visual, false);
             Sfx.Play(Sfx.ForWeapon(m_Weapon.Def), Visual.Muzzle.position, 0.85f, 0.08f, 120f);
-            Visual.Kick();
+            Visual.Kick(Visual.GunPower);
 
             if (s.Automatic)
             {

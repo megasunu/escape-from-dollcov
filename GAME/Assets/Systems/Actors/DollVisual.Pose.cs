@@ -82,7 +82,7 @@ namespace Dollcov.Game
         /// <summary>한 프레임의 자세. dt 가 0 이면 지금 상태 그대로 다시 맞춘다.</summary>
         void Pose(float dt)
         {
-            if (m_Spine == null) return;
+            if (m_Spine == null || m_Dead) return;
             float v = m_Speed;
             float amount = Mathf.Clamp01(v / 0.6f);
             m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, dt * 6f);
@@ -96,7 +96,7 @@ namespace Dollcov.Game
 
             // ── 윗몸: 달리거나 웅크리면 앞으로 숙인다. 옆걸음일 땐 골반 쪽으로 조금 따라 돈다 ──
             m_Twist = gunTwist + s * 4f * amount * (1f - 0.7f * m_AimW) + m_LegYaw * 0.3f * (1f - 0.5f * m_AimW);
-            m_Lean = 3f * amount + 9f * m_RunW + 22f * m_Crouch + (m_Armed && m_LongGun ? 4f * m_AimW : 0f) - m_Recoil * 2f;
+            m_Lean = 3f * amount + 9f * m_RunW + 22f * m_Crouch + (m_Armed && m_LongGun ? 4f * m_AimW : 0f) - m_Recoil * 3f;
             m_Spine.localPosition = new Vector3(0, m_SpineY - drop, 0);
             m_Spine.localRotation = Quaternion.Euler(m_Lean, m_Twist, 0f);
 
@@ -170,7 +170,9 @@ namespace Dollcov.Game
             float armLen = m_Sk.UpperArm + m_Sk.Forearm;
             var sh = m_ArmBaseR;
             // 겨눌 때 총은 모델 앞쪽(겨눈 쪽)으로 수평. 윗몸 기준으로 바꿔 둔다
-            var aimRot = Quaternion.Inverse(m_Spine.localRotation) * Quaternion.Euler(-m_Recoil * 5f, 0, 0);
+            var aimRot = Quaternion.Inverse(m_Spine.localRotation);
+            // 반동: 총구가 위로 튀고 좌우로 조금 흔들린다 (권총은 손목이 꺾여 더 크게)
+            var kick = Quaternion.Euler(-m_Recoil * (m_LongGun ? 6f : 13f), m_RecoilYaw * m_Recoil * 2.5f, 0f);
             Vector3 lowPos, aimPos;
             Quaternion lowRot;
             float bob = Mathf.Sin(m_Phase * 2f) * 0.008f * amount;
@@ -195,8 +197,8 @@ namespace Dollcov.Game
                 // 두 손으로 앞으로 뻗어 겨눈다
                 aimPos = new Vector3(0.02f, sh.y - 0.08f, armLen * 0.7f);
             }
-            var rot = Quaternion.Slerp(lowRot, aimRot, w);
-            var pos = Vector3.Lerp(lowPos, aimPos, w) - rot * Vector3.forward * (m_Recoil * 0.035f);
+            var rot = Quaternion.Slerp(lowRot, aimRot, w) * kick;
+            var pos = Vector3.Lerp(lowPos, aimPos, w) - rot * Vector3.forward * (m_Recoil * 0.04f) + Vector3.up * (m_LongGun ? 0f : m_Recoil * 0.012f);
             var gun = m_Gun.transform;
             gun.localPosition = pos;
             gun.localRotation = rot;
@@ -361,6 +363,86 @@ namespace Dollcov.Game
                 m_WristL.rotation = Quaternion.LookRotation(-Model.right, -Model.up);
             }
             SetCurl(curlR, m_ShowHands ? 0f : 0.15f);
+        }
+
+        // ── 쓰러짐 ─────────────────────────────
+
+        Vector3 m_DropVel, m_DropSpin;
+        bool m_GunDropping;
+
+        static float Smooth01(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
+
+        /// <summary>
+        /// 쓰러지는 동작: 무릎이 먼저 꺾이고(0~0.3초), 몸이 점점 빨라지며 맞은 쪽으로 넘어가(0.12~0.62초)
+        /// 땅에 닿으면 살짝 튀고 먼지가 인다. 팔은 힘없이 벌어지고 고개가 꺾인다. 다 쓰러지면 더 계산하지 않는다.
+        /// </summary>
+        void UpdateDeath(float dt)
+        {
+            if (m_GunDropping) UpdateDroppedGun(dt);
+            if (m_Spine == null || m_DeathT > 2f) return;
+            m_DeathT += dt;
+            float t = m_DeathT;
+            float buckle = Smooth01(t / 0.3f) * (1f - 0.6f * Smooth01((t - 0.45f) / 0.4f));
+            float u = Mathf.Clamp01((t - 0.12f) / 0.5f);
+            float ang = 90f * u * u;
+            if (u >= 1f)
+            {
+                float since = t - 0.62f;
+                ang = 90f - 8f * Mathf.Exp(-since * 6f) * Mathf.Abs(Mathf.Sin(since * 14f));
+                if (!m_DeathLanded)
+                {
+                    m_DeathLanded = true;
+                    var parent = Model.parent != null ? Model.parent : Model;
+                    var fall = parent.TransformDirection(Quaternion.AngleAxis(90f, m_DeathAxis) * Vector3.up);
+                    Fx.Dust(parent.position + fall * 0.8f, 1f, new Color(0.62f, 0.58f, 0.52f));
+                }
+            }
+            Model.localRotation = Quaternion.AngleAxis(ang, m_DeathAxis) * Quaternion.Euler(0f, m_DeathTwist * u, 0f);
+            Model.localPosition = new Vector3(0, 0.16f * Smooth01(u), 0);
+
+            m_Crouch = 0.7f * buckle;
+            float drop = PoseLegs(dt, 0f, 0f, 0f);
+            m_Spine.localPosition = new Vector3(0, m_SpineY - drop, 0);
+            m_Spine.localRotation = Quaternion.Euler(28f * buckle - 12f * u, m_Twist * (1f - u), 0f);
+            m_ArmL.localPosition = m_ArmBaseL;
+            m_ArmR.localPosition = m_ArmBaseR;
+            m_ArmL.localRotation = Quaternion.Euler(-10f * buckle - 30f * u, 10f * u, -(8f + 55f * u));
+            m_ArmR.localRotation = Quaternion.Euler(-15f * buckle - 20f * u, -10f * u, 8f + 40f * u);
+            m_ElbowL.localRotation = Quaternion.Euler(-12f - 25f * u, 0, 0);
+            m_ElbowR.localRotation = Quaternion.Euler(-18f - 15f * u, 0, 0);
+            m_WristL.localRotation = Quaternion.Euler(0, 0, -15f * u);
+            m_WristR.localRotation = Quaternion.Euler(0, 0, 15f * u);
+            m_Head.localPosition = m_HeadBase;
+            m_Head.localRotation = Quaternion.Euler(22f * buckle - 30f * u, 0f, 18f * u);
+            SetCurl(0.35f, 0.35f);
+        }
+
+        /// <summary>쓰러질 때 총을 놓친다: 몸에서 떼어 앞으로 떨어뜨리고, 땅에 닿으면 옆으로 눕힌다.</summary>
+        void DropGun()
+        {
+            if (!m_Armed || m_Gun == null || !m_Gun.activeSelf || Model.parent == null) return;
+            var gt = m_Gun.transform;
+            gt.SetParent(Model.parent, true);
+            m_DropVel = Model.parent.forward * Random.Range(0.4f, 1f) + Model.parent.right * Random.Range(-0.6f, 0.6f) + Vector3.up * Random.Range(0.8f, 1.6f);
+            m_DropSpin = new Vector3(Random.Range(-200f, 200f), Random.Range(-300f, 300f), Random.Range(-200f, 200f));
+            m_GunDropping = true;
+        }
+
+        void UpdateDroppedGun(float dt)
+        {
+            var gt = m_Gun.transform;
+            float floor = Model.parent.position.y + 0.035f;
+            m_DropVel.y -= 9.8f * dt;
+            var p = gt.position + m_DropVel * dt;
+            gt.Rotate(m_DropSpin * dt, Space.World);
+            if (p.y <= floor)
+            {
+                p.y = floor;
+                var e = gt.eulerAngles;
+                gt.rotation = Quaternion.Euler(0f, e.y, 90f);
+                m_GunDropping = false;
+            }
+            gt.position = p;
         }
 
         /// <summary>손가락을 쥔다 (0: 편 손, 1: 손잡이를 감싸 쥠). 바뀔 때만 돌린다.</summary>

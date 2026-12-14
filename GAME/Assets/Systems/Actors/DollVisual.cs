@@ -105,12 +105,13 @@ namespace Dollcov.Game
         bool m_Dead;
         bool m_Armed = true;
         bool m_ShowHands;
-        float m_Recoil;
+        float m_Recoil, m_RecoilYaw;
         /// <summary>맞았을 때 몸이 밀리는 기울기 (모델 기준 축과 각도).</summary>
         Vector3 m_FlinchAxis = Vector3.right;
         float m_Flinch;
         Vector3 m_DeathAxis = Vector3.right;
-        float m_DeathT;
+        float m_DeathT, m_DeathTwist;
+        bool m_DeathLanded;
         Actor m_Owner;
 
         /// <summary>
@@ -216,107 +217,6 @@ namespace Dollcov.Game
             hb.Owner = owner;
             hb.Part = part;
             Hitboxes.Add(hb);
-        }
-
-        /// <summary>들고 있는 총의 모양을 바꾼다.</summary>
-        public void SetWeapon(ItemDefinition def) => SetWeapon(def, null);
-
-        /// <summary>
-        /// 총을 든 모습. 물건을 주면 부착물도 그린다.
-        /// 총의 원점은 오른손이 쥐는 손잡이 윗부분이고 +z 가 총구 쪽이다.
-        /// 너비 3칸 이상은 긴 총(개머리·앞손잡이), 그보다 작으면 권총으로 만든다.
-        /// </summary>
-        public void SetWeapon(ItemDefinition def, ItemInstance inst)
-        {
-            for (int i = m_Gun.transform.childCount - 1; i >= 0; i--)
-            {
-                var c = m_Gun.transform.GetChild(i);
-                if (c != Muzzle) Destroy(c.gameObject);
-            }
-            m_Armed = def != null && def.Weapon != null;
-            m_Gun.SetActive(m_Armed);
-            if (!m_Armed)
-            {
-                Muzzle.localPosition = new Vector3(0, 0, 0.2f);
-                Pose(0f);
-                return;
-            }
-            var gt = m_Gun.transform;
-            var col = Mats.Hex(def.Color);
-            var dark = Color.Lerp(col, Color.black, 0.35f);
-            dark.a = 1f;
-            float t = def.Height >= 2 ? 0.07f : 0.058f;
-            float muzzleZ, muzzleY, magZ, magY, opticY, opticZ;
-            m_LongGun = def.Width >= 3;
-            m_GripR = new Vector3(0.03f, -0.032f, -0.014f);
-            if (m_LongGun)
-            {
-                // 손잡이에서 총구까지 길이. 몸집이 작은 인형이라 실제보다 짧게 줄였다
-                float front = 0.3f + def.Width * 0.07f;
-                m_StockLen = 0.22f;
-                Prim.Box(gt, new Vector3(0, 0.02f, -0.12f), new Vector3(0.04f, t * 0.95f, 0.2f), Color.Lerp(col, dark, 0.4f), false, "개머리");
-                Prim.Box(gt, new Vector3(0, 0.03f, 0.07f), new Vector3(0.046f, t, 0.2f), col, false, "총몸");
-                float hg = Mathf.Min(0.22f, front - 0.21f);
-                Prim.Box(gt, new Vector3(0, 0.03f, 0.17f + hg * 0.5f), new Vector3(0.05f, t * 0.85f, hg), Color.Lerp(col, dark, 0.2f), false, "총열 덮개");
-                float bs = 0.17f + hg;
-                Prim.Box(gt, new Vector3(0, 0.036f, (bs + front) * 0.5f), new Vector3(0.022f, 0.022f, front - bs), dark, false, "총열");
-                var grip = Prim.Box(gt, new Vector3(0, -0.035f, -0.012f), new Vector3(0.034f, 0.085f, 0.04f), dark, false, "손잡이");
-                grip.transform.localRotation = Quaternion.Euler(15f, 0, 0);
-                magZ = 0.1f;
-                magY = -0.05f;
-                if (def.Height >= 2)
-                {
-                    var mag = Prim.Box(gt, new Vector3(0, magY, magZ), new Vector3(0.034f, 0.11f, 0.05f), dark, false, "탄창");
-                    mag.transform.localRotation = Quaternion.Euler(-10f, 0, 0);
-                }
-                // 왼손은 총열 덮개 아래를 받친다 (손바닥 가운데 자리)
-                m_GripL = new Vector3(0, 0.03f - t * 0.425f - 0.016f, 0.17f + hg * 0.25f);
-                muzzleZ = front;
-                muzzleY = 0.036f;
-                opticY = 0.03f + t * 0.5f + 0.024f;
-                opticZ = 0.06f;
-            }
-            else
-            {
-                m_StockLen = 0f;
-                const float len = 0.17f;
-                Prim.Box(gt, new Vector3(0, 0.028f, len * 0.5f - 0.035f), new Vector3(0.03f, 0.034f, len), col, false, "총몸");
-                Prim.Box(gt, new Vector3(0, 0.006f, 0.035f), new Vector3(0.028f, 0.02f, 0.13f), dark, false, "몸통 아래");
-                var grip = Prim.Box(gt, new Vector3(0, -0.034f, -0.016f), new Vector3(0.028f, 0.085f, 0.038f), dark, false, "손잡이");
-                grip.transform.localRotation = Quaternion.Euler(15f, 0, 0);
-                // 왼손은 오른손을 왼쪽 아래에서 감싼다
-                m_GripL = new Vector3(-0.028f, -0.05f, -0.004f);
-                magZ = -0.02f;
-                magY = -0.1f;
-                muzzleZ = len - 0.035f;
-                muzzleY = 0.028f;
-                opticY = 0.06f;
-                opticZ = 0.03f;
-            }
-            if (inst?.Attachments != null)
-            {
-                var black = Mats.Hex(0x26262A);
-                var muzzle = inst.GetAttachment(AttachmentSlot.Muzzle);
-                if (muzzle != null)
-                {
-                    float ml = muzzle.Def.Id == "att_suppressor" ? 0.2f : 0.07f;
-                    float mt = muzzle.Def.Id == "att_suppressor" ? 0.05f : 0.042f;
-                    Prim.Box(gt, new Vector3(0, muzzleY, muzzleZ + ml * 0.5f), new Vector3(mt, mt, ml), black, false, "총구");
-                    muzzleZ += ml;
-                }
-                var optic = inst.GetAttachment(AttachmentSlot.Optic);
-                if (optic != null)
-                {
-                    float ol = optic.Def.Width >= 2 ? 0.16f : 0.07f;
-                    Prim.Box(gt, new Vector3(0, opticY, opticZ), new Vector3(0.035f, 0.045f, ol), black, false, "조준기");
-                }
-                var mag = inst.GetAttachment(AttachmentSlot.Magazine);
-                if (mag != null)
-                    Prim.Box(gt, new Vector3(0, magY - 0.04f, magZ), new Vector3(0.04f, 0.17f, 0.055f), black, false, "확장탄창");
-            }
-            Muzzle.localPosition = new Vector3(0, muzzleY, muzzleZ);
-            Pose(0f);
-            ToonPass(gt);
         }
 
         public void SetArmor(bool on, ItemDefinition def = null)
@@ -426,9 +326,11 @@ namespace Dollcov.Game
         /// <summary>총을 겨누는 중 (긴 총은 어깨에 견착, 권총은 두 손으로 앞으로).</summary>
         public void SetAiming(bool on) => m_AimTarget = on;
 
-        public void Kick()
+        /// <summary>쏜 반동: 총이 위로 튀고 뒤로 밀린다 (strength 는 총의 세기, 연사하면 조금씩 쌓인다).</summary>
+        public void Kick(float strength = 1f)
         {
-            m_Recoil = 1f;
+            m_Recoil = Mathf.Min(1.8f, m_Recoil * 0.4f + strength);
+            m_RecoilYaw = Random.Range(-1f, 1f);
             // 쏘면 잠깐 총을 들어 겨눈다
             m_ReadyUntil = Time.time + 1.3f;
         }
@@ -451,8 +353,11 @@ namespace Dollcov.Game
             if (m_Dead) return;
             m_Dead = true;
             m_DeathT = 0f;
+            m_DeathTwist = Random.Range(-25f, 25f);
+            m_DeathLanded = false;
             foreach (var hb in Hitboxes)
                 if (hb != null) hb.GetComponent<Collider>().enabled = false;
+            DropGun();
         }
 
         Vector3 m_HeadBase;
@@ -493,14 +398,11 @@ namespace Dollcov.Game
             UpdateWounds();
             if (m_Dead)
             {
-                m_DeathT = Mathf.Min(1f, m_DeathT + Time.deltaTime * 2.5f);
-                float e = 1f - (1f - m_DeathT) * (1f - m_DeathT);
-                Model.localRotation = Quaternion.AngleAxis(Mathf.Lerp(0, 90f, e), m_DeathAxis);
-                Model.localPosition = new Vector3(0, Mathf.Lerp(0, 0.16f, e), 0);
+                UpdateDeath(Time.deltaTime);
                 return;
             }
             UpdateLife();
-            m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * 9f);
+            m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * (5f + 8f * m_Recoil));
             m_Flinch = Mathf.MoveTowards(m_Flinch, 0f, Time.deltaTime * 6f);
             Model.localRotation = Quaternion.AngleAxis(m_Flinch * 14f, m_FlinchAxis);
             Pose(Time.deltaTime);

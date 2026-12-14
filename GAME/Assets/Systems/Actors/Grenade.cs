@@ -105,7 +105,8 @@ namespace Dollcov.Game
             {
                 Sfx.Play(Sfx.Explosion, c, 0.7f, 0.3f, 120f);
                 Noise.Emit(c, 55f, m_Owner);
-                Fx.Explosion(c, 1.2f);
+                Fx.FlashBang(c);
+                TopDownCamera.ShakeAt(c, 0.35f, 14f);
                 foreach (var a in Actor.All.ToArray())
                 {
                     if (a == null || a.IsDead) continue;
@@ -128,6 +129,7 @@ namespace Dollcov.Game
             Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
             Noise.Emit(c, 70f, owner);
             Fx.Explosion(c, radius);
+            TopDownCamera.ShakeAt(c, 1f, radius * 4f);
 
             foreach (var a in Actor.All.ToArray())
             {
