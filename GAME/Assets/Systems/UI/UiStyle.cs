@@ -213,6 +213,26 @@ namespace Dollcov.Game
             Fill(new Rect(r.xMax - w, r.y, w, r.height), c);
         }
 
+        static Texture2D s_FadeTex;
+
+        /// <summary>왼쪽은 c, 오른쪽으로 갈수록 투명해지는 띠 (무늬 한 장을 부드럽게 늘려 그려 줄무늬가 생기지 않는다).</summary>
+        public static void FadeRight(Rect r, Color c)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (s_FadeTex == null)
+            {
+                const int N = 64;
+                s_FadeTex = new Texture2D(N, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                for (int i = 0; i < N; i++)
+                {
+                    float t = i / (N - 1f);
+                    s_FadeTex.SetPixel(i, 0, new Color(1f, 1f, 1f, (1f - t) * (1f - t)));
+                }
+                s_FadeTex.Apply();
+            }
+            GUI.DrawTexture(r, s_FadeTex, ScaleMode.StretchToFill, true, 0, c, 0, 0);
+        }
+
         /// <summary>모서리가 둥근 상자.</summary>
         public static void Round(Rect r, Color c, float radius)
         {
