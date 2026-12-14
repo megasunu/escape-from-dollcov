@@ -849,6 +849,7 @@ namespace Dollcov.Game
             PlaceAlongWalls();
             PlaceCargo();
             PlaceField();
+            if (Map.Layout == MapLayout.Factory) PlaceMeadow();
             PlaceTufts();
             m_Kit.Bake(m_Meshes);
             if (Map.Night && m_LampHeads.Count > 0) StreetLights.Create(transform, m_LampHeads);
@@ -1063,6 +1064,57 @@ namespace Dollcov.Game
                 Placed(p, r);
                 if (--count <= 0) break;
             }
+        }
+
+        /// <summary>
+        /// 공장 지대의 넓은 풀밭 가운데: 흙이 드러난 자국, 키 큰 풀 무더기, 덤불, 작은 잔해를 모아 둔다.
+        /// 충돌체가 없는 것만 놓아 길찾기 그물과 지도 배치는 그대로다 (겉모습 난수만 쓴다).
+        /// </summary>
+        void PlaceMeadow()
+        {
+            const float Step = 8f;
+            for (float x = -HalfSize + 6f; x <= HalfSize - 6f; x += Step)
+                for (float z = -HalfSize + 6f; z <= HalfSize - 6f; z += Step)
+                {
+                    var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
+                    // 둘레 3.5m 가 다 빈 넓은 자리만 (길·문·탈출 지점·상자·다른 소품에서 떨어진 곳)
+                    if (!Clear(p, 3.5f, Spot.Field) || !DC(0.6f)) continue;
+                    BuildMeadowPatch(p);
+                    Placed(p, 2.2f);
+                }
+        }
+
+        void BuildMeadowPatch(Vector3 p)
+        {
+            m_Kit.At(p);
+            float yaw = D(0, 360);
+            var f = new Fr(p, yaw);
+            float roll = D(0, 1);
+            // 흙이 드러난 자국 (낮고 넓적한 덩어리 몇 개를 겹쳐 가장자리가 들쭉날쭉하게)
+            if (roll < 0.55f)
+            {
+                m_Kit.Shadow = false;
+                var dirt = Vary(Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.25f), 0.08f);
+                for (int i = DI(2, 5); i > 0; i--)
+                {
+                    float w = D(1.2f, 2.6f);
+                    m_Kit.Blob(f.W(D(-1.2f, 1.2f), 0.004f, D(-1f, 1f)), new Vector3(w, 0.05f, w * D(0.5f, 0.85f)), Quaternion.Euler(0, D(0, 360), 0),
+                        Vary(dirt, 0.06f), Surf.Dirt, 1f, DI(1, 99999), 0.3f, false);
+                }
+                m_Kit.Shadow = true;
+            }
+            // 키 큰 풀 무더기
+            var col = Vary(m_Look.Grass, 0.1f);
+            for (int i = DI(5, 11); i > 0; i--)
+            {
+                float a = D(0, Mathf.PI * 2f), d = D(0.4f, 2.4f);
+                BuildTuft(p + new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d), col, false);
+            }
+            // 덤불이나 작은 잔해 하나
+            float pick = D(0, 1);
+            if (pick < 0.45f) BuildBush(f.W(D(-1f, 1f), 0, D(-1f, 1f)), D(0.8f, 1.4f), D(0, 360), D(1f, 1.8f));
+            else if (pick < 0.65f) BuildRubble(f.W(D(-0.8f, 0.8f), 0, D(-0.8f, 0.8f)));
+            else if (pick < 0.8f) BuildTrash(f.W(D(-0.8f, 0.8f), 0, D(-0.8f, 0.8f)));
         }
 
         /// <summary>숲의 작은 바위 무리 (충돌 없음).</summary>
