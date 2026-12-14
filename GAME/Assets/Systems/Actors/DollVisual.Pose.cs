@@ -89,12 +89,13 @@ namespace Dollcov.Game
             m_RunW = Mathf.MoveTowards(m_RunW, Mathf.Clamp01((v - 4.2f) / 1.2f), dt * 4f);
             bool ready = m_Armed && (m_AimTarget || Time.time < m_ReadyUntil);
             m_AimW = Mathf.MoveTowards(m_AimW, ready ? 1f : 0f, dt * 6f);
-            float drop = PoseLegs(dt, v, amount);
+            // 긴 총을 들면 오른 어깨를 뒤로 뺀다. 서 있을 땐 발도 같은 쪽으로 돌려 허리가 덜 비틀리게
+            float gunTwist = m_Armed && m_LongGun ? Mathf.Lerp(10f, 22f, m_AimW) * (1f - 0.5f * m_RunW) : 0f;
+            float drop = PoseLegs(dt, v, amount, gunTwist * 0.8f * (1f - amount));
             float s = Mathf.Sin(m_Phase);
 
-            // ── 윗몸: 달리거나 웅크리면 앞으로 숙이고, 긴 총을 들면 오른 어깨를 뒤로 뺀다 ──
-            float gunTwist = m_Armed && m_LongGun ? Mathf.Lerp(10f, 22f, m_AimW) : 0f;
-            m_Twist = gunTwist * (1f - 0.5f * m_RunW) + s * 4f * amount * (1f - 0.7f * m_AimW) + m_LegYaw * 0.3f * (1f - m_AimW);
+            // ── 윗몸: 달리거나 웅크리면 앞으로 숙인다. 옆걸음일 땐 골반 쪽으로 조금 따라 돈다 ──
+            m_Twist = gunTwist + s * 4f * amount * (1f - 0.7f * m_AimW) + m_LegYaw * 0.3f * (1f - 0.5f * m_AimW);
             m_Lean = 3f * amount + 9f * m_RunW + 22f * m_Crouch + (m_Armed && m_LongGun ? 4f * m_AimW : 0f) - m_Recoil * 2f;
             m_Spine.localPosition = new Vector3(0, m_SpineY - drop, 0);
             m_Spine.localRotation = Quaternion.Euler(m_Lean, m_Twist, 0f);
@@ -108,7 +109,7 @@ namespace Dollcov.Game
         // ── 다리 ─────────────────────────────
 
         /// <summary>다리·발목·골반을 맞추고, 골반을 얼마나 내렸는지 돌려준다.</summary>
-        float PoseLegs(float dt, float v, float amount)
+        float PoseLegs(float dt, float v, float amount, float stanceYaw)
         {
             // 걷는 쪽으로 골반을 돌린다. 뒤로 걸으면 다리를 거꾸로 움직인다
             float yaw = Mathf.Atan2(m_MoveDir.x, m_MoveDir.z) * Mathf.Rad2Deg;
@@ -118,7 +119,7 @@ namespace Dollcov.Game
                 yaw = Mathf.DeltaAngle(0f, yaw + 180f);
                 dir = -1f;
             }
-            float wantYaw = v > 0.3f ? Mathf.Clamp(yaw, -50f, 50f) : 0f;
+            float wantYaw = v > 0.3f ? Mathf.Clamp(yaw, -50f, 50f) : stanceYaw;
             m_LegYaw = Mathf.LerpAngle(m_LegYaw, wantYaw, 1f - Mathf.Exp(-dt * 10f));
             if (v > 0.3f) m_PhaseDir = dir;
 
