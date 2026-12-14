@@ -22,8 +22,10 @@ namespace Dollcov.Game
         bool m_SettingsOpen;
         bool m_ShowHelp = true;
         float m_HelpUntil;
-        float m_HitMarkerUntil;
-        bool m_HitMarkerKill;
+        float m_HitMarkerUntil, m_HitMarkerBorn;
+        bool m_HitMarkerKill, m_HitMarkerHead, m_HitMarkerArmor;
+        /// <summary>조준점 벌어짐 (화면 기준 화소, 부드럽게 따라간다).</summary>
+        float m_CrossGap = 10f;
         float m_HurtFlash;
         /// <summary>맞은 방향 표시: 쏜 쪽 위치와 시각.</summary>
         readonly List<KeyValuePair<Vector3, float>> m_HitFrom = new List<KeyValuePair<Vector3, float>>();
@@ -53,8 +55,13 @@ namespace Dollcov.Game
                 Player.InteractRequested += OpenLoot;
                 Player.ShotLanded += h =>
                 {
-                    m_HitMarkerUntil = Time.unscaledTime + (h.Killed ? 0.35f : 0.15f);
-                    m_HitMarkerKill = h.Killed;
+                    // 한 번 쏜 산탄이 여러 발 맞아도 가장 센 표시(처치 > 머리 > 보통)를 남긴다
+                    bool fresh = Time.unscaledTime - m_HitMarkerBorn > 0.05f;
+                    m_HitMarkerKill = h.Killed || (!fresh && m_HitMarkerKill);
+                    m_HitMarkerHead = h.Headshot || (!fresh && m_HitMarkerHead);
+                    m_HitMarkerArmor = h.Armored && (fresh || m_HitMarkerArmor);
+                    m_HitMarkerBorn = Time.unscaledTime;
+                    m_HitMarkerUntil = Time.unscaledTime + (m_HitMarkerKill ? 0.5f : m_HitMarkerHead ? 0.3f : 0.18f);
                     if (h.Killed) Notice.Show(h.Headshot ? "머리 명중! 처치" : "처치", UiStyle.Accent, 1.5f);
                     if (GameSettings.ShowDamageNumbers)
                     {
@@ -643,29 +650,78 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>
+        /// 조준점: 네 개의 짧은 막대가 지금 탄이 퍼지는 넓이(움직임·자세·정조준·부상·연사)만큼 벌어진다.
+        /// 맞히면 사선 표시가 뜬다 (보통 흰색, 방어구 하늘색, 머리 금색, 처치 붉은색으로 더 크게).
+        /// </summary>
         void DrawCrosshair()
         {
             var m = UiStyle.MouseRef;
             var gun = Player.CurrentGun;
-            float spread = (gun != null ? 6f + gun.Stats.Spread * 3f * Player.Health.AimPenalty : 8f) * (Player.IsAiming ? 0.6f : 1f);
+            float want = 8f;
+            var cam = Player.Cam != null ? Player.Cam.Camera : null;
+            if (gun != null && cam != null)
+            {
+                float deg = gun.Stats.Spread * Player.CurrentSpreadMul;
+                Vector3 origin = Player.transform.position + Vector3.up * PlayerController.GunHeight;
+                float dist = Mathf.Clamp(Vector3.Distance(origin, Player.AimPoint), 2f, 80f);
+                float r = Mathf.Tan(Mathf.Min(deg, 30f) * Mathf.Deg2Rad) * dist;
+                var p0 = cam.WorldToScreenPoint(Player.AimPoint);
+                var p1 = cam.WorldToScreenPoint(Player.AimPoint + cam.transform.right * r);
+                if (p0.z > 0f && p1.z > 0f) want = Mathf.Abs(p1.x - p0.x) / UiStyle.Scale;
+            }
+            want = Mathf.Clamp(want, 4f, 140f);
+            m_CrossGap = Mathf.Lerp(m_CrossGap, want, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 20f));
+            float since = Time.unscaledTime - m_HitMarkerBorn;
+            float pulse = since < 0.12f ? (1f - since / 0.12f) : 0f;
+            float gap = m_CrossGap + pulse * 5f;
+
             var c = Player.IsAiming ? new Color(1f, 0.9f, 0.6f, 0.95f) : new Color(1f, 1f, 1f, 0.9f);
-            UiStyle.Fill(new Rect(m.x - 1, m.y - spread - 8, 2, 8), c);
-            UiStyle.Fill(new Rect(m.x - 1, m.y + spread, 2, 8), c);
-            UiStyle.Fill(new Rect(m.x - spread - 8, m.y - 1, 8, 2), c);
-            UiStyle.Fill(new Rect(m.x + spread, m.y - 1, 8, 2), c);
+            var sh = new Color(0f, 0f, 0f, 0.45f);
+            const float L = 8f;
+            Tick(new Rect(m.x - 1, m.y - gap - L, 2, L), c, sh);
+            Tick(new Rect(m.x - 1, m.y + gap, 2, L), c, sh);
+            Tick(new Rect(m.x - gap - L, m.y - 1, L, 2), c, sh);
+            Tick(new Rect(m.x + gap, m.y - 1, L, 2), c, sh);
             UiStyle.Fill(new Rect(m.x - 1.5f, m.y - 1.5f, 3, 3), UiStyle.Accent);
+
             if (Time.unscaledTime < m_HitMarkerUntil)
             {
-                var hc = m_HitMarkerKill ? UiStyle.Bad : Color.white;
+                var hc = m_HitMarkerKill ? UiStyle.Bad : m_HitMarkerHead ? new Color(1f, 0.82f, 0.3f) : m_HitMarkerArmor ? new Color(0.6f, 0.8f, 1f) : Color.white;
+                float fade = Mathf.Clamp01((m_HitMarkerUntil - Time.unscaledTime) / 0.12f);
+                hc.a *= fade;
+                float inner = 6f + pulse * 3f;
+                float len = m_HitMarkerKill ? 12f : m_HitMarkerHead ? 9f : 6f;
+                float th = m_HitMarkerKill ? 3f : 2f;
                 for (int i = 0; i < 4; i++)
                 {
                     float sx = (i % 2 == 0) ? -1 : 1, sy = i < 2 ? -1 : 1;
-                    var p = new Vector2(m.x + sx * 10, m.y + sy * 10);
-                    UiStyle.Fill(new Rect(p.x - 3, p.y - 3, 6, 6), hc);
+                    for (float d = 0f; d <= len; d += 1.25f)
+                    {
+                        float x = m.x + sx * (inner + d) * 0.7071f, y = m.y + sy * (inner + d) * 0.7071f;
+                        UiStyle.Fill(new Rect(x - th * 0.5f + 1f, y - th * 0.5f + 1f, th, th), new Color(0f, 0f, 0f, 0.4f * fade));
+                        UiStyle.Fill(new Rect(x - th * 0.5f, y - th * 0.5f, th, th), hc);
+                    }
+                }
+                if (m_HitMarkerKill && since < 0.3f)
+                {
+                    // 처치: 바깥으로 퍼지는 네모 테
+                    float rr = 14f + since * 90f;
+                    var rc = new Color(1f, 0.45f, 0.45f, 0.6f * (1f - since / 0.3f));
+                    UiStyle.Fill(new Rect(m.x - rr, m.y - rr, rr * 2f, 1.5f), rc);
+                    UiStyle.Fill(new Rect(m.x - rr, m.y + rr, rr * 2f, 1.5f), rc);
+                    UiStyle.Fill(new Rect(m.x - rr, m.y - rr, 1.5f, rr * 2f), rc);
+                    UiStyle.Fill(new Rect(m.x + rr, m.y - rr, 1.5f, rr * 2f + 1.5f), rc);
                 }
             }
             if (gun != null && gun.IsReloading)
                 GUI.Label(new Rect(m.x + 16, m.y + 10, 120, 22), "재장전", UiStyle.Tiny);
+        }
+
+        static void Tick(Rect r, Color c, Color shadow)
+        {
+            UiStyle.Fill(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), shadow);
+            UiStyle.Fill(r, c);
         }
 
         void DrawHelp(float W)
