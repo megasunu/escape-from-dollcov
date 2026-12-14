@@ -157,8 +157,10 @@ namespace Dollcov.Game
             var lower = p.Bare ? s_Suit : p.OutfitAccent;
 
             // 골반 (치마 속), 허리에서 가슴까지 (곡면)
-            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.69f), 0), new Vector3(0, sk.T(0.79f), 0), new Vector3(0, sk.T(0.9f), 0) },
-                new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.148f * hips * w, 0.104f * w), new Vector2(0.108f * waist * w, 0.082f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
+            // 윗끝은 치마 허리선(0.885)보다 아래, 배보다 조금 가늘게 끝내 배 안으로 숨긴다
+            // (예전엔 치마 위로 살짝 나와 배와 거의 같은 면이 겹쳐 허리 둘레에 톱니 모양 가장자리가 보였다)
+            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.69f), 0), new Vector3(0, sk.T(0.79f), 0), new Vector3(0, sk.T(0.865f), 0) },
+                new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.148f * hips * w, 0.104f * w), new Vector2(0.098f * waist * w, 0.073f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
             // 배 (허리) 와 가슴우리
             // 아래쪽은 치마 속까지 내려 윗몸이 숙이거나 비틀려도 허리에 틈·가장자리가 보이지 않게
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.82f), 0), new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0.002f), new Vector3(0, sk.T(1.03f), 0.004f) },
