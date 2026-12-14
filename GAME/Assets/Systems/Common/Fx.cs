@@ -44,13 +44,15 @@ namespace Dollcov.Game
 
         const int MaxParticles = 640;
         const int MaxDecals = 48;
+        /// <summary>뒤 칸은 그을음 몫 (탄흔이 많아도 밀려나지 않게).</summary>
+        const int MaxScorches = 6;
         const int MaxQuads = MaxParticles + MaxDecals;
         const int MaxLights = 3;
 
         readonly P[] m_P = new P[MaxParticles];
         int m_Count;
         readonly P[] m_D = new P[MaxDecals];
-        int m_DecalNext;
+        int m_DecalNext, m_ScorchNext;
         static P s_Dummy;
 
         readonly Vector3[] m_V = new Vector3[MaxQuads * 4];
@@ -137,8 +139,10 @@ namespace Dollcov.Game
         static ref P SpawnDecal(int cell, Vector3 pos, Vector3 normal, float size, Color32 c, float life)
         {
             var fx = Instance;
-            ref var p = ref fx.m_D[fx.m_DecalNext];
-            fx.m_DecalNext = (fx.m_DecalNext + 1) % MaxDecals;
+            int slot;
+            if (cell == CellScorch) { slot = MaxDecals - MaxScorches + fx.m_ScorchNext; fx.m_ScorchNext = (fx.m_ScorchNext + 1) % MaxScorches; }
+            else { slot = fx.m_DecalNext; fx.m_DecalNext = (fx.m_DecalNext + 1) % (MaxDecals - MaxScorches); }
+            ref var p = ref fx.m_D[slot];
             p = default;
             p.Mode = Mode.Flat;
             p.Cell = (byte)cell;
