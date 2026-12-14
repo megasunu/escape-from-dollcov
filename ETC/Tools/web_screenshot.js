@@ -136,32 +136,30 @@ const WALK_STEPS = [
   ['kdown', 's'], ['wait', 1500], ['kup', 's'], ['wait', 1200], ['shot', 'walk_4_stop'],
 ];
 
-// 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 벽을 쏘고, 가까이서 쏘고, 화면 위쪽 땅에 폭발을 일으킨다(개발용 TestBlast). 찍는 동안에도 게임 시간이 흐른다.
+// 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
 // 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).
 const FIGHT_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],                         // 창고 첫 칸의 기관단총 장착
   ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
-  ['zoom', 3], ['wait', 1000], ['shot', 'fight_01_ready'],
-  ['spawn', 0.66, 0.4], ['move', 1056, 480], ['wait', 1800], ['shot', 'fight_02_enemy'],
-  ['burst', 5, 60, 'fight_03_fire'], ['wait', 150], ['shot', 'fight_04_fall_a'], ['wait', 300], ['shot', 'fight_04_fall_b'], ['wait', 1200], ['shot', 'fight_05_dead'],
-  ['move', 1450, 230], ['burst', 4, 60, 'fight_06_wall'], ['wait', 300], ['shot', 'fight_07_wall_after'],
-  ['press', 'r'], ['wait', 2500],
-  ['zoom', 8], ['wait', 1200], ['move', 1000, 500], ['rdown'], ['wait', 500], ['burst', 3, 60, 'fight_08_close'], ['rup'],
-  ['zoom', -8], ['wait', 1000], ['spawn', 0.36, 0.38], ['move', 576, 456], ['wait', 2500], ['shot', 'fight_09_enemy2'],
-  ['burst', 6, 60, 'fight_10_duel'], ['wait', 300], ['shot', 'fight_11_after'],
-  ['blast', 0.5, 0.2], ['shot', 'fight_12_boom'], ['wait', 200], ['shot', 'fight_13_boom'], ['wait', 1200], ['shot', 'fight_14_smoke'], ['wait', 3000], ['shot', 'fight_15_scorch'],
+  ['zoom', 3], ['wait', 800], ['shot', 'fight_01_ready'],
+  ['spawn', 0.66, 0.4], ['move', 1056, 470], ['wait', 1200], ['shot', 'fight_02_enemy'],
+  ['burst', 5, 40, 'fight_03_fire'], ['shot', 'fight_04_fall_a'], ['wait', 250], ['shot', 'fight_04_fall_b'], ['wait', 1000], ['shot', 'fight_05_dead'],
+  ['wall', 0.3, 0.42], ['move', 480, 420], ['wait', 300], ['burst', 4, 40, 'fight_06_wall'], ['shot', 'fight_07_wall_after'],
+  ['blast', 0.5, 0.2], ['shot', 'fight_08_boom'], ['wait', 100], ['shot', 'fight_09_boom'], ['wait', 800], ['shot', 'fight_10_smoke'], ['wait', 2500], ['shot', 'fight_11_scorch'],
+  ['press', 'r'], ['zoom', 8], ['wait', 2500], ['move', 1000, 500], ['rdown'], ['wait', 400], ['burst', 3, 40, 'fight_12_close'], ['rup'],
+  ['zoom', -8], ['wait', 800], ['spawn', 0.62, 0.3], ['move', 990, 350], ['wait', 2500], ['shot', 'fight_13_enemy2'],
+  ['burst', 6, 40, 'fight_14_duel'], ['shot', 'fight_15_after'],
 ];
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
-  // 개발용 SendMessage 를 쓰려고 유니티 인스턴스를 붙잡아 둔다
-  await page.addInitScript(() => {
-    let real;
-    Object.defineProperty(window, 'createUnityInstance', { configurable: true,
-      get() { return real; },
-      set(f) { real = (...a) => f(...a).then(u => { window.__unity = u; return u; }); } });
+  // 개발용 SendMessage 를 쓰려고 첫 화면 문서를 고쳐 유니티 인스턴스를 window.__unity 에 붙잡아 둔다
+  await page.route(/index\.html$/, async route => {
+    const res = await route.fetch();
+    const body = (await res.text()).replace('.then((unityInstance) => {', '.then((unityInstance) => { window.__unity = unityInstance;');
+    await route.fulfill({ response: res, body });
   });
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
@@ -188,6 +186,7 @@ const FIGHT_STEPS = [
     else if (st[0] === 'kup') await page.keyboard.up(st[1]);
     else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
     else if (st[0] === 'spawn') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestSpawnEnemy', x + ',' + y), [st[1], st[2]]);
+    else if (st[0] === 'wall') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestWall', x + ',' + y), [st[1], st[2]]);
     else if (st[0] === 'blast') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestBlast', x + ',' + y), [st[1], st[2]]);
     else if (st[0] === 'burst') {   // 왼쪽 단추를 누른 채 여러 장 찍기
       await page.mouse.down();

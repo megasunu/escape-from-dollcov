@@ -115,6 +115,16 @@ namespace Dollcov.Game
             if (TestGround(at, out var p)) Grenade.Blast(null, p + Vector3.up * 0.2f, 100f, 6f);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 주인공을 향한 시멘트 벽을 세운다 (맞은 자리 효과 확인용).</summary>
+        public void TestWall(string at)
+        {
+            if (!TestGround(at, out var p) || RaidWorld.Current.Player == null) return;
+            var to = RaidWorld.Current.Player.transform.position - p;
+            to.y = 0f;
+            var wall = Prim.Box(RaidWorld.Current.transform, Vector3.zero, new Vector3(3f, 2.2f, 0.3f), new Color(0.62f, 0.6f, 0.56f), true, "시험 벽");
+            wall.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity);
+        }
+
         bool TestGround(string at, out Vector3 point)
         {
             point = default;
