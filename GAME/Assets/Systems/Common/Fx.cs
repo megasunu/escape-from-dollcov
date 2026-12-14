@@ -52,6 +52,8 @@ namespace Dollcov.Game
         readonly P[] m_P = new P[MaxParticles];
         int m_Count;
         readonly P[] m_D = new P[MaxDecals];
+        /// <summary>탄흔이 붙은 물체 (사람을 가릴 때 숨는 벽·지붕이면 숨는 동안 탄흔도 그리지 않는다).</summary>
+        readonly Occluder[] m_DOwner = new Occluder[MaxDecals];
         int m_DecalNext, m_ScorchNext;
         static P s_Dummy;
 
@@ -136,12 +138,13 @@ namespace Dollcov.Game
             return ref p;
         }
 
-        static ref P SpawnDecal(int cell, Vector3 pos, Vector3 normal, float size, Color32 c, float life)
+        static ref P SpawnDecal(int cell, Vector3 pos, Vector3 normal, float size, Color32 c, float life, Collider on = null)
         {
             var fx = Instance;
             int slot;
             if (cell == CellScorch) { slot = MaxDecals - MaxScorches + fx.m_ScorchNext; fx.m_ScorchNext = (fx.m_ScorchNext + 1) % MaxScorches; }
             else { slot = fx.m_DecalNext; fx.m_DecalNext = (fx.m_DecalNext + 1) % (MaxDecals - MaxScorches); }
+            fx.m_DOwner[slot] = on != null ? on.GetComponentInParent<Occluder>() : null;
             ref var p = ref fx.m_D[slot];
             p = default;
             p.Mode = Mode.Flat;
@@ -295,7 +298,7 @@ namespace Dollcov.Game
         /// <summary>
         /// 벽·바닥에 맞은 자리: 불티, 먼지, 작은 파편, 탄흔. dust 는 맞은 면의 색 (먼지 색).
         /// </summary>
-        public static void ImpactSurface(Vector3 pos, Vector3 normal, Vector3 dir, Color dust, bool decal)
+        public static void ImpactSurface(Vector3 pos, Vector3 normal, Vector3 dir, Color dust, bool decal, Collider on = null)
         {
             if (normal.sqrMagnitude < 1e-4f) normal = -dir;
             normal.Normalize();
@@ -347,7 +350,7 @@ namespace Dollcov.Game
                 ch.C0 = A(cc, 1f); ch.C1 = A(cc, 0f);
             }
 
-            if (decal) SpawnDecal(CellHole, pos, normal, Random.Range(0.06f, 0.09f), A(Color.white, 0.9f), 14f);
+            if (decal) SpawnDecal(CellHole, pos, normal, Random.Range(0.06f, 0.09f), A(Color.white, 0.9f), 14f, on);
         }
 
         /// <summary>인형에 맞은 자리: 충격 고리, 솜·천 조각 (방어구면 푸른 불티와 쇳조각).</summary>
@@ -437,7 +440,7 @@ namespace Dollcov.Game
             {
                 ground = gh.point.y;
                 up = gh.normal;
-                SpawnDecal(CellScorch, gh.point, gh.normal, radius * 0.75f, A(Color.white, 0.85f), 30f);
+                SpawnDecal(CellScorch, gh.point, gh.normal, radius * 0.75f, A(Color.white, 0.85f), 30f, gh.collider);
             }
             Flash(pos + Vector3.up * 0.6f, new Color(1f, 0.68f, 0.35f), radius * 3.5f, 7f, 0.3f, true);
 
@@ -625,16 +628,15 @@ namespace Dollcov.Game
         {
             if (m_Cam == null || !m_Cam.isActiveAndEnabled) m_Cam = Camera.main;
             int live = m_Count;
-            for (int i = 0; i < MaxDecals; i++) if (m_D[i].Life > 0f && m_D[i].Age < m_D[i].Life) live++;
+            for (int i = 0; i < MaxDecals; i++) if (DecalShown(i)) live++;
             if (m_Cam == null || live == 0) return;
             var ct = m_Cam.transform;
             Vector3 camPos = ct.position, R = ct.right, U = ct.up;
             int q = 0;
             for (int i = 0; i < MaxDecals; i++)
             {
-                ref var d = ref m_D[i];
-                if (d.Life <= 0f || d.Age >= d.Life) continue;
-                Quad(ref d, q++, camPos, R, U);
+                if (!DecalShown(i)) continue;
+                Quad(ref m_D[i], q++, camPos, R, U);
             }
             for (int i = 0; i < m_Count; i++) { Quad(ref m_P[i], q++, camPos, R, U); m_P[i].Frames++; }
 
@@ -645,6 +647,15 @@ namespace Dollcov.Game
             m_Mesh.SetIndices(m_T, 0, q * 6, MeshTopology.Triangles, 0, false);
             m_Mesh.bounds = new Bounds(camPos, Vector3.one * 4000f);
             Graphics.DrawMesh(m_Mesh, Matrix4x4.identity, Mat, 0, null, 0, null, false, false);
+        }
+
+        /// <summary>살아 있고, 붙은 물체가 숨어 있지 않은 탄흔.</summary>
+        bool DecalShown(int i)
+        {
+            ref var d = ref m_D[i];
+            if (d.Life <= 0f || d.Age >= d.Life) return false;
+            var o = m_DOwner[i];
+            return ReferenceEquals(o, null) || (o != null && !o.Hidden);
         }
 
         void Quad(ref P p, int q, Vector3 camPos, Vector3 R, Vector3 U)
@@ -731,7 +742,7 @@ namespace Dollcov.Game
         {
             if (s_Instance == null) return;
             s_Instance.m_Count = 0;
-            for (int i = 0; i < MaxDecals; i++) s_Instance.m_D[i] = default;
+            for (int i = 0; i < MaxDecals; i++) { s_Instance.m_D[i] = default; s_Instance.m_DOwner[i] = null; }
             for (int i = 0; i < MaxLights; i++) if (s_Instance.m_Lights[i].L != null) s_Instance.m_Lights[i].L.enabled = false;
         }
 

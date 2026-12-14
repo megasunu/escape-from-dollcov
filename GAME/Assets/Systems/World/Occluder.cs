@@ -10,6 +10,9 @@ namespace Dollcov.Game
         Renderer[] m_Renderers;
         bool m_Hidden;
 
+        /// <summary>지금 숨겨져 있는지 (이 물체에 붙은 탄흔도 함께 숨긴다).</summary>
+        public bool Hidden => m_Hidden;
+
         public void SetHidden(bool hidden)
         {
             if (hidden == m_Hidden) return;
