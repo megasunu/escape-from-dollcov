@@ -106,16 +106,28 @@ namespace Dollcov.Game
         /// </summary>
         public void TestSpawnEnemy(string at)
         {
-            var world = RaidWorld.Current;
-            if (world == null || m_Cam == null || string.IsNullOrEmpty(at)) return;
+            if (TestGround(at, out var p)) EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
+        }
+
+        /// <summary>개발용 (화면 찍기 도구): 화면 자리가 가리키는 땅에서 수류탄 폭발을 일으킨다.</summary>
+        public void TestBlast(string at)
+        {
+            if (TestGround(at, out var p)) Grenade.Blast(null, p + Vector3.up * 0.2f, 100f, 6f);
+        }
+
+        bool TestGround(string at, out Vector3 point)
+        {
+            point = default;
+            if (RaidWorld.Current == null || m_Cam == null || string.IsNullOrEmpty(at)) return false;
             var parts = at.Split(',');
-            if (parts.Length < 2) return;
+            if (parts.Length < 2) return false;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            if (!float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float fx)) return;
-            if (!float.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out float fy)) return;
+            if (!float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float fx)) return false;
+            if (!float.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out float fy)) return false;
             var ray = m_Cam.ScreenPointToRay(new Vector3(fx * Screen.width, (1f - fy) * Screen.height, 0f));
-            if (!Physics.Raycast(ray, out var hit, 300f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return;
-            EnemyAI.Spawn(world.transform, hit.point, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
+            if (!Physics.Raycast(ray, out var hit, 300f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return false;
+            point = hit.point;
+            return true;
         }
 
         /// <summary>은신처·시작 화면 조명 (출격 조명은 <see cref="SceneLighting.Raid"/>).</summary>
