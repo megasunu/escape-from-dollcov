@@ -160,8 +160,9 @@ namespace Dollcov.Game
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.69f), 0), new Vector3(0, sk.T(0.79f), 0), new Vector3(0, sk.T(0.9f), 0) },
                 new[] { new Vector2(0.118f * hips * w, 0.088f * w), new Vector2(0.148f * hips * w, 0.104f * w), new Vector2(0.108f * waist * w, 0.082f * w) }), Model, Vector3.zero, Quaternion.identity, lower, "골반");
             // 배 (허리) 와 가슴우리
-            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0.002f), new Vector3(0, sk.T(1.03f), 0.004f) },
-                new[] { new Vector2(0.112f * waist * w, 0.083f * w), new Vector2(0.096f * waist * w, 0.077f * w), new Vector2(0.115f * w, 0.088f * w) }),
+            // 아래쪽은 치마 속까지 내려 윗몸이 숙이거나 비틀려도 허리에 틈·가장자리가 보이지 않게
+            Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.82f), 0), new Vector3(0, sk.T(0.87f), 0), new Vector3(0, sk.T(0.95f), 0.002f), new Vector3(0, sk.T(1.03f), 0.004f) },
+                new[] { new Vector2(0.098f * waist * w, 0.072f * w), new Vector2(0.108f * waist * w, 0.08f * w), new Vector2(0.096f * waist * w, 0.077f * w), new Vector2(0.115f * w, 0.088f * w) }),
                 Model, Vector3.zero, Quaternion.identity, top, "배");
             Surf(MeshKit.Loft(new[] { new Vector3(0, sk.T(0.99f), 0.003f), new Vector3(0, sk.T(1.06f), 0.004f), new Vector3(0, sk.T(1.15f), 0.004f), new Vector3(0, sk.T(1.24f), 0), new Vector3(0, sk.T(1.3f), 0) },
                 new[] { new Vector2(0.11f * w, 0.085f * w), new Vector2(0.126f * w, 0.095f * w * chest), new Vector2(0.14f * w, 0.1f * w * chest), new Vector2(0.135f * w, 0.082f * w), new Vector2(0.09f * w, 0.06f * w) }),
