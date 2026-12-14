@@ -509,7 +509,7 @@ namespace Dollcov.Game
         void BuildTrash(Vector3 p)
         {
             m_Kit.At(p);
-            Color[] bags = { new Color(0.1f, 0.1f, 0.11f), new Color(0.16f, 0.22f, 0.16f), new Color(0.2f, 0.24f, 0.3f), new Color(0.62f, 0.6f, 0.55f) };
+            Color[] bags = { new Color(0.1f, 0.1f, 0.11f), new Color(0.16f, 0.22f, 0.16f), new Color(0.2f, 0.24f, 0.3f), new Color(0.4f, 0.4f, 0.38f) };
             int n = DI(3, 7);
             for (int i = 0; i < n; i++)
             {
