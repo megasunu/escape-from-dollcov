@@ -156,6 +156,12 @@ namespace Dollcov.Game
                 Time.timeScale = Mathf.Clamp(k, 0.02f, 1f);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 화질 단계를 바꾼다 ("0" 낮음, "1" 보통, "2" 높음). 설정 화면과 같은 길로 저장된다.</summary>
+        public void TestGraphics(string level)
+        {
+            if (int.TryParse(level, out int g)) GameSettings.SetGraphics(g, GameSettings.VSync);
+        }
+
         bool TestGround(string at, out Vector3 point)
         {
             point = default;
