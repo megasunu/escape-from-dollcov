@@ -25,7 +25,7 @@ namespace Dollcov.Game
 
         static readonly Dictionary<Surf, Spec> s_Spec = new Dictionary<Surf, Spec>
         {
-            { Surf.Grass, new Spec(7f, 26f, new Color(0.8f, 0.92f, 0.8f), new Color(1.2f, 1.08f, 0.76f)) },
+            { Surf.Grass, new Spec(7f, 26f, new Color(0.86f, 0.94f, 0.88f), new Color(1.12f, 1.06f, 0.88f)) },
             { Surf.Asphalt, new Spec(6f, 20f, new Color(0.84f, 0.84f, 0.86f), new Color(1.1f, 1.08f, 1.05f)) },
             { Surf.Dirt, new Spec(5f, 18f, new Color(0.82f, 0.8f, 0.78f), new Color(1.14f, 1.08f, 0.98f)) },
             { Surf.Concrete, new Spec(6f, 22f, new Color(0.88f, 0.88f, 0.87f), new Color(1.08f, 1.07f, 1.03f), 0.22f) },
@@ -220,7 +220,7 @@ namespace Dollcov.Game
                 x += Mathf.Cos(a); y += Mathf.Sin(a);
                 Mul(c, Mathf.RoundToInt(x), Mathf.RoundToInt(y), k);
                 if (depth == 0 && i > 0 && i % 5 == 0) Mul(c, Mathf.RoundToInt(x) + 1, Mathf.RoundToInt(y), Mathf.Lerp(k, 1f, 0.5f));
-                if (depth < 2 && rng.NextDouble() < 0.04) Crack(c, rng, x, y, steps / 3, Mathf.Lerp(k, 1f, 0.3f), depth + 1);
+                if (depth < 1 && rng.NextDouble() < 0.03) Crack(c, rng, x, y, steps / 3, Mathf.Lerp(k, 1f, 0.3f), depth + 1);
             }
         }
 
@@ -232,7 +232,7 @@ namespace Dollcov.Game
                 float blade = Hash(x, y, 3);
                 float l = 0.66f + (f - 0.5f) * 0.32f + (g - 0.5f) * 0.22f + (blade - 0.5f) * 0.2f;
                 float dry = Smooth(0.52f, 0.72f, Fbm(u, v, 6, 6, 3, 4));
-                var tint = Color.Lerp(new Color(0.94f, 1.03f, 0.94f), new Color(1.12f, 1.04f, 0.78f), dry);
+                var tint = Color.Lerp(new Color(0.96f, 1.02f, 0.96f), new Color(1.08f, 1.03f, 0.86f), dry);
                 if (blade > 0.985f) tint = new Color(1.15f, 1.12f, 0.9f);
                 return new Color(l * tint.r, l * tint.g, l * tint.b, 1f);
             });
@@ -254,7 +254,7 @@ namespace Dollcov.Game
                 return Gray(l);
             });
             var rng = new System.Random(14);
-            for (int i = 0; i < 4; i++) Crack(c, rng, rng.Next(N), rng.Next(N), 140, 0.55f);
+            for (int i = 0; i < 2; i++) Crack(c, rng, rng.Next(N), rng.Next(N), 90, 0.72f);
             // 땜질한 자리
             for (int i = 0; i < 2; i++)
             {

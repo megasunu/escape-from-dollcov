@@ -55,7 +55,8 @@ Shader "Dollcov/Surface"
             // 세운 면은 땅에 가까울수록 살짝 때가 탄다
             float side = 1.0 - saturate(abs(n.y) * 2.0);
             col *= 1.0 - _Grime * side * v.a * (1.0 - saturate(wp.y / 1.1));
-            return col;
+            // 채도를 살짝 눌러 기본 재질(옅은 반사광)과 어울리게
+            return lerp(dot(col, float3(0.3, 0.59, 0.11)).xxx, col, 0.85);
         }
         ENDCG
 
