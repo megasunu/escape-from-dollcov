@@ -24,7 +24,14 @@ namespace Dollcov.Game
         float m_TargetZoom = 0.64f;
         Vector3 m_Pivot;
         Vector3 m_PivotVel;
+        /// <summary>흔들림 세기 (0~1, 제곱해서 쓴다).</summary>
         float m_Shake;
+        /// <summary>쏠 때 화면이 살짝 밀리는 양 (세계 기준).</summary>
+        Vector3 m_Kick;
+        float m_ShakeSeed;
+
+        /// <summary>지금 쓰는 출격 카메라 (폭발 흔들림용).</summary>
+        public static TopDownCamera Active { get; private set; }
 
         readonly HashSet<Occluder> m_Hidden = new HashSet<Occluder>();
         readonly HashSet<Occluder> m_ThisFrame = new HashSet<Occluder>();
@@ -46,6 +53,14 @@ namespace Dollcov.Game
         void Awake()
         {
             Camera = GetComponent<Camera>();
+            m_ShakeSeed = Random.Range(0f, 100f);
+        }
+
+        void OnEnable() => Active = this;
+
+        void OnDisable()
+        {
+            if (Active == this) Active = null;
         }
 
         public void SnapTo(float yaw)
@@ -56,7 +71,31 @@ namespace Dollcov.Game
             LateUpdate();
         }
 
-        public void Shake(float amount) => m_Shake = Mathf.Max(m_Shake, amount * GameSettings.ScreenShake);
+        /// <summary>화면을 흔든다 (0~1). 설정의 화면 흔들림 세기를 곱하고, 0 이면 흔들지 않는다.</summary>
+        public void Shake(float amount)
+        {
+            if (GameSettings.ScreenShake <= 0f) return;
+            m_Shake = Mathf.Clamp01(Mathf.Max(m_Shake, amount * GameSettings.ScreenShake));
+        }
+
+        /// <summary>쏠 때 화면을 겨눈 반대쪽으로 살짝 민다 (설정의 화면 흔들림을 따른다).</summary>
+        public void Kick(Vector3 worldDir, float amount)
+        {
+            if (GameSettings.ScreenShake <= 0f) return;
+            worldDir.y = 0f;
+            m_Kick = Vector3.ClampMagnitude(m_Kick - worldDir.normalized * amount * GameSettings.ScreenShake, 0.25f);
+        }
+
+        /// <summary>pos 에서 일어난 폭발 같은 충격: 가까울수록 크게 흔든다.</summary>
+        public static void ShakeAt(Vector3 pos, float amount, float radius)
+        {
+            var c = Active;
+            if (c == null || c.Target == null) return;
+            float d = Vector3.Distance(pos, c.Target.position);
+            if (d >= radius) return;
+            float k = 1f - d / radius;
+            c.Shake(amount * k * k);
+        }
 
         void LateUpdate()
         {
@@ -96,13 +135,20 @@ namespace Dollcov.Game
             if (m_Zoom < 0.3f && Physics.SphereCast(focus, 0.2f, pos - focus, out var hit, dist, Layers.ShotMask, QueryTriggerInteraction.Ignore))
                 pos = focus + (pos - focus).normalized * Mathf.Max(0.5f, hit.distance - 0.1f);
 
-            if (m_Shake > 0f)
+            // 흔들림: 부드러운 잡음으로 위치와 기울기를 흔든다 (세기의 제곱이라 약한 흔들림은 아주 작다)
+            var shakeRot = rot;
+            if (Time.timeScale > 0f && (m_Shake > 0f || m_Kick.sqrMagnitude > 1e-6f))
             {
-                pos += Random.insideUnitSphere * m_Shake * 0.15f;
-                m_Shake = Mathf.MoveTowards(m_Shake, 0f, dt * 2.5f);
+                float tr = m_Shake * m_Shake;
+                float tt = Time.time * 22f;
+                var n = new Vector3(Mathf.PerlinNoise(m_ShakeSeed, tt) - 0.5f, Mathf.PerlinNoise(m_ShakeSeed + 7.1f, tt) - 0.5f, Mathf.PerlinNoise(m_ShakeSeed + 13.7f, tt) - 0.5f) * 2f;
+                pos += (rot * new Vector3(n.x, n.y, 0f)) * tr * 0.5f + m_Kick;
+                shakeRot = rot * Quaternion.Euler(n.y * tr * 1.5f, n.x * tr * 1.5f, n.z * tr * 3f);
+                m_Shake = Mathf.MoveTowards(m_Shake, 0f, dt * 1.6f);
+                m_Kick = Vector3.Lerp(m_Kick, Vector3.zero, 1f - Mathf.Exp(-dt * 14f));
             }
 
-            transform.SetPositionAndRotation(pos, rot);
+            transform.SetPositionAndRotation(pos, shakeRot);
             UpdateOcclusion(pos);
         }
 
