@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -104,6 +104,38 @@ BACKS.forEach(([name, f, sd], i) => {
     ['click', 921, 1149], ['wait', 3500], ['shot', 'hairs_' + n + '_side'], ['click', 646, 1149], ['wait', 2500]);
 });
 
+// 캐릭터 자세 (pose): 시작 화면·은신처(권총, 주무기), 출격해서 서기·걷기·달리기·겨누기·옆걸음·웅크리기·권총.
+// 사람 근처를 잘라 보려면 SCALE=2 로 찍는다. 창고 첫 칸의 주무기(MK)를 Ctrl+클릭으로 장착한다.
+const POSE_STEPS = [
+  ['shot', 'pose_01_title'],
+  ['click', 241, 376], ['wait', 4000], ['shot', 'pose_02_hideout_pistol'],
+  ['cclick', 1230, 160], ['wait', 2500], ['shot', 'pose_03_hideout_rifle'],
+  ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
+  ['shot', 'pose_04_raid_idle'],
+  ['zoom', 4], ['wait', 1500], ['shot', 'pose_05_near_idle'],
+  ['kdown', 'w'], ['wait', 900], ['shot', 'pose_06_walk'],
+  ['kdown', 'Shift'], ['wait', 900], ['shot', 'pose_07_sprint'], ['kup', 'Shift'], ['kup', 'w'], ['wait', 600],
+  ['move', 1000, 420], ['rdown'], ['wait', 1000], ['shot', 'pose_08_aim'],
+  ['kdown', 'a'], ['wait', 700], ['shot', 'pose_09_aim_strafe'], ['kup', 'a'],
+  ['kdown', 's'], ['wait', 700], ['shot', 'pose_10_aim_back'], ['kup', 's'], ['rup'], ['wait', 600],
+  ['press', 'c'], ['wait', 1000], ['shot', 'pose_11_crouch'],
+  ['kdown', 'd'], ['wait', 700], ['shot', 'pose_12_crouch_walk'], ['kup', 'd'], ['press', 'c'], ['wait', 600],
+  ['press', '2'], ['wait', 1500], ['shot', 'pose_13_pistol'],
+  ['rdown'], ['wait', 1000], ['shot', 'pose_14_pistol_aim'], ['rup'],
+  ['press', '1'], ['zoom', 10], ['wait', 2000], ['shot', 'pose_15_close_idle'],
+  ['move', 1000, 500], ['rdown'], ['wait', 1000], ['shot', 'pose_16_close_aim'], ['rup'],
+  ['kdown', 'w'], ['wait', 900], ['shot', 'pose_17_close_walk'], ['kup', 'w'],
+];
+
+// 걸어 다니는 은신처 (walk): 서 있기, 걷기, 달리기
+const WALK_STEPS = [
+  ['click', 241, 376], ['wait', 4000],
+  ['click', 1349, 29], ['wait', 6000], ['shot', 'walk_1_idle'],
+  ['kdown', 'w'], ['wait', 1200], ['shot', 'walk_2_move'],
+  ['kdown', 'Shift'], ['wait', 900], ['shot', 'walk_3_sprint'], ['kup', 'Shift'], ['kup', 'w'],
+  ['kdown', 's'], ['wait', 1500], ['kup', 's'], ['wait', 1200], ['shot', 'walk_4_stop'],
+];
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
@@ -117,7 +149,7 @@ BACKS.forEach(([name, f, sd], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : STEPS)) {
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -125,6 +157,14 @@ BACKS.forEach(([name, f, sd], i) => {
     else if (st[0] === 'wait') await page.waitForTimeout(st[1]);
     else if (st[0] === 'key') { await page.keyboard.down(st[1]); await page.waitForTimeout(st[2]); await page.keyboard.up(st[1]); }
     else if (st[0] === 'press') await page.keyboard.press(st[1]);
+    else if (st[0] === 'cclick') { await page.keyboard.down('Control'); await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.keyboard.up('Control'); }
+    else if (st[0] === 'zoom')   // 휠 이벤트를 화면에 직접 보낸다 (playwright 의 휠은 게임에 닿지 않음). 양수: 가까이
+      await page.evaluate((n) => { const c = document.querySelector('#unity-canvas'); const r = c.getBoundingClientRect(); for (let i = 0; i < Math.abs(n); i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: n > 0 ? -100 : 100, bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); }, st[1]);
+    else if (st[0] === 'kdown') await page.keyboard.down(st[1]);
+    else if (st[0] === 'kup') await page.keyboard.up(st[1]);
+    else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
+    else if (st[0] === 'rdown') await page.mouse.down({ button: 'right' });
+    else if (st[0] === 'rup') await page.mouse.up({ button: 'right' });
     else if (st[0] === 'rhold') {   // 마우스를 옮겨 우클릭을 누른 채 기다렸다가 찍고 놓는다
       await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
       await page.mouse.down({ button: 'right' }); await page.waitForTimeout(st[3]);
