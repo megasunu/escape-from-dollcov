@@ -131,6 +131,23 @@ namespace Dollcov.Game
             wall.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용).</summary>
+        public void TestHurt(string _)
+        {
+            var pl = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
+            if (pl == null) return;
+            var parts = pl.Health.Parts;
+            parts[(int)Dollcov.Core.Health.BodyPartType.Head].Current *= 0.8f;
+            var chest = parts[(int)Dollcov.Core.Health.BodyPartType.Chest];
+            chest.Current *= 0.45f; chest.Bleeding = Dollcov.Core.Health.BleedLevel.Heavy;
+            var la = parts[(int)Dollcov.Core.Health.BodyPartType.LeftArm];
+            la.Current *= 0.6f; la.Bleeding = Dollcov.Core.Health.BleedLevel.Light;
+            parts[(int)Dollcov.Core.Health.BodyPartType.RightArm].Current = 0f;
+            var rl = parts[(int)Dollcov.Core.Health.BodyPartType.RightLeg];
+            rl.Current *= 0.3f; rl.Fractured = true;
+            pl.TestInvulnerable = true;
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 출격 중 게임 빠르기를 바꾼다 (느린 화면 찍기에서 짧은 효과를 잡으려고). 일시 정지 중이면 무시.</summary>
         public void TestTimeScale(string scale)
         {
