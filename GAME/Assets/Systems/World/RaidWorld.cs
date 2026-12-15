@@ -102,6 +102,8 @@ namespace Dollcov.Game
             w.m_Deco = new System.Random(seed * 31 + 7);
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
+            // 바닥 상자가 없는 곳의 발소리 (부두는 콘크리트 판이 깔려 있다)
+            Sfx.DefaultGround = map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
             w.Generate(profile, cam);
             // 보급품 투하: 판의 30~60% 지점에서 (75% 확률)
             w.m_DropAt = w.m_Rng.NextDouble() < 0.75 ? w.Duration * w.R(0.3f, 0.6f) : -1f;
@@ -237,13 +239,8 @@ namespace Dollcov.Game
 
             BuildNavMesh();
 
-            // 배경 소리
-            var amb = gameObject.AddComponent<AudioSource>();
-            amb.clip = Sfx.Ambience(Map.Night ? 1 : Map.Layout == MapLayout.Port ? 2 : 0);
-            amb.loop = true;
-            amb.spatialBlend = 0f;
-            amb.volume = Map.Night ? 0.35f : 0.28f;
-            amb.Play();
+            // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
+            SfxAmbience.Attach(gameObject, Map.Layout, Map.Night);
             // 출발점이 길찾기 바닥 위에 있도록 맞춘다. 못 찾으면 더 넓게 찾고, 그래도 없으면 바닥 높이로 올린다
             // (바닥 높이에 딱 붙여 세우면 바닥을 뚫고 떨어지는 일이 있었다)
             if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas) ||
@@ -1190,6 +1187,7 @@ namespace Dollcov.Game
         {
             if (HasEnded) return;
             HasEnded = true;
+            Sfx.Play2D(survived ? Sfx.Extract : Sfx.Fail);
             var outcome = new RaidOutcome
             {
                 Survived = survived,

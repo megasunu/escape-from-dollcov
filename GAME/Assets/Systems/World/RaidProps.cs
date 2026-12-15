@@ -71,13 +71,15 @@ namespace Dollcov.Game
             if (m_Fallback == null) Part(s).Blade(root, tip, side, rootCol, tipCol, tex);
         }
 
-        /// <summary>그리지 않는 상자 충돌체 (총알·길찾기 그물 장애물).</summary>
-        public void Solid(Vector3 c, Vector3 size, Quaternion r)
+        /// <summary>그리지 않는 상자 충돌체 (총알·길찾기 그물 장애물). surf 는 맞은 자리 소리의 겉면.</summary>
+        public void Solid(Vector3 c, Vector3 size, Quaternion r, Surf surf = Surf.Concrete)
         {
             var go = new GameObject("충돌");
             go.transform.SetParent(m_Cols, false);
             go.transform.SetPositionAndRotation(c, r);
             go.AddComponent<BoxCollider>().size = size;
+            // 총알 맞은 소리용 겉면 (콘크리트는 기본값이라 붙이지 않는다)
+            if (surf != Surf.Concrete) go.AddComponent<SurfaceTag>().Surf = surf;
         }
 
         /// <summary>모은 소품을 그물로 굽는다. 만든 그물은 meshes 에 넣는다 (전장이 사라질 때 지우도록).</summary>
@@ -177,6 +179,7 @@ namespace Dollcov.Game
             cap.center = new Vector3(0, 1.5f, 0);
             cap.height = 3f;
             cap.radius = 0.2f;
+            root.gameObject.AddComponent<SurfaceTag>().Surf = Surf.Bark;
             root.gameObject.AddComponent<Occluder>();
 
             float coniferChance = Map.Layout == MapLayout.Woods ? 0.6f : Map.Layout == MapLayout.Residential ? 0.08f : 0.18f;
@@ -293,8 +296,8 @@ namespace Dollcov.Game
             var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
             var f = new Fr(p, yaw);
             // 충돌체는 예전과 같은 크기 (엄폐 판정이 바뀌지 않게)
-            m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), f.R);
-            m_Kit.Solid(f.W(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), f.R);
+            m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), f.R, Surf.Metal);
+            m_Kit.Solid(f.W(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), f.R, Surf.Metal);
             m_Kit.At(p);
             if (DC(0.3f)) c = new Color(0.42f, 0.27f, 0.18f); // 녹슨 차
             else c = Color.Lerp(c, new Color(0.45f, 0.45f, 0.45f), D(0.1f, 0.4f)); // 빛바랜 칠
@@ -360,7 +363,7 @@ namespace Dollcov.Game
         void BuildLamp(Vector3 p, float yaw)
         {
             var f = new Fr(p, yaw);
-            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.3f, 3f, 0.3f), f.R);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.3f, 3f, 0.3f), f.R, Surf.Metal);
             m_Kit.At(p);
             var pole = Map.Layout == MapLayout.Port ? new Color(0.55f, 0.5f, 0.3f) : new Color(0.34f, 0.38f, 0.37f);
             m_Kit.Cyl(f.W(0, 0.25f, 0), Quaternion.identity, 0.5f, 0.2f, 0.17f, 8, m_Look.Concrete, Surf.Concrete);
@@ -378,7 +381,7 @@ namespace Dollcov.Game
         void BuildMastLight(Vector3 p, float yaw)
         {
             var f = new Fr(p, yaw);
-            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.5f, 3f, 0.5f), f.R);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.5f, 3f, 0.5f), f.R, Surf.Metal);
             m_Kit.At(p);
             var steel = new Color(0.55f, 0.56f, 0.55f);
             m_Kit.Box(f.W(0, 0.2f, 0), new Vector3(0.9f, 0.4f, 0.9f), f.R, m_Look.Concrete, Surf.Concrete);
@@ -398,7 +401,7 @@ namespace Dollcov.Game
         {
             float yaw = Mathf.Atan2(lineDir.x, lineDir.z) * Mathf.Rad2Deg;
             var f = new Fr(p, yaw);
-            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.34f, 3f, 0.34f), f.R);
+            m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.34f, 3f, 0.34f), f.R, Surf.Metal);
             m_Kit.At(p);
             bool wooden = Map.Layout == MapLayout.Woods;
             var body = wooden ? new Color(0.36f, 0.27f, 0.2f) : new Color(0.64f, 0.63f, 0.6f);
@@ -545,14 +548,14 @@ namespace Dollcov.Game
                 var r = Quaternion.Euler(0, yaw, 90);
                 var at = p + Vector3.up * 0.29f;
                 m_Kit.Cyl(at, r, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.75f, true);
-                m_Kit.Solid(at, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0));
+                m_Kit.Solid(at, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0), Surf.Metal);
                 return;
             }
             m_Kit.Cyl(p + Vector3.up * 0.44f, Quaternion.identity, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.7f);
             foreach (float y in new[] { 0.3f, 0.6f, 0.87f })
                 m_Kit.Cyl(p + Vector3.up * y, Quaternion.identity, 0.03f, 0.305f, 0.305f, 10, c * 0.8f, Surf.Metal, 0.5f);
             m_Kit.Box(p + new Vector3(0.12f, 0.9f, 0.08f), new Vector3(0.07f, 0.03f, 0.07f), Quaternion.identity, new Color(0.25f, 0.25f, 0.25f), Surf.Metal, 0.2f);
-            m_Kit.Solid(p + Vector3.up * 0.45f, new Vector3(0.58f, 0.9f, 0.58f), Quaternion.identity);
+            m_Kit.Solid(p + Vector3.up * 0.45f, new Vector3(0.58f, 0.9f, 0.58f), Quaternion.identity, Surf.Metal);
         }
 
         float BuildDrums(Vector3 p, float yaw)
@@ -583,7 +586,7 @@ namespace Dollcov.Game
             }
             m_Kit.Box(c, new Vector3(s + 0.03f, s * 0.9f, 0.1f), r * Quaternion.Euler(0, 0, 45), dark, Surf.Wood, 0.5f);
             m_Kit.Box(c, new Vector3(0.1f, s * 0.9f, s + 0.03f), r * Quaternion.Euler(45, 0, 0), dark, Surf.Wood, 0.5f);
-            m_Kit.Solid(c, new Vector3(s, s, s), r);
+            m_Kit.Solid(c, new Vector3(s, s, s), r, Surf.Wood);
         }
 
         void Pallet(Vector3 p, Quaternion r, Color wood)
@@ -602,7 +605,7 @@ namespace Dollcov.Game
                 // 팔레트 더미
                 int n = DI(3, 8);
                 for (int i = 0; i < n; i++) Pallet(p + Vector3.up * i * 0.15f, f.R * Quaternion.Euler(0, D(-6, 6), 0), Vary(wood, 0.08f));
-                m_Kit.Solid(p + Vector3.up * n * 0.075f, new Vector3(1.15f, n * 0.15f, 1.2f), f.R);
+                m_Kit.Solid(p + Vector3.up * n * 0.075f, new Vector3(1.15f, n * 0.15f, 1.2f), f.R, Surf.Wood);
                 if (DC(0.5f)) Pallet(f.W(1.4f, 0, 0) + Vector3.up * 0.35f, f.R * Quaternion.Euler(0, 0, 75), wood);
                 return 1f;
             }
@@ -672,7 +675,7 @@ namespace Dollcov.Game
             var bark = Vary(Bark, 0.12f);
             m_Kit.Cyl(c, rot, len, r, r * 0.85f, 8, bark, Surf.Bark, 1f, EndGrain, true);
             if (DC(0.6f)) m_Kit.Cyl(c + Quaternion.Euler(0, yaw, 0) * new Vector3(D(-0.6f, 0.6f), r * 0.6f, 0) + Vector3.up * 0.2f, Quaternion.Euler(D(-30, 30), yaw, 0), 0.6f, 0.06f, 0.03f, 5, bark, Surf.Bark);
-            m_Kit.Solid(c, new Vector3(len, r * 1.8f, r * 1.8f), Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(0, 0, 0));
+            m_Kit.Solid(c, new Vector3(len, r * 1.8f, r * 1.8f), Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(0, 0, 0), Surf.Wood);
         }
 
         void BuildStump(Vector3 p)
@@ -680,7 +683,7 @@ namespace Dollcov.Game
             m_Kit.At(p);
             float r = D(0.28f, 0.42f), h = D(0.3f, 0.55f);
             m_Kit.Cyl(p + Vector3.up * h * 0.5f, Quaternion.Euler(D(-4, 4), D(0, 360), D(-4, 4)), h, r * 1.15f, r, 8, Vary(Bark, 0.12f), Surf.Bark, 1f, EndGrain);
-            m_Kit.Solid(p + Vector3.up * h * 0.5f, new Vector3(r * 1.8f, h, r * 1.8f), Quaternion.identity);
+            m_Kit.Solid(p + Vector3.up * h * 0.5f, new Vector3(r * 1.8f, h, r * 1.8f), Quaternion.identity, Surf.Wood);
         }
 
         float BuildFirewood(Vector3 p, float yaw)
@@ -692,7 +695,7 @@ namespace Dollcov.Game
             for (int row = 0; row < rows; row++)
                 for (float x = -w * 0.5f + 0.13f + (row % 2) * 0.12f; x < w * 0.5f - 0.1f; x += 0.25f)
                     m_Kit.Cyl(f.W(x, 0.13f + row * 0.22f, D(-0.03f, 0.03f)), f.R * Quaternion.Euler(90, 0, 0), 0.6f, 0.12f, 0.12f, 6, Vary(Bark, 0.15f), Surf.Bark, 1f, EndGrain, true);
-            m_Kit.Solid(f.W(0, rows * 0.11f, 0), new Vector3(w, rows * 0.22f, 0.6f), f.R);
+            m_Kit.Solid(f.W(0, rows * 0.11f, 0), new Vector3(w, rows * 0.22f, 0.6f), f.R, Surf.Wood);
             return 0.9f;
         }
 

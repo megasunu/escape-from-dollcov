@@ -69,7 +69,7 @@ namespace Dollcov.Game
             var r = Health.ApplyDamage(part, damage, Roll);
             r.ArmorAbsorbed = absorbed;
             Fx.ImpactDoll(hitPoint, dir, absorbed > 0f);
-            Sfx.Play(Sfx.Hit, hitPoint, 0.7f);
+            Sfx.ImpactDoll(hitPoint, absorbed > 0f);
             if (Visual != null) Visual.Flinch(dir, damage / 40f);
             OnHurt?.Invoke(this, r);
             OnDamaged(r, attacker, hitPoint);

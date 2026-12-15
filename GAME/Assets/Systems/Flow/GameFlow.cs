@@ -208,6 +208,7 @@ namespace Dollcov.Game
             m_Hud = null;
             m_TopDown = null;
             Fx.ClearAll();
+            Sfx.StopWorld();
             Notice.Clear();
             Time.timeScale = 1f;
 
@@ -338,6 +339,8 @@ namespace Dollcov.Game
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
+            Sfx.StopWorld();
+            Sfx.Play2D(Sfx.Deploy);
             m_World = RaidWorld.Build(seed, map, Profile, m_TopDown);
             if (map.Night) m_World.Player.SetFlashlight(true);
             m_World.Ended += OnRaidEnded;

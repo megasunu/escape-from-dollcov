@@ -51,7 +51,7 @@ namespace Dollcov.Game
                 s.m_PuffOffsets.Add(off);
             }
             Live.Add(s);
-            Sfx.Play(Sfx.Swish, pos, 0.9f, 0.1f, 30f);
+            Sfx.Play(Sfx.Smoke, pos, 0.9f);
             return s;
         }
 

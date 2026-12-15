@@ -132,6 +132,7 @@ namespace Dollcov.Game
         {
             Team = Team.Player;
             Profile = profile;
+            Sfx.Ears = transform;
             m_StaminaMul = Skills.StaminaDrainMul(profile);
             m_CarryBonus = Skills.ExtraCarry(profile);
             m_MedicMul = Skills.MedicTimeMul(profile);
@@ -200,7 +201,7 @@ namespace Dollcov.Game
             if (slot == ActiveSlot || Loadout.Get(slot) == null) return;
             ActiveSlot = slot;
             SyncEquipment();
-            Sfx.Play(Sfx.ReloadStart, transform.position, 0.5f);
+            Sfx.Play(Sfx.Switch, transform.position, 0.7f);
         }
 
         void Update()
@@ -298,11 +299,10 @@ namespace Dollcov.Game
                 {
                     m_StepTimer = 0.38f;
                     bool quiet = !wantSprint && (GameInput.Walk || IsCrouching);
-                    if (!quiet)
-                    {
-                        Sfx.Play(Sfx.Step, transform.position, wantSprint ? 0.5f : 0.3f, 0.15f, 25f);
-                        Noise.Emit(transform.position, wantSprint ? 14f : 6f, this);
-                    }
+                    // 걸음 세기: 달리기 > 걷기 > 조용히 걷기 > 웅크리기 (조용한 걸음은 적에게 들리지 않는다)
+                    float loud = wantSprint ? 0.9f : IsCrouching ? 0.15f : quiet ? 0.25f : 0.5f;
+                    Sfx.Footstep(transform.position, loud, true);
+                    if (!quiet) Noise.Emit(transform.position, wantSprint ? 14f : 6f, this);
                 }
             }
         }
@@ -372,7 +372,7 @@ namespace Dollcov.Game
             UpdateGrenadeHand();
             if (gun == null) return;
 
-            if (gun.Tick()) Sfx.Play(Sfx.ReloadEnd, transform.position, 0.6f);
+            if (gun.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
             Bloom *= Mathf.Exp(-Time.deltaTime * (GameInput.FireHeld ? 2.5f : 5f));
 
             if (InputBlocked) { gun.Trigger(false, false, out _); return; }
@@ -382,7 +382,7 @@ namespace Dollcov.Game
                 if (gun.Jammed)
                 {
                     gun.ClearJam();
-                    Sfx.Play(Sfx.ReloadStart, transform.position, 0.7f);
+                    Sfx.Play(Sfx.Charge, transform.position, 0.8f);
                     Notice.Show("고장을 손봤습니다", new Color(0.8f, 0.9f, 1f));
                 }
                 else TryReload();
@@ -409,7 +409,7 @@ namespace Dollcov.Game
                 Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
                 var muzzle = Visual.Muzzle.position;
                 Fx.FireWeapon(Visual, true);
-                Sfx.Play(Sfx.ForWeapon(gun.Item.Def), muzzle, 0.9f, 0.05f, 120f);
+                Sfx.Gunshot(Visual, muzzle, true, s.FireInterval);
                 Noise.Emit(transform.position, s.NoiseRadius, this);
                 float power = Visual.GunPower;
                 Visual.Kick(power);
@@ -483,7 +483,7 @@ namespace Dollcov.Game
                 m_Flashlight.renderMode = LightRenderMode.ForcePixel;
             }
             m_Flashlight.enabled = on;
-            Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
+            Sfx.Play(Sfx.Switch, transform.position, 0.45f);
         }
 
         /// <summary>고른 투척물: 0 수류탄, 1 연막탄, 2 섬광탄.</summary>
@@ -527,7 +527,7 @@ namespace Dollcov.Game
             }
             CurrentGun?.CancelReload();
             GrenadeInHand = true;
-            Sfx.Play(Sfx.UiClick, transform.position, 0.5f);
+            Sfx.Play(Sfx.Switch, transform.position, 0.45f);
         }
 
         Vector3 ThrowFrom => transform.position + Vector3.up * 1.5f + transform.forward * 0.4f;
@@ -669,7 +669,7 @@ namespace Dollcov.Game
             AmmoLogic.SwapOut(gun.Item, ammo);
             if (gun.StartReload(n => Loadout.ConsumeCarried(ammo, n), available))
             {
-                Sfx.Play(Sfx.ReloadStart, transform.position, 0.6f);
+                Sfx.Reload(gun, Visual, transform, true);
                 return true;
             }
             return false;

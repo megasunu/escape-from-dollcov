@@ -63,7 +63,17 @@ namespace Dollcov.Game
         /// <summary>기본 도형의 재질을 질감 재질로 바꾼다.</summary>
         public static void Paint(GameObject go, Surf s, Color color)
         {
+            Sfx.RegisterGround(go, s);
             if (go != null && Available) go.GetComponent<Renderer>().sharedMaterial = Get(s, color);
+        }
+
+        static readonly Dictionary<Material, Surf> s_MatSurf = new Dictionary<Material, Surf>();
+
+        /// <summary>질감 재질이면 그 겉면 종류 (맞은 자리 소리용).</summary>
+        public static bool SurfOf(Material m, out Surf s)
+        {
+            s = Surf.Concrete;
+            return m != null && s_MatSurf.TryGetValue(m, out s);
         }
 
         static Material Make(Surf s, Color color, bool vcolor)
@@ -87,6 +97,7 @@ namespace Dollcov.Game
             m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
             m.SetFloat("_Grime", sp.Grime);
             s_Mats[key] = m;
+            s_MatSurf[m] = s;
             return m;
         }
 

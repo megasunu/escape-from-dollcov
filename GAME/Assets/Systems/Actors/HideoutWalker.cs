@@ -37,6 +37,7 @@ namespace Dollcov.Game
             cc.slopeLimit = 50f;
             var w = go.AddComponent<HideoutWalker>();
             w.m_Cc = cc;
+            Sfx.Ears = go.transform;
             w.Visual = DollVisual.Build(go.transform, null, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.AccessoryIndex));
             foreach (var hb in w.Visual.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             w.Visual.SetWeapon(null);
@@ -87,7 +88,7 @@ namespace Dollcov.Game
                 if (m_StepTimer <= 0f)
                 {
                     m_StepTimer = 0.38f;
-                    if (!slow) Sfx.Play(Sfx.Step, transform.position, sprint ? 0.4f : 0.25f, 0.15f, 25f);
+                    Sfx.Footstep(transform.position, sprint ? 0.9f : slow ? 0.25f : 0.5f, true);
                 }
             }
         }

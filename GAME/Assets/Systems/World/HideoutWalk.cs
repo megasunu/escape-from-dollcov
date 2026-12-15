@@ -111,6 +111,8 @@ namespace Dollcov.Game
             m_Fade = 1f;
             m_Floor = floor;
             m_Plan = HideoutLayout.Plan(floor, DwellingDatabase.Rooms, StationTypes());
+            // 발소리 바닥: 지하·옥상은 콘크리트, 나머지 층은 나무 마루
+            Sfx.DefaultGround = floor == Floor.Basement || floor == Floor.Roof ? Surf.Concrete : Surf.Wood;
             m_FloorRoot = new GameObject(FloorName(floor));
             m_FloorRoot.transform.SetParent(transform, false);
             BuildFloor();
@@ -123,7 +125,7 @@ namespace Dollcov.Game
             {
                 Notice.Clear();
                 Notice.Show(FloorName(floor), UiStyle.Accent, 2f);
-                Sfx.Play2D(Sfx.UiClick);
+                Sfx.Play2D(Sfx.Tab);
             }
         }
 
@@ -642,7 +644,7 @@ namespace Dollcov.Game
             string keys = $"이동 W·A·S·D  ·  달리기 {GameInput.KeyName(GameInput.Key(GameInput.Action.Sprint))}  ·  카메라 {GameInput.KeyName(GameInput.Key(GameInput.Action.RotateLeft))}·{GameInput.KeyName(GameInput.Key(GameInput.Action.RotateRight))}·휠  ·  나가기 Esc";
             GUI.Label(new Rect(top.x + 16, top.y + 42, top.width - 32, 26), "<color=#99a>" + keys + "</color>", UiStyle.Tiny);
 
-            if (GUI.Button(new Rect(W - 280, 16, 260, 52), "은신처 화면으로", UiStyle.Button)) Leave(null);
+            if (Sfx.Button(new Rect(W - 280, 16, 260, 52), "은신처 화면으로", UiStyle.Button)) Leave(null);
             // 동료 말풍선
             foreach (var r in m_Residents)
             {

@@ -313,7 +313,7 @@ namespace Dollcov.Game
             }
             if (Kind == EnemyKind.Bomber) { UpdateBombFuse(); if (IsDead) return; }
 
-            m_Gun?.Tick();
+            if (m_Gun != null && m_Gun.Tick()) Sfx.ReloadDone(Visual, transform.position, false);
             if (m_TargetVisible) m_SightTime += dt; else m_SightTime = 0f;
             DodgeGrenades();
 
@@ -327,7 +327,21 @@ namespace Dollcov.Game
 
             Visual.SetMoveVelocity(m_Agent.velocity);
             Visual.SetAiming(Current == State.Combat && m_TargetVisible);
+
+            // 발소리 (빠를수록 크고 잦다)
+            float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
+            if (speed > 0.5f)
+            {
+                m_StepTimer -= dt * (speed / 3.2f);
+                if (m_StepTimer <= 0f)
+                {
+                    m_StepTimer = 0.4f;
+                    Sfx.Footstep(transform.position, Mathf.Clamp(speed / 4f, 0.3f, 0.95f), false);
+                }
+            }
         }
+
+        float m_StepTimer;
 
         /// <summary>가까이 떨어진 수류탄에서 도망친다.</summary>
         void DodgeGrenades()
@@ -570,7 +584,7 @@ namespace Dollcov.Game
                 m_BombLight.intensity = m_FuseAt > 0f ? (Mathf.Repeat(Time.time * 8f, 1f) < 0.5f ? 3f : 0f)
                     : Current == State.Combat ? (Mathf.Repeat(Time.time * 2f, 1f) < 0.3f ? 1.5f : 0f) : 0f;
             if (m_FuseAt < 0f) return;
-            if (Time.time >= m_NextBeep) { m_NextBeep = Time.time + 0.18f; Sfx.Play(Sfx.Beep, transform.position, 0.9f, 0f, 30f); }
+            if (Time.time >= m_NextBeep) { m_NextBeep = Time.time + 0.18f; Sfx.Play(Sfx.BombBeep, transform.position, 1f); }
             if (Time.time >= m_FuseAt) Detonate();
         }
 
@@ -589,8 +603,7 @@ namespace Dollcov.Game
             if (m_Gun.IsReloading) return;
             if (m_Gun.Item.LoadedAmmo <= 0)
             {
-                m_Gun.StartReload(n => n, 999);
-                Sfx.Play(Sfx.ReloadStart, transform.position, 0.5f);
+                if (m_Gun.StartReload(n => n, 999)) Sfx.Reload(m_Gun, Visual, transform, false);
                 return;
             }
             if (!m_Gun.Trigger(true, true, out _)) return;
@@ -614,7 +627,7 @@ namespace Dollcov.Game
             Vector3 origin = transform.position + Vector3.up * PlayerController.GunHeight;
             Ballistics.Fire(this, origin, aim, s, 1f, m_DamageMul, new Color(1f, 0.5f, 0.4f, 0.9f), null);
             Fx.FireWeapon(Visual, false);
-            Sfx.Play(Sfx.ForWeapon(m_Weapon.Def), Visual.Muzzle.position, 0.85f, 0.08f, 120f);
+            Sfx.Gunshot(Visual, Visual.Muzzle.position, false, s.FireInterval);
             Visual.Kick(Visual.GunPower);
 
             if (s.Automatic)

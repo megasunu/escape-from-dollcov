@@ -78,7 +78,7 @@ namespace Dollcov.Game
             transform.rotation = Quaternion.Euler(0, transform.eulerAngles.y, 0);
             if (m_Chute != null) Destroy(m_Chute);
             gameObject.AddComponent<Occluder>();
-            Sfx.Play(Sfx.Explosion, transform.position, 0.35f, 0.1f, 40f);
+            Sfx.Play(Sfx.Crash, transform.position, 1f);
 
             var smoke = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.DestroyImmediate(smoke.GetComponent<Collider>());

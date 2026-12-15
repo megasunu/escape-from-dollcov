@@ -103,7 +103,7 @@ namespace Dollcov.Game
             }
             if (m_Stats.Flash)
             {
-                Sfx.Play(Sfx.Explosion, c, 0.7f, 0.3f, 120f);
+                Sfx.Blast(c, true);
                 Noise.Emit(c, 55f, m_Owner);
                 Fx.FlashBang(c);
                 TopDownCamera.ShakeAt(c, 0.35f, 14f);
@@ -126,7 +126,7 @@ namespace Dollcov.Game
         /// <summary>폭발: 소리, 효과, 반경 안 대상에게 파편 피해.</summary>
         public static void Blast(Actor owner, Vector3 c, float damage, float radius)
         {
-            Sfx.Play(Sfx.Explosion, c, 1f, 0.05f, 140f);
+            Sfx.Blast(c, false);
             Noise.Emit(c, 70f, owner);
             Fx.Explosion(c, radius);
             TopDownCamera.ShakeAt(c, 1f, radius * 4f);

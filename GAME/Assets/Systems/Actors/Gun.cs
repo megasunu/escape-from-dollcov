@@ -148,10 +148,11 @@ namespace Dollcov.Game
                     if (h.collider.isTrigger) continue;
                     end = h.point;
                     Fx.ImpactSurface(h.point, h.normal, dir, SurfaceColor(h.collider), true, h.collider);
-                    if (UnityEngine.Random.value < 0.25f) Sfx.Play(Sfx.Ricochet, h.point, 0.35f);
+                    Sfx.Impact(h.point, h.normal, h.collider);
                     break;
                 }
                 Fx.Shot(origin, end, tracer);
+                if (p == 0) Sfx.NearMiss(shooter, origin, end);
             }
         }
 

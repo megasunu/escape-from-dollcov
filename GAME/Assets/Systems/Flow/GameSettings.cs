@@ -6,6 +6,23 @@ namespace Dollcov.Game
     public static class GameSettings
     {
         public static float MasterVolume { get; private set; } = 0.8f;
+        /// <summary>총소리·발소리 같은 효과음 크기.</summary>
+        public static float EffectsVolume { get; private set; } = 1f;
+        /// <summary>바람·새 같은 환경음 크기.</summary>
+        public static float AmbienceVolume { get; private set; } = 0.8f;
+        /// <summary>단추·물건 옮기기 같은 화면 소리 크기.</summary>
+        public static float UiVolume { get; private set; } = 0.8f;
+
+        public static void SetVolumes(float effects, float ambience, float ui)
+        {
+            EffectsVolume = Mathf.Clamp01(effects);
+            AmbienceVolume = Mathf.Clamp01(ambience);
+            UiVolume = Mathf.Clamp01(ui);
+            PlayerPrefs.SetFloat("vol_fx", EffectsVolume);
+            PlayerPrefs.SetFloat("vol_amb", AmbienceVolume);
+            PlayerPrefs.SetFloat("vol_ui", UiVolume);
+            PlayerPrefs.Save();
+        }
         public static float CameraRotateSpeed { get; private set; } = 1f;
         public static float ScreenShake { get; private set; } = 1f;
         /// <summary>조준 방향으로 카메라를 미는 정도 (0 = 끔).</summary>
@@ -59,6 +76,9 @@ namespace Dollcov.Game
             if (s_Loaded) return;
             s_Loaded = true;
             MasterVolume = PlayerPrefs.GetFloat("vol", 0.8f);
+            EffectsVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("vol_fx", 1f));
+            AmbienceVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("vol_amb", 0.8f));
+            UiVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("vol_ui", 0.8f));
             CameraRotateSpeed = PlayerPrefs.GetFloat("camrot", 1f);
             ScreenShake = PlayerPrefs.GetFloat("shake", 1f);
             AimLookAhead = PlayerPrefs.GetFloat("lookahead", 1f);
@@ -132,26 +152,37 @@ namespace Dollcov.Game
                 if (i % 2 == 0) UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
                 GUI.Label(new Rect(row.x + 10, row.y + 2, 420, 26), names[i], UiStyle.Small);
                 string label = s_Waiting == i ? "<color=#fd6>키를 누르세요…</color>" : GameInput.KeyName(GameInput.Key((GameInput.Action)i));
-                if (GUI.Button(new Rect(row.xMax - 220, row.y + 1, 210, 26), label, UiStyle.Button)) s_Waiting = i;
+                if (Sfx.Button(new Rect(row.xMax - 220, row.y + 1, 210, 26), label, UiStyle.Button)) s_Waiting = i;
             }
             GUI.EndScrollView();
             GUI.Label(new Rect(r.x + 20, r.yMax - 72, 400, 26), "<color=#aaa>이미 쓰던 키를 고르면 서로 맞바뀝니다. Esc는 취소.</color>", UiStyle.Tiny);
-            if (GUI.Button(new Rect(r.x + 20, r.yMax - 46, 200, 36), "기본값으로", UiStyle.Button)) { GameInput.ResetBindings(); s_Waiting = -1; }
-            if (GUI.Button(new Rect(r.xMax - 220, r.yMax - 46, 200, 36), "돌아가기", UiStyle.Button)) { s_KeysOpen = false; s_Waiting = -1; }
+            if (Sfx.Button(new Rect(r.x + 20, r.yMax - 46, 200, 36), "기본값으로", UiStyle.Button)) { GameInput.ResetBindings(); s_Waiting = -1; }
+            if (Sfx.Button(new Rect(r.xMax - 220, r.yMax - 46, 200, 36), "돌아가기", UiStyle.Button)) { s_KeysOpen = false; s_Waiting = -1; }
         }
 
         public static bool Draw(float W, float H)
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             if (s_KeysOpen) { DrawKeys(W, H); return true; }
-            var r = new Rect(W / 2 - 300, H / 2 - 348, 600, 696);
+            var r = new Rect(W / 2 - 300, H / 2 - 384, 600, 768);
             UiStyle.PanelBox(r, "설정");
             float vol = GameSettings.MasterVolume, cam = GameSettings.CameraRotateSpeed, shake = GameSettings.ScreenShake;
             bool full = GameSettings.Fullscreen, dmg = GameSettings.ShowDamageNumbers;
             float y = r.y + 60;
-            GUI.Label(new Rect(r.x + 30, y, 200, 28), $"소리 크기  {vol * 100:0}%", UiStyle.Label);
+            GUI.Label(new Rect(r.x + 30, y, 230, 28), $"전체 소리  {vol * 100:0}%", UiStyle.Label);
             vol = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), vol, 0f, 1f);
-            y += 56;
+            y += 44;
+            // 효과음·환경음·화면 소리를 한 줄에 셋
+            float fx = GameSettings.EffectsVolume, amb = GameSettings.AmbienceVolume, ui = GameSettings.UiVolume;
+            GUI.Label(new Rect(r.x + 30, y, 175, 24), $"효과음  {fx * 100:0}%", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 215, y, 175, 24), $"환경음  {amb * 100:0}%", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 400, y, 175, 24), $"화면 소리  {ui * 100:0}%", UiStyle.Small);
+            fx = GUI.HorizontalSlider(new Rect(r.x + 30, y + 30, 165, 20), fx, 0f, 1f);
+            amb = GUI.HorizontalSlider(new Rect(r.x + 215, y + 30, 165, 20), amb, 0f, 1f);
+            ui = GUI.HorizontalSlider(new Rect(r.x + 400, y + 30, 165, 20), ui, 0f, 1f);
+            if (fx != GameSettings.EffectsVolume || amb != GameSettings.AmbienceVolume || ui != GameSettings.UiVolume)
+                GameSettings.SetVolumes(fx, amb, ui);
+            y += 68;
             GUI.Label(new Rect(r.x + 30, y, 230, 28), $"카메라 회전 속도  {cam:0.0}", UiStyle.Label);
             cam = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), cam, 0.3f, 3f);
             y += 56;
@@ -163,14 +194,14 @@ namespace Dollcov.Game
             ahead = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), ahead, 0f, 1f);
             if (ahead != GameSettings.AimLookAhead) GameSettings.SetLookAhead(ahead);
             y += 56;
-            if (GUI.Button(new Rect(r.x + 30, y, 260, 40), full ? "전체 화면: 켬" : "전체 화면: 끔", UiStyle.Button)) full = !full;
-            if (GUI.Button(new Rect(r.x + 300, y, 260, 40), dmg ? "피해 숫자: 켬" : "피해 숫자: 끔", UiStyle.Button)) dmg = !dmg;
+            if (Sfx.Button(new Rect(r.x + 30, y, 260, 40), full ? "전체 화면: 켬" : "전체 화면: 끔", UiStyle.Button)) full = !full;
+            if (Sfx.Button(new Rect(r.x + 300, y, 260, 40), dmg ? "피해 숫자: 켬" : "피해 숫자: 끔", UiStyle.Button)) dmg = !dmg;
             y += 56;
             GUI.Label(new Rect(r.x + 30, y + 6, 200, 28), "난이도", UiStyle.Label);
             for (int i = 0; i < 3; i++)
             {
                 var b = new Rect(r.x + 160 + i * 135, y, 125, 40);
-                if (GUI.Button(b, GameSettings.DifficultyNames[i], UiStyle.Button)) GameSettings.SetDifficulty(i);
+                if (Sfx.Button(b, GameSettings.DifficultyNames[i], UiStyle.Button)) GameSettings.SetDifficulty(i);
                 if (GameSettings.Difficulty == i) UiStyle.Frame(b, UiStyle.Accent, 2);
             }
             y += 56;
@@ -178,19 +209,19 @@ namespace Dollcov.Game
             for (int i = 0; i < 3; i++)
             {
                 var b = new Rect(r.x + 160 + i * 135, y, 125, 40);
-                if (GUI.Button(b, GameSettings.GraphicsNames[i], UiStyle.Button)) GameSettings.SetGraphics(i, GameSettings.VSync);
+                if (Sfx.Button(b, GameSettings.GraphicsNames[i], UiStyle.Button)) GameSettings.SetGraphics(i, GameSettings.VSync);
                 if (GameSettings.Graphics == i) UiStyle.Frame(b, UiStyle.Accent, 2);
             }
             y += 56;
-            if (GUI.Button(new Rect(r.x + 30, y, 260, 40), GameSettings.VSync ? "수직 동기화: 켬" : "수직 동기화: 끔", UiStyle.Button))
+            if (Sfx.Button(new Rect(r.x + 30, y, 260, 40), GameSettings.VSync ? "수직 동기화: 켬" : "수직 동기화: 끔", UiStyle.Button))
                 GameSettings.SetGraphics(GameSettings.Graphics, !GameSettings.VSync);
-            if (GUI.Button(new Rect(r.x + 300, y, 260, 40), "조작키 바꾸기", UiStyle.Button)) s_KeysOpen = true;
+            if (Sfx.Button(new Rect(r.x + 300, y, 260, 40), "조작키 바꾸기", UiStyle.Button)) s_KeysOpen = true;
             y += 54;
             GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 '조작키 바꾸기'에서 바꿀 수 있습니다.</color>", UiStyle.Small);
             if (vol != GameSettings.MasterVolume || cam != GameSettings.CameraRotateSpeed || shake != GameSettings.ScreenShake
                 || full != GameSettings.Fullscreen || dmg != GameSettings.ShowDamageNumbers)
                 GameSettings.Set(vol, cam, shake, full, dmg);
-            return !GUI.Button(new Rect(r.x + r.width / 2 - 120, r.yMax - 64, 240, 48), "닫기", UiStyle.BigButton);
+            return !Sfx.Button(new Rect(r.x + r.width / 2 - 120, r.yMax - 64, 240, 48), "닫기", UiStyle.BigButton);
         }
     }
 }

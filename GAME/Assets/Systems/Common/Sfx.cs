@@ -1,220 +1,420 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Dollcov.Game
 {
+    /// <summary>소리 크기 설정 갈래.</summary>
+    public enum SfxBus { Effects, Ambience, Ui }
+
     /// <summary>
-    /// 소리 파일 없이 코드로 효과음을 만든다. 정식 효과음이 생기면 교체한다.
+    /// 소리 한 종류 (여러 갈래 중 하나를 골라 낸다). 높낮이·크기를 조금씩 흔들고,
+    /// 같은 갈래가 연달아 나오지 않게 해 되풀이가 덜 티 나게 한다.
     /// </summary>
-    public static class Sfx
+    public sealed class Snd
     {
-        public static AudioClip Pistol, Smg, Shotgun, Rifle, Dmr, Hit, Ricochet, Empty, ReloadStart, ReloadEnd,
-            Step, Beep, Pickup, Death, Heal, UiClick, Explosion, Swish, Throw, Breath;
+        public readonly string[] Keys;
+        public SfxBus Bus = SfxBus.Effects;
+        public float Volume = 1f;
+        /// <summary>높낮이 흔들기 (±).</summary>
+        public float Pitch = 0.05f;
+        /// <summary>크기 흔들기 (±, 비율).</summary>
+        public float VolJitter = 0.08f;
+        /// <summary>이 거리까지는 줄지 않는다.</summary>
+        public float Ref = 3f;
+        /// <summary>이 거리에서 들리지 않는다.</summary>
+        public float Max = 40f;
+        /// <summary>동시에 낼 수 있는 수 (넘으면 가장 오래된 것을 끊는다).</summary>
+        public int Limit = 4;
+        /// <summary>목소리가 모자랄 때 남길 순위 (크기와 곱한다).</summary>
+        public float Priority = 1f;
+        int m_Last = -1;
 
-        static readonly List<AudioSource> s_Pool = new List<AudioSource>();
-        static Transform s_Root;
+        public Snd(params string[] keys) { Keys = keys; }
+
+        internal AudioClip Pick()
+        {
+            int i = 0;
+            if (Keys.Length > 1)
+            {
+                i = Random.Range(0, Keys.Length - (m_Last >= 0 ? 1 : 0));
+                if (m_Last >= 0 && i >= m_Last) i++;
+            }
+            m_Last = i;
+            return Sfx.Clip(Keys[i]);
+        }
+    }
+
+    /// <summary>
+    /// 소리 파일 없이 코드로 만든 효과음을 내는 곳.
+    /// 합성은 <see cref="SfxSynth"/> 가 하고, 여기서는 소리 자료(AudioClip) 만들기, 목소리(AudioSource) 나눠 쓰기,
+    /// 거리에 따른 크기, 좌우 위치, 설정의 소리 크기, 나중에 낼 소리 예약을 맡는다.
+    /// 브라우저판은 엔진의 소리 걸러 내기(저역 통과 등)를 쓸 수 없어서 먼 소리는 미리 둔하게 만든 갈래를 따로 쓴다.
+    /// </summary>
+    public static partial class Sfx
+    {
+        // ── 자주 쓰는 소리 ────────────────────
+
+        public static readonly Snd Hover = new Snd("ui.hover") { Bus = SfxBus.Ui, Pitch = 0.03f, Limit = 2, Volume = 0.8f };
+        public static readonly Snd UiClick = new Snd("ui.press") { Bus = SfxBus.Ui, Pitch = 0.03f, Limit = 3 };
+        public static readonly Snd Tab = new Snd("ui.tab") { Bus = SfxBus.Ui, Pitch = 0.02f, Limit = 2 };
+        public static readonly Snd PickUp = new Snd("ui.pick") { Bus = SfxBus.Ui, Pitch = 0.04f, Limit = 2 };
+        public static readonly Snd Drop = new Snd("ui.drop") { Bus = SfxBus.Ui, Pitch = 0.05f, Limit = 2 };
+        public static readonly Snd Equip = new Snd("ui.equip") { Bus = SfxBus.Ui, Pitch = 0.04f, Limit = 2 };
+        public static readonly Snd Buy = new Snd("ui.buy") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 2 };
+        public static readonly Snd Sell = new Snd("ui.sell") { Bus = SfxBus.Ui, Pitch = 0.02f, Limit = 2 };
+        public static readonly Snd Deploy = new Snd("ui.deploy") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 1 };
+        public static readonly Snd Extract = new Snd("ui.extract") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 1 };
+        public static readonly Snd Fail = new Snd("ui.fail") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 1 };
+        public static readonly Snd Beep = new Snd("ui.beep") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 2 };
+        public static readonly Snd Error = new Snd("ui.error") { Bus = SfxBus.Ui, Pitch = 0f, Limit = 1 };
+        public static readonly Snd Heal = new Snd("ui.heal") { Pitch = 0.02f, Limit = 2 };
+        /// <summary>좋은 물건을 주웠을 때.</summary>
+        public static readonly Snd Pickup = new Snd("ui.loot") { Bus = SfxBus.Ui, Pitch = 0.02f, Limit = 2 };
+
+        public static readonly Snd Empty = new Snd("rl.dry") { Volume = 0.8f, Ref = 2f, Max = 20f };
+        public static readonly Snd Switch = new Snd("rl.switch") { Volume = 0.7f, Ref = 2f, Max = 20f };
+        public static readonly Snd Charge = new Snd("rl.charge") { Volume = 0.8f, Ref = 2f, Max = 25f };
+        public static readonly Snd Swish = new Snd("act.swish") { Ref = 2f, Max = 25f };
+        public static readonly Snd Throw = new Snd("act.throw") { Ref = 2f, Max = 25f };
+        public static readonly Snd Breath = new Snd("act.breath") { Pitch = 0.03f, Limit = 1 };
+        public static readonly Snd Death = new Snd("act.death") { Ref = 4f, Max = 45f, Priority = 1.5f };
+        public static readonly Snd BombBeep = new Snd("act.bombbeep") { Pitch = 0f, Ref = 4f, Max = 35f, Limit = 2, Priority = 2f };
+        public static readonly Snd Crash = new Snd("boom.crash") { Ref = 6f, Max = 90f, Limit = 1, Priority = 2f };
+        public static readonly Snd Smoke = new Snd("act.swish") { Pitch = 0.1f, Ref = 3f, Max = 30f };
+
+        /// <summary>예전 이름 (총 바꾸기 소리).</summary>
+        public static Snd ReloadStart => Switch;
+        /// <summary>예전 이름 (장전 손잡이 소리).</summary>
+        public static Snd ReloadEnd => Charge;
+
+        // ── 설정 ──────────────────────────────
+
+        /// <summary>한 번에 낼 수 있는 소리 수.</summary>
+        const int MaxVoices = 26;
+        /// <summary>한 프레임에 합성할 시간 (밀리초). 시작 화면에서 틈틈이 나머지 소리를 만든다.</summary>
+        const float BuildBudgetMs = 6f;
+
+        /// <summary>듣는 자리 (주인공). 없으면 출격 중 주인공, 그것도 없으면 카메라.</summary>
+        public static Transform Ears;
+        /// <summary>바닥 종류를 못 찾았을 때의 발소리 바닥.</summary>
+        public static Surf DefaultGround = Surf.Concrete;
+
+        static float BusVolume(SfxBus b)
+            => b == SfxBus.Ui ? GameSettings.UiVolume : b == SfxBus.Ambience ? GameSettings.AmbienceVolume : GameSettings.EffectsVolume;
+
+        // ── 소리 자료 ─────────────────────────
+
+        static readonly Dictionary<string, SfxSynth.Recipe> s_Recipes = new Dictionary<string, SfxSynth.Recipe>();
+        static readonly Dictionary<string, AudioClip> s_Clips = new Dictionary<string, AudioClip>();
+        static readonly Queue<string> s_ToBuild = new Queue<string>();
         static bool s_Built;
-        const int Rate = 44100;
+        static SfxRunner s_Runner;
 
+        /// <summary>처음 한 번: 화면 소리만 바로 만들고 나머지는 프레임마다 조금씩 만든다 (시작이 늦어지지 않게).</summary>
         public static void EnsureBuilt()
         {
-            if (s_Built) return;
-            s_Built = true;
-            var rng = new System.Random(1234);
-            float N() => (float)(rng.NextDouble() * 2 - 1);
-
-            Pistol = Make("pistol", 0.35f, t => Shot(t, N(), 34f, 140f, 0.9f));
-            Smg = Make("smg", 0.25f, t => Shot(t, N(), 45f, 170f, 0.8f));
-            Rifle = Make("rifle", 0.5f, t => Shot(t, N(), 22f, 95f, 1f));
-            Dmr = Make("dmr", 0.8f, t => Shot(t, N(), 12f, 70f, 1f));
-            Shotgun = Make("shotgun", 0.7f, t => Shot(t, N(), 14f, 60f, 1f));
-            Hit = Make("hit", 0.12f, t => (N() * 0.5f + Mathf.Sin(t * 2 * Mathf.PI * 180f)) * Mathf.Exp(-t * 40f) * 0.7f);
-            Ricochet = Make("ricochet", 0.18f, t => Mathf.Sin(t * 2 * Mathf.PI * (2400f - t * 6000f)) * Mathf.Exp(-t * 25f) * 0.25f + N() * Mathf.Exp(-t * 80f) * 0.3f);
-            Empty = Make("empty", 0.06f, t => (t < 0.005f ? N() : 0f) * 0.6f + Mathf.Sin(t * 2 * Mathf.PI * 3200f) * Mathf.Exp(-t * 120f) * 0.3f);
-            ReloadStart = Make("reload1", 0.15f, t => Click(t, N(), 0f) + Click(t, N(), 0.07f));
-            ReloadEnd = Make("reload2", 0.2f, t => Click(t, N(), 0f) * 1.3f + Click(t, N(), 0.1f));
-            Step = Make("step", 0.08f, t => N() * Mathf.Exp(-t * 60f) * 0.25f);
-            Beep = Make("beep", 0.15f, t => Mathf.Sin(t * 2 * Mathf.PI * 880f) * (t < 0.12f ? 0.3f : 0f));
-            Pickup = Make("pickup", 0.12f, t => Mathf.Sin(t * 2 * Mathf.PI * (600f + t * 3000f)) * Mathf.Exp(-t * 18f) * 0.3f);
-            Death = Make("death", 0.6f, t => (Mathf.Sin(t * 2 * Mathf.PI * (300f - t * 380f)) * 0.4f + N() * 0.15f) * Mathf.Exp(-t * 5f));
-            Heal = Make("heal", 0.4f, t => Mathf.Sin(t * 2 * Mathf.PI * (440f + 220f * Mathf.Floor(t * 8f))) * Mathf.Exp(-t * 4f) * 0.2f);
-            Explosion = Make("explosion", 1.4f, t => Mathf.Clamp((N() * Mathf.Exp(-t * 4f) + Mathf.Sin(t * 2 * Mathf.PI * 45f * (1f - t * 0.4f)) * Mathf.Exp(-t * 3f)) * 1.1f, -1f, 1f));
-            Swish = Make("swish", 0.2f, t => N() * Mathf.Sin(Mathf.PI * t / 0.2f) * 0.35f);
-            Throw = Make("throw", 0.15f, t => N() * Mathf.Exp(-t * 20f) * 0.3f + Click(t, N(), 0.02f));
-            // 숨찬 소리: 들숨 날숨 두 번
-            Breath = Make("breath", 1.3f, t =>
+            if (!s_Built)
             {
-                float env = Mathf.Max(0f, Mathf.Sin(Mathf.PI * (t % 0.65f) / 0.65f));
-                return N() * env * env * 0.18f;
-            });
-            UiClick = Make("ui", 0.04f, t => Mathf.Sin(t * 2 * Mathf.PI * 1500f) * Mathf.Exp(-t * 90f) * 0.25f);
-        }
-
-        static float Shot(float t, float noise, float decay, float thumpHz, float vol)
-        {
-            float crack = noise * Mathf.Exp(-t * decay);
-            float thump = Mathf.Sin(t * 2 * Mathf.PI * thumpHz * (1f - t * 0.6f)) * Mathf.Exp(-t * decay * 0.6f);
-            return Mathf.Clamp((crack * 0.7f + thump * 0.6f) * vol, -1f, 1f);
-        }
-
-        static float Click(float t, float noise, float at)
-        {
-            float d = t - at;
-            if (d < 0) return 0;
-            return (noise * 0.6f + Mathf.Sin(d * 2 * Mathf.PI * 2000f) * 0.4f) * Mathf.Exp(-d * 150f) * 0.6f;
-        }
-
-        static AudioClip s_Wind, s_Night, s_Waves;
-
-        /// <summary>배경 소리 (처음 쓸 때 만든다). kind: 0 바람, 1 밤 풀벌레, 2 파도</summary>
-        public static AudioClip Ambience(int kind)
-        {
-            var rng = new System.Random(77 + kind);
-            float N() => (float)(rng.NextDouble() * 2 - 1);
-            switch (kind)
+                s_Built = true;
+                foreach (var rc in SfxSynth.Recipes())
+                {
+                    s_Recipes[rc.Name] = rc;
+                    if (rc.Name.StartsWith("ui.")) Clip(rc.Name);
+                    else s_ToBuild.Enqueue(rc.Name);
+                }
+            }
+            if (s_Runner == null)
             {
-                case 1:
-                    if (s_Night == null)
-                    {
-                        float brown = 0;
-                        s_Night = MakeLoop("night", 6f, t =>
-                        {
-                            brown = Mathf.Clamp(brown + N() * 0.02f, -1f, 1f) * 0.995f;
-                            // 풀벌레: 빠르게 떨리는 고음이 끊어졌다 이어진다
-                            float gate = Mathf.Sin(t * 2 * Mathf.PI * 1.6f) > 0.2f ? 1f : 0f;
-                            float trill = Mathf.Sin(t * 2 * Mathf.PI * 30f) > 0f ? 1f : 0f;
-                            float chirp = Mathf.Sin(t * 2 * Mathf.PI * 4300f) * gate * trill * 0.05f;
-                            float chirp2 = Mathf.Sin(t * 2 * Mathf.PI * 3700f) * (Mathf.Sin(t * 2 * Mathf.PI * 0.9f + 1f) > 0.5f ? 1f : 0f) * trill * 0.03f;
-                            return brown * 0.15f + chirp + chirp2;
-                        });
-                    }
-                    return s_Night;
-                case 2:
-                    if (s_Waves == null)
-                    {
-                        float lp = 0;
-                        s_Waves = MakeLoop("waves", 8f, t =>
-                        {
-                            lp += (N() - lp) * 0.04f;
-                            float swell = 0.35f + 0.65f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 2 * Mathf.PI / 4f)), 2f);
-                            return Mathf.Clamp(lp * swell * 4f, -1f, 1f);
-                        });
-                    }
-                    return s_Waves;
-                default:
-                    if (s_Wind == null)
-                    {
-                        float lp = 0;
-                        s_Wind = MakeLoop("wind", 8f, t =>
-                        {
-                            lp += (N() - lp) * 0.015f;
-                            float gust = 0.55f + 0.45f * Mathf.Sin(t * 2 * Mathf.PI / 8f) * Mathf.Sin(t * 2 * Mathf.PI / 2.6f + 0.7f);
-                            return Mathf.Clamp(lp * gust * 6f, -1f, 1f);
-                        });
-                    }
-                    return s_Wind;
+                var go = new GameObject("효과음");
+                Object.DontDestroyOnLoad(go);
+                s_Runner = go.AddComponent<SfxRunner>();
+                s_Voices.Clear();
             }
         }
 
-        /// <summary>끝과 처음이 자연스럽게 이어지는 반복 소리.</summary>
-        static AudioClip MakeLoop(string name, float seconds, Func<float, float> f)
+        /// <summary>이름으로 소리 자료를 얻는다. 아직 안 만들었으면 지금 만든다.</summary>
+        public static AudioClip Clip(string name)
         {
-            int n = Mathf.CeilToInt(seconds * Rate);
-            int fade = Rate / 2;
-            var raw = new float[n + fade];
-            for (int i = 0; i < raw.Length; i++) raw[i] = f(i / (float)Rate);
-            var data = new float[n];
-            for (int i = 0; i < n; i++) data[i] = raw[i];
-            // 끝부분을 처음에 겹쳐 이음매를 없앤다
-            for (int i = 0; i < fade; i++)
-            {
-                float k = i / (float)fade;
-                data[i] = raw[i] * k + raw[n + i] * (1f - k);
-            }
-            var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
+            if (s_Clips.TryGetValue(name, out var c) && c != null) return c;
+            if (!s_Built) EnsureBuilt();
+            Wave w;
+            if (s_Recipes.TryGetValue(name, out var rc)) w = rc.Make();
+            else if (name.StartsWith("amb.")) w = AmbienceWave(name);
+            else { Debug.LogWarning("없는 소리: " + name); return null; }
+            if (w == null) return null;
+            c = AudioClip.Create(name, w.Data.Length, 1, w.Rate, false);
+            c.SetData(w.Data, 0);
+            s_Clips[name] = c;
+            return c;
         }
 
-        static AudioClip Make(string name, float seconds, Func<float, float> f)
+        static Wave AmbienceWave(string name)
         {
-            int n = Mathf.CeilToInt(seconds * Rate);
-            var data = new float[n];
-            float lp = 0;
-            for (int i = 0; i < n; i++)
-            {
-                float s = f(i / (float)Rate);
-                lp += (s - lp) * 0.5f; // 거친 고음을 조금 깎는다
-                data[i] = lp;
-            }
-            var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
+            // amb.<이름> (반복 바탕) 또는 amb.<이름>.<갈래> (끼어드는 소리)
+            var parts = name.Split('.');
+            if (parts.Length == 2) return SfxSynth.Bed(parts[1]);
+            return SfxSynth.Event(parts[1], parts.Length > 2 ? int.Parse(parts[2]) : 0);
         }
 
-        public static AudioClip ForWeapon(Core.Items.ItemDefinition def)
+        static void BuildSome()
+        {
+            if (s_ToBuild.Count == 0) return;
+            float start = Time.realtimeSinceStartup;
+            while (s_ToBuild.Count > 0 && (Time.realtimeSinceStartup - start) * 1000f < BuildBudgetMs)
+                Clip(s_ToBuild.Dequeue());
+        }
+
+        // ── 목소리 ────────────────────────────
+
+        sealed class Voice
+        {
+            public AudioSource Src;
+            public Snd Snd;
+            public float Prio, Start;
+        }
+
+        static readonly List<Voice> s_Voices = new List<Voice>();
+        static AudioListener s_Listener;
+        static int s_Frame;
+        static int s_FrameCount;
+
+        /// <summary>듣는 자리.</summary>
+        public static Vector3 EarPos
+        {
+            get
+            {
+                if (Ears != null && Ears.gameObject.activeInHierarchy) return Ears.position + Vector3.up * 1.4f;
+                var w = RaidWorld.Current;
+                if (w != null && w.Player != null) return w.Player.transform.position + Vector3.up * 1.4f;
+                var l = Listener;
+                return l != null ? l.transform.position : Vector3.zero;
+            }
+        }
+
+        static AudioListener Listener
+        {
+            get
+            {
+                if (s_Listener == null || !s_Listener.isActiveAndEnabled) s_Listener = Object.FindFirstObjectByType<AudioListener>();
+                return s_Listener;
+            }
+        }
+
+        /// <summary>거리에 따른 크기 (ref 안쪽은 그대로, 바깥은 거리에 거의 반비례, max 근처에서 0).</summary>
+        public static float Atten(float d, float refDist, float maxDist)
+        {
+            if (d >= maxDist) return 0f;
+            float g = d <= refDist ? 1f : Mathf.Pow(refDist / d, 0.85f);
+            float k = Mathf.InverseLerp(maxDist * 0.7f, maxDist, d);
+            return g * (1f - k * k * (3f - 2f * k));
+        }
+
+        static Voice GetVoice(Snd snd, float prio)
         {
             EnsureBuilt();
-            if (def == null || def.Weapon == null) return Pistol;
-            switch (def.Id)
+            // 같은 소리가 한도를 넘으면 가장 오래된 것을 끊어 쓴다 (빠른 연사)
+            int same = 0;
+            Voice oldestSame = null, free = null, weakest = null;
+            for (int i = 0; i < s_Voices.Count; i++)
             {
-                case "wpn_mk": case "wpn_mp": return Smg;
-                case "wpn_carbine": case "wpn_lmg": return Rifle;
-                case "wpn_bolt": return Dmr;
-                case "wpn_sg": return Shotgun;
-                case "wpn_ar": return Rifle;
-                case "wpn_dmr": return Dmr;
-                default: return Pistol;
+                var v = s_Voices[i];
+                if (v.Src == null) { s_Voices.RemoveAt(i--); continue; }
+                if (!v.Src.isPlaying) { if (free == null) free = v; continue; }
+                if (v.Snd == snd)
+                {
+                    same++;
+                    if (oldestSame == null || v.Start < oldestSame.Start) oldestSame = v;
+                }
+                // 오래 울린 소리일수록 덜 중요하게 본다
+                if (weakest == null || Score(v) < Score(weakest)) weakest = v;
             }
+            if (same >= snd.Limit && oldestSame != null) return oldestSame;
+            if (free != null) return free;
+            if (s_Voices.Count < MaxVoices)
+            {
+                var go = new GameObject("소리");
+                go.transform.SetParent(s_Runner.transform, false);
+                var a = go.AddComponent<AudioSource>();
+                a.playOnAwake = false;
+                a.dopplerLevel = 0f;
+                // 거리에 따른 크기는 직접 계산한다 (엔진 감쇠는 끈다)
+                a.rolloffMode = AudioRolloffMode.Linear;
+                a.minDistance = 500f;
+                a.maxDistance = 1000f;
+                var nv = new Voice { Src = a };
+                s_Voices.Add(nv);
+                return nv;
+            }
+            return weakest != null && Score(weakest) < prio ? weakest : null;
         }
 
-        /// <summary>3차원 위치에서 소리를 낸다.</summary>
-        public static void Play(AudioClip clip, Vector3 pos, float volume = 1f, float pitchJitter = 0.06f, float maxDistance = 70f)
+        static float Score(Voice v) => v.Prio / (1f + (Time.unscaledTime - v.Start) * 2f);
+
+        /// <summary>
+        /// 소리를 낸다. world 가 없으면 화면 소리(가운데). gain 은 거리 감쇠까지 곱한 크기.
+        /// pan 은 좌우로 퍼지는 정도 (0 가운데, 1 소리 나는 쪽으로).
+        /// </summary>
+        static AudioSource Emit(Snd snd, AudioClip clip, Vector3? world, float gain, float pitch, float pan)
         {
-            if (clip == null) return;
-            var src = Get();
-            src.transform.position = pos;
+            if (clip == null || snd == null) return null;
+            float bus = BusVolume(snd.Bus);
+            float vol = gain * snd.Volume * bus * (1f + Random.Range(-snd.VolJitter, snd.VolJitter));
+            if (vol < 0.003f) return null;
+            // 한 프레임에 같은 소리가 너무 많이 겹치지 않게 (산탄 여러 알이 동시에 맞을 때)
+            if (Time.frameCount != s_Frame) { s_Frame = Time.frameCount; s_FrameCount = 0; }
+            if (++s_FrameCount > 12) return null;
+            var v = GetVoice(snd, vol * snd.Priority);
+            if (v == null) return null;
+            var src = v.Src;
+            src.Stop();
             src.clip = clip;
-            src.volume = volume;
-            src.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
-            src.spatialBlend = 1f;
-            src.maxDistance = maxDistance;
+            src.volume = Mathf.Min(1f, vol);
+            src.pitch = pitch;
+            src.loop = false;
+            var l = Listener;
+            if (world.HasValue && l != null)
+            {
+                // 위에서 내려다보는 카메라라 실제 거리 대신 화면 기준 좌우·앞뒤 방향으로 가까이 놓아 위치감만 준다
+                var lt = l.transform;
+                Vector3 off = world.Value - EarPos;
+                Vector3 right = lt.right; right.y = 0f; right.Normalize();
+                Vector3 fwd = Vector3.Cross(right, Vector3.up);
+                float x = Vector3.Dot(off, right), z = Vector3.Dot(off, fwd);
+                float h = Mathf.Sqrt(x * x + z * z);
+                Vector3 dir = h > 0.01f ? (lt.right * (x / h) + lt.forward * (z / h)) : lt.forward;
+                src.transform.position = lt.position + dir * 3f;
+                src.spatialBlend = pan * Mathf.SmoothStep(0f, 1f, h / 6f);
+            }
+            else src.spatialBlend = 0f;
             src.Play();
+            v.Snd = snd;
+            v.Prio = vol * snd.Priority;
+            v.Start = Time.unscaledTime;
+            return src;
         }
 
-        /// <summary>화면 효과음 (위치 없음).</summary>
-        public static void Play2D(AudioClip clip, float volume = 1f)
+        static float PitchOf(Snd s, float pitchJitter) => 1f + Random.Range(-1f, 1f) * (pitchJitter >= 0f ? pitchJitter : s.Pitch);
+
+        /// <summary>세계의 한 자리에서 소리를 낸다 (거리만큼 작아지고 좌우로 들린다).</summary>
+        public static void Play(Snd snd, Vector3 pos, float volume = 1f, float pitchJitter = -1f, float maxDistance = -1f)
         {
-            if (clip == null) return;
-            var src = Get();
-            src.clip = clip;
-            src.volume = volume;
-            src.pitch = 1f;
-            src.spatialBlend = 0f;
-            src.Play();
+            if (snd == null) return;
+            float d = Vector3.Distance(pos, EarPos);
+            float g = Atten(d, snd.Ref, maxDistance > 0f ? maxDistance : snd.Max);
+            if (g * volume < 0.004f) return;
+            Emit(snd, snd.Pick(), pos, g * volume, PitchOf(snd, pitchJitter), 0.75f);
         }
 
-        static AudioSource Get()
+        /// <summary>화면 소리 (위치 없음).</summary>
+        public static void Play2D(Snd snd, float volume = 1f)
+        {
+            if (snd == null) return;
+            // 단추를 누른 소리가 막 났으면 같은 뜻의 딸깍은 겹쳐 내지 않는다
+            if (snd == UiClick && Time.unscaledTime - s_LastPress < 0.1f) return;
+            if (snd == UiClick) s_LastPress = Time.unscaledTime;
+            Emit(snd, snd.Pick(), null, volume, PitchOf(snd, -1f), 0f);
+        }
+
+        static float s_LastPress = -1f;
+
+        // ── 예약 ──────────────────────────────
+
+        struct Pending
+        {
+            public float At;
+            public Snd Snd;
+            public Vector3 Pos;
+            public Transform Follow;
+            public float Volume;
+            public Gun NeedReload;
+            public bool Flat;
+        }
+
+        static readonly List<Pending> s_Pending = new List<Pending>();
+
+        /// <summary>delay 초 뒤에 소리를 낸다. follow 가 있으면 그 자리에서, needReload 가 있으면 그 총이 아직 재장전 중일 때만.</summary>
+        public static void Later(float delay, Snd snd, Vector3 pos, float volume, Transform follow = null, Gun needReload = null, bool flat = false)
         {
             EnsureBuilt();
-            if (s_Root == null)
-            {
-                s_Root = new GameObject("효과음").transform;
-                UnityEngine.Object.DontDestroyOnLoad(s_Root.gameObject);
-                s_Pool.Clear();
-            }
-            foreach (var s in s_Pool)
-                if (s != null && !s.isPlaying) return s;
-            var go = new GameObject("소리");
-            go.transform.SetParent(s_Root, false);
-            var a = go.AddComponent<AudioSource>();
-            a.playOnAwake = false;
-            a.rolloffMode = AudioRolloffMode.Linear;
-            a.minDistance = 4f;
-            a.dopplerLevel = 0f;
-            s_Pool.Add(a);
-            return a;
+            s_Pending.Add(new Pending { At = Time.time + delay, Snd = snd, Pos = pos, Follow = follow, Volume = volume, NeedReload = needReload, Flat = flat });
         }
+
+        internal static void Tick()
+        {
+            BuildSome();
+            for (int i = s_Pending.Count - 1; i >= 0; i--)
+            {
+                var p = s_Pending[i];
+                if (Time.time < p.At) continue;
+                s_Pending.RemoveAt(i);
+                if (p.NeedReload != null && !p.NeedReload.IsReloading) continue;
+                if (p.Follow == null && p.Flat) { Play2D(p.Snd, p.Volume); continue; }
+                Vector3 at = p.Follow != null ? p.Follow.position : p.Pos;
+                if (p.Flat) PlayOwn(p.Snd, at, p.Volume);
+                else Play(p.Snd, at, p.Volume);
+            }
+            // 예약한 물체가 사라졌으면 (장면이 바뀜) 버린다
+            if (s_Pending.Count > 64) s_Pending.RemoveRange(0, s_Pending.Count - 64);
+        }
+
+        /// <summary>주인공 자신의 소리: 거의 가운데에서 거리 감쇠 없이.</summary>
+        static void PlayOwn(Snd snd, Vector3 pos, float volume)
+        {
+            Emit(snd, snd.Pick(), pos, volume, PitchOf(snd, -1f), 0.25f);
+        }
+
+        /// <summary>장면이 바뀔 때: 예약을 비우고 울리던 소리를 멈춘다 (화면 소리는 그대로).</summary>
+        public static void StopWorld()
+        {
+            s_Pending.Clear();
+            foreach (var v in s_Voices)
+                if (v.Src != null && v.Snd != null && v.Snd.Bus != SfxBus.Ui) v.Src.Stop();
+        }
+
+        // ── 바닥 종류 ─────────────────────────
+
+        struct Ground
+        {
+            public Renderer R;
+            public Surf S;
+        }
+
+        static readonly List<Ground> s_Ground = new List<Ground>();
+
+        /// <summary>얇은 바닥 상자(도로·흙길·건물 바닥…)를 발소리용으로 등록한다 (질감 칠할 때 부른다).</summary>
+        public static void RegisterGround(GameObject go, Surf s)
+        {
+            if (go == null) return;
+            if (s != Surf.Grass && s != Surf.Asphalt && s != Surf.Dirt && s != Surf.Concrete && s != Surf.Wood && s != Surf.Metal) return;
+            var r = go.GetComponent<Renderer>();
+            if (r == null || r.bounds.size.y > 0.3f) return;
+            s_Ground.Add(new Ground { R = r, S = s });
+        }
+
+        /// <summary>그 자리 바닥 종류. 겹친 바닥 중 발에 가장 가까운 윗면을 고른다.</summary>
+        public static Surf GroundAt(Vector3 p)
+        {
+            Surf best = DefaultGround;
+            float bestTop = float.MinValue;
+            for (int i = s_Ground.Count - 1; i >= 0; i--)
+            {
+                var g = s_Ground[i];
+                if (g.R == null) { s_Ground.RemoveAt(i); continue; }
+                if (!g.R.gameObject.activeInHierarchy) continue;
+                var b = g.R.bounds;
+                if (p.x < b.min.x || p.x > b.max.x || p.z < b.min.z || p.z > b.max.z) continue;
+                float top = b.max.y;
+                if (top > p.y + 0.4f || top < p.y - 0.7f || top <= bestTop) continue;
+                bestTop = top;
+                best = g.S;
+            }
+            return best;
+        }
+    }
+
+    /// <summary>효과음 예약·틈틈이 합성을 매 프레임 돌린다.</summary>
+    public sealed class SfxRunner : MonoBehaviour
+    {
+        void Update() => Sfx.Tick();
     }
 }
