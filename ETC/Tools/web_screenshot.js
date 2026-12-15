@@ -235,6 +235,7 @@ BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow
     else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);
     else if (st[0] === 'spawn') await page.evaluate(([x, y, f]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestSpawnEnemy', x + ',' + y + (f ? ',' + f : '')), [st[1], st[2], st[3] || '']);
     else if (st[0] === 'hurt') await page.evaluate(() => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHurt', ''));
+    else if (st[0] === 'tp') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTeleport', a), st[1]);   // 주인공을 "x,z" 로
     else if (st[0] === 'gfx') await page.evaluate((g) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestGraphics', String(g)), st[1]);   // 화질 0·1·2
     else if (st[0] === 'slow') await page.evaluate((k) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTimeScale', String(k)), st[1]);
     else if (st[0] === 'wall') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestWall', x + ',' + y), [st[1], st[2]]);
