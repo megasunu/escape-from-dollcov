@@ -23,17 +23,19 @@ done
 EDITOR_REFS=""
 for f in "$D"/Managed/UnityEngine/UnityEditor*.dll; do EDITOR_REFS="$EDITOR_REFS -r:$f"; done
 
-echo "[1/5] Core (Systems/Rules)"
+echo "[1/6] Core (Systems/Rules)"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Core.dll" $(find "$S/Rules" -name '*.cs')
-echo "[2/5] Data"
+echo "[2/6] Data"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Core.dll" $(find "$A/Data" -name '*.cs')
-echo "[3/5] Game (Systems, Rules·Editor 제외)"
+echo "[3/6] Game (Systems, Rules·Editor 제외)"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Game.dll" $ENGINE_REFS -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" \
   $(find "$S" -name '*.cs' -not -path "$S/Rules/*" -not -path "$S/Editor/*")
-echo "[4/5] Editor"
+echo "[4/6] Editor"
 "$DOTNET" "$CSC" $COMMON -target:library -define:UNITY_EDITOR -out:"$OUT/Dollcov.Editor.dll" $ENGINE_REFS $EDITOR_REFS -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Game.dll" $(find "$S/Editor" -name '*.cs')
-echo "[5/5] Core tests"
+echo "[5/6] Core tests"
 "$DOTNET" "$CSC" $COMMON -target:exe -out:"$OUT/CoreTests.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" $(find "$REPO/ETC/Tools/CoreTests" -name '*.cs')
 echo '{"runtimeOptions":{"tfm":"net6.0","framework":{"name":"Microsoft.NETCore.App","version":"6.0.0"}}}' > "$OUT/CoreTests.runtimeconfig.json"
 echo "컴파일 성공 — 규칙 검사 실행"
 "$DOTNET" "$OUT/CoreTests.dll"
+echo "[6/6] 효과음 합성 검사"
+(set -o pipefail; bash "$REPO/ETC/Tools/sfx_check.sh" | tail -3)
