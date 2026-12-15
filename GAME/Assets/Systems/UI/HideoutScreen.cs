@@ -1164,8 +1164,8 @@ namespace Dollcov.Game
                 if (!joined)
                 {
                     bool meet = CompanionLogic.CanMeet(P, c);
-                    GUI.Label(new Rect(row.x + 14, row.y + 80, row.width - 220, 44), "<color=#ccc>" + c.Hint + "</color>", UiStyle.TinyWrap);
-                    GUI.Label(new Rect(row.x + 14, row.y + 128, row.width - 220, 40), "조건: " + JoinConditionText(c), UiStyle.TinyWrap);
+                    GUI.Label(new Rect(row.x + 14, row.y + 76, row.width - 220, 56), "<color=#ccc>" + c.Hint + "</color>", UiStyle.TinyWrap);
+                    GUI.Label(new Rect(row.x + 14, row.y + 134, row.width - 220, 40), "조건: " + JoinConditionText(c), UiStyle.TinyWrap);
                     GUI.enabled = meet;
                     if (Sfx.Button(new Rect(bx, row.y + 40, 160, 46), c.Join == CompanionJoin.Rescue ? "고쳐서 데려오기" : "함께 지내기", UiStyle.Button))
                     {
