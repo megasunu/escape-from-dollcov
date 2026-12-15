@@ -591,15 +591,21 @@ namespace Dollcov.Game
                 UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
         }
 
-        /// <summary>맞은 방향을 화면 가운데(내 캐릭터) 둘레에 붉은 표시로 보여 준다.</summary>
+        /// <summary>
+        /// 맞은 방향을 내 캐릭터 둘레에 붉은 갈매기표(꺾쇠)로 보여 준다. 꺾쇠 끝이 쏜 쪽을 가리킨다.
+        /// (예전에는 네모 두 개였는데, 위에서 내려다보는 화면이라 땅에 떨어진 붉은 조각처럼 보였다.)
+        /// </summary>
         void DrawHitDirections(float W, float H)
         {
-            m_HitFrom.RemoveAll(h => Time.time - h.Value > 1.6f);
+            for (int i = m_HitFrom.Count - 1; i >= 0; i--)
+                if (Time.time - m_HitFrom[i].Value > 1.6f) m_HitFrom.RemoveAt(i);
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
             if (cam == null || m_HitFrom.Count == 0) return;
             Vector3 ps = cam.WorldToScreenPoint(Player.ChestPosition);
             var center = new Vector2(ps.x * W / Screen.width, (Screen.height - ps.y) * H / Screen.height);
             var saved = GUI.matrix;
+            var savedColor = GUI.color;
+            var tex = HitArrowTex;
             foreach (var h in m_HitFrom)
             {
                 Vector3 a = cam.WorldToScreenPoint(h.Key + Vector3.up);
@@ -609,12 +615,45 @@ namespace Dollcov.Game
                 if (dir.sqrMagnitude < 1f) continue;
                 dir.Normalize();
                 float alpha = 1f - (Time.time - h.Value) / 1.6f;
-                var p = center + dir * 120f;
+                var p = center + dir * 90f;
                 float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
                 GUIUtility.RotateAroundPivot(ang, p);
-                UiStyle.Fill(new Rect(p.x - 28, p.y - 6, 56, 12), new Color(1f, 0.15f, 0.1f, 0.85f * alpha));
-                UiStyle.Fill(new Rect(p.x - 14, p.y - 14, 28, 8), new Color(1f, 0.15f, 0.1f, 0.6f * alpha));
+                GUI.color = new Color(1f, 0.2f, 0.14f, 0.95f * alpha);
+                GUI.DrawTexture(new Rect(p.x - 30, p.y - 15, 60, 30), tex);
                 GUI.matrix = saved;
+            }
+            GUI.color = savedColor;
+        }
+
+        static Texture2D s_HitArrow;
+
+        /// <summary>위쪽을 가리키는 꺾쇠 무늬 (흰색, 가장자리가 부드럽고 어두운 테가 있다). 색은 GUI.color 로 입힌다.</summary>
+        static Texture2D HitArrowTex
+        {
+            get
+            {
+                if (s_HitArrow != null) return s_HitArrow;
+                const int Wd = 64, Ht = 32;
+                var t = new Texture2D(Wd, Ht, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[Wd * Ht];
+                for (int y = 0; y < Ht; y++)
+                    for (int x = 0; x < Wd; x++)
+                    {
+                        // u: -1..1 (좌우), v: 0(아래)..1(위). 꺾쇠 가운데 선은 가운데가 높고 양옆으로 내려간다
+                        float u = (x + 0.5f) / Wd * 2f - 1f, v = (y + 0.5f) / Ht;
+                        float line = 0.82f - Mathf.Abs(u) * 0.6f;
+                        float d = Mathf.Abs(v - line) * Ht;          // 가운데 선까지 거리 (화소)
+                        float body = Mathf.Clamp01(5f - d);             // 굵기 약 10화소
+                        float rim = Mathf.Clamp01(7.5f - d);            // 바깥 어두운 테
+                        float ends = Mathf.Clamp01((1f - Mathf.Abs(u)) * Wd * 0.5f - 1f);
+                        float g = Mathf.Lerp(0.15f, 1f, body);
+                        byte gb = (byte)(g * 255f);
+                        px[y * Wd + x] = new Color32(gb, gb, gb, (byte)(Mathf.Max(body, rim * 0.6f) * ends * 255f));
+                    }
+                t.SetPixels32(px);
+                t.Apply(false, true);
+                s_HitArrow = t;
+                return t;
             }
         }
 
