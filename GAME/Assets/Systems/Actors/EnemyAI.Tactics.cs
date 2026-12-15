@@ -448,7 +448,7 @@ namespace Dollcov.Game
             m_NextCoverSearch = now + Random.Range(2.5f, 3.5f);
         }
 
-        /// <summary>다른 적이 이미 차지한 엄폐 자리와 얼마나 겹치는지 (0~1).</summary>
+        /// <summary>다른 적이 이미 차지한 엄폐 자리(엄폐가 없으면 지금 선 자리)와 얼마나 겹치는지의 합.</summary>
         float Crowd(Vector3 p)
         {
             float crowd = 0f;
@@ -457,7 +457,7 @@ namespace Dollcov.Game
                 if (!(a is EnemyAI e) || e == this || e.IsDead) continue;
                 Vector3 other = e.m_HasCover ? e.m_CoverPos : e.transform.position;
                 float d = FlatDist(other, p);
-                if (d < 1.8f) crowd = Mathf.Max(crowd, 1f - d / 1.8f);
+                if (d < 2.2f) crowd += 1f - d / 2.2f;
             }
             return crowd;
         }

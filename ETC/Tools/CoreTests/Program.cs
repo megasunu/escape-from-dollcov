@@ -1303,7 +1303,8 @@ static class Program
         Check(EnemyTactics.CoverScore(3f, 15f, 15f, true, false, true, 0f) < float.MaxValue, "숨기만 할 자리는 재장전용으로 쓴다");
         Check(EnemyTactics.CoverScore(4f, 15f, 15f, true, false, true, 0f) < EnemyTactics.CoverScore(4f, 15f, 15f, false, false, true, 0f), "숨을 때는 높은 엄폐가 낫다");
         Check(EnemyTactics.CoverScore(4f, 18f, 15f, true, false, true, 0f) < EnemyTactics.CoverScore(4f, 6f, 15f, true, false, true, 0f), "숨을 때는 상대에게서 먼 자리가 낫다");
-        Check(EnemyTactics.CoverScore(3f, 15f, 15f, false, true, false, 1f) > EnemyTactics.CoverScore(6f, 15f, 15f, false, true, false, 0f), "다른 적이 차지한 자리는 피한다");
+        Check(EnemyTactics.CoverScore(3f, 15f, 15f, false, true, false, 1f) == float.MaxValue, "다른 적이 바로 그 자리에 있으면 쓰지 않음");
+        Check(EnemyTactics.CoverScore(3f, 15f, 15f, false, true, false, 0.4f) > EnemyTactics.CoverScore(6f, 15f, 15f, false, true, false, 0f), "다른 적 곁의 자리는 피한다");
 
         // 반응 시간·조준 오차는 난이도와 실력을 따른다
         Check(EnemyTactics.ReactionTime(0.6f, 0.75f, 0.5f, false) < EnemyTactics.ReactionTime(0.6f, 1.5f, 0.5f, false), "어려울수록 빨리 반응");

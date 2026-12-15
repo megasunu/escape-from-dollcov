@@ -62,6 +62,8 @@ namespace Dollcov.Core.Enemies
         public const float HealTime = 3.2f;
         /// <summary>치료 도구 없이 물러나 숨어 있는 최대 시간(초).</summary>
         public const float MaxRetreat = 6f;
+        /// <summary>엄폐 자리 겹침이 이만큼이면 그 자리는 이미 찼다고 본다.</summary>
+        public const float MaxCrowd = 0.6f;
 
         /// <summary>지금 상황에서 할 행동을 고른다.</summary>
         public static Tactic Choose(in TacticInput s)
@@ -100,12 +102,14 @@ namespace Dollcov.Core.Enemies
         /// 엄폐 자리 점수 (작을수록 좋다, 쓸 수 없으면 <see cref="float.MaxValue"/>).
         /// fromSelf: 지금 자리에서 거리, toThreat: 상대와의 거리, preferred: 이 총으로 싸우기 좋은 거리,
         /// hidesStanding: 서도 가려지는지 (높은 엄폐), canFire: 그 자리(또는 옆으로 한 걸음)에서 상대를 쏠 수 있는지,
-        /// wantHide: 쏘기보다 숨기가 목적인지 (재장전·후퇴·치료), crowd: 다른 적이 이미 차지한 자리와의 겹침 (0~1).
+        /// wantHide: 쏘기보다 숨기가 목적인지 (재장전·후퇴·치료), crowd: 다른 적이 이미 차지한 자리와 겹치는 정도의 합
+        /// (한 명이 바로 그 자리면 1). <see cref="MaxCrowd"/> 이상이면 쓰지 않는다 (작은 상자 하나에 여럿이 몰리지 않게).
         /// </summary>
         public static float CoverScore(float fromSelf, float toThreat, float preferred, bool hidesStanding, bool canFire, bool wantHide, float crowd)
         {
             if (fromSelf > 14f || toThreat < 3.5f) return float.MaxValue;
             if (!wantHide && !canFire) return float.MaxValue;
+            if (crowd >= MaxCrowd) return float.MaxValue;
             float score = fromSelf;
             if (wantHide)
             {
@@ -119,7 +123,7 @@ namespace Dollcov.Core.Enemies
                 score += Math.Abs(toThreat - preferred) * 0.35f;
                 if (toThreat < 6f) score += (6f - toThreat) * 1.5f;
             }
-            score += crowd * 8f;
+            score += crowd * 12f;
             return score;
         }
 
