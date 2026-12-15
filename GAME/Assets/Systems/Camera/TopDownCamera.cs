@@ -5,7 +5,7 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 위에서 내려다보는 3인칭 카메라.
-    /// Q/E: 45도씩 회전, 마우스 가운데 버튼 끌기: 자유 회전, 휠: 확대·축소.
+    /// Q/E: 45도씩 회전, 마우스 가운데 버튼 끌기: 자유 회전, 휠: 확대·축소, Space: 처음 각도·거리로.
     /// 최대로 당기면 캐릭터 어깨 너머 근접 시점이 된다.
     /// </summary>
     public class TopDownCamera : MonoBehaviour
@@ -20,8 +20,11 @@ namespace Dollcov.Game
 
         float m_Yaw = 45f;
         float m_TargetYaw = 45f;
-        float m_Zoom = 0.64f;
-        float m_TargetZoom = 0.64f;
+        /// <summary>'카메라 가운데로' 키가 돌아갈 각도 (처음 맞춘 각도).</summary>
+        float m_HomeYaw = 45f;
+        const float k_HomeZoom = 0.64f;
+        float m_Zoom = k_HomeZoom;
+        float m_TargetZoom = k_HomeZoom;
         Vector3 m_Pivot;
         Vector3 m_PivotVel;
         /// <summary>흔들림 세기 (0~1, 제곱해서 쓴다).</summary>
@@ -65,7 +68,7 @@ namespace Dollcov.Game
 
         public void SnapTo(float yaw)
         {
-            m_Yaw = m_TargetYaw = Mathf.Round(yaw / 45f) * 45f;
+            m_Yaw = m_TargetYaw = m_HomeYaw = Mathf.Round(yaw / 45f) * 45f;
             if (Target != null) m_Pivot = Target.position;
             m_PivotVel = Vector3.zero;
             LateUpdate();
@@ -106,6 +109,12 @@ namespace Dollcov.Game
             {
                 if (GameInput.RotateLeft) m_TargetYaw += 45f;
                 if (GameInput.RotateRight) m_TargetYaw -= 45f;
+                if (GameInput.CenterCamera)
+                {
+                    // 돌리거나 당긴 카메라를 처음 각도·거리로 되돌린다 (가까운 쪽으로 돌아감)
+                    m_TargetYaw = m_TargetYaw + Mathf.DeltaAngle(m_TargetYaw, m_HomeYaw);
+                    m_TargetZoom = k_HomeZoom;
+                }
                 if (GameInput.RotateDragHeld) m_TargetYaw += GameInput.MouseDelta.x * 0.25f * GameSettings.CameraRotateSpeed;
                 else { _ = GameInput.MouseDelta; }
                 float z = GameInput.Zoom;
