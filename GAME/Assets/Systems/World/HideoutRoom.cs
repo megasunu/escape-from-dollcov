@@ -150,8 +150,12 @@ namespace Dollcov.Game
             k.Box(new Vector3(WinX, WinY0 - 0.03f, ZB + 0.05f), new Vector3(WinW + 0.22f, 0.06f, 0.14f), Quaternion.identity, frame, Surf.Wood, 0.3f);
             k.Box(new Vector3(WinX - WinW * 0.5f - 0.04f, cy, ZB + 0.01f), new Vector3(0.08f, h + 0.08f, 0.06f), Quaternion.identity, frame, Surf.Wood, 0.3f);
             k.Box(new Vector3(WinX + WinW * 0.5f + 0.04f, cy, ZB + 0.01f), new Vector3(0.08f, h + 0.08f, 0.06f), Quaternion.identity, frame, Surf.Wood, 0.3f);
-            // 벽 두께 안쪽 면 (창 둘레)
-            k.Box(new Vector3(WinX, cy, ZB - 0.12f), new Vector3(WinW + 0.02f, h + 0.02f, 0.01f), Quaternion.identity, new Color(0.2f, 0.18f, 0.18f), Surf.Plaster, 0f);
+            // 벽 두께 안쪽 면 (창 둘레 네 면)
+            var reveal = new Color(0.36f, 0.32f, 0.3f);
+            k.Box(new Vector3(WinX, WinY1 + 0.005f, ZB - 0.06f), new Vector3(WinW, 0.01f, 0.12f), Quaternion.identity, reveal, Surf.Plaster, 0.3f);
+            k.Box(new Vector3(WinX, WinY0 - 0.005f, ZB - 0.06f), new Vector3(WinW, 0.01f, 0.12f), Quaternion.identity, reveal, Surf.Plaster, 0.3f);
+            k.Box(new Vector3(WinX - WinW * 0.5f - 0.005f, cy, ZB - 0.06f), new Vector3(0.01f, h, 0.12f), Quaternion.identity, reveal, Surf.Plaster, 0.3f);
+            k.Box(new Vector3(WinX + WinW * 0.5f + 0.005f, cy, ZB - 0.06f), new Vector3(0.01f, h, 0.12f), Quaternion.identity, reveal, Surf.Plaster, 0.3f);
             // 창살 (십자)
             k.Box(new Vector3(WinX, cy, ZB - 0.08f), new Vector3(0.04f, h, 0.03f), Quaternion.identity, frame, Surf.Wood, 0.2f);
             k.Box(new Vector3(WinX, cy + 0.05f, ZB - 0.08f), new Vector3(WinW, 0.04f, 0.03f), Quaternion.identity, frame, Surf.Wood, 0.2f);
@@ -414,8 +418,8 @@ namespace Dollcov.Game
 
         void Armchair()
         {
-            var p = new Vector3(-1.95f, 0, -0.35f);
-            var r = Quaternion.Euler(0, 62f, 0);   // 앉은 사람이 방 가운데를 본다
+            var p = new Vector3(-2.2f, 0, -0.75f);
+            var r = Quaternion.Euler(0, -128f, 0);   // 앉은 사람이 방 가운데(카메라 쪽)를 본다
             var fab = new Color(0.36f, 0.42f, 0.34f);
             Vector3 W(float x, float y, float z) => p + r * new Vector3(x, y, z);
             k.Box(W(0, 0.28f, 0), new Vector3(0.78f, 0.3f, 0.72f), r, fab, Surf.Plaster, 0.4f);                // 앉는 자리 바탕
@@ -430,7 +434,7 @@ namespace Dollcov.Game
             k.Box(W(0.1f, 0.85f, 0.33f), new Vector3(0.5f, 0.12f, 0.2f), r * Quaternion.Euler(0, 0, 5f), new Color(0.66f, 0.3f, 0.26f), Surf.Plaster, 0.5f);
 
             // 작은 둥근 탁자: 라디오, 잔, 양초
-            var t = new Vector3(-1.45f, 0, 0.45f);
+            var t = new Vector3(-1.6f, 0, 0.2f);
             k.Cyl(t + Vector3.up * 0.56f, Quaternion.identity, 0.04f, 0.26f, 0.26f, 14, WoodMid, Surf.Wood);
             k.Cyl(t + Vector3.up * 0.28f, Quaternion.identity, 0.54f, 0.03f, 0.03f, 8, WoodDark, Surf.Wood);
             k.Cyl(t + Vector3.up * 0.02f, Quaternion.identity, 0.04f, 0.16f, 0.16f, 10, WoodDark, Surf.Wood);
