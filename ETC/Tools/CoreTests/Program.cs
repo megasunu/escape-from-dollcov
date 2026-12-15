@@ -57,6 +57,7 @@ static class Program
         BodyTests();
         SkeletonTests();
         TacticsTests();
+        SaveGuardTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1318,4 +1319,119 @@ static class Program
         Check(EnemyTactics.ListenPause(55f, 0.5f) < EnemyTactics.ListenPause(6f, 0.5f), "총소리에는 빨리 움직인다");
         Check(EnemyTactics.HearingError(30f, 40f) > EnemyTactics.HearingError(5f, 40f), "먼 소리는 자리를 덜 정확히 안다");
     }
+
+    // 저장 파일 지키기: 잘린·빈·망가진 저장은 건너뛰고 예비본에서 되살리며, 예전 형식과 일부 망가진 목록도 읽는다
+    static void SaveGuardTests()
+    {
+        // 끝까지 쓰였는지
+        Check(SaveGuard.LooksComplete("{\"a\": 1, \"b\": [1, 2, {\"c\": \"}{\"}]}"), "온전한 글");
+        Check(SaveGuard.LooksComplete("  \n{ }\n "), "앞뒤 빈칸");
+        Check(!SaveGuard.LooksComplete(""), "빈 글");
+        Check(!SaveGuard.LooksComplete(null), "없는 글");
+        Check(!SaveGuard.LooksComplete("   "), "빈칸뿐");
+        Check(!SaveGuard.LooksComplete("{\"a\": [1, 2"), "뒤가 잘린 글");
+        Check(!SaveGuard.LooksComplete("{\"name\": \"대원}"), "따옴표 안에서 잘린 글");
+        Check(!SaveGuard.LooksComplete("{\"a\": 1}}"), "괄호가 남는 글");
+        Check(!SaveGuard.LooksComplete("{\"a\": 1} {\"b\": 2}"), "객체 뒤에 더 있는 글");
+        Check(!SaveGuard.LooksComplete("{\"a\": 1}\0\0\0"), "빈 바이트로 채워진 글");
+        Check(!SaveGuard.LooksComplete("\"그냥 글\""), "객체가 아닌 글");
+        Check(SaveGuard.LooksComplete("{\"s\": \"따옴표 \\\" 와 \\\\\"}"), "되돌림 문자");
+
+        // 후보 고르기 (글 → 저장 자료는 시험용 표로 흉내 낸다)
+        var good = PlayerProfile.CreateNew();
+        good.Money = 123456;
+        good.Stash.TryAdd(ItemDatabase.Create("val_core"));
+        var older = PlayerProfile.CreateNew();
+        older.Money = 777;
+        var table = new Dictionary<string, ProfileSave>
+        {
+            ["{\"k\": \"good\"}"] = ProfileSerializer.ToSave(good),
+            ["{\"k\": \"older\"}"] = ProfileSerializer.ToSave(older),
+        };
+        Func<string, ProfileSave> parse = t =>
+        {
+            if (t == "{\"k\": \"throw\"}") throw new ArgumentException("JSON parse error");
+            return table.TryGetValue(t, out var v) ? v : null;
+        };
+        var probs = new List<string>();
+        var got = SaveGuard.LoadFirst(new[] { "{\"k\": \"good\"}", null, "{\"k\": \"older\"}" }, parse, out int used, probs);
+        Check(got != null && used == 0 && got.Money == 123456 && got.Stash.CountOf("val_core") == 1 && probs.Count == 0, "온전한 본 파일을 먼저 씀");
+        probs.Clear();
+        got = SaveGuard.LoadFirst(new[] { "{\"k\": \"go", null, "{\"k\": \"older\"}" }, parse, out used, probs);
+        Check(got != null && used == 2 && got.Money == 777 && probs.Count == 1, "잘린 본 파일 → 예비본에서 되살림");
+        got = SaveGuard.LoadFirst(new[] { "", "{\"k\": \"good\"}", "{\"k\": \"older\"}" }, parse, out used);
+        Check(got != null && used == 1 && got.Money == 123456, "빈 본 파일 → 쓰다 만 임시 파일에서 되살림");
+        got = SaveGuard.LoadFirst(new[] { "{\"k\": \"throw\"}", null, "{\"k\": \"older\"}" }, parse, out used);
+        Check(got != null && used == 2, "읽다 오류가 나는 본 파일 → 예비본");
+        got = SaveGuard.LoadFirst(new[] { "{\"k\": \"unknown\"}", null, null }, parse, out used);
+        Check(got == null && used == -1, "모두 실패하면 없음 (새로 시작)");
+        got = SaveGuard.LoadFirst(new string[] { null, null, null }, parse, out used);
+        Check(got == null && used == -1, "파일이 하나도 없음");
+        Check(SaveGuard.TryRead("{\"k\": \"throw\"}", parse, out string why) == null && why != null, "읽기 오류는 밖으로 나가지 않음");
+
+        // 저장 자료 자체가 일부 망가진 경우 (빈 목록·빈 칸·겹친 번호·숫자가 아닌 값)
+        var src = PlayerProfile.CreateNew();
+        var rifle = ItemDatabase.Create("wpn_ar");
+        src.Stash.TryAdd(rifle);
+        var bag = ItemDatabase.Create("bag_small");
+        src.Stash.TryAdd(bag);
+        bag.Contents.TryAdd(ItemDatabase.Create("val_core"));
+        var bad = ProfileSerializer.ToSave(src);
+        int before = bad.items.Count;
+        bad.items.Insert(0, null);
+        bad.items.Add(new ItemSave { uid = rifle.Uid, id = "val_core", count = 1, where = "stash" });     // 번호가 겹침
+        bad.items.Add(new ItemSave { uid = 0, id = "wpn_ar", count = 1, durability = float.NaN, where = "stash" });
+        bad.items.Add(new ItemSave { uid = 99991, id = null, where = "stash" });
+        bad.items.Add(new ItemSave { uid = 99992, id = "val_core", where = null });
+        bad.items.Add(new ItemSave { uid = 99993, id = "val_core", where = "in:424242" });               // 없는 배낭 안
+        bad.kit.Add(null);
+        bad.quests.Add(null);
+        bad.companions.Add(null);
+        bad.stockKeys.Add(null); bad.stockCounts.Add(3);
+        bad.traderIds.Add(null); bad.traderSpent.Add(5);
+        bad.escapedMaps.Add(null);
+        bad.pairIds.Add(null); bad.pairCount.Add(1); bad.pairRaid.Add(1);
+        PlayerProfile br = null;
+        try { br = ProfileSerializer.FromSave(bad); } catch (Exception ex) { Console.WriteLine("  예외: " + ex.Message); }
+        Check(br != null, "일부 망가진 저장도 읽음");
+        if (br != null)
+        {
+            var uids = new HashSet<int>();
+            bool unique = true;
+            foreach (var it in br.Stash.Items) unique &= uids.Add(it.Uid);
+            Check(unique, "겹친 고유 번호는 새 번호로");
+            Check(br.Stash.CountOf("wpn_ar") == 2, "숫자가 아닌 내구도의 총도 살림");
+            foreach (var it in br.Stash.Items)
+                if (it.Def.Id == "wpn_ar") Check(it.Durability > 0f && !float.IsNaN(it.Durability), "총 내구도 되살림");
+            var bagBack = br.Stash.Find(x => x.Def.Id == "bag_small");
+            Check(bagBack != null && bagBack.Contents.CountOf("val_core") == 1, "배낭 안 물건 보존");
+            Check(br.Stash.CountOf("val_core") >= 3, "자리를 잃은 물건은 창고로");
+        }
+        var empty = ProfileSerializer.ToSave(PlayerProfile.CreateNew());
+        empty.items = null; empty.kit = null; empty.quests = null; empty.companions = null; empty.escapedMaps = null; empty.achievements = null;
+        empty.stockKeys = null; empty.traderIds = null; empty.rooms = null; empty.relics = null; empty.supportPicks = null; empty.pairIds = null;
+        empty.skills = null; empty.stations = null; empty.dailyProgress = null; empty.bodySlots = null; empty.roomOwnerRooms = null;
+        PlayerProfile ep = null;
+        try { ep = ProfileSerializer.FromSave(empty); } catch (Exception ex) { Console.WriteLine("  예외: " + ex.Message); }
+        Check(ep != null && ep.Stash.Items.Count == 0 && ep.Money == empty.money, "목록이 모두 빠진 저장");
+
+        // 예전 형식: 육체 글이 없고(머리·눈 번호만), 총 내구도·고유 번호가 없던 시절
+        var legacy = new ProfileSave { name = "", money = 5000, hair = 2, hairStyle = 1, eyes = 3 };
+        legacy.items.Add(new ItemSave { id = "wpn_ar", count = 1, where = "slot:" + (int)EquipSlot.Primary });
+        legacy.items.Add(new ItemSave { id = "ammo_9", count = 30, where = "stash" });
+        legacy.items.Add(new ItemSave { id = "없어진_물건", count = 1, where = "stash" });
+        PlayerProfile lp = null;
+        try { lp = ProfileSerializer.FromSave(legacy); } catch (Exception ex) { Console.WriteLine("  예외: " + ex.Message); }
+        Check(lp != null && lp.Name == "대원" && lp.Money == 5000, "예전 형식 저장 읽기");
+        if (lp != null)
+        {
+            var gun = lp.Loadout.Get(EquipSlot.Primary);
+            Check(gun != null && gun.Def.Id == "wpn_ar" && gun.Durability == Repair.GunMax, "예전 총은 내구도 가득");
+            Check(lp.Stash.CountOf("ammo_9") == 30, "예전 탄 보존");
+            Check(lp.Body != null, "예전 외형 옮기기");
+            var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(lp));
+            Check(back.Money == 5000 && back.Loadout.Get(EquipSlot.Primary) != null && back.Stash.CountOf("ammo_9") == 30, "예전 저장을 새 형식으로 다시 저장");
+        }
+    }
+
 }

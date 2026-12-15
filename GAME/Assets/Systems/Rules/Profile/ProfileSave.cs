@@ -177,8 +177,12 @@ namespace Dollcov.Core.Profile
                     if (a != null) Write(list, a, "att:" + it.Uid);
         }
 
+        /// <remarks>
+        /// 예전 형식(빠진 칸)이나 일부가 망가진 저장(빈 목록·빈 칸·이상한 숫자)도 멈추지 않고 읽을 수 있는 만큼 읽는다.
+        /// </remarks>
         public static PlayerProfile FromSave(ProfileSave s)
         {
+            if (s == null) throw new ArgumentNullException(nameof(s));
             var p = new PlayerProfile
             {
                 Name = string.IsNullOrEmpty(s.name) ? "대원" : s.name, Money = s.money,
@@ -193,12 +197,13 @@ namespace Dollcov.Core.Profile
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
-            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) p.Stats.EscapedMaps.Add(m);
-            if (s.achievements != null) foreach (var a in s.achievements) p.Achievements.Add(a);
+            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) if (m != null) p.Stats.EscapedMaps.Add(m);
+            if (s.achievements != null) foreach (var a in s.achievements) if (a != null) p.Achievements.Add(a);
             p.RestockAt = s.restockAt;
             p.GeneratorSince = s.generatorSince;
             if (s.stockKeys != null && s.stockCounts != null)
-                for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
+                for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++)
+                    if (s.stockKeys[i] != null) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
             p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);
             for (int i = 0; i < Dailies.PerDay; i++)
             {
@@ -209,30 +214,33 @@ namespace Dollcov.Core.Profile
             p.OperatorReadyAt = s.operatorReady;
             if (s.kit != null)
                 foreach (var k in s.kit)
-                    if (ItemDatabase.Get(k.id) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = k.id, Count = Math.Max(1, k.count) });
+                    if (k != null && ItemDatabase.Get(k.id) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = k.id, Count = Math.Max(1, k.count) });
             if (s.skills != null)
                 for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
             if (s.traderIds != null && s.traderSpent != null)
-                for (int i = 0; i < s.traderIds.Count && i < s.traderSpent.Count; i++) p.TraderSpent[s.traderIds[i]] = s.traderSpent[i];
+                for (int i = 0; i < s.traderIds.Count && i < s.traderSpent.Count; i++)
+                    if (s.traderIds[i] != null) p.TraderSpent[s.traderIds[i]] = s.traderSpent[i];
             if (s.stations != null)
                 for (int i = 0; i < s.stations.Length && i < p.StationLevels.Length; i++) p.StationLevels[i] = s.stations[i];
             p.ApplyStashSize();
             p.GardenSince = s.gardenSince;
-            if (s.rooms != null) foreach (var r in s.rooms) p.RestoredRooms.Add(r);
+            if (s.rooms != null) foreach (var r in s.rooms) if (r != null) p.RestoredRooms.Add(r);
             if (s.roomOwnerRooms != null && s.roomOwnerIds != null)
-                for (int i = 0; i < s.roomOwnerRooms.Count && i < s.roomOwnerIds.Count; i++) p.RoomOwner[s.roomOwnerRooms[i]] = s.roomOwnerIds[i];
+                for (int i = 0; i < s.roomOwnerRooms.Count && i < s.roomOwnerIds.Count; i++)
+                    if (s.roomOwnerRooms[i] != null) p.RoomOwner[s.roomOwnerRooms[i]] = s.roomOwnerIds[i];
             p.Branch = s.branch;
-            if (s.supportPicks != null) p.SupportPicks.AddRange(s.supportPicks);
+            if (s.supportPicks != null) foreach (var sp in s.supportPicks) if (sp != null) p.SupportPicks.Add(sp);
             if (s.pairIds != null && s.pairCount != null && s.pairRaid != null)
                 for (int i = 0; i < s.pairIds.Count && i < s.pairCount.Count && i < s.pairRaid.Count; i++)
                 {
+                    if (s.pairIds[i] == null) continue;
                     p.PairCount[s.pairIds[i]] = s.pairCount[i];
                     p.PairRaid[s.pairIds[i]] = s.pairRaid[i];
                 }
-            if (s.relics != null) foreach (var r in s.relics) p.ReadRelics.Add(r);
+            if (s.relics != null) foreach (var r in s.relics) if (r != null) p.ReadRelics.Add(r);
             if (s.companions != null)
                 foreach (var c in s.companions)
-                    if (!string.IsNullOrEmpty(c.id))
+                    if (c != null && !string.IsNullOrEmpty(c.id))
                         p.Companions.Add(new CompanionState
                         {
                             Id = c.id, Joined = c.joined, Trust = Math.Max(0, c.trust), StoryDone = c.story, TalkRaid = c.talk, GiftRaid = c.gift,
@@ -240,27 +248,35 @@ namespace Dollcov.Core.Profile
                         });
             if (s.quests != null)
                 foreach (var q in s.quests)
-                    if (QuestDatabase.Get(q.id) != null)
+                    if (q != null && QuestDatabase.Get(q.id) != null)
                         p.Quests.Add(new QuestState { Id = q.id, Progress = q.progress, Status = (QuestStatus)q.status });
             QuestLogic.Refresh(p);
 
             var byUid = new Dictionary<int, ItemInstance>();
             var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
-            foreach (var e in s.items)
-            {
-                var def = ItemDatabase.Get(e.id);
-                if (def == null) continue; // 삭제된 물건은 건너뜀
-                var it = new ItemInstance(def, e.count)
+            if (s.items != null)
+                foreach (var e in s.items)
                 {
-                    Durability = e.durability, LoadedAmmo = e.ammo, UsesLeft = e.uses, Insured = e.ins,
-                    LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
-                };
-                if (def.Weapon != null && e.durability <= 0f) it.Durability = Repair.GunMax; // 예전 저장 파일
-                ItemInstance.ReserveUid(e.uid);
-                it.Uid = e.uid;
-                byUid[e.uid] = it;
-                pending.Add(new KeyValuePair<ItemSave, ItemInstance>(e, it));
-            }
+                    if (e == null) continue;
+                    var def = ItemDatabase.Get(e.id);
+                    if (def == null) continue; // 삭제된 물건은 건너뜀
+                    var it = new ItemInstance(def, e.count)
+                    {
+                        LoadedAmmo = Math.Max(0, e.ammo), UsesLeft = e.uses, Insured = e.ins,
+                        LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
+                    };
+                    // 숫자가 아닌 내구도(망가진 저장)는 새 물건 값 그대로 둔다
+                    if (!float.IsNaN(e.durability) && !float.IsInfinity(e.durability)) it.Durability = e.durability;
+                    if (def.Weapon != null && !(e.durability > 0f)) it.Durability = Repair.GunMax; // 예전 저장 파일
+                    // 고유 번호가 겹치면 (망가진 저장) 뒤의 것은 새 번호를 받고, 다른 물건이 그 번호로 가리키지 못한다
+                    if (e.uid > 0 && !byUid.ContainsKey(e.uid))
+                    {
+                        ItemInstance.ReserveUid(e.uid);
+                        it.Uid = e.uid;
+                        byUid[e.uid] = it;
+                    }
+                    pending.Add(new KeyValuePair<ItemSave, ItemInstance>(e, it));
+                }
 
             foreach (var kv in pending)
             {

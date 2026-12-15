@@ -50,6 +50,9 @@ namespace Dollcov.Game
             if (p != null)
                 GUI.Label(new Rect(x + 2, y, BW, 24),
                     $"<color=#8a8c99><size=15>{p.Name} · {p.Level}등급 · 출격 {p.Stats.Raids}번 · <color=#c8b560>{UiStyle.Money(p.Money)}</color></size></color>", UiStyle.Small);
+            // 저장 파일을 예비본에서 되살렸거나 새로 시작했으면 알린다
+            if (SaveSystem.LoadNote != null)
+                GUI.Label(new Rect(x + 2, y + 20, PW - x - 60, 24), "<color=#f0b060><size=14>" + SaveSystem.LoadNote + "</size></color>", UiStyle.Small);
             y += 44;
             if (Sfx.Button(new Rect(x, y, BW, 52), "설정", UiStyle.Button)) { Sfx.Play2D(Sfx.UiClick); m_Settings = true; }
             y += 62;
