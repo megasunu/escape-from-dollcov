@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, perfh: 은신처 항목별 비용)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -279,10 +279,18 @@ const NIGHT_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], [
   ['key', 'd', 3000], ['wait', 1000], ['shot', 'night_04_walk'], ['zoom', 9], ['wait', 1500], ['shot', 'night_05_near'],
   ['key', 's', 4000], ['wait', 1000], ['shot', 'night_06_near'], ['zoom', -9], ['key', 'a', 5000], ['wait', 1000], ['shot', 'night_07'],
   ['key', 'w', 5000], ['wait', 1000], ['shot', 'night_08']];
+// 밤 교전 (nightfight): 밤 공장에서 적 무리를 세워 주인공을 쏘게 하고 느린 화면으로 여러 장 찍는다 (길 위 붉은 조각이 무엇인지 보기).
+const NIGHTFIGHT_STEPS = NIGHT_STEPS.slice(0, 15).concat([['zoom', -4], ['wait', 1000], ['slow', 0.25], ['squad', 0.3, 0.3, 3], ['wait', 3000],
+  ['shot', 'nf_01'], ['wait', 1500], ['shot', 'nf_02'], ['wait', 1500], ['shot', 'nf_03'], ['wait', 1500], ['shot', 'nf_04'], ['wait', 2500], ['shot', 'nf_05'],
+  ['wait', 2500], ['shot', 'nf_06'], ['slow', 1]]);
+// 밤 교전 가려내기 (nfx): 붉은 조각이 보일 때 효과·인형·지역을 하나씩 꺼서 어느 쪽에 속하는지 본다.
+const NFX_STEPS = NIGHT_STEPS.slice(0, 15).concat([['zoom', -4], ['wait', 1000], ['slow', 0.25], ['squad', 0.3, 0.3, 3], ['wait', 4000]]);
+for (let i = 0; i < 3; i++) NFX_STEPS.push(['slow', 0], ['shot', `nfx_${i}_a`], ['toggle', 'fx=0'], ['wait', 600], ['shot', `nfx_${i}_fx`], ['toggle', 'fx=1,actors=0'], ['wait', 600],
+  ['shot', `nfx_${i}_actors`], ['toggle', 'actors=1,world=0'], ['wait', 600], ['shot', `nfx_${i}_world`], ['toggle', 'world=1'], ['slow', 0.25], ['wait', 2500]);
 
 // 항목별 비용 (perfx): 공장(또는 PERF_MAP 번호의 지도)에 출격해 화질 보통에서 그리기 항목을 하나씩 끄며 잰다 (개발용 TestToggle).
 // 저장 파일이 없으면 공장만 열려 있으므로 PERF_MAP 을 쓰려면 먼저 perf 를 한 번 돌려 둔다 (같은 브라우저 저장소가 아니면 다시 열어야 함).
-const PERFX_STEPS = [['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
+const PERFX_STEPS = [...(Number(process.env.PERF_MAP || 0) > 0 ? NIGHT_STEPS.slice(0, 8) : []), ['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
   ['click', [293, 546, 799, 1052, 1306][Number(process.env.PERF_MAP || 0)], 731], ['wait', 22000], ['fps', '그대로', 10000]];
 for (const t of ['shadow', 'aa', 'lights', 'props', 'actors', 'fx', 'hud', 'world'])
   PERFX_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 10000], ['toggle', 'reset'], ['wait', 1500]);
@@ -368,7 +376,7 @@ PERFH_STEPS.push(['gfx', 0], ['wait', 2000], ['fps', '은신처 낮음', 8000], 
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
