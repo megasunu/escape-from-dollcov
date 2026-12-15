@@ -136,7 +136,7 @@ namespace Dollcov.Game
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.8f;
             sun.color = new Color(1f, 0.92f, 0.82f);
-            SceneLighting.SetShadowRange(40f);
+            SceneLighting.SetShadowRange(40f, 0);
             RenderSettings.fog = false;
             var cam = m_Cam.Camera;
             // 위는 밝고 아래는 어두운 세 방향 주변광: 점 조명 없이도 입체감이 난다

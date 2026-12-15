@@ -632,11 +632,11 @@ namespace Dollcov.Game
             return l;
         }
 
-        /// <summary>화질 단계: 낮음은 그림자 없는 등 하나, 보통은 딱딱한 그림자, 높음은 부드러운 그림자와 작업대 등.</summary>
+        /// <summary>화질 단계: 낮음·보통은 딱딱한 그림자, 높음은 부드러운 그림자와 작업대 등. (해 그림자는 높음에서만 켜므로 낮음에서도 등 그림자는 둔다.)</summary>
         void Apply()
         {
             m_Gfx = GameSettings.Graphics;
-            if (m_Lamp != null) m_Lamp.shadows = m_Gfx == 0 ? LightShadows.None : m_Gfx == 1 ? LightShadows.Hard : LightShadows.Soft;
+            if (m_Lamp != null) m_Lamp.shadows = m_Gfx <= 1 ? LightShadows.Hard : LightShadows.Soft;
             if (m_Bench != null) m_Bench.enabled = m_Gfx >= 2;
         }
 

@@ -13,10 +13,23 @@ namespace Dollcov.Game
         /// <summary>장면이 바라는 그림자 거리 (보통 화질 기준).</summary>
         static float s_ShadowRange = 45f;
         static Light s_Sun;
+        /// <summary>
+        /// 해(달) 그림자를 켜는 가장 낮은 화질 단계. 은신처 방·시작 화면과 밤 지도는 높음(2)에서만 켠다
+        /// (방은 바닥 등 그림자, 밤은 손전등 그림자가 있다). 브라우저판에서 해 그림자는 장면 깊이를 한 번 더 그려
+        /// 그림자를 모으므로, 은신처에서는 그것만으로 프레임 시간이 두 배 넘게, 밤 지도 보통에서는 약 40% 늘었다.
+        /// </summary>
+        static int s_SunShadowFrom;
 
         /// <summary>장면이 필요로 하는 그림자 거리를 알려 준다. 화질 단계에 따라 줄이거나 늘린다.</summary>
         public static void SetShadowRange(float meters)
         {
+            SetShadowRange(meters, s_SunShadowFrom);
+        }
+
+        /// <summary>그림자 거리와 함께 해 그림자를 켜는 가장 낮은 화질 단계(0: 늘 켬, 2: 높음에서만)를 정한다.</summary>
+        public static void SetShadowRange(float meters, int sunShadowFrom)
+        {
+            s_SunShadowFrom = sunShadowFrom;
             s_ShadowRange = meters;
             ApplyQuality();
         }
@@ -69,6 +82,7 @@ namespace Dollcov.Game
         static void ApplySunResolution()
         {
             if (s_Sun == null) return;
+            s_Sun.shadows = GameSettings.Graphics >= s_SunShadowFrom ? LightShadows.Soft : LightShadows.None;
             // 화면 크기와 상관없이 단계별로 정한 크기의 그림자 지도를 쓴다 (브라우저판에서도 같은 결과)
             s_Sun.shadowCustomResolution = GameSettings.Graphics == 0 ? 1024 : GameSettings.Graphics == 1 ? 2048 : 4096;
         }
@@ -179,7 +193,7 @@ namespace Dollcov.Game
             }
             Apply(k, sun, cam);
             // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
-            SetShadowRange(45f);
+            SetShadowRange(45f, map.Night ? 2 : 0);
         }
 
         /// <summary>은신처 방과 시작 화면: 따뜻한 등불 같은 해, 부드러운 그림자.</summary>
@@ -192,7 +206,7 @@ namespace Dollcov.Game
                 Fog = false, Background = new Color(0.08f, 0.07f, 0.09f),
             }, sun, cam);
             // 방이 작아서 짧은 거리면 충분하다 (그만큼 그림자가 또렷하다)
-            SetShadowRange(14f);
+            SetShadowRange(14f, 2);
         }
     }
 }
