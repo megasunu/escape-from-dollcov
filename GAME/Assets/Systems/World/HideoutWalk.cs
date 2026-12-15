@@ -196,8 +196,18 @@ namespace Dollcov.Game
 
             foreach (var plot in p.Rooms) BuildRoom(plot, ground, props);
 
-            ground.Bake(root, "바닥");
+            // 바닥과 벽에 질감: 지하·옥상은 콘크리트, 나머지 층은 나무 마루와 회벽 (색은 그대로, 그리기 호출 수도 그대로)
+            bool bare = m_Floor == Floor.Basement || m_Floor == Floor.Roof;
+            Retexture(ground.Bake(root, "바닥"), bare ? Surf.Concrete : Surf.Wood);
             props.Bake(root, "가구");
+        }
+
+        /// <summary>구운 묶음의 단색 재질을 같은 색의 질감 재질로 바꾼다 (질감 셰이더가 없으면 그대로).</summary>
+        static void Retexture(GameObject root, Surf s)
+        {
+            if (root == null || !Surfaces.Available) return;
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>())
+                if (mr.sharedMaterial != null) mr.sharedMaterial = Surfaces.Get(s, mr.sharedMaterial.color);
         }
 
         /// <summary>벽 묶음 하나: 카메라를 가리면 그림자만 남기고 숨는다.</summary>
@@ -207,6 +217,7 @@ namespace Dollcov.Game
             fill(b);
             if (b.Count == 0) return;
             var go = b.Bake(m_FloorRoot.transform, name);
+            Retexture(go, m_Floor == Floor.Basement ? Surf.Concrete : Surf.Plaster);
             go.AddComponent<Occluder>();
         }
 
