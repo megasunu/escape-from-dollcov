@@ -115,6 +115,51 @@ namespace Dollcov.Game
             player.TestAimTarget = e;
         }
 
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 화면 자리 "가로,세로,수" 의 땅에 적 병사 분대를 세우고, 분대와 주인공 사이에
+        /// 낮은 상자·높은 벽 몇 개를 놓는다 (엄폐·옆돌기 확인용). 주인공은 다치지 않고, 적 머리 위에 지금 행동이 글자로 보인다.
+        /// 넷째 값 "다침" 을 주면 첫 병사가 크게 다친 채로 시작한다 (후퇴·치료 확인용).
+        /// </summary>
+        public void TestSquad(string at)
+        {
+            if (!TestGround(at, out var p)) return;
+            var player = RaidWorld.Current.Player;
+            if (player == null) return;
+            var parts = at.Split(',');
+            int n = parts.Length >= 3 && int.TryParse(parts[2], out int k) ? Mathf.Clamp(k, 1, 6) : 3;
+            player.TestInvulnerable = true;
+            EnemyAI.ShowTacticLabels = true;
+            Vector3 to = player.transform.position - p;
+            to.y = 0f;
+            float d = to.magnitude;
+            if (d < 0.1f) return;
+            to /= d;
+            var side = new Vector3(-to.z, 0f, to.x);
+            var rng = new System.Random();
+            // 엄폐물: 분대 앞쪽(주인공 쪽) 3~7m 사이에 낮은 상자와 높은 벽
+            for (int i = 0; i < 5; i++)
+            {
+                bool tall = i % 2 == 1;
+                Vector3 c = p + to * (3f + (float)rng.NextDouble() * 4f) + side * ((i - 2) * 3.2f + (float)rng.NextDouble() - 0.5f);
+                var size = tall ? new Vector3(2.4f, 2.1f, 0.35f) : new Vector3(1.5f, 1.05f, 0.9f);
+                var box = Prim.Box(RaidWorld.Current.transform, Vector3.zero, size, tall ? new Color(0.62f, 0.6f, 0.56f) : new Color(0.55f, 0.42f, 0.26f), true, tall ? "시험 벽" : "시험 상자");
+                box.transform.SetPositionAndRotation(new Vector3(c.x, size.y * 0.5f, c.z), Quaternion.LookRotation(to));
+                var ob = box.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                ob.carving = true;
+                ob.size = Vector3.one;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 at2 = p + side * ((i - (n - 1) * 0.5f) * 2.6f) - to * (float)rng.NextDouble();
+                var e = EnemyAI.Spawn(RaidWorld.Current.transform, at2, rng, Dollcov.Core.Enemies.EnemyKind.Soldier);
+                if (e == null) continue;
+                RaidWorld.Current.Enemies.Add(e);
+                e.transform.rotation = Quaternion.LookRotation(to);
+                if (i == 0 && parts.Length >= 4)
+                    foreach (var part in e.Health.Parts) part.Current = Mathf.Min(part.Current, part.Max * 0.25f);
+            }
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 화면 자리가 가리키는 땅에서 수류탄 폭발을 일으킨다.</summary>
         public void TestBlast(string at)
         {

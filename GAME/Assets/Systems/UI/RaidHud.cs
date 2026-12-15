@@ -600,6 +600,16 @@ namespace Dollcov.Game
             foreach (var e in World.Enemies)
             {
                 if (e == null || e.IsDead) continue;
+                if (EnemyAI.ShowTacticLabels)
+                {
+                    // 개발용: 적 머리 위에 지금 행동
+                    var lp = cam.WorldToScreenPoint(e.transform.position + Vector3.up * 2.0f);
+                    if (lp.z > 0)
+                    {
+                        var q = new Vector2(lp.x, Screen.height - lp.y) / UiStyle.Scale;
+                        UiStyle.ShadowLabel(new Rect(q.x - 80, q.y - 34, 160, 22), e.TacticLabel, UiStyle.Center, new Color(1f, 0.95f, 0.6f));
+                    }
+                }
                 float age = Time.time - e.SpottedAt;
                 if (age > 1.4f) continue;
                 if (!Ballistics.ClearLine(Player.EyePosition, e.ChestPosition)) continue;
