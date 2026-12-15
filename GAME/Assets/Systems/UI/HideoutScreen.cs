@@ -989,7 +989,8 @@ namespace Dollcov.Game
                         ? $"<color=#9e9>아늑함 {DwellingLogic.RoomComfort(P, room)}/{room.ComfortCap}</color>" + (owner != null ? " · " + CompanionDatabase.Get(owner)?.Name + "의 방" : "")
                         : $"<color=#aaa>{room.Money:N0} · </color>" + CostText(room.Items);
                     GUI.Label(new Rect(10, ly + 2, row.width - 110, 24), room.Name + "  <color=#888>" + KindName(room.Kind) + "</color>", UiStyle.Small);
-                    GUI.Label(new Rect(10, ly + 24, row.width - 110, 22), sub, UiStyle.Tiny);
+                    // 아직 열리지 않은 층은 단추가 없으니 재료 글을 줄 끝까지 쓴다
+                    GUI.Label(new Rect(10, ly + 24, row.width - (restored || open ? 110 : 16), 22), sub, UiStyle.Tiny);
                     if (restored)
                     {
                         if (Sfx.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "보기", UiStyle.Button)) m_SelectedRoom = room.Id;
