@@ -227,36 +227,8 @@ namespace Dollcov.Game
         {
             if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
             m_HideoutRoot = new GameObject("은신처");
-            var t = m_HideoutRoot.transform;
-            Prim.Box(t, new Vector3(0, -0.05f, 0), new Vector3(10, 0.1f, 10), new Color(0.3f, 0.24f, 0.2f), true, "바닥");
-            Prim.Box(t, new Vector3(0, 2f, -2.2f), new Vector3(10, 4f, 0.2f), new Color(0.42f, 0.38f, 0.36f), true, "벽");
-            Prim.Box(t, new Vector3(-3f, 2f, 0), new Vector3(0.2f, 4f, 10), new Color(0.4f, 0.36f, 0.34f), true, "벽");
-            Prim.Box(t, new Vector3(3f, 2f, 0), new Vector3(0.2f, 4f, 10), new Color(0.4f, 0.36f, 0.34f), true, "벽");
-            // 소품
-            Prim.Box(t, new Vector3(-2.2f, 0.9f, -1.7f), new Vector3(1.2f, 1.8f, 0.6f), new Color(0.35f, 0.28f, 0.22f), true, "선반");
-            Prim.Box(t, new Vector3(-2.2f, 1.85f, -1.7f), new Vector3(0.3f, 0.3f, 0.3f), new Color(0.95f, 0.9f, 0.88f), false, "인형 머리");
-            Prim.Box(t, new Vector3(2.1f, 0.4f, -1.5f), new Vector3(1.4f, 0.8f, 0.8f), new Color(0.28f, 0.34f, 0.24f), true, "무기 상자");
-            Prim.Box(t, new Vector3(1.6f, 0.25f, 0.8f), new Vector3(1.8f, 0.5f, 0.9f), new Color(0.5f, 0.25f, 0.3f), true, "침대");
-            Prim.Box(t, new Vector3(0, 2.6f, -2.09f), new Vector3(1.6f, 0.9f, 0.02f), new Color(0.2f, 0.25f, 0.3f), false, "지도");
-
-            var lampGo = new GameObject("등불");
-            lampGo.transform.SetParent(t, false);
-            lampGo.transform.localPosition = new Vector3(0.6f, 2.8f, 1.2f);
-            var lamp = lampGo.AddComponent<Light>();
-            lamp.type = LightType.Point;
-            lamp.color = new Color(1f, 0.82f, 0.6f);
-            lamp.range = 8f;
-            lamp.intensity = 2.2f;
-            lamp.shadows = LightShadows.Soft;
-
-            var fillGo = new GameObject("보조등");
-            fillGo.transform.SetParent(t, false);
-            fillGo.transform.localPosition = new Vector3(-1.2f, 1.6f, 2.5f);
-            var fill = fillGo.AddComponent<Light>();
-            fill.type = LightType.Point;
-            fill.color = new Color(0.7f, 0.75f, 1f);
-            fill.range = 6f;
-            fill.intensity = 0.9f;
+            // 가구·조명·소품이 있는 방 (그리기 호출은 겉면 종류 수만큼)
+            HideoutRoom.Build(m_HideoutRoot.transform);
         }
 
         // ── 걸어 다니는 은신처 ──────────────────────
