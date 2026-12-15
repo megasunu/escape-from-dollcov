@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -302,6 +302,19 @@ for (const t of ['hud', 'room', 'doll', 'pointshadow', 'shadow', 'aa', 'lights']
   PERFH_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 8000], ['toggle', 'reset'], ['wait', 1500]);
 PERFH_STEPS.push(['gfx', 0], ['wait', 2000], ['fps', '은신처 낮음', 8000], ['gfx', 2], ['wait', 2000], ['fps', '은신처 높음', 8000]);
 
+// 마무리 점검 (final): 시작 화면, 은신처 탭 8개, 출격 지도 고르기, 지도 다섯 곳마다 출격 장면과 짧은 교전(개발용 TestSpawnEnemy)을 찍는다.
+// 공장에 한 번 출격해 저장 파일을 만든 뒤 경험치를 올려(모든 지도 열림) 지도마다 처음부터 다시 불러온다. 출격 전에 창고 첫 칸 무기를 Ctrl+클릭으로 장착한다.
+const FINAL_STEPS = [['shot', 'final_01_title'], ['click', 241, 376], ['wait', 4000]];
+ROOM_TABS.forEach(([t, x], i) => FINAL_STEPS.push(['click', x, 29], ['wait', 2500], ['shot', 'final_' + String(i + 2).padStart(2, '0') + '_' + t]));
+FINAL_STEPS.push(['click', 393, 29], ['wait', 1500], ['cclick', 1230, 160], ['wait', 1500], ['click', 1475, 29], ['wait', 2000], ['shot', 'final_10_maps']);
+PERF_CARDS.forEach(([c], i) => {
+  if (i > 0) FINAL_STEPS.push(['click', 241, 376], ['wait', 4000], ['cclick', 1230, 160], ['wait', 1500], ['click', 1475, 29], ['wait', 2000]);
+  FINAL_STEPS.push(['click', [293, 546, 799, 1052, 1306][c], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'final_map' + c + '_1_raid'],
+    ['zoom', -3], ['wait', 1500], ['shot', 'final_map' + c + '_2_far'], ['zoom', 3], ['wait', 800],
+    ['spawn', 0.66, 0.4, '교전'], ['move', 1056, 470], ['wait', 3000], ['slow', 0.15], ['burst', 3, 60, 'final_map' + c + '_3_fight'], ['slow', 1], ['wait', 2500], ['shot', 'final_map' + c + '_4_after']);
+  FINAL_STEPS.push(...(i === 0 ? [['xp'], ['reload']] : [['reload']]));
+});
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
@@ -376,7 +389,7 @@ PERFH_STEPS.push(['gfx', 0], ['wait', 2000], ['fps', '은신처 낮음', 8000], 
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
