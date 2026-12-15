@@ -1,0 +1,58 @@
+# 개발용 도구 사용법
+
+모든 도구는 `ETC/Tools` 에 있고 저장소 맨 위 폴더에서 실행한다.
+
+## 코드 검사 `compile_check.sh`
+```
+UNITY_DATA=<유니티 편집기 Data 폴더> OUT_DIR=<임시 폴더> bash ETC/Tools/compile_check.sh
+```
+- 유니티를 켜지 않고 편집기에 들어 있는 컴파일러로 6단계를 돈다: 규칙(Core) → 자료(Data) → 게임 → 편집기 → 규칙 검사(`ETC/Tools/CoreTests`, 끝에 `통과 N, 실패 0`) → 효과음 합성 검사.
+- 프로젝트가 켜지 않은 엔진 모듈은 빼고 컴파일하므로, 실제 빌드에 없는 기능을 쓰면 여기서 걸린다.
+- `OUT_DIR` 를 안 주면 `/tmp/dollcov-build` 에 만든다. 제출 전에 반드시 통과시킨다 (저장소의 코드 검사도 같은 것을 돈다).
+
+## 효과음 검사 `sfx_check.sh`
+```
+UNITY_DATA=<편집기 Data 폴더> bash ETC/Tools/sfx_check.sh [WAV 저장 폴더]
+```
+- 엔진 없이 `Systems/Common/SfxSynth*.cs` 의 모든 소리를 만들어 크기·깨짐·직류·반복 이음매·길이를 숫자로 검사한다 (코드 검사 6단계와 같음).
+- 폴더를 주면 모든 소리를 WAV 로 내보내므로 귀로 들어 볼 수 있다.
+
+## `.meta` 파일 만들기 `gen_meta.py`
+```
+python3 ETC/Tools/gen_meta.py
+```
+- `GAME/Assets` 아래 `.meta` 가 없는 파일·폴더에 경로로 계산한 고정 식별자를 가진 `.meta` 를 만든다 (몇 번 돌려도 같음). 코드·셰이더·글 파일만 만들고 그 밖의 파일은 유니티에 맡긴다.
+- 새 파일을 만들면 돌리고 `.meta` 를 함께 제출한다.
+
+## 브라우저판 화면 찍기 `web_screenshot.js`
+브라우저판을 이 컴퓨터에서 띄워 정해진 순서대로 누르고 찍는다 (playwright 의 chromium, 소프트웨어 그리기).
+```
+git fetch origin gh-pages && mkdir -p <web 폴더> && git archive FETCH_HEAD | tar -x -C <web 폴더>
+python3 -m http.server 8765 --bind 127.0.0.1 --directory <web 폴더> &
+node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 단계만]
+```
+- 끝에 브라우저 기록 가운데 오류만 모아 찍는다 (없으면 `게임 오류 기록 없음`).
+- 환경 변수: `GAME_URL`(기본 `http://127.0.0.1:8765/index.html`), `SCALE=2`(두 배 해상도), `PERF_MAPS=0,2`(perf 에서 잴 지도 번호), `PERF_MAP=n`(perfx 의 지도 번호). 지도 번호: 0 공장, 1 주택가, 2 항구, 3 숲, 4 밤 공장.
+- 좌표는 가로 1600 사진 기준이다. 사진을 보고 단추 자리를 골라 단계 목록을 고치면 된다.
+- 순서 (주지 않으면 기본: 시작 화면 → 은신처 → 공장 출격 → 가방·정조준·걷기):
+
+| 순서 | 하는 일 |
+|---|---|
+| `final` | 시작 화면, 은신처 탭 8개, 지도 고르기, 지도 다섯 곳마다 출격 장면·멀리 보기·짧은 교전 (마무리 점검용) |
+| `ui` | 창고 빠른 이동, 여러 탭, 다친 상태의 출격 화면, 출격 중 가방 |
+| `room` | 시작 화면·은신처 탭·외형 얼굴·걸어 다니기를 화질 높음·낮음으로 |
+| `looks` `skin` `hair` `hairs` `scroll` | 외형 꾸미기, 피부 층, 무작위 머리, 뒷머리 모양별, 꾸미기 칸 내리기 |
+| `pose` `walk` `aim` | 캐릭터 자세(서기·걷기·달리기·겨누기·웅크리기), 걸어 다니는 은신처, 긴 총 겨누는 팔 |
+| `fight` `boom` | 적을 세워 맞히고 쓰러뜨리기·벽 쏘기·폭발, 느린 화면 폭발 |
+| `tactics` | 적 분대의 엄폐·옆돌기·숨어서 재장전·후퇴·치료 (적 머리 위에 행동 글자) |
+| `night` `nightfight` `nfx` | 밤 공장 길 위, 밤 교전, 밤 교전에서 그리기 항목 하나씩 끄기 |
+| `sound` | 화면 대신 소리 점검: 소리 시작 수·출력 최대 크기·깨짐을 단계마다 적음 |
+| `perf` `perfx` `perfh` | 지도·화질별 프레임 시간, 출격·은신처에서 그리기 항목(그림자·다중 표본·조명·소품 등)을 하나씩 끄며 잰 비용 |
+
+- 단계 종류: `click` `cclick`(Ctrl+클릭) `move` `drag` `key`(누른 채 기다림) `press` `kdown`/`kup` `rdown`/`rup`/`rhold`(우클릭) `zoom`(휠, 양수는 가까이) `wait` `shot` `burst`(쏘면서 여러 장) `reload`(처음부터 다시 불러오기) `xp`(브라우저 저장소의 경험치를 올려 모든 지도 열기) `fps`(프레임 간격 재기) `mark`(소리 기록).
+- 개발용 게임 함수 (`돌코프 게임` 물체에 SendMessage): `spawn`→`TestSpawnEnemy`(화면 비율 자리에 적, 셋째 값 `교전`이면 주인공이 다치지 않고 그 적을 저절로 겨눔), `squad`→`TestSquad`(분대와 낮은 상자·높은 벽), `wall`→`TestWall`, `blast`→`TestBlast`, `slow`→`TestTimeScale`(느린 화면), `hurt`→`TestHurt`, `gfx`→`TestGraphics`(화질 0·1·2), `tp`→`TestTeleport`, `toggle`→`TestToggle`(그리기 항목 끄고 켜기). 도구가 첫 화면 문서를 고쳐 유니티 인스턴스를 붙잡아 두므로 쓸 수 있다.
+- 출격 도중 `reload` 를 하면 게임 규칙대로 가져간 장비를 잃는다. 그래서 다음 출격 전에 창고 첫 칸 물건을 다시 장착하고, 무기가 없으면 '그래도 출격'을 누른다.
+
+## 그 밖의 도구
+- `CoreTests/`: 규칙 검사 원본 (코드 검사 5단계에서 돈다). `SfxCheck/`: 효과음 검사 원본.
+- `body_import.py` `bone_import.py` `hair_*.py` `skin_paint.py` 등: 몸·뼈·머리카락·피부 자료를 만들거나 옮기는 도구. 쓰는 법은 각 파일 머리 주석과 `ETC/Tools/bodyview/README.md` 를 본다.

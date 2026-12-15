@@ -1,6 +1,8 @@
 # Art — 그림·소리 자료
 
-지금은 모든 겉모습을 코드가 기본 도형으로 그리므로 비어 있습니다. 자료가 생기면 아래처럼 나눠 넣습니다.
+지형·건물·소품·총·효과·질감 무늬·소리는 모두 코드가 만듭니다 (`Systems/World/Surfaces.cs`, `RaidProps.cs`, `Common/Fx.cs`, `Common/SfxSynth*.cs` 등).
+지금 여기 있는 것은 셰이더(`Shaders/Resources`: 겉면 무늬·효과·빛무리·얼굴·만화풍), 글꼴(`Fonts`), 몸·뼈 자료(`Body`, `Bones`)뿐입니다.
+셰이더를 더하면 `Systems/Editor/ProjectSetup.cs` 의 `RuntimeShaders`(빌드 항상 포함 목록)에도 등록해야 브라우저판에서 빠지지 않습니다. 자료가 더 생기면 아래처럼 나눠 넣습니다.
 
 ```
 Art/
