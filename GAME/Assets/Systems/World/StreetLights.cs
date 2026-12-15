@@ -109,6 +109,8 @@ namespace Dollcov.Game
                 l.range = 9f;
                 l.intensity = 1.3f;
                 l.shadows = LightShadows.None;
+                // 화소 조명 자리가 모자라 정점 조명으로 밀리면 넓은 도로 그물 전체가 네모나게 밝아진다. 개수가 적으니 늘 화소 단위로
+                l.renderMode = LightRenderMode.ForcePixel;
                 l.enabled = false;
                 m_Lights[i] = l;
             }
