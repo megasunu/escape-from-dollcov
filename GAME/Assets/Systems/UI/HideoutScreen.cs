@@ -1110,7 +1110,7 @@ namespace Dollcov.Game
                 return;
             }
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
-            UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화와 선물은 출격 한 번에 한 번씩 · 창고 물건을 우클릭해 선물 · 지원 동료 최대 {CompanionLogic.SupporterLimit(P)}명)");
+            UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화·선물은 출격마다 한 번 · 창고에서 우클릭해 선물 · 지원 최대 {CompanionLogic.SupporterLimit(P)}명)");
             var list = CompanionDatabase.All;
             float rh = 196;
             var talks = CompanionLogic.AvailableTalks(P);
@@ -1163,8 +1163,8 @@ namespace Dollcov.Game
                 if (!joined)
                 {
                     bool meet = CompanionLogic.CanMeet(P, c);
-                    GUI.Label(new Rect(row.x + 14, row.y + 78, row.width - 220, 48), "<color=#ccc>" + c.Hint + "</color>", UiStyle.Tiny);
-                    GUI.Label(new Rect(row.x + 14, row.y + 128, row.width - 220, 24), "조건: " + JoinConditionText(c), UiStyle.Tiny);
+                    GUI.Label(new Rect(row.x + 14, row.y + 80, row.width - 220, 44), "<color=#ccc>" + c.Hint + "</color>", UiStyle.TinyWrap);
+                    GUI.Label(new Rect(row.x + 14, row.y + 128, row.width - 220, 40), "조건: " + JoinConditionText(c), UiStyle.TinyWrap);
                     GUI.enabled = meet;
                     if (Sfx.Button(new Rect(bx, row.y + 40, 160, 46), c.Join == CompanionJoin.Rescue ? "고쳐서 데려오기" : "함께 지내기", UiStyle.Button))
                     {

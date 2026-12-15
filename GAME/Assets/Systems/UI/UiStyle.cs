@@ -20,7 +20,7 @@ namespace Dollcov.Game
         public static readonly Color Warn = new Color(1f, 0.8f, 0.4f);
         public static readonly Color Muted = new Color(0.65f, 0.66f, 0.7f);
 
-        public static GUIStyle TinyCenter, ItemName, ItemCount, TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight, TitleCenter;
+        public static GUIStyle TinyCenter, ItemName, ItemCount, TextField, Label, Small, Tiny, Large, Title, CenterLarge, Center, Button, BigButton, Tab, TabOn, RightLabel, TinyRight, TitleCenter, TinyWrap;
         static Font s_Font;
         static bool s_Ready;
         static readonly Dictionary<Color, Texture2D> s_Tex = new Dictionary<Color, Texture2D>();
@@ -59,6 +59,8 @@ namespace Dollcov.Game
             RightLabel.alignment = TextAnchor.MiddleRight;
             Tiny.wordWrap = false;
             TinyRight = new GUIStyle(Tiny) { alignment = TextAnchor.MiddleRight };
+            // 긴 안내 글: 칸 너비에서 줄을 바꾸고 위에서부터 쓴다
+            TinyWrap = new GUIStyle(Tiny) { wordWrap = true, alignment = TextAnchor.UpperLeft };
             TinyCenter = new GUIStyle(Tiny) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0) };
             Small.wordWrap = true;
 
