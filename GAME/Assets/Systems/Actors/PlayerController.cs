@@ -217,6 +217,7 @@ namespace Dollcov.Game
             }
 
             SyncEquipment();
+            if (m_Flashlight != null && m_FlashGfx != GameSettings.Graphics) FlashShadow();
             if (!InputBlocked)
             {
                 if (GameInput.Crouch) SetCrouch(!IsCrouching);
@@ -467,6 +468,18 @@ namespace Dollcov.Game
             Visual.SetCrouch(on);
         }
 
+        int m_FlashGfx = -1;
+
+        /// <summary>
+        /// 손전등 그림자는 화질 따라: 낮음은 없음, 보통은 딱딱하게, 높음은 부드럽게.
+        /// 그림자를 내는 조명은 장면을 한 번 더 그려야 해서 브라우저판 낮음에서 가장 무겁다.
+        /// </summary>
+        void FlashShadow()
+        {
+            m_FlashGfx = GameSettings.Graphics;
+            m_Flashlight.shadows = m_FlashGfx == 0 ? LightShadows.None : m_FlashGfx == 1 ? LightShadows.Hard : LightShadows.Soft;
+        }
+
         public void SetFlashlight(bool on)
         {
             FlashlightOn = on;
@@ -482,7 +495,7 @@ namespace Dollcov.Game
                 m_Flashlight.spotAngle = 55f;
                 m_Flashlight.intensity = 2.6f;
                 m_Flashlight.color = new Color(1f, 0.96f, 0.85f);
-                m_Flashlight.shadows = LightShadows.Soft;
+                FlashShadow();
                 // 건물 전등이 많아도 손전등은 늘 화소 단위로 비춘다 (넓은 바닥·도로에서 빛이 끊기지 않게)
                 m_Flashlight.renderMode = LightRenderMode.ForcePixel;
             }

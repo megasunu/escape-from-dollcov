@@ -61,10 +61,11 @@ namespace Dollcov.Game
         public static Material Painted(Surf s) => Make(s, Color.white, true);
 
         /// <summary>기본 도형의 재질을 질감 재질로 바꾼다.</summary>
-        public static void Paint(GameObject go, Surf s, Color color)
+        public static GameObject Paint(GameObject go, Surf s, Color color)
         {
             Sfx.RegisterGround(go, s);
             if (go != null && Available) go.GetComponent<Renderer>().sharedMaterial = Get(s, color);
+            return go;
         }
 
         static readonly Dictionary<Material, Surf> s_MatSurf = new Dictionary<Material, Surf>();

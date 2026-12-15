@@ -123,6 +123,17 @@ namespace Dollcov.Game
 
         // ── 지도 생성 ────────────────────────────
 
+        /// <summary>
+        /// 땅·도로·흙길처럼 바닥에 깐 판은 그림자를 드리울 데가 없으므로 그림자 그리기에서 뺀다
+        /// (넓은 판이 그림자 지도 전체를 단계마다 한 번씩 칠해 브라우저판에서 비쌌다). 그림자를 받는 것은 그대로.
+        /// </summary>
+        static GameObject Flat(GameObject go)
+        {
+            var r = go != null ? go.GetComponent<Renderer>() : null;
+            if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
         void Generate(PlayerProfile profile, TopDownCamera cam)
         {
             var t = transform;
@@ -132,18 +143,32 @@ namespace Dollcov.Game
             var asphalt = m_Look.Asphalt;
             var concrete = m_Look.Concrete;
 
-            Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(HalfSize * 2 + 20, 1f, HalfSize * 2 + 20), grass, true, "땅"), Surf.Grass, grass);
-            // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음)
+            float inner = HalfSize * 2 + 20;
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(inner, 1f, inner), grass, true, "땅"), Surf.Grass, grass));
+            // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음).
+            // 안쪽 땅 밑에 통째로 깔면 화면 전체를 두 번 칠할 수 있으므로 안쪽 땅을 둘러싼 네 조각으로 깐다
             var outer = Color.Lerp(grass, Color.black, 0.35f);
-            Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, 0), new Vector3(700f, 1f, 700f), outer, false, "바깥 땅"), Surf.Grass, outer);
+            const float OuterSize = 700f;
+            float band = (OuterSize - inner) * 0.5f, mid = (OuterSize + inner) * 0.25f;
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, -mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(-mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
 
             // 도로 (칸 사이) — 공장 지도만
-            foreach (float c in Map.Layout == MapLayout.Factory ? new[] { -23f, 23f } : new float[0])
+            if (Map.Layout == MapLayout.Factory)
             {
-                Surfaces.Paint(Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로"), Surf.Asphalt, asphalt);
-                Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로"), Surf.Asphalt, asphalt);
-                for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
-                    Prim.Box(t, new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f), false, "차선");
+                // 차선 조각은 그물 하나로 합치고 그림자를 끈다 (예전에는 조각마다 따로 그렸다)
+                var lanes = new MeshBatch();
+                foreach (float c in new[] { -23f, 23f })
+                {
+                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로"), Surf.Asphalt, asphalt));
+                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로"), Surf.Asphalt, asphalt));
+                    for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
+                        lanes.Box(new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f));
+                }
+                var lanesGo = lanes.Bake(t, "차선", false);
+                foreach (var mf in lanesGo.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
             }
 
             // 외곽 담장
@@ -710,9 +735,9 @@ namespace Dollcov.Game
             // 흙길 두 줄기 (십자)
             var dirt = m_Look.Dirt;
             m_PathX = R(-8, 8);
-            Surfaces.Paint(Prim.Box(t, new Vector3(m_PathX, 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길"), Surf.Dirt, dirt);
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(m_PathX, 0.01f, 0), new Vector3(5f, 0.02f, HalfSize * 2), dirt, false, "흙길"), Surf.Dirt, dirt));
             m_PathZ = R(-8, 8);
-            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, m_PathZ), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길"), Surf.Dirt, dirt);
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, m_PathZ), new Vector3(HalfSize * 2, 0.02f, 5f), dirt, false, "흙길"), Surf.Dirt, dirt));
 
             // 가운데 연구소: 큰 건물 + 금고 + 정예
             BuildHouse(Vector3.zero, 20f, 15f);
@@ -774,7 +799,7 @@ namespace Dollcov.Game
         {
             var t = transform;
             // 바닥: 콘크리트 부두
-            Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.01f, 0), new Vector3(HalfSize * 2, 0.02f, HalfSize * 2), m_Look.Pier, false, "부두 바닥"), Surf.Concrete, m_Look.Pier);
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.01f, 0), new Vector3(HalfSize * 2, 0.02f, HalfSize * 2), m_Look.Pier, false, "부두 바닥"), Surf.Concrete, m_Look.Pier));
 
             // 관제실 (가운데)
             BuildHouse(Vector3.zero, 13f, 10f);
