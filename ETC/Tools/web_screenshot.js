@@ -267,7 +267,7 @@ for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.
 PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 4000], ['xp'], ['reload']);
 for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process.env.PERF_MAPS.split(',').includes(String(c))) : PERF_CARDS)) {
   PERF_STEPS.push(['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
-    ['click', [293, 546, 799, 1052, 1306][c], 731], ['wait', 22000], ['shot', 'perf_' + c]);
+    ['click', [293, 546, 799, 1052, 1306][c], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'perf_' + c]);   // '무기 없이 출격할까요?' 가 뜨면 그래도 출격 (출격 중 다시 읽으면 장비를 잃는다)
   for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', n + ' ' + gn, 10000]);
   PERF_STEPS.push(['gfx', 1], ['kdown', 'w'], ['fps', n + ' 보통 걷기', 6000], ['kup', 'w'], ['reload']);
 }
