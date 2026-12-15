@@ -380,6 +380,44 @@ namespace Dollcov.Core.Appearance
             return sb.ToString();
         }
 
+        /// <summary>
+        /// 저장 글(<see cref="ToText"/>)이 같으면 같은 수. 글을 만들지 않고 바뀌었는지 볼 때 쓴다 (매 프레임 비교용).
+        /// 수치는 저장 글처럼 소수 셋째 자리까지만 본다.
+        /// </summary>
+        public long Fingerprint()
+        {
+            // 사전은 순서가 정해져 있지 않으므로 항목마다 섞은 값을 더한다 (순서와 상관없는 합)
+            long h = 0;
+            foreach (var kv in Shapes) h += Mix(1, Str(kv.Key), Str(kv.Value));
+            foreach (var kv in Params) h += Mix(2, Str(kv.Key), (long)System.Math.Round(kv.Value * 1000.0));
+            foreach (var kv in Colors) h += Mix(3, Str(kv.Key), kv.Value);
+            if (OddEye && IrisRight != null) h += Mix(4, IrisRight.Color, (long)IrisRight.Color2 * 31 + Str(IrisRight.Pattern));
+            for (int i = 0; i < FingerCount; i++)
+            {
+                var n = Nails[i];
+                if (n.Base < 0 && string.IsNullOrEmpty(n.Charm)) continue;
+                h += Mix(10 + i, (long)n.Base * 131 + n.PatternColor, Str(n.Pattern) * 7 + Str(n.Finish) * 3 + Str(n.Charm));
+            }
+            return h;
+        }
+
+        static long Str(string s)
+        {
+            if (s == null) return 0;
+            ulong h = 14695981039346656037UL;
+            for (int i = 0; i < s.Length; i++) { h ^= s[i]; h *= 1099511628211UL; }
+            return (long)h;
+        }
+
+        static long Mix(long tag, long a, long b)
+        {
+            ulong x = unchecked((ulong)tag * 0x9E3779B97F4A7C15UL) ^ (ulong)a;
+            x ^= x >> 33; x *= 0xff51afd7ed558ccdUL; x ^= x >> 33;
+            x += (ulong)b * 0xc4ceb9fe1a85ec53UL;
+            x ^= x >> 29; x *= 0xc4ceb9fe1a85ec53UL; x ^= x >> 32;
+            return (long)x;
+        }
+
         static List<KeyValuePair<string, T>> Sorted<T>(Dictionary<string, T> d)
         {
             var l = new List<KeyValuePair<string, T>>(d);

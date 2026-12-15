@@ -1540,6 +1540,26 @@ static class Program
         Check(Extraction.TryPay(100000, toll, out long left) && left == 100000 - toll, "통행료 내기");
         Check(!Extraction.TryPay(toll - 1, toll, out long kept) && kept == toll - 1, "돈이 모자라면 내지 않음");
         Check(Extraction.TryPay(5, 0, out long same) && same == 5, "통행료 없는 탈출");
+
+        // 외형 지문: 저장 글이 같으면 같고, 바뀌면 다르다 (은신처 미리보기가 매 프레임 글을 만들지 않고 비교)
+        var fb = BodyPreset.PlayerDefault();
+        var fc = BodyPreset.Parse(fb.ToText());
+        Check(fb.Fingerprint() == fc.Fingerprint(), "같은 외형은 같은 지문");
+        long f0 = fb.Fingerprint();
+        string anyParam = null;
+        foreach (var kv in fb.Params) { anyParam = kv.Key; break; }
+        if (anyParam != null)
+        {
+            float pv = fb.Param(anyParam);
+            fb.SetParam(anyParam, pv * 0.9f + 0.01f);
+            Check(fb.ToText() != fc.ToText() ? fb.Fingerprint() != f0 : fb.Fingerprint() == f0, "수치가 바뀌면 지문도 바뀜");
+        }
+        var fd = BodyPreset.Parse(fc.ToText());
+        fd.Nails[3].Base = 0xFF0000;
+        Check(fd.Fingerprint() != fc.Fingerprint(), "손톱이 바뀌면 지문도 바뀜");
+        var fe = BodyPreset.Parse(fc.ToText());
+        foreach (var kv in new List<KeyValuePair<string, string>>(fe.Shapes)) { fe.Shapes[kv.Key] = kv.Value + "_x"; break; }
+        Check(fe.Shapes.Count == 0 || fe.Fingerprint() != fc.Fingerprint(), "모양이 바뀌면 지문도 바뀜");
     }
 
 }

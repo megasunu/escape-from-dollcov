@@ -78,9 +78,8 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(pos.x, pos.y - 26, area.width + 200, 24), label, UiStyle.Small);
 
             UiStyle.Fill(new Rect(area.x - 2, area.y - 2, area.width + 4, area.height + 4), new Color(0, 0, 0, 0.5f));
-            for (int y = 0; y < rows; y++)
-            for (int x = 0; x < g.Width; x++)
-                UiStyle.Fill(new Rect(pos.x + x * Cell + 1, pos.y + y * Cell + 1, Cell - 2, Cell - 2), UiStyle.Cell);
+            // 칸 바탕은 무늬 한 장을 되풀이해 한 번에 그린다
+            UiStyle.CellTiles(area, g.Width, rows, (int)Cell, UiStyle.Cell);
 
             // 놓을 자리 미리 보기
             if (m_Drag != null && area.Contains(mouse))
@@ -352,7 +351,7 @@ namespace Dollcov.Game
                     }
                 }
             }
-            GUI.Label(new Rect(r.x + 6, r.y + 2, r.width - 8, LabelH - 2), "<color=#aab>" + label + "</color>", UiStyle.Tiny);
+            GUI.Label(new Rect(r.x + 6, r.y + 2, r.width - 8, LabelH - 2), GridLabel(label), UiStyle.Tiny);
 
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && r.Contains(mouse))
             {
@@ -475,13 +474,7 @@ namespace Dollcov.Game
             UiStyle.Frame(inner, new Color(rc.r, rc.g, rc.b, 0.45f * alpha));
             // 위쪽 이름 띠: 칸 너비에 맞게 글자를 줄이거나 자르고, 그림은 그 아래에만 그려 겹치지 않게 한다
             bool named = inner.height >= 16;
-            string bottom = null;
-            if (def.IsStackable && it.Count > 1) bottom = "×" + it.Count;
-            else if (def.Weapon != null) bottom = it.LoadedAmmo + "/" + it.Weapon.MagazineSize;
-            else if (def.Armor != null) bottom = Mathf.CeilToInt(it.Durability) + "/" + def.Armor.MaxDurability;
-            else if (def.Medical != null && def.Medical.HealPool > 0) bottom = Mathf.CeilToInt(it.Durability).ToString();
-            else if (def.Medical != null && def.Medical.Uses > 1) bottom = it.UsesLeft + "/" + def.Medical.Uses;
-            else if (it.Contents != null && it.Contents.Items.Count > 0) bottom = "내용물 " + it.Contents.Items.Count;
+            string bottom = BottomText(it);
             bool showBottom = bottom != null && showDetails && inner.height >= 30;
             bool big = inner.height >= 60 && inner.width >= 60;
             float nameH = named ? 15f : 0f;
@@ -519,6 +512,57 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(br.x, br.y, br.width - 1, br.height), bottom, st);
                 st.normal.textColor = oc;
             }
+        }
+
+        // ── 글 기억 (가방 칸은 프레임마다 여러 번 그려지므로 같은 글을 다시 합치지 않는다) ──
+
+        sealed class CachedLine { public long Key = long.MinValue; public string Text; }
+        static readonly Dictionary<ItemInstance, CachedLine> s_Bottom = new Dictionary<ItemInstance, CachedLine>();
+        static readonly Dictionary<string, string> s_GridLabels = new Dictionary<string, string>();
+
+        static string GridLabel(string label)
+        {
+            if (label == null) label = "";
+            if (!s_GridLabels.TryGetValue(label, out var t))
+            {
+                if (s_GridLabels.Count > 128) s_GridLabels.Clear();
+                s_GridLabels[label] = t = "<color=#aab>" + label + "</color>";
+            }
+            return t;
+        }
+
+        /// <summary>칸 아래쪽 작은 글 (묶음 수, 탄, 내구도, 남은 사용, 내용물 수). 없으면 null.</summary>
+        static string BottomText(ItemInstance it)
+        {
+            var def = it.Def;
+            long kind, val;
+            if (def.IsStackable && it.Count > 1) { kind = 1; val = it.Count; }
+            else if (def.Weapon != null) { kind = 2; val = (long)it.LoadedAmmo * 65536 + it.Weapon.MagazineSize; }
+            else if (def.Armor != null) { kind = 3; val = Mathf.CeilToInt(it.Durability); }
+            else if (def.Medical != null && def.Medical.HealPool > 0) { kind = 4; val = Mathf.CeilToInt(it.Durability); }
+            else if (def.Medical != null && def.Medical.Uses > 1) { kind = 5; val = it.UsesLeft; }
+            else if (it.Contents != null && it.Contents.Items.Count > 0) { kind = 6; val = it.Contents.Items.Count; }
+            else return null;
+            long key = (kind << 48) ^ val;
+            if (!s_Bottom.TryGetValue(it, out var c))
+            {
+                if (s_Bottom.Count > 2048) s_Bottom.Clear();
+                s_Bottom[it] = c = new CachedLine();
+            }
+            if (c.Key != key || c.Text == null)
+            {
+                c.Key = key;
+                switch (kind)
+                {
+                    case 1: c.Text = "×" + it.Count; break;
+                    case 2: c.Text = it.LoadedAmmo + "/" + it.Weapon.MagazineSize; break;
+                    case 3: c.Text = Mathf.CeilToInt(it.Durability) + "/" + def.Armor.MaxDurability; break;
+                    case 4: c.Text = Mathf.CeilToInt(it.Durability).ToString(); break;
+                    case 5: c.Text = it.UsesLeft + "/" + def.Medical.Uses; break;
+                    default: c.Text = "내용물 " + it.Contents.Items.Count; break;
+                }
+            }
+            return c.Text;
         }
 
         void DrawTooltip(ItemInstance it, Vector2 mouse)

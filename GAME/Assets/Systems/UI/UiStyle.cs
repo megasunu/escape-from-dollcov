@@ -205,6 +205,34 @@ namespace Dollcov.Game
             GUI.DrawTexture(r, Tex(Color.white), ScaleMode.StretchToFill, true, 0, c, 0, 0);
         }
 
+        static Texture2D s_CellTile;
+        static int s_CellTileSize;
+
+        /// <summary>
+        /// 격자 칸 바탕: cols×rows 칸을 칸마다 1 씩 띄운 c 색 네모로 한 번에 그린다 (칸마다 Fill 하면 그리기 호출이 칸 수만큼 든다).
+        /// cell 은 칸 크기 (화면 기준 단위, 정수).
+        /// </summary>
+        public static void CellTiles(Rect area, int cols, int rows, int cell, Color c)
+        {
+            if (Event.current.type != EventType.Repaint || cols <= 0 || rows <= 0) return;
+            if (s_CellTile == null || s_CellTileSize != cell)
+            {
+                // 칸 하나 크기 무늬: 가장자리 1 칸은 투명, 안쪽은 흰색 (색은 그릴 때 입힌다)
+                s_CellTileSize = cell;
+                s_CellTile = new Texture2D(cell, cell, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+                var px = new Color32[cell * cell];
+                for (int y = 0; y < cell; y++)
+                for (int x = 0; x < cell; x++)
+                    px[y * cell + x] = x == 0 || y == 0 || x == cell - 1 || y == cell - 1 ? new Color32(255, 255, 255, 0) : new Color32(255, 255, 255, 255);
+                s_CellTile.SetPixels32(px);
+                s_CellTile.Apply(false, true);
+            }
+            var old = GUI.color;
+            GUI.color = c;
+            GUI.DrawTextureWithTexCoords(area, s_CellTile, new Rect(0, 0, cols, rows), true);
+            GUI.color = old;
+        }
+
         public static void Frame(Rect r, Color c, float w = 1f)
         {
             Fill(new Rect(r.x, r.y, r.width, w), c);
@@ -279,12 +307,25 @@ namespace Dollcov.Game
             if (title == null) return;
             Fill(new Rect(r.x + 3, r.y, r.width - 3, 30), new Color(1f, 1f, 1f, 0.05f));
             Fill(new Rect(r.x + 3, r.y + 30, r.width - 3, 1), new Color(1f, 1f, 1f, 0.1f));
-            GUI.Label(new Rect(r.x + 14, r.y + 4, r.width - 24, 24), "<b>" + title + "</b>", Small);
+            GUI.Label(new Rect(r.x + 14, r.y + 4, r.width - 24, 24), Bold(title), Small);
             if (right != null)
             {
                 var st = TinyRight;
                 GUI.Label(new Rect(r.x + 14, r.y + 4, r.width - 26, 24), right, st);
             }
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, string> s_Bold = new System.Collections.Generic.Dictionary<string, string>();
+
+        /// <summary>굵은 글 꼬리표를 붙인 글 (같은 글은 한 번만 만든다. 매 프레임 그리는 판 제목용).</summary>
+        public static string Bold(string text)
+        {
+            if (!s_Bold.TryGetValue(text, out var b))
+            {
+                if (s_Bold.Count > 256) s_Bold.Clear();
+                s_Bold[text] = b = "<b>" + text + "</b>";
+            }
+            return b;
         }
 
         public static void PanelBox(Rect r, string title = null)

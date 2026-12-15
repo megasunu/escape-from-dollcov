@@ -351,35 +351,44 @@ namespace Dollcov.Game
             float t = Mathf.Max(0, World.TimeLeft);
             int m = (int)(t / 60), s = (int)(t % 60);
             var col = t < 120 ? UiStyle.Bad : Color.white;
-            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 6, 200, 32), $"{m:00}:{s:00}", UiStyle.Large, col);
+            UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 6, 200, 32), m_TimeText.Same(m * 60 + s) ? m_TimeText.Text : m_TimeText.Set($"{m:00}:{s:00}"), UiStyle.Large, col);
             GUI.Label(new Rect(r.x + 120, r.y + 10, 260, 26), World.MapName, UiStyle.Small);
-            int alive = 0;
-            foreach (var e in World.Enemies) if (e != null && !e.IsDead) alive++;
-            GUI.Label(new Rect(r.x + 14, r.y + 42, 360, 24), $"처치 {Player.Kills}   ·   F1 조작법", UiStyle.Small);
+            GUI.Label(new Rect(r.x + 14, r.y + 42, 360, 24), m_KillText.Same(Player.Kills) ? m_KillText.Text : m_KillText.Set($"처치 {Player.Kills}   ·   F1 조작법"), UiStyle.Small);
 
             // 탈출 지점 목록
             var er = new Rect(W - 500, 16, 480, 40 + World.Extractions.Count * 30);
             UiStyle.HudBox(er, "탈출 지점");
+            while (m_ExitText.Count < World.Extractions.Count) m_ExitText.Add(new TextCache());
             for (int i = 0; i < World.Extractions.Count; i++)
             {
                 var e = World.Extractions[i];
                 float d = Vector3.Distance(Player.transform.position, e.transform.position);
-                string dirText = DirectionTo(e.transform.position);
-                string cond = e.Conditional ? $" <color=#fc6>[{e.ConditionText}]</color>" : "";
-                string line = e.Active
-                    ? $"<color=#7f7>●</color> {e.DisplayName}{cond}   <color=#ccc>{d:0}m {dirText}</color>"
-                    : $"<color=#f66>●</color> <color=#888>{e.DisplayName} (폐쇄)</color>";
+                int dir = DirectionTo(e.transform.position);
+                // 거리(1m 단위)·방향·열림이 바뀔 때만 글을 새로 만든다
+                long key = (long)System.Math.Round(d, System.MidpointRounding.AwayFromZero) * 32 + dir * 2 + (e.Active ? 1 : 0);
+                var tc = m_ExitText[i];
+                string line = tc.Same(key, e) ? tc.Text : tc.Set(e.Active
+                    ? $"<color=#7f7>●</color> {e.DisplayName}{(e.Conditional ? $" <color=#fc6>[{e.ConditionText}]</color>" : "")}   <color=#ccc>{d:0}m {s_Dirs[dir]}</color>"
+                    : $"<color=#f66>●</color> <color=#888>{e.DisplayName} (폐쇄)</color>");
                 GUI.Label(new Rect(er.x + 14, er.y + 36 + i * 30, er.width - 20, 28), line, UiStyle.Label);
             }
         }
 
-        string DirectionTo(Vector3 p)
+        static readonly string[] s_Dirs = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" };
+
+        // 글 기억 (OnGUI 마다 글을 새로 합치지 않게)
+        readonly TextCache m_TimeText = new TextCache(), m_KillText = new TextCache(), m_PainText = new TextCache(), m_TotalText = new TextCache(),
+            m_UseText = new TextCache(), m_ReserveText = new TextCache(), m_AmmoName = new TextCache(), m_JamText = new TextCache(),
+            m_StanceText = new TextCache(), m_LeftText = new TextCache(), m_PromptText = new TextCache();
+        readonly List<TextCache> m_ExitText = new List<TextCache>();
+        readonly TextCache[] m_PartText = { new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache() };
+
+        /// <summary>여덟 방위 번호 (0 북, 시계 방향).</summary>
+        int DirectionTo(Vector3 p)
         {
             Vector3 d = p - Player.transform.position;
             float ang = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            string[] names = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" };
-            int idx = Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
-            return names[idx];
+            return Mathf.RoundToInt(((ang + 360f) % 360f) / 45f) % 8;
         }
 
         static readonly Rect[] s_DollRects = new Rect[7];
@@ -387,12 +396,28 @@ namespace Dollcov.Game
         static GUIStyle s_AmmoBig;
         static readonly GUIContent s_Tmp = new GUIContent();
         static readonly string[] s_ShortPart = { "머리", "가슴", "배", "왼팔", "오른팔", "왼다리", "오른다리" };
+        static readonly string[] s_ShortPartDead = System.Array.ConvertAll(s_ShortPart, n => "<color=#777>" + n + "</color>");
+        /// <summary>부위 상태 글: (출혈 없음·출혈·심한출혈) × (골절 없음·골절).</summary>
+        static readonly string[] s_PartState =
+        {
+            "", "<color=#fc6>골절</color>",
+            "<color=#f88>출혈</color> ", "<color=#f88>출혈</color> <color=#fc6>골절</color>",
+            "<color=#f44>심한출혈</color> ", "<color=#f44>심한출혈</color> <color=#fc6>골절</color>",
+        };
+        const string SlotPrimaryText = "<color=#99a>1 주무기</color>", SlotSecondaryText = "<color=#99a>2 보조무기</color>";
+        const string FireAutoText = "<color=#99a>방식</color>  자동", FireSemiText = "<color=#99a>방식</color>  반자동";
 
         void DrawHealth(float H)
         {
             var h = Player.Health;
             var r = new Rect(20, H - 334, 420, 318);
-            UiStyle.HudBox(r, "상태", h.HasPainkiller ? $"<color=#7f7>진통 {h.PainkillerTime:0}초</color>" : null);
+            string pain = null;
+            if (h.HasPainkiller)
+            {
+                long pk = (long)System.Math.Round(h.PainkillerTime, System.MidpointRounding.AwayFromZero);
+                pain = m_PainText.Same(pk) ? m_PainText.Text : m_PainText.Set($"<color=#7f7>진통 {h.PainkillerTime:0}초</color>");
+            }
+            UiStyle.HudBox(r, "상태", pain);
 
             // 왼쪽: 부위별 인형 그림 (뒤에서 본 모습이라 왼팔이 왼쪽)
             DrawBodyDoll(h, new Rect(r.x + 14, r.y + 40, 120, 212));
@@ -404,13 +429,12 @@ namespace Dollcov.Game
                 var p = h.Parts[i];
                 float ratio = p.Current / p.Max;
                 Color c = PartColor(p);
-                GUI.Label(new Rect(x0, y, 60, 22), p.Destroyed ? "<color=#777>" + s_ShortPart[i] + "</color>" : s_ShortPart[i], UiStyle.Tiny);
+                GUI.Label(new Rect(x0, y, 60, 22), p.Destroyed ? s_ShortPartDead[i] : s_ShortPart[i], UiStyle.Tiny);
                 UiStyle.Bar(new Rect(x0 + 56, y + 8, 84, 7), ratio, c, new Color(0, 0, 0, 0.6f));
-                GUI.Label(new Rect(x0 + 144, y, 50, 22), "<color=#ccd>" + Mathf.CeilToInt(p.Current) + "</color><color=#778>/" + p.Max + "</color>", UiStyle.Tiny);
-                string st = "";
-                if (p.Bleeding == BleedLevel.Heavy) st += "<color=#f44>심한출혈</color> ";
-                else if (p.Bleeding == BleedLevel.Light) st += "<color=#f88>출혈</color> ";
-                if (p.Fractured) st += "<color=#fc6>골절</color>";
+                int cur = Mathf.CeilToInt(p.Current);
+                var pt = m_PartText[i];
+                GUI.Label(new Rect(x0 + 144, y, 50, 22), pt.Same(cur, p) ? pt.Text : pt.Set("<color=#ccd>" + cur + "</color><color=#778>/" + p.Max + "</color>"), UiStyle.Tiny);
+                string st = s_PartState[(p.Bleeding == BleedLevel.Heavy ? 2 : p.Bleeding == BleedLevel.Light ? 1 : 0) * 2 + (p.Fractured ? 1 : 0)];
                 if (st.Length > 0) GUI.Label(new Rect(x0 + 196, y, 80, 22), st, UiStyle.Tiny);
                 y += 26;
             }
@@ -418,7 +442,8 @@ namespace Dollcov.Game
             float tot = h.Total / h.TotalMax;
             GUI.Label(new Rect(x0, y + 4, 60, 22), "<b>전체</b>", UiStyle.Tiny);
             UiStyle.Bar(new Rect(x0 + 56, y + 11, 140, 9), tot, Color.Lerp(UiStyle.Bad, UiStyle.Good, tot), new Color(0, 0, 0, 0.6f));
-            GUI.Label(new Rect(x0 + 200, y + 4, 70, 22), $"{Mathf.CeilToInt(h.Total)}/{h.TotalMax}", UiStyle.Tiny);
+            int totNow = Mathf.CeilToInt(h.Total);
+            GUI.Label(new Rect(x0 + 200, y + 4, 70, 22), m_TotalText.Same(totNow, h) ? m_TotalText.Text : m_TotalText.Set($"{totNow}/{h.TotalMax}"), UiStyle.Tiny);
 
             // 아래 띠: 기력·수분
             float by = r.yMax - 30;
@@ -434,7 +459,7 @@ namespace Dollcov.Game
             {
                 var ur = new Rect(r.xMax + 12, H - 60, 260, 44);
                 UiStyle.HudBox(ur);
-                GUI.Label(new Rect(ur.x + 12, ur.y + 2, 240, 22), Player.UsingItem.Def.Name + " 사용 중", UiStyle.Small);
+                GUI.Label(new Rect(ur.x + 12, ur.y + 2, 240, 22), m_UseText.Same(0, Player.UsingItem.Def) ? m_UseText.Text : m_UseText.Set(Player.UsingItem.Def.Name + " 사용 중"), UiStyle.Small);
                 UiStyle.Bar(new Rect(ur.x + 12, ur.y + 28, 236, 8), Player.UseProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
             }
         }
@@ -525,18 +550,18 @@ namespace Dollcov.Game
                 return;
             }
             var def = gun.Item.Def;
-            string slot = Player.ActiveSlot == EquipSlot.Primary ? "1 주무기" : "2 보조무기";
-            UiStyle.HudBox(r, def.Name, "<color=#99a>" + slot + "</color>");
+            UiStyle.HudBox(r, def.Name, Player.ActiveSlot == EquipSlot.Primary ? SlotPrimaryText : SlotSecondaryText);
             string loadedId = AmmoLogic.LoadedId(gun.Item);
             int reserve = Profile.Loadout.CountCarried(loadedId);
             int loaded = gun.Item.LoadedAmmo, mag = gun.Item.Weapon.MagazineSize;
             var ammoCol = loaded == 0 ? UiStyle.Bad : loaded <= mag / 4 ? UiStyle.Warn : Color.white;
             if (s_AmmoBig == null || s_AmmoBig.font != UiStyle.Title.font) s_AmmoBig = new GUIStyle(UiStyle.Title) { fontSize = 40, alignment = TextAnchor.MiddleLeft };
             var big = s_AmmoBig;
-            UiStyle.ShadowLabel(new Rect(r.x + 16, r.y + 36, 150, 48), loaded.ToString(), big, ammoCol);
-            s_Tmp.text = loaded.ToString();
+            string loadedText = UiText.Num(loaded);
+            UiStyle.ShadowLabel(new Rect(r.x + 16, r.y + 36, 150, 48), loadedText, big, ammoCol);
+            s_Tmp.text = loadedText;
             float numW = big.CalcSize(s_Tmp).x;
-            GUI.Label(new Rect(r.x + 20 + numW, r.y + 52, 90, 26), $"<color=#99a>/ {reserve}</color>", UiStyle.Label);
+            GUI.Label(new Rect(r.x + 20 + numW, r.y + 52, 90, 26), m_ReserveText.Same(reserve) ? m_ReserveText.Text : m_ReserveText.Set($"<color=#99a>/ {reserve}</color>"), UiStyle.Label);
 
             // 탄창 눈금: 남은 탄 수를 작은 칸으로 (많으면 막대)
             var mr = new Rect(r.x + 16, r.y + 88, 170, 8);
@@ -552,14 +577,15 @@ namespace Dollcov.Game
             // 오른쪽: 쏘는 방식, 탄 종류, 내구도
             float rx = r.x + 200;
             UiStyle.Fill(new Rect(rx - 8, r.y + 40, 1, 64), new Color(1f, 1f, 1f, 0.1f));
-            GUI.Label(new Rect(rx, r.y + 38, 150, 22), "<color=#99a>방식</color>  " + (def.Weapon.Automatic ? "자동" : "반자동"), UiStyle.Tiny);
-            GUI.Label(new Rect(rx, r.y + 58, 150, 22), "<color=#99a>탄</color>  " + (ItemDatabase.Get(loadedId)?.ShortName ?? ""), UiStyle.Tiny);
+            GUI.Label(new Rect(rx, r.y + 38, 150, 22), def.Weapon.Automatic ? FireAutoText : FireSemiText, UiStyle.Tiny);
+            GUI.Label(new Rect(rx, r.y + 58, 150, 22), m_AmmoName.Same(0, loadedId) ? m_AmmoName.Text : m_AmmoName.Set("<color=#99a>탄</color>  " + (ItemDatabase.Get(loadedId)?.ShortName ?? "")), UiStyle.Tiny);
             float dur = Repair.Ratio(gun.Item);
             GUI.Label(new Rect(rx, r.y + 78, 60, 22), "<color=#99a>내구도</color>", UiStyle.Tiny);
             UiStyle.Bar(new Rect(rx + 46, r.y + 86, 70, 6), dur, dur < 0.7f ? new Color(1f, 0.65f, 0.35f) : new Color(0.75f, 0.78f, 0.82f), new Color(0, 0, 0, 0.6f));
-            GUI.Label(new Rect(rx + 120, r.y + 78, 40, 22), Mathf.CeilToInt(gun.Item.Durability).ToString(), UiStyle.Tiny);
+            GUI.Label(new Rect(rx + 120, r.y + 78, 40, 22), UiText.Num(Mathf.CeilToInt(gun.Item.Durability)), UiStyle.Tiny);
             if (gun.Jammed)
-                UiStyle.ShadowLabel(new Rect(r.x, r.y - 64, r.width, 28), $"고장! {K(GameInput.Action.Reload)} 키로 손보기", UiStyle.Center, UiStyle.Bad);
+                UiStyle.ShadowLabel(new Rect(r.x, r.y - 64, r.width, 28),
+                    m_JamText.Same((long)GameInput.Key(GameInput.Action.Reload)) ? m_JamText.Text : m_JamText.Set($"고장! {K(GameInput.Action.Reload)} 키로 손보기"), UiStyle.Center, UiStyle.Bad);
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
@@ -679,10 +705,13 @@ namespace Dollcov.Game
             int nades = Profile.Loadout.CountCarried("thr_frag");
             int smokes = Profile.Loadout.CountCarried("thr_smoke");
             int flashes = Profile.Loadout.CountCarried("thr_flash");
-            string text = (Player.Overloaded ? "<color=#f66>과적</color>   " : Player.CarriedWeight > Player.LightLimit ? "<color=#fc6>무거움</color>   " : "") +
-                          (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
-                          (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
-                          ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes);
+            int load = Player.Overloaded ? 2 : Player.CarriedWeight > Player.LightLimit ? 1 : 0;
+            long sk = ((((((long)load * 2 + (Player.IsCrouching ? 1 : 0)) * 2 + (Player.FlashlightOn ? 1 : 0)) * 4 + Player.ThrowKind) * 1024 + nades) * 1024 + smokes) * 1024 + flashes;
+            string text = m_StanceText.Same(sk) ? m_StanceText.Text : m_StanceText.Set(
+                (load == 2 ? "<color=#f66>과적</color>   " : load == 1 ? "<color=#fc6>무거움</color>   " : "") +
+                (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
+                (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
+                ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes));
             // 밝은 바닥 위에서도 읽히도록 반투명 띠를 깐다
             var tr = new Rect(W - 380, H - 170, 360, 28);
             UiStyle.Fill(tr, new Color(0.05f, 0.05f, 0.07f, 0.72f));
@@ -762,15 +791,18 @@ namespace Dollcov.Game
                 var r = new Rect(W / 2 - 220, H * 0.22f, 440, 70);
                 UiStyle.PanelBox(r);
                 float left = RaidWorld.ExtractSeconds * (1f - World.ExtractProgress);
-                UiStyle.ShadowLabel(new Rect(r.x, r.y + 6, r.width, 30), $"탈출 중… {left:0.0}초", UiStyle.CenterLarge, UiStyle.Good);
+                long lk = (long)System.Math.Round(left * 10f, System.MidpointRounding.AwayFromZero);
+                UiStyle.ShadowLabel(new Rect(r.x, r.y + 6, r.width, 30), m_LeftText.Same(lk) ? m_LeftText.Text : m_LeftText.Set($"탈출 중… {left:0.0}초"), UiStyle.CenterLarge, UiStyle.Good);
                 UiStyle.Bar(new Rect(r.x + 20, r.y + 46, r.width - 40, 10), World.ExtractProgress, UiStyle.Good, new Color(0, 0, 0, 0.6f));
             }
             if (!m_InventoryOpen && Player.FocusContainer != null && !Player.IsDead)
             {
                 var c = Player.FocusContainer;
-                string text = c.Locked
-                    ? $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} " + (Profile.Loadout.CountCarried(c.RequiredKey) > 0 ? "<color=#fd6>열쇠로 열기</color>" : "<color=#f88>(열쇠 필요)</color>")
-                    : $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}";
+                bool hasKey = c.Locked && Profile.Loadout.CountCarried(c.RequiredKey) > 0;
+                long pk = (long)GameInput.Key(GameInput.Action.Interact) * 8 + (c.Locked ? 4 : 0) + (hasKey ? 2 : 0) + (c.Searched ? 1 : 0);
+                string text = m_PromptText.Same(pk, c) ? m_PromptText.Text : m_PromptText.Set(c.Locked
+                    ? $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} " + (hasKey ? "<color=#fd6>열쇠로 열기</color>" : "<color=#f88>(열쇠 필요)</color>")
+                    : $"<b>{K(GameInput.Action.Interact)}</b>  {c.DisplayName} {(c.Searched ? "열기" : "뒤지기")}");
                 UiStyle.ShadowLabel(new Rect(0, H * 0.62f, W, 30), text, UiStyle.CenterLarge, Color.white);
             }
         }

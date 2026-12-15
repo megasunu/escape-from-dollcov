@@ -29,7 +29,9 @@ namespace Dollcov.Game
         public static void Draw(float width, float y)
         {
             float now = Time.unscaledTime;
-            s_Entries.RemoveAll(e => e.Until < now);
+            // 지난 문구 지우기 (닫힘 함수를 만들지 않게 직접 돈다)
+            for (int i = s_Entries.Count - 1; i >= 0; i--)
+                if (s_Entries[i].Until < now) s_Entries.RemoveAt(i);
             for (int i = 0; i < s_Entries.Count; i++)
             {
                 var e = s_Entries[i];

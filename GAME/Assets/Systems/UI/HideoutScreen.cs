@@ -56,7 +56,17 @@ namespace Dollcov.Game
         DollVisual m_Preview;
         SkeletonView m_Skeleton;
         Transform m_PreviewHolder;
-        string m_PreviewKey;
+        PreviewKey m_PreviewKey;
+
+        /// <summary>미리보기 인형을 다시 만들어야 하는지 가리는 값들.</summary>
+        struct PreviewKey : System.IEquatable<PreviewKey>
+        {
+            public long Body;
+            public int Outfit, Acc, BodyVer, LookVer;
+            public bool Bare;
+            public string Mate;
+            public bool Equals(PreviewKey o) => Body == o.Body && Outfit == o.Outfit && Acc == o.Acc && Bare == o.Bare && Mate == o.Mate && BodyVer == o.BodyVer && LookVer == o.LookVer;
+        }
         int m_ShownLook = -1;
         BodyEditor m_BodyEd;
         Camera m_Cam;
@@ -235,8 +245,13 @@ namespace Dollcov.Game
             var mate = m_ViewCompanion != null ? CompanionDatabase.Get(m_ViewCompanion) : null;
             var body = mate != null ? CompanionLogic.LookOf(mate) : P.Body;
             int outfit = mate != null ? mate.Outfit : P.OutfitColorIndex, acc = mate != null ? mate.Accessory : P.AccessoryIndex;
-            string key = body.ToText() + "|" + outfit + "|" + acc + "|" + bare + "|" + (mate?.Id ?? "") + "|" + BodyDatabase.Version + "|" + LookDatabase.Version;
-            if (m_Preview == null || m_PreviewKey != key)
+            // 매 프레임 저장 글을 만들어 비교하지 않고, 같은 글이면 같은 지문으로 본다
+            var key = new PreviewKey
+            {
+                Body = body.Fingerprint(), Outfit = outfit, Acc = acc, Bare = bare, Mate = mate?.Id,
+                BodyVer = BodyDatabase.Version, LookVer = LookDatabase.Version,
+            };
+            if (m_Preview == null || !m_PreviewKey.Equals(key))
             {
                 if (m_PreviewHolder != null) Destroy(m_PreviewHolder.gameObject);
                 m_PreviewHolder = new GameObject("미리보기").transform;
@@ -490,6 +505,10 @@ namespace Dollcov.Game
             if (m_ConfirmReset) DrawConfirmReset(W, H);
         }
 
+        static readonly string[] s_TabNames = { "창고", "상인", "임무", "시설", "동료", "거처", "외형", "기록" };
+        readonly int[] m_Badges = new int[8];
+        readonly TextCache m_MoneyText = new TextCache(), m_LevelText = new TextCache();
+
         void DrawTopBar(float W)
         {
             UiStyle.Fill(new Rect(0, 0, W, 70), new Color(0.05f, 0.05f, 0.06f, 0.94f));
@@ -497,15 +516,17 @@ namespace Dollcov.Game
             GUI.Label(new Rect(24, 10, 170, 50), "은신처", UiStyle.Title);
             // 돈은 제목 옆 두 줄: 작은 이름 + 금액
             GUI.Label(new Rect(196, 10, 210, 20), "<color=#998f70>가진 돈</color>", UiStyle.Tiny);
-            GUI.Label(new Rect(194, 26, 220, 32), "<color=#e8c860>" + UiStyle.Money(P.Money) + "</color>", UiStyle.Large);
+            GUI.Label(new Rect(194, 26, 220, 32), m_MoneyText.Same(P.Money) ? m_MoneyText.Text : m_MoneyText.Set("<color=#e8c860>" + UiStyle.Money(P.Money) + "</color>"), UiStyle.Large);
 
             int ready = 0;
             foreach (var q in P.Quests) if (q.Status == QuestStatus.ReadyToClaim) ready++;
             int canJoin = 0;
             foreach (var c in CompanionDatabase.All)
                 if (CompanionLogic.CanJoin(P, c) == CompanionLogic.Result.Ok || CompanionLogic.StoryOpen(P, c)) canJoin++;
-            string[] tabs = { "창고", "상인", "임무", "시설", "동료", "거처", "외형", "기록" };
-            int[] badges = { 0, 0, ready, 0, canJoin, 0, 0, 0 };
+            var tabs = s_TabNames;
+            var badges = m_Badges;
+            badges[(int)Tab.Quests] = ready;
+            badges[(int)Tab.Companions] = canJoin;
             // 탭 줄: 한 덩어리 띠 위에 붙여 놓고, 알릴 것이 있으면 오른쪽 위에 작은 숫자 표시
             const float tx = 424, tw = 96, tg = 2;
             UiStyle.Fill(new Rect(tx - 4, 10, tabs.Length * (tw + tg) + 6, 50), new Color(0, 0, 0, 0.35f));
@@ -522,14 +543,15 @@ namespace Dollcov.Game
                 {
                     var b = new Rect(br.xMax - 22, br.y - 4, 20, 18);
                     UiStyle.Round(b, new Color(0.95f, 0.3f, 0.35f, 1f), 9);
-                    GUI.Label(b, "<b>" + badges[i] + "</b>", UiStyle.TinyCenter);
+                    GUI.Label(b, UiStyle.Bold(UiText.Num(badges[i])), UiStyle.TinyCenter);
                 }
             }
 
             // 등급과 경험치
             long cur = PlayerProfile.XpForLevel(P.Level), next = PlayerProfile.XpForLevel(P.Level + 1);
             float lx = W - 668;
-            GUI.Label(new Rect(lx, 12, 260, 28), $"<b>{P.Level}등급</b>  <color=#aaa><size=14>{P.Experience - cur:N0} / {next - cur:N0}</size></color>", UiStyle.Label);
+            GUI.Label(new Rect(lx, 12, 260, 28), m_LevelText.Same(P.Experience) ? m_LevelText.Text
+                : m_LevelText.Set($"<b>{P.Level}등급</b>  <color=#aaa><size=14>{P.Experience - cur:N0} / {next - cur:N0}</size></color>"), UiStyle.Label);
             UiStyle.Bar(new Rect(lx, 44, 250, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
             UiStyle.Frame(new Rect(lx - 1, 43, 252, 10), new Color(1, 1, 1, 0.1f));
 

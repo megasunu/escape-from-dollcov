@@ -334,14 +334,18 @@ namespace Dollcov.Game
         /// <summary>
         /// 마우스가 적의 몸을 가리키면 그 부위를 겨누고, 아니면 총 높이의 수평면을 겨눈다.
         /// </summary>
+        static readonly RaycastHit[] s_AimHits = new RaycastHit[128];
+
         Vector3 ComputeAimPoint(Ray ray)
         {
-            var hits = Physics.RaycastAll(ray, 200f, Layers.ShotMask, QueryTriggerInteraction.Collide);
+            // 매 프레임 부르므로 미리 잡아 둔 배열에 받는다 (RaycastAll 은 부를 때마다 새 배열을 만든다)
+            int n = Physics.RaycastNonAlloc(ray, s_AimHits, 200f, Layers.ShotMask, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
             Vector3 bestPoint = Vector3.zero;
             bool found = false;
-            foreach (var h in hits)
+            for (int i = 0; i < n; i++)
             {
+                var h = s_AimHits[i];
                 var hb = h.collider.GetComponent<Hitbox>();
                 if (hb == null || hb.Owner == this || hb.Owner.IsDead) continue;
                 if (h.distance < best) { best = h.distance; bestPoint = h.point; found = true; }

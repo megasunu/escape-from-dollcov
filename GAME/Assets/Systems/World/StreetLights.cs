@@ -133,7 +133,8 @@ namespace Dollcov.Game
                 var d = m_Heads[i] - me; d.y = 0f;
                 if (d.sqrMagnitude < 28f * 28f) m_Near.Add(i);
             }
-            m_Near.Sort((a, b) => Dist(a, me).CompareTo(Dist(b, me)));
+            m_Me = me;
+            m_Near.Sort(m_ByDist ??= (a, b) => Dist(a, m_Me).CompareTo(Dist(b, m_Me)));
             for (int i = 0; i < m_Lights.Length; i++)
             {
                 var l = m_Lights[i];
@@ -145,6 +146,10 @@ namespace Dollcov.Game
                 else l.enabled = false;
             }
         }
+
+        // 정렬 비교 함수는 한 번만 만든다 (매번 만들면 닫힘 함수가 쓰레기로 남는다)
+        Vector3 m_Me;
+        System.Comparison<int> m_ByDist;
 
         float Dist(int i, Vector3 me)
         {
