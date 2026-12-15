@@ -118,7 +118,7 @@ namespace Dollcov.Game
         /// <summary>
         /// 개발용 (화면 찍기 도구): 화면 자리 "가로,세로,수" 의 땅에 적 병사 분대를 세우고, 분대와 주인공 사이에
         /// 낮은 상자·높은 벽 몇 개를 놓는다 (엄폐·옆돌기 확인용). 주인공은 다치지 않고, 적 머리 위에 지금 행동이 글자로 보인다.
-        /// 넷째 값 "다침" 을 주면 첫 병사가 크게 다친 채로 시작한다 (후퇴·치료 확인용).
+        /// 넷째 값 "다침" 을 주면 첫 병사가 방금 크게 다친 채로(치료 도구 하나) 시작한다 (후퇴·치료 확인용).
         /// </summary>
         public void TestSquad(string at)
         {
@@ -155,8 +155,7 @@ namespace Dollcov.Game
                 if (e == null) continue;
                 RaidWorld.Current.Enemies.Add(e);
                 e.transform.rotation = Quaternion.LookRotation(to);
-                if (i == 0 && parts.Length >= 4)
-                    foreach (var part in e.Health.Parts) part.Current = Mathf.Min(part.Current, part.Max * 0.25f);
+                if (i == 0 && parts.Length >= 4) e.TestWound();
             }
         }
 
