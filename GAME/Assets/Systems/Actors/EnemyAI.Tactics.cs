@@ -113,6 +113,14 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 방금 크게 다친 상태로 만든다 (후퇴·치료 확인용).</summary>
+        public void TestWound()
+        {
+            foreach (var part in Health.Parts) part.Current = Mathf.Min(part.Current, part.Max * 0.25f);
+            m_LastHurt = Time.time;
+            if (m_Meds == 0) m_Meds = 1;
+        }
+
         void ResetTactics()
         {
             m_Tactic = Tactic.Fight;
@@ -372,7 +380,7 @@ namespace Dollcov.Game
                 // 바닥·지붕·너무 큰 것(땅)은 빼고, 웅크린 몸을 가릴 만큼 높은 것만
                 if (b.max.y - me.y < 0.95f || b.min.y - me.y > 0.5f) continue;
                 float ext = Mathf.Max(b.extents.x, b.extents.z);
-                if (ext > 30f) continue;
+                if (ext > 30f || ext < 0.3f) continue; // 땅, 그리고 몸보다 가는 기둥은 엄폐가 아니다
                 bool big = ext > 2.5f;
                 Vector3 anchor = big ? ClosestOn(col, me + Vector3.up * 0.6f) : b.center;
                 Vector3 away = anchor - threat;
