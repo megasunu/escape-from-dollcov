@@ -56,6 +56,7 @@ static class Program
         ModTests();
         BodyTests();
         SkeletonTests();
+        TacticsTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1245,5 +1246,75 @@ static class Program
         float avg = Dollcov.Core.Anatomy.BonePlans.AverageScore;
         Check(avg >= 0.8f, "뼈 닮음 평균 80% 이상 (지금 " + (avg * 100).ToString("0.0") + "%)");
         Console.WriteLine("뼈 모양: 조각 " + pieces + "개, 해부 표지 " + covered + "/" + landmarks + ", 닮음 평균 " + (avg * 100).ToString("0.0") + "%, 가장 낮은 뼈 " + (worst * 100).ToString("0") + "% " + worstName);
+    }
+    static void TacticsTests()
+    {
+        // 기본: 엄폐물이 있으면 엄폐, 없으면 움직이며 싸운다
+        var s = new TacticInput { Health = 1f, Ammo = 1f, CoverNear = true, TargetVisible = true, SinceHurt = 99f };
+        Check(EnemyTactics.Choose(s) == Tactic.Cover, "엄폐물이 있으면 엄폐");
+        s.CoverNear = false;
+        Check(EnemyTactics.Choose(s) == Tactic.Fight, "엄폐물이 없으면 옆걸음 교전");
+        // 탄이 떨어지면 숨어서 재장전 (숨을 데가 없으면 움직이며)
+        s.CoverNear = true; s.Ammo = 0f;
+        Check(EnemyTactics.Choose(s) == Tactic.Reload, "탄이 떨어지면 엄폐 뒤 재장전");
+        s.CoverNear = false;
+        Check(EnemyTactics.Choose(s) == Tactic.Fight, "숨을 데 없으면 움직이며 재장전");
+        s.Ammo = 0.5f; s.Reloading = true; s.CoverNear = true;
+        Check(EnemyTactics.Choose(s) == Tactic.Reload, "재장전 중에도 숨는다");
+        // 크게 다치면 물러나고, 안전하면 치료
+        s = new TacticInput { Health = 0.2f, Ammo = 1f, CoverNear = true, TargetVisible = true, Meds = 1, SinceHurt = 0.3f };
+        Check(EnemyTactics.Choose(s) == Tactic.Retreat, "크게 다치면 후퇴");
+        s.InCover = true; s.SinceHurt = 3f;
+        Check(EnemyTactics.Choose(s) == Tactic.Heal, "숨은 뒤 치료");
+        s.Meds = 0;
+        Check(EnemyTactics.Choose(s) == Tactic.Retreat, "치료 도구가 없으면 계속 후퇴");
+        s.RetreatedFor = 8f;
+        Check(EnemyTactics.Choose(s) == Tactic.Cover, "치료할 수 없고 오래 숨었으면 엄폐 뒤에서 버틴다");
+        s.SinceHurt = 0.5f;
+        Check(EnemyTactics.Choose(s) == Tactic.Retreat, "막 맞았으면 다시 물러난다");
+        s = new TacticInput { Health = 0.5f, Ammo = 1f, CoverNear = true, InCover = true, Meds = 1, SinceHurt = 5f };
+        Check(EnemyTactics.Choose(s) == Tactic.Heal, "조금 다쳐도 안 보이는 엄폐 뒤면 치료");
+        s.TargetVisible = true;
+        Check(EnemyTactics.Choose(s) == Tactic.Cover, "상대가 보이면 치료보다 교전");
+        // 옆으로 돌기와 근접 인형
+        s = new TacticInput { Health = 1f, Ammo = 1f, CoverNear = true, Flanker = true, SinceHurt = 99f };
+        Check(EnemyTactics.Choose(s) == Tactic.Flank, "옆돌기 차례면 옆으로");
+        s.Melee = true; s.Health = 0.1f;
+        Check(EnemyTactics.Choose(s) == Tactic.Rush, "근접 인형은 다쳐도 달려든다");
+
+        // 분대 옆돌기: 혼자면 안 돌고, 가장 가까운 하나는 정면을 붙잡는다
+        Check(EnemyTactics.FlankSide(0, 1) == 0, "혼자면 옆돌기 없음");
+        Check(EnemyTactics.FlankSide(0, 3) == 0, "가장 가까운 적은 정면");
+        Check(EnemyTactics.FlankSide(1, 2) != 0, "둘이면 하나가 옆돌기");
+        int flank3 = 0, flank6 = 0, left = 0, right = 0;
+        for (int r = 0; r < 3; r++) if (EnemyTactics.FlankSide(r, 3) != 0) flank3++;
+        for (int r = 0; r < 6; r++) { int f = EnemyTactics.FlankSide(r, 6); if (f != 0) flank6++; if (f < 0) left++; if (f > 0) right++; }
+        Check(flank3 == 1 && flank6 == 2, "옆돌기는 분대 일부만");
+        Check(left == 1 && right == 1, "옆돌기는 좌우로 나뉜다");
+        Check(EnemyTactics.FlankSide(5, 3) == 0, "순위가 분대 밖이면 돌지 않음");
+
+        // 엄폐 자리 점수
+        float near = EnemyTactics.CoverScore(3f, 15f, 15f, false, true, false, 0f);
+        float far = EnemyTactics.CoverScore(9f, 15f, 15f, false, true, false, 0f);
+        Check(near < far, "가까운 엄폐 자리를 고른다");
+        Check(EnemyTactics.CoverScore(3f, 2f, 15f, true, true, false, 0f) == float.MaxValue, "상대 바로 앞 자리는 쓰지 않음");
+        Check(EnemyTactics.CoverScore(20f, 15f, 15f, true, true, false, 0f) == float.MaxValue, "너무 먼 자리는 쓰지 않음");
+        Check(EnemyTactics.CoverScore(3f, 15f, 15f, true, false, false, 0f) == float.MaxValue, "쏠 수 없는 자리는 싸울 엄폐로 쓰지 않음");
+        Check(EnemyTactics.CoverScore(3f, 15f, 15f, true, false, true, 0f) < float.MaxValue, "숨기만 할 자리는 재장전용으로 쓴다");
+        Check(EnemyTactics.CoverScore(4f, 15f, 15f, true, false, true, 0f) < EnemyTactics.CoverScore(4f, 15f, 15f, false, false, true, 0f), "숨을 때는 높은 엄폐가 낫다");
+        Check(EnemyTactics.CoverScore(4f, 18f, 15f, true, false, true, 0f) < EnemyTactics.CoverScore(4f, 6f, 15f, true, false, true, 0f), "숨을 때는 상대에게서 먼 자리가 낫다");
+        Check(EnemyTactics.CoverScore(3f, 15f, 15f, false, true, false, 1f) > EnemyTactics.CoverScore(6f, 15f, 15f, false, true, false, 0f), "다른 적이 차지한 자리는 피한다");
+
+        // 반응 시간·조준 오차는 난이도와 실력을 따른다
+        Check(EnemyTactics.ReactionTime(0.6f, 0.75f, 0.5f, false) < EnemyTactics.ReactionTime(0.6f, 1.5f, 0.5f, false), "어려울수록 빨리 반응");
+        Check(EnemyTactics.ReactionTime(1f, 1f, 0.5f, false) < EnemyTactics.ReactionTime(0.5f, 1f, 0.5f, false), "실력이 좋을수록 빨리 반응");
+        Check(EnemyTactics.ReactionTime(0.6f, 1f, 0.5f, true) < EnemyTactics.ReactionTime(0.6f, 1f, 0.5f, false), "교전 중 다시 보면 더 빨리 반응");
+        Check(EnemyTactics.AimError(0f, 0.6f, false, 1f, false) > EnemyTactics.AimError(3f, 0.6f, false, 1f, false), "오래 볼수록 정확");
+        Check(EnemyTactics.AimError(1f, 0.6f, false, 0.8f, false) < EnemyTactics.AimError(1f, 0.6f, false, 1.35f, false), "어려울수록 정확");
+        Check(EnemyTactics.AimError(4f, 0.9f, true, 1f, false) < EnemyTactics.AimError(4f, 0.9f, false, 1f, false), "저격수는 오래 보면 더 정확");
+        Check(EnemyTactics.AimError(1f, 0.6f, false, 1f, true) > EnemyTactics.AimError(1f, 0.6f, false, 1f, false), "움직이며 쏘면 덜 정확");
+        // 소리: 큰 소리일수록 빨리 움직이고, 먼 소리일수록 자리를 덜 정확히 짐작한다
+        Check(EnemyTactics.ListenPause(55f, 0.5f) < EnemyTactics.ListenPause(6f, 0.5f), "총소리에는 빨리 움직인다");
+        Check(EnemyTactics.HearingError(30f, 40f) > EnemyTactics.HearingError(5f, 40f), "먼 소리는 자리를 덜 정확히 안다");
     }
 }
