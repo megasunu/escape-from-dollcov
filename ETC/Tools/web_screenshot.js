@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -200,9 +200,86 @@ const BOOM_STEPS = [
 for (let i = 1; i <= 8; i++) BOOM_STEPS.push(['shot', 'boom_' + String(i).padStart(2, '0')]);
 BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow', 1], ['wait', 3000], ['shot', 'boom_10_after']);
 
+// 소리 (sound): 화면이 아니라 소리를 점검한다. 웹 오디오의 소리 시작과 최종 출력 크기를 엿보아
+// 단계마다 (시작한 소리 수, 표본 빈도·길이별 개수, 출력 최대 크기, 잘린 표본 수, 소리가 난 시간 비율) 을 적는다.
+// 'mark' 단계가 그때까지의 기록을 출력하고 비운다.
+const SOUND_STEPS = [
+  ['mark', '시작 화면 (불러오기 중)'],
+  ['move', 241, 300], ['wait', 300], ['move', 241, 376], ['wait', 600], ['move', 241, 450], ['wait', 600], ['mark', '시작 화면 단추 올림'],
+  ['testtone'], ['wait', 500], ['mark', '엿보기 확인 (직접 튼 잡음, 최대 0.15 이어야 함)'],
+  ['click', 241, 376], ['wait', 4000], ['mark', '은신처로 (누름)'],
+  ['move', 638, 29], ['wait', 500], ['move', 883, 29], ['wait', 500], ['click', 883, 29], ['wait', 1500], ['click', 393, 29], ['wait', 1500], ['mark', '탭 올림·바꾸기'],
+  ['cclick', 1230, 160], ['wait', 1500], ['mark', '물건 빠른 장착'],
+  ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000], ['mark', '출격 + 환경음 20초'],
+  ['wait', 8000], ['mark', '환경음만 8초'],
+  ['testtone'], ['wait', 500], ['mark', '엿보기 확인 2 (환경음 + 직접 튼 잡음)'],
+  ['spawn', 0.66, 0.4, '교전'], ['move', 1056, 470], ['wait', 3000], ['burst', 6, 150, 'sound_fire'], ['wait', 3000], ['mark', '사격·맞음·쓰러짐'],
+  ['press', 'r'], ['wait', 3500], ['mark', '재장전'],
+  ['wall', 0.3, 0.42], ['move', 480, 420], ['wait', 1000], ['burst', 3, 150, 'sound_wall'], ['wait', 1500], ['mark', '벽 사격'],
+  ['blast', 0.5, 0.22], ['wait', 3500], ['mark', '가까운 폭발'],
+  ['key', 'w', 2500], ['mark', '걷기'],
+  ['kdown', 'Shift'], ['key', 'd', 2000], ['kup', 'Shift'], ['mark', '달리기'],
+  ['shot', 'sound_end'],
+];
+
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
+  if (process.argv[3] === 'sound') await page.addInitScript(() => {
+    // 웹 오디오 엿보기: 소리 시작 횟수와 최종 출력(스피커로 가는 소리) 크기
+    const S = window.__snd = { starts: 0, kinds: {}, peak: 0, clip: 0, active: 0, ticks: 0, silent: 0, bufPeak: new WeakMap() };
+    const start = AudioBufferSourceNode.prototype.start;
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.stop = function (...a) {
+      // 막 시작한 소리를 곧바로 멈추면 (0.02초 안) 들리지 않는다
+      if (this.__startAt !== undefined && (a[0] || 0) - this.__startAt < 0.02) S.killed = (S.killed || 0) + 1;
+      return stop.apply(this, a);
+    };
+    AudioBufferSourceNode.prototype.start = function (...a) {
+      S.starts++;
+      this.__startAt = a[0] || this.context.currentTime;
+      const b = this.buffer, k = b ? b.sampleRate + 'Hz/' + (b.duration < 0.2 ? '~0.1' : b.duration < 1 ? '~0.5' : b.duration < 3 ? '~2' : 'loop') + 's' : '?';
+      S.kinds[k] = (S.kinds[k] || 0) + 1;
+      // 소리 자료 자체가 비었는지 (모두 0 이면 '빈 자료')
+      if (b) {
+        let m = S.bufPeak.get(b);
+        if (m === undefined) { m = 0; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 7) { const v = Math.abs(d[i]); if (v > m) m = v; } S.bufPeak.set(b, m); }
+        if (m < 1e-4) S.silent++;
+      }
+      return start.apply(this, a);
+    };
+    const connect = AudioNode.prototype.connect;
+    const taps = new Map();
+    AudioNode.prototype.connect = function (dst, ...a) {
+      if (dst instanceof AudioDestinationNode) {
+        // 스피커로 가는 모든 소리를 오디오 스레드(AudioWorklet)에서 표본 하나하나 본다 (화면 그리기가 느려도 놓치지 않게)
+        let sp = taps.get(dst.context);
+        if (!sp) {
+          const ctx = dst.context;
+          sp = ctx.createGain(); taps.set(ctx, sp); S.ctx = ctx;
+          const code = `registerProcessor('tap', class extends AudioWorkletProcessor {
+            constructor() { super(); this.m = 0; this.c = 0; this.n = 0; this.a = 0; }
+            process(ins) {
+              let m = 0;
+              for (const ch of ins[0] || []) for (let i = 0; i < ch.length; i++) { const v = ch[i] < 0 ? -ch[i] : ch[i]; if (v > m) m = v; if (v >= 0.999) this.c++; }
+              this.m = Math.max(this.m, m); if (m > 0.01) this.a++; this.n++;
+              if (this.n >= 16) { this.port.postMessage([this.m, this.c, this.a, this.n]); this.m = 0; this.c = 0; this.a = 0; this.n = 0; }
+              return true;
+            }
+          });`;
+          ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' }))).then(() => {
+            const w = new AudioWorkletNode(ctx, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+            w.port.onmessage = (e) => { const [m, c, a, n] = e.data; S.peak = Math.max(S.peak, m); S.clip += c; S.active += a; S.ticks += n; };
+            const mute = ctx.createGain(); mute.gain.value = 0;
+            connect.call(sp, w); connect.call(w, mute); connect.call(mute, dst);
+          });
+        }
+        S.taps = (S.taps || 0) + 1;
+        connect.call(this, sp);
+      }
+      return connect.call(this, dst, ...a);
+    };
+  });
   // 개발용 SendMessage 를 쓰려고 첫 화면 문서를 고쳐 유니티 인스턴스를 window.__unity 에 붙잡아 둔다
   await page.route(/index\.html$/, async route => {
     const res = await route.fetch();
@@ -219,10 +296,24 @@ BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : STEPS)) {
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
+    else if (st[0] === 'testtone') await page.evaluate(() => {   // 엿보기 확인용: 짧은 잡음을 직접 틀어 본다
+      const S = window.__snd; if (!S || !S.ctx) return;
+      const c = S.ctx, b = c.createBuffer(1, 1600, 32000), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.3;
+      const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; g.gain.value = 0.5; src.connect(g); g.connect(c.destination); src.start();
+    });
+    else if (st[0] === 'mark') console.log(st[1] + ': ' + await page.evaluate(() => {
+      const S = window.__snd; if (!S) return '엿보기 없음';
+      const ctx = S.ctx ? S.ctx.state : '연결 전';
+      let r = `소리 시작 ${S.starts}번 (빈 자료 ${S.silent}) [${Object.entries(S.kinds).map(([k, v]) => k + ' ×' + v).join(', ')}] 출력 최대 ${S.peak.toFixed(3)} 잘림 ${S.clip} 소리 난 시간 ${S.ticks ? Math.round(100 * S.active / S.ticks) : 0}% (오디오 ${ctx})`;
+      r += ' 시작 직후 멈춤 ' + (S.killed || 0) + '번';
+      S.starts = 0; S.silent = 0; S.killed = 0; S.kinds = {}; S.peak = 0; S.clip = 0; S.active = 0; S.ticks = 0;
+      return r;
+    }));
     else if (st[0] === 'click') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); }
     else if (st[0] === 'wait') await page.waitForTimeout(st[1]);
     else if (st[0] === 'key') { await page.keyboard.down(st[1]); await page.waitForTimeout(st[2]); await page.keyboard.up(st[1]); }
