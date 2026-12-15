@@ -145,7 +145,24 @@ namespace Dollcov.Game
             c = AudioClip.Create(name, w.Data.Length, 1, w.Rate, false);
             c.SetData(w.Data, 0);
             s_Clips[name] = c;
+            s_Info[c] = Measure(w);
             return c;
+        }
+
+        /// <summary>소리 하나의 가장 큰 값과 소리가 대부분 끝나는 시간 (겹침 크기 어림용).</summary>
+        struct ClipInfo { public float Peak, Tau; }
+
+        static readonly Dictionary<AudioClip, ClipInfo> s_Info = new Dictionary<AudioClip, ClipInfo>();
+
+        static ClipInfo Measure(Wave w)
+        {
+            float peak = 0f; double total = 0;
+            var d = w.Data;
+            for (int i = 0; i < d.Length; i++) { float a = Mathf.Abs(d[i]); if (a > peak) peak = a; total += a * a; }
+            // 힘의 63% 가 나올 때까지의 시간
+            double acc = 0, goal = total * 0.63; int k = 0;
+            while (k < d.Length && acc < goal) { acc += d[k] * d[k]; k++; }
+            return new ClipInfo { Peak = peak, Tau = Mathf.Max(0.03f, (float)k / w.Rate) };
         }
 
         static Wave AmbienceWave(string name)
@@ -171,6 +188,44 @@ namespace Dollcov.Game
             public AudioSource Src;
             public Snd Snd;
             public float Prio, Start;
+            public float Base, Amp, Tau;
+        }
+
+        // ── 전체 크기 누르기 ──────────────────
+        // 총소리·폭발이 한꺼번에 겹치면 합이 1을 넘어 소리가 깨진다.
+        // 울리는 소리들의 크기를 어림해 넘칠 것 같으면 모두를 같이 줄이고 천천히 되돌린다.
+
+        static float s_Gain = 1f;
+
+        static float Level(Voice extra)
+        {
+            float now = Time.unscaledTime, sum = 0f;
+            for (int i = 0; i < s_Voices.Count; i++)
+            {
+                var v = s_Voices[i];
+                if (v == extra || v.Src == null || !v.Src.isPlaying) continue;
+                sum += v.Amp * Mathf.Exp(-(now - v.Start) / v.Tau);
+            }
+            if (extra != null) sum += extra.Amp;
+            // 환경음 몫
+            return sum + 0.2f * GameSettings.AmbienceVolume;
+        }
+
+        static float TargetGain(Voice extra)
+        {
+            float headroom = 0.92f / Mathf.Max(0.05f, GameSettings.MasterVolume);
+            float lv = Level(extra);
+            return lv > headroom ? headroom / lv : 1f;
+        }
+
+        static void ApplyGain(float g)
+        {
+            s_Gain = g;
+            for (int i = 0; i < s_Voices.Count; i++)
+            {
+                var v = s_Voices[i];
+                if (v.Src != null && v.Src.isPlaying) v.Src.volume = Mathf.Min(1f, v.Base * g);
+            }
         }
 
         static readonly List<Voice> s_Voices = new List<Voice>();
@@ -266,9 +321,17 @@ namespace Dollcov.Game
             var v = GetVoice(snd, vol * snd.Priority);
             if (v == null) return null;
             var src = v.Src;
-            src.Stop();
+            if (src.isPlaying) src.Stop(); // 빼앗아 쓰는 목소리만 멈춘다
             src.clip = clip;
-            src.volume = Mathf.Min(1f, vol);
+            v.Base = Mathf.Min(1f, vol);
+            s_Info.TryGetValue(clip, out var info);
+            v.Amp = v.Base * (info.Peak > 0f ? info.Peak : 1f);
+            v.Tau = info.Tau > 0f ? info.Tau / Mathf.Max(0.1f, pitch) : 0.2f;
+            v.Start = Time.unscaledTime;
+            // 넘칠 것 같으면 바로 줄인다 (되돌리기는 Tick 에서 천천히)
+            float tg = TargetGain(v);
+            if (tg < s_Gain) ApplyGain(tg);
+            src.volume = Mathf.Min(1f, v.Base * s_Gain);
             src.pitch = pitch;
             src.loop = false;
             var l = Listener;
@@ -289,7 +352,6 @@ namespace Dollcov.Game
             src.Play();
             v.Snd = snd;
             v.Prio = vol * snd.Priority;
-            v.Start = Time.unscaledTime;
             return src;
         }
 
@@ -342,6 +404,11 @@ namespace Dollcov.Game
         internal static void Tick()
         {
             BuildSome();
+            {
+                float tg = TargetGain(null);
+                float g = tg < s_Gain ? tg : Mathf.MoveTowards(s_Gain, tg, Time.unscaledDeltaTime * 1.5f);
+                if (g != s_Gain) ApplyGain(g);
+            }
             for (int i = s_Pending.Count - 1; i >= 0; i--)
             {
                 var p = s_Pending[i];
