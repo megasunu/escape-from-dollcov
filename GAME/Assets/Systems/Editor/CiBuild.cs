@@ -48,8 +48,25 @@ namespace Dollcov.EditorTools
 
             var report = BuildPipeline.BuildPlayer(opts);
             var s = report.summary;
+            if (s.result == BuildResult.Succeeded && opts.target == BuildTarget.WebGL) PatchWebIndex(path);
             Debug.Log($"[돌코프 빌드] 결과 {s.result}, 오류 {s.totalErrors}, 크기 {s.totalSize / 1048576f:0.0}MB, 걸린 시간 {s.totalTime}");
             if (Application.isBatchMode) EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        /// <summary>
+        /// 기본 첫 화면 문서에서 저장 폴더 자동 동기화를 켠다. 끄면 엔진이 시작할 때마다
+        /// "JS_FileSystem_Sync() 수동 동기화는 곧 없어진다"는 경고를 브라우저 콘솔에 남긴다.
+        /// (켜면 파일이 바뀔 때마다 브라우저 저장소로 옮겨 적으므로 저장도 그대로 남는다.)
+        /// </summary>
+        static void PatchWebIndex(string path)
+        {
+            string index = Path.Combine(path, "index.html");
+            if (!File.Exists(index)) { Debug.LogWarning("[돌코프 빌드] index.html 없음: " + index); return; }
+            string html = File.ReadAllText(index);
+            const string Off = "// config.autoSyncPersistentDataPath = true;";
+            if (html.Contains(Off)) html = html.Replace(Off, "config.autoSyncPersistentDataPath = true;");
+            else if (!html.Contains("autoSyncPersistentDataPath")) html = html.Replace("var config = {", "var config = {\n        autoSyncPersistentDataPath: true,");
+            File.WriteAllText(index, html);
         }
 
         static string Arg(string name)
