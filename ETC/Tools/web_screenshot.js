@@ -160,8 +160,9 @@ const TACTICS_STEPS = [
   ['cclick', 1230, 160], ['wait', 2000],
   ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
   ['zoom', -2], ['wait', 1000],
-  ['squad', 0.62, 0.2, 4], ['move', 990, 260], ['wait', 600], ['shot', 'tactics_01_spawn'],
-  ['wait', 400], ['shot', 'tactics_02_react'], ['wait', 300], ['shot', 'tactics_02b_react'], ['wait', 300], ['shot', 'tactics_02c_flank'],
+  ['slow', 0.35],                                                // 처음 몇 초는 느리게 (찍는 데 시간이 걸려 옆돌기를 놓치지 않게)
+  ['squad', 0.62, 0.2, 4], ['move', 990, 260], ['wait', 300], ['shot', 'tactics_01_spawn'],
+  ['shot', 'tactics_02_react'], ['shot', 'tactics_02b_react'], ['shot', 'tactics_02c_flank'], ['shot', 'tactics_02d_flank'], ['slow', 1],
   ['burst', 3, 400, 'tactics_03_fire'], ['wait', 1200], ['shot', 'tactics_04_cover'],
   ['wait', 1500], ['shot', 'tactics_05_cover'],
   ['key', 'a', 1500], ['shot', 'tactics_06_moved'],
