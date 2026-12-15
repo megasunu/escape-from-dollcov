@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -200,6 +200,18 @@ const BOOM_STEPS = [
 for (let i = 1; i <= 8; i++) BOOM_STEPS.push(['shot', 'boom_' + String(i).padStart(2, '0')]);
 BOOM_STEPS.push(['slow', 0.3], ['wait', 1500], ['shot', 'boom_09_smoke'], ['slow', 1], ['wait', 3000], ['shot', 'boom_10_after']);
 
+// 은신처 방 배경 (room): 시작 화면, 은신처 각 탭, 외형 얼굴·손 보기, 걸어 다니기를 화질 높음·낮음으로 찍는다.
+const ROOM_TABS = [['stash', 393], ['trader', 475], ['quests', 557], ['stations', 638], ['companions', 720], ['dwelling', 802], ['looks', 883], ['records', 965]];
+const ROOM_STEPS = [];
+for (const [g, n] of [[2, 'hi'], [0, 'lo']]) {
+  if (g === 0) ROOM_STEPS.push(['reload']);
+  ROOM_STEPS.push(['gfx', g], ['wait', 2500], ['shot', 'room_' + n + '_01_title'], ['click', 241, 376], ['wait', 4000]);
+  ROOM_TABS.forEach(([t, x], i) => ROOM_STEPS.push(['click', x, 29], ['wait', 2500], ['shot', 'room_' + n + '_' + String(i + 2).padStart(2, '0') + '_' + t]));
+  ROOM_STEPS.push(['click', 883, 29], ['wait', 1500], ['click', 737, 1114], ['wait', 2500], ['shot', 'room_' + n + '_10_looks_face'],
+    ['click', 657, 1114], ['wait', 2000], ['click', 393, 29], ['wait', 1000],
+    ['click', 1349, 29], ['wait', 6000], ['shot', 'room_' + n + '_11_walk'], ['key', 'w', 1500], ['wait', 500], ['shot', 'room_' + n + '_12_walk_move']);
+}
+
 // 소리 (sound): 화면이 아니라 소리를 점검한다. 웹 오디오의 소리 시작과 최종 출력 크기를 엿보아
 // 단계마다 (시작한 소리 수, 표본 빈도·길이별 개수, 출력 최대 크기, 잘린 표본 수, 소리가 난 시간 비율) 을 적는다.
 // 'mark' 단계가 그때까지의 기록을 출력하고 비운다.
@@ -296,7 +308,7 @@ const SOUND_STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -314,6 +326,11 @@ const SOUND_STEPS = [
       S.starts = 0; S.silent = 0; S.killed = 0; S.kinds = {}; S.peak = 0; S.clip = 0; S.active = 0; S.ticks = 0;
       return r;
     }));
+    else if (st[0] === 'reload') {   // 처음부터 다시 불러오기 (시작 화면으로)
+      await page.reload();
+      for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await page.evaluate(() => { const b = document.querySelector('#unity-loading-bar'); return !b || b.style.display === 'none'; })) break; }
+      await page.waitForTimeout(6000);
+    }
     else if (st[0] === 'click') { await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); }
     else if (st[0] === 'wait') await page.waitForTimeout(st[1]);
     else if (st[0] === 'key') { await page.keyboard.down(st[1]); await page.waitForTimeout(st[2]); await page.keyboard.up(st[1]); }
