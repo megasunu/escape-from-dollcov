@@ -9,9 +9,11 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 폭주한 인형. 순찰 → 소리 조사 → 교전 → 수색 순서로 행동한다.
+    /// 교전 중 무엇을 할지(엄폐·재장전·후퇴·치료·옆돌기)는 규칙 쪽 <see cref="EnemyTactics"/> 가 고르고,
+    /// 엄폐 자리 찾기와 그 행동은 EnemyAI.Tactics.cs 에 있다.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
-    public class EnemyAI : Actor
+    public partial class EnemyAI : Actor
     {
         public enum State
         {
@@ -59,8 +61,6 @@ namespace Dollcov.Game
         int m_Grenades;
         float m_NextGrenade;
         float m_NextDodge;
-        float m_CoverUntil;
-        float m_NextCover;
 
         protected override ItemInstance ArmorFor(BodyPartType part)
         {
@@ -169,6 +169,10 @@ namespace Dollcov.Game
             Visual.SetArmor(m_Armor != null, m_Armor?.Def);
             Visual.SetHelmet(m_Helmet != null, m_Helmet?.Def);
 
+            // 응급 처치 도구 (지도 배치 난수를 건드리지 않도록 엔진 난수를 쓴다)
+            m_Meds = kind == EnemyKind.Boss ? 2 : kind == EnemyKind.Elite ? 1
+                : kind == EnemyKind.Soldier && Random.value < 0.4f ? 1 : 0;
+
             Noise.Emitted += OnNoise;
             m_NextThink = Time.time + (float)rng.NextDouble() * 0.3f;
             EnterPatrol();
@@ -183,9 +187,40 @@ namespace Dollcov.Game
         void OnNoise(Vector3 pos, float radius, Actor source)
         {
             if (IsDead || source == null || source.Team == Team) return;
-            if (Vector3.Distance(pos, transform.position) > radius) return;
-            if (Current == State.Combat) return;
-            Investigate(pos + Random.insideUnitSphere * 3f);
+            float d = Vector3.Distance(pos, transform.position);
+            if (d > radius) return;
+            // 들은 자리는 멀고 작은 소리일수록 부정확하다
+            var off = Random.insideUnitCircle * EnemyTactics.HearingError(d, radius);
+            Vector3 guess = pos + new Vector3(off.x, 0f, off.y);
+            if (Current == State.Combat)
+            {
+                // 교전 중 상대가 안 보이면 소리로 자리를 짐작한다
+                if (!m_TargetVisible && source == m_Target)
+                {
+                    m_LastKnown = guess;
+                    m_LastHeard = Time.time;
+                }
+                return;
+            }
+            Hear(guess, radius);
+        }
+
+        /// <summary>소리를 들었다: 처음이면 멈춰 그쪽을 바라보며 귀 기울이다가 살피러 간다.</summary>
+        void Hear(Vector3 guess, float radius)
+        {
+            bool loud = radius >= 20f;
+            if (Current == State.Investigate && Time.time >= m_MoveAfter)
+            {
+                // 이미 살피러 가는 중이면 목적지만 고친다 (발소리마다 멈추지 않게)
+                m_LookAt = guess;
+                m_LastKnown = guess;
+                if (loud) m_Agent.speed = Mathf.Max(m_Agent.speed, HurrySpeed);
+                MoveTo(guess);
+                m_StateUntil = Mathf.Max(m_StateUntil, Time.time + 12f);
+                return;
+            }
+            if (Current == State.Investigate) { m_LookAt = guess; m_LastKnown = guess; return; }
+            Investigate(guess, EnemyTactics.ListenPause(radius, Random.value), loud);
         }
 
         Actor FindTarget()
@@ -227,13 +262,13 @@ namespace Dollcov.Game
                 m_LastSeen = Time.time;
                 if (Current != State.Combat)
                 {
-                    EnterCombat(Random.Range(0.45f, 0.95f) / Mathf.Max(0.5f, m_Skill));
+                    EnterCombat(EnemyTactics.ReactionTime(m_Skill, GameSettings.EnemyReactionMul, Random.value, false));
                     SpottedAt = Time.time;
                     AlertAllies(m_LastKnown);
                 }
                 else if (!wasVisible)
                 {
-                    m_ReactAt = Mathf.Max(m_ReactAt, Time.time + Random.Range(0.2f, 0.45f));
+                    m_ReactAt = Mathf.Max(m_ReactAt, Time.time + EnemyTactics.ReactionTime(m_Skill, GameSettings.EnemyReactionMul, Random.value, true));
                 }
             }
         }
@@ -250,22 +285,35 @@ namespace Dollcov.Game
 
         // ── 상태 전환 ────────────────────────────
 
+        const float HurrySpeed = 3.1f;
+        const float RunSpeed = 4.7f;
+
         void EnterPatrol()
         {
             Current = State.Patrol;
             m_Agent.speed = 1.6f;
             m_Agent.updateRotation = true;
+            m_WantCrouch = false;
             m_WaitUntil = Time.time + Random.Range(0.5f, 3f);
         }
 
-        public void Investigate(Vector3 pos)
+        /// <summary>그 자리를 살피러 간다 (동료의 알림이나 소리). 곧장 서둘러 간다.</summary>
+        public void Investigate(Vector3 pos) => Investigate(pos, 0f, true);
+
+        /// <summary>pause 초 동안 멈춰 그쪽을 바라본 뒤 살피러 간다. hurried 면 서둘러, 아니면 조심스레 걷는다.</summary>
+        void Investigate(Vector3 pos, float pause, bool hurried)
         {
             if (IsDead || Current == State.Combat) return;
             Current = State.Investigate;
-            m_Agent.speed = Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber ? 3.4f : 2.6f;
+            bool melee = Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber;
+            m_Agent.speed = melee ? 3.4f : hurried ? HurrySpeed : 1.9f;
             m_Agent.updateRotation = true;
-            SetDestination(pos);
-            m_StateUntil = Time.time + 20f;
+            m_WantCrouch = false;
+            m_LookAt = pos;
+            m_LastKnown = pos;
+            m_MoveAfter = Time.time + pause;
+            if (pause > 0f) StopMoving(); else MoveTo(pos);
+            m_StateUntil = Time.time + 20f + pause;
         }
 
         void EnterCombat(float reaction)
@@ -273,9 +321,10 @@ namespace Dollcov.Game
             Current = State.Combat;
             m_Agent.speed = m_CombatSpeed;
             m_Agent.updateRotation = Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber;
-            m_ReactAt = Time.time + reaction * GameSettings.EnemyReactionMul;
+            m_ReactAt = Time.time + reaction;
             m_SightTime = 0f;
             m_NextStrafe = Time.time + Random.Range(0.5f, 1.5f);
+            ResetTactics();
         }
 
         void EnterSearch()
@@ -283,19 +332,54 @@ namespace Dollcov.Game
             Current = State.Search;
             m_Agent.speed = 2.2f;
             m_Agent.updateRotation = true;
+            m_WantCrouch = false;
             m_StateUntil = Time.time + Random.Range(10f, 16f);
             m_WaitUntil = 0f;
+            ReleaseCover();
+            // 먼저 마지막으로 보거나 들은 자리를 확인하러 간다
+            m_SearchFirst = (m_LastKnown - transform.position).sqrMagnitude > 2f * 2f && MoveTo(m_LastKnown);
         }
 
         bool SetDestination(Vector3 p)
         {
             if (!m_Agent.isOnNavMesh) return false;
             if (NavMesh.SamplePosition(p, out var hit, 4f, NavMesh.AllAreas))
+            {
+                m_Dest = hit.position;
+                m_HasDest = true;
                 return m_Agent.SetDestination(hit.position);
+            }
             return false;
         }
 
+        /// <summary>목적지가 거의 같으면 길을 다시 찾지 않는다 (제자리에서 떠는 일 방지).</summary>
+        bool MoveTo(Vector3 p)
+        {
+            if (m_HasDest && (m_Agent.hasPath || m_Agent.pathPending))
+            {
+                Vector3 d = p - m_Dest;
+                d.y = 0f;
+                if (d.sqrMagnitude < 0.5f * 0.5f) return true;
+            }
+            return SetDestination(p);
+        }
+
+        void StopMoving()
+        {
+            if (m_Agent.isOnNavMesh && (m_Agent.hasPath || m_Agent.pathPending)) m_Agent.ResetPath();
+            m_HasDest = false;
+        }
+
         bool Arrived => !m_Agent.pathPending && m_Agent.remainingDistance <= m_Agent.stoppingDistance + 0.3f;
+
+        /// <summary>몸을 그쪽으로 돌린다 (길찾기가 몸을 돌리지 않을 때).</summary>
+        void FaceToward(Vector3 point, float dt, float degPerSec = 420f)
+        {
+            Vector3 flat = point - transform.position;
+            flat.y = 0f;
+            if (flat.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(flat), dt * degPerSec);
+        }
 
         // ── 매 프레임 ────────────────────────────
 
@@ -320,16 +404,21 @@ namespace Dollcov.Game
             switch (Current)
             {
                 case State.Patrol: UpdatePatrol(); break;
-                case State.Investigate: UpdateInvestigate(); break;
+                case State.Investigate: UpdateInvestigate(dt); break;
                 case State.Combat: UpdateCombat(dt); break;
-                case State.Search: UpdateSearch(); break;
+                case State.Search: UpdateSearch(dt); break;
             }
 
+            float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
+            CheckStuck(dt, speed);
+
+            // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
+            SetCrouched(m_WantCrouch && speed < 0.8f);
             Visual.SetMoveVelocity(m_Agent.velocity);
-            Visual.SetAiming(Current == State.Combat && m_TargetVisible);
+            Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
+                && (m_TargetVisible || m_Hunting || m_Peeking));
 
             // 발소리 (빠를수록 크고 잦다)
-            float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
             if (speed > 0.5f)
             {
                 m_StepTimer -= dt * (speed / 3.2f);
@@ -357,6 +446,10 @@ namespace Dollcov.Game
                     m_NextDodge = Time.time + 1.5f;
                     if (Random.value < 0.25f * m_Skill + 0.2f) return; // 늦게 알아챔
                     if (d.sqrMagnitude < 0.01f) d = transform.right;
+                    m_WantCrouch = false;
+                    ReleaseCover();
+                    m_DodgeUntil = Time.time + 1.6f;
+                    if (Current == State.Combat) m_Agent.speed = Mathf.Max(m_Agent.speed, RunSpeed);
                     SetDestination(transform.position + d.normalized * 7f);
                     return;
                 }
@@ -391,19 +484,41 @@ namespace Dollcov.Game
             }
         }
 
-        void UpdateInvestigate()
+        void UpdateInvestigate(float dt)
         {
-            if (Arrived || Time.time > m_StateUntil) EnterSearch();
+            if (Time.time < m_MoveAfter)
+            {
+                // 멈춰서 소리 난 쪽을 바라본다
+                FaceToward(m_LookAt, dt, 300f);
+                return;
+            }
+            if (!m_HasDest) MoveTo(m_LookAt);
+            if ((Arrived && !m_Agent.pathPending) || Time.time > m_StateUntil) EnterSearch();
         }
 
-        void UpdateSearch()
+        void UpdateSearch(float dt)
         {
             if (Time.time > m_StateUntil) { EnterPatrol(); SetDestination(m_Home); return; }
-            if (Time.time < m_WaitUntil) return;
+            if (Time.time < m_WaitUntil)
+            {
+                // 멈춘 동안 둘레를 둘러본다
+                FaceToward(m_LookAt, dt, 160f);
+                return;
+            }
+            if (m_SearchMove)
+            {
+                m_SearchMove = false;
+                SetDestination(m_LastKnown + Random.insideUnitSphere * 9f);
+                return;
+            }
             if (Arrived)
             {
-                m_WaitUntil = Time.time + Random.Range(0.8f, 2.5f);
-                SetDestination(m_LastKnown + Random.insideUnitSphere * 9f);
+                // 멈춰 둘러본 뒤 근처 다른 곳으로. 마지막 자리에 닿으면 조금 더 오래 둘러본다
+                m_WaitUntil = Time.time + (m_SearchFirst ? Random.Range(1.8f, 3f) : Random.Range(0.8f, 2.5f));
+                m_SearchFirst = false;
+                m_SearchMove = true;
+                var look = Quaternion.Euler(0, Random.Range(-150f, 150f), 0) * transform.forward;
+                m_LookAt = transform.position + look * 5f;
             }
         }
 
@@ -425,98 +540,34 @@ namespace Dollcov.Game
                 UpdateBomber();
                 return;
             }
-
-            Vector3 toTarget = m_Target.transform.position - transform.position;
-            float dist = toTarget.magnitude;
-
-            if (m_TargetVisible)
+            if (Kind == EnemyKind.Sniper)
             {
-                Vector3 flat = new Vector3(toTarget.x, 0, toTarget.z);
-                if (flat.sqrMagnitude > 0.01f)
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(flat), dt * 420f);
-
-                if (Kind == EnemyKind.Sniper)
-                {
-                    // 저격수는 거의 움직이지 않고, 너무 가까우면 물러난다
-                    if (dist < 12f && Time.time >= m_NextStrafe)
-                    {
-                        m_NextStrafe = Time.time + 2f;
-                        SetDestination(transform.position - flat.normalized * 8f);
-                    }
-                    else if (dist >= 12f && m_Agent.hasPath && Arrived) m_Agent.ResetPath();
-                }
-                else if (Time.time < m_CoverUntil)
-                {
-                    // 엄폐 중: 자리를 지킨다
-                }
-                else if (Time.time >= m_NextCover && (m_Gun.IsReloading || m_Gun.Item.LoadedAmmo == 0
-                         || Health.Total < Health.TotalMax * 0.45f) && TryTakeCover(m_Target.ChestPosition))
-                {
-                    m_CoverUntil = Time.time + Random.Range(2.5f, 4.5f);
-                    m_NextCover = Time.time + Random.Range(6f, 10f);
-                }
-                else if (Time.time >= m_NextStrafe)
-                {
-                    float preferred = Mathf.Clamp(m_Gun.Stats.Range * 0.4f, 6f, 24f);
-                    m_NextStrafe = Time.time + Random.Range(1.2f, 2.8f);
-                    Vector3 side = Vector3.Cross(Vector3.up, flat.normalized) * (Random.value < 0.5f ? -1f : 1f);
-                    Vector3 dest;
-                    if (dist > preferred + 5f) dest = transform.position + flat.normalized * 5f + side * 2f;
-                    else if (dist < 4f) dest = transform.position - flat.normalized * 4f + side * 2f;
-                    else dest = transform.position + side * Random.Range(2f, 4.5f);
-                    SetDestination(dest);
-                }
-
-                TryShoot(dist);
+                UpdateSniper(dt);
+                return;
             }
-            else
-            {
-                float lost = Time.time - m_LastSeen;
-                // 정예는 숨은 상대에게 수류탄을 던진다
-                if (m_Grenades > 0 && lost > 1.5f && lost < 8f && Time.time >= m_NextGrenade)
-                {
-                    float gd = Vector3.Distance(transform.position, m_LastKnown);
-                    if (gd > 6f && gd < 18f)
-                    {
-                        m_Grenades--;
-                        m_NextGrenade = Time.time + 8f;
-                        var stats = ItemDatabase.Get("thr_frag").Throwable;
-                        Grenade.Throw(this, transform.position + Vector3.up * 1.5f + transform.forward * 0.4f, m_LastKnown, stats);
-                        Visual.Kick();
-                    }
-                }
-                if (lost > 1.2f && Kind != EnemyKind.Sniper && Time.time >= m_CoverUntil)
-                {
-                    m_Agent.updateRotation = true;
-                    SetDestination(m_LastKnown);
-                    if (Arrived || lost > 9f) EnterSearch();
-                }
-                else if (lost > 12f) EnterSearch();
-                if (m_Gun.Item.LoadedAmmo < m_Gun.Stats.MagazineSize / 2) m_Gun.StartReload(n => n, 999);
-            }
+            UpdateTactics(dt);
         }
 
-        /// <summary>상대에게서 보이지 않는 가까운 자리로 옮긴다. 찾았으면 true.</summary>
-        bool TryTakeCover(Vector3 threat)
+        /// <summary>저격수: 거의 움직이지 않고, 너무 가까우면 물러난다.</summary>
+        void UpdateSniper(float dt)
         {
-            Vector3 best = Vector3.zero;
-            float bestD = float.MaxValue;
-            for (int i = 0; i < 14; i++)
+            Vector3 toTarget = m_Target.transform.position - transform.position;
+            float dist = toTarget.magnitude;
+            Vector3 flat = new Vector3(toTarget.x, 0, toTarget.z);
+            if (m_TargetVisible)
             {
-                float ang = Random.Range(0f, 360f);
-                float r = Random.Range(3.5f, 10f);
-                var p = transform.position + Quaternion.Euler(0, ang, 0) * Vector3.forward * r;
-                if (!NavMesh.SamplePosition(p, out var hit, 2f, NavMesh.AllAreas)) continue;
-                var eye = hit.position + Vector3.up * 1.35f;
-                if (Ballistics.ClearLine(eye, threat)) continue;
-                // 상대 쪽으로 다가가는 자리는 피한다
-                float d = Vector3.Distance(hit.position, transform.position) + Mathf.Max(0f, 8f - Vector3.Distance(hit.position, threat)) * 2f;
-                if (d < bestD) { bestD = d; best = hit.position; }
+                FaceToward(m_Target.transform.position, dt);
+                if (dist < 12f && Time.time >= m_NextStrafe)
+                {
+                    m_NextStrafe = Time.time + 2f;
+                    SetDestination(transform.position - flat.normalized * 8f);
+                }
+                else if (dist >= 12f && m_Agent.hasPath && Arrived) StopMoving();
+                TryShoot(dist);
+                return;
             }
-            if (bestD == float.MaxValue) return false;
-            m_Agent.updateRotation = false;
-            SetDestination(best);
-            return true;
+            if (Time.time - m_LastSeen > 12f) EnterSearch();
+            if (m_Gun.Item.LoadedAmmo < m_Gun.Stats.MagazineSize / 2 && m_Gun.StartReload(n => n, 999)) Sfx.Reload(m_Gun, Visual, transform, false);
         }
 
         void UpdateRusher()
@@ -600,6 +651,7 @@ namespace Dollcov.Game
         void TryShoot(float dist)
         {
             if (Time.time < m_ReactAt || Time.time < m_NextShot) return;
+            if (m_Crouched) return; // 웅크려 숨은 동안은 쏘지 않는다 (일어서서 쏜다)
             if (m_Gun.IsReloading) return;
             if (m_Gun.Item.LoadedAmmo <= 0)
             {
@@ -610,8 +662,8 @@ namespace Dollcov.Game
             m_Gun.Trigger(false, false, out _);
 
             var s = m_Gun.Stats;
-            float errDeg = Mathf.Lerp(8f, 1.8f, Mathf.Clamp01(m_SightTime / 2.5f)) / Mathf.Max(0.4f, m_Skill);
-            if (Kind == EnemyKind.Sniper) errDeg *= Mathf.Lerp(1.2f, 0.35f, Mathf.Clamp01(m_SightTime / 3f));
+            bool moving = m_Agent.velocity.sqrMagnitude > 1f;
+            float errDeg = EnemyTactics.AimError(m_SightTime, m_Skill, Kind == EnemyKind.Sniper, GameSettings.EnemyAimErrorMul, moving);
             var targetActor = m_Target;
             Vector3 aim = Random.value < 0.08f * m_Skill ? targetActor.EyePosition : targetActor.ChestPosition;
             if (targetActor is PlayerController pc)
@@ -620,7 +672,6 @@ namespace Dollcov.Game
                 if (pc.IsCrouching) errDeg *= 1.15f;
             }
             if (RaidWorld.Current != null && RaidWorld.Current.IsNight) errDeg *= 1.3f;
-            errDeg *= GameSettings.EnemyAimErrorMul;
             float errMeters = Mathf.Tan(errDeg * Mathf.Deg2Rad) * dist;
             aim += Random.insideUnitSphere * errMeters;
 
@@ -648,9 +699,11 @@ namespace Dollcov.Game
             if (attacker == null || attacker == this) return;
             m_LastKnown = attacker.transform.position;
             m_LastSeen = Time.time;
+            m_LastHurt = Time.time;
+            if (Current == State.Combat) OnHurtInCombat();
             if (Current != State.Combat)
             {
-                EnterCombat(Random.Range(0.25f, 0.6f));
+                EnterCombat(EnemyTactics.ReactionTime(m_Skill, GameSettings.EnemyReactionMul, Random.value, true));
                 Vector3 flat = attacker.transform.position - transform.position;
                 flat.y = 0;
                 if (flat.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(flat);
@@ -661,6 +714,7 @@ namespace Dollcov.Game
         protected override void OnDeath(Actor killer)
         {
             Noise.Emitted -= OnNoise;
+            ReleaseCover();
             if (Kind == EnemyKind.Bomber && !m_Exploded) Detonate();
             if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
             m_Agent.enabled = false;
