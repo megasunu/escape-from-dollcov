@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, perfh: 은신처 항목별 비용)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -258,6 +258,42 @@ const SOUND_STEPS = [
   ['shot', 'sound_end'],
 ];
 
+// 프레임 점검 (perf): 지도마다 출격해 화질 낮음·보통·높음에서 프레임 간격(requestAnimationFrame)을 잰다.
+// 처음 한 번 공장으로 출격해(출격할 때 저장된다) 저장 파일을 만든 뒤 경험치를 크게 올려(모든 지도 열림) 다시 불러온다. 지도마다 처음부터 다시 불러온다.
+// 소프트웨어 그리기라 절대값보다 같은 조건끼리의 비교가 중요하다. 'fps' 단계가 [이름, 잴 시간(ms)] 결과를 출력한다.
+const PERF_CARDS = [[0, '공장'], [1, '주택가'], [2, '항구'], [3, '숲'], [4, '밤 공장']];
+const PERF_STEPS = [['fps', '시작 화면 (보통)', 8000], ['click', 241, 376], ['wait', 4000]];
+for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', '은신처 ' + gn, 10000]);
+PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 4000], ['xp'], ['reload']);
+for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process.env.PERF_MAPS.split(',').includes(String(c))) : PERF_CARDS)) {
+  PERF_STEPS.push(['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
+    ['click', [293, 546, 799, 1052, 1306][c], 731], ['wait', 22000], ['shot', 'perf_' + c]);
+  for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', n + ' ' + gn, 10000]);
+  PERF_STEPS.push(['gfx', 1], ['kdown', 'w'], ['fps', n + ' 보통 걷기', 6000], ['kup', 'w'], ['reload']);
+}
+
+// 밤 지도 (night): 경험치를 올려 밤 공장에 출격해 길 위를 가까이·멀리 찍는다 (가로등 둘레, 길 위 붉은 조각 확인용).
+const NIGHT_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 4000], ['xp'], ['reload'],
+  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 1306, 731], ['wait', 22000], ['shot', 'night_01'],
+  ['zoom', -6], ['wait', 1500], ['shot', 'night_02_far'], ['key', 'w', 3000], ['wait', 1000], ['shot', 'night_03_walk'],
+  ['key', 'd', 3000], ['wait', 1000], ['shot', 'night_04_walk'], ['zoom', 9], ['wait', 1500], ['shot', 'night_05_near'],
+  ['key', 's', 4000], ['wait', 1000], ['shot', 'night_06_near'], ['zoom', -9], ['key', 'a', 5000], ['wait', 1000], ['shot', 'night_07'],
+  ['key', 'w', 5000], ['wait', 1000], ['shot', 'night_08']];
+
+// 항목별 비용 (perfx): 공장(또는 PERF_MAP 번호의 지도)에 출격해 화질 보통에서 그리기 항목을 하나씩 끄며 잰다 (개발용 TestToggle).
+// 저장 파일이 없으면 공장만 열려 있으므로 PERF_MAP 을 쓰려면 먼저 perf 를 한 번 돌려 둔다 (같은 브라우저 저장소가 아니면 다시 열어야 함).
+const PERFX_STEPS = [['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
+  ['click', [293, 546, 799, 1052, 1306][Number(process.env.PERF_MAP || 0)], 731], ['wait', 22000], ['fps', '그대로', 10000]];
+for (const t of ['shadow', 'aa', 'lights', 'props', 'actors', 'fx', 'hud', 'world'])
+  PERFX_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 10000], ['toggle', 'reset'], ['wait', 1500]);
+PERFX_STEPS.push(['toggle', 'shadow=0,aa=0,lights=0'], ['wait', 1500], ['fps', '그림자·다중 표본·조명 끔', 10000], ['toggle', 'reset']);
+
+// 은신처 항목별 비용 (perfh): 시작 화면과 은신처 창고 탭을 화질 보통에서 재고, 그리기 항목을 하나씩 끈다.
+const PERFH_STEPS = [['gfx', 1], ['wait', 2000], ['fps', '시작 화면', 8000], ['click', 241, 376], ['wait', 4000], ['fps', '은신처 그대로', 8000]];
+for (const t of ['hud', 'room', 'doll', 'pointshadow', 'shadow', 'aa', 'lights'])
+  PERFH_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 8000], ['toggle', 'reset'], ['wait', 1500]);
+PERFH_STEPS.push(['gfx', 0], ['wait', 2000], ['fps', '은신처 낮음', 8000], ['gfx', 2], ['wait', 2000], ['fps', '은신처 높음', 8000]);
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1200 }, deviceScaleFactor: Number(process.env.SCALE || 1) });
@@ -332,7 +368,7 @@ const SOUND_STEPS = [
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -350,6 +386,30 @@ const SOUND_STEPS = [
       S.starts = 0; S.silent = 0; S.killed = 0; S.kinds = {}; S.peak = 0; S.clip = 0; S.active = 0; S.ticks = 0;
       return r;
     }));
+    else if (st[0] === 'fps') console.log(st[1] + ': ' + await page.evaluate((ms) => new Promise((res) => {   // 프레임 간격 재기
+      const t = []; const t0 = performance.now();
+      const f = (now) => { t.push(now); if (now - t0 < ms) requestAnimationFrame(f); else {
+        const d = []; for (let i = 1; i < t.length; i++) d.push(t[i] - t[i - 1]);
+        const s = [...d].sort((a, b) => a - b), q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))] || 0;
+        const avg = d.reduce((a, b) => a + b, 0) / Math.max(1, d.length);
+        res(`프레임 ${d.length}개, 평균 ${avg.toFixed(1)}ms (${(1000 / Math.max(1, avg)).toFixed(1)}fps), 중간 ${q(0.5).toFixed(1)}, 95% ${q(0.95).toFixed(1)}, 최대 ${q(1).toFixed(1)}ms`);
+      } };
+      requestAnimationFrame(f);
+    }), st[2]));
+    else if (st[0] === 'xp') console.log('경험치 올리기: ' + await page.evaluate(() => new Promise((res) => {   // 저장 파일의 경험치를 크게 (모든 지도 열기)
+      const req = indexedDB.open('/idbfs');
+      req.onerror = () => res('열기 실패');
+      req.onsuccess = () => {
+        const st = req.result.transaction('FILE_DATA', 'readwrite').objectStore('FILE_DATA');
+        const kr = st.getAllKeys();
+        kr.onsuccess = () => {
+          const key = kr.result.find(k => String(k).endsWith('profile.json'));
+          if (!key) return res('저장 파일 없음');
+          const g = st.get(key);
+          g.onsuccess = () => { const v = g.result; v.contents = new TextEncoder().encode(new TextDecoder().decode(v.contents).replace(/"xp":\s*\d+/, '"xp": 50000000')); v.timestamp = new Date(); st.put(v, key).onsuccess = () => res('됨'); };
+        };
+      };
+    })));
     else if (st[0] === 'reload') {   // 처음부터 다시 불러오기 (시작 화면으로)
       await page.reload();
       for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await page.evaluate(() => { const b = document.querySelector('#unity-loading-bar'); return !b || b.style.display === 'none'; })) break; }
@@ -370,6 +430,7 @@ const SOUND_STEPS = [
     else if (st[0] === 'hurt') await page.evaluate(() => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHurt', ''));
     else if (st[0] === 'tp') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTeleport', a), st[1]);   // 주인공을 "x,z" 로
     else if (st[0] === 'gfx') await page.evaluate((g) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestGraphics', String(g)), st[1]);   // 화질 0·1·2
+    else if (st[0] === 'toggle') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestToggle', a), st[1]);   // 그리기 항목 끄고 켜기
     else if (st[0] === 'slow') await page.evaluate((k) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTimeScale', String(k)), st[1]);
     else if (st[0] === 'wall') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestWall', x + ',' + y), [st[1], st[2]]);
     else if (st[0] === 'blast') await page.evaluate(([x, y]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestBlast', x + ',' + y), [st[1], st[2]]);

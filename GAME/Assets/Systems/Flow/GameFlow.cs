@@ -222,6 +222,85 @@ namespace Dollcov.Game
             pl.TestInvulnerable = true;
         }
 
+        readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Renderer>> m_TestHidden =
+            new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Renderer>>();
+        readonly System.Collections.Generic.List<Light> m_TestLights = new System.Collections.Generic.List<Light>();
+        readonly System.Collections.Generic.List<(Light l, LightShadows s)> m_TestShadowed = new System.Collections.Generic.List<(Light, LightShadows)>();
+
+        /// <summary>
+        /// 개발용 (화면 찍기 도구의 프레임 점검): 그리기 항목을 잠시 끄고 켜서 어디에 시간이 드는지 잰다.
+        /// "이름=0" 은 끄기, "이름=1" 은 다시 켜기, 쉼표로 여럿. 이름: shadow(해 그림자), aa(다중 표본), lights(해 말고 모든 조명),
+        /// pointshadow(점 조명 그림자), props(소품), actors(인형들), fx(효과), world(지역 전체), hud(화면 표시판·은신처 화면),
+        /// room(은신처 방), doll(은신처 미리보기 인형). "reset" 은 모두 되돌린다.
+        /// </summary>
+        public void TestToggle(string spec)
+        {
+            if (string.IsNullOrEmpty(spec)) return;
+            foreach (var part in spec.Split(','))
+            {
+                var kv = part.Split('=');
+                string name = kv[0].Trim();
+                bool on = kv.Length > 1 && kv[1].Trim() == "1";
+                if (name == "reset")
+                {
+                    foreach (var k in new System.Collections.Generic.List<string>(m_TestHidden.Keys)) TestHide(k, true);
+                    foreach (var l in m_TestLights) if (l != null) l.enabled = true;
+                    m_TestLights.Clear();
+                    if (m_Sun != null) m_Sun.shadows = LightShadows.Soft;
+                    if (m_Hud != null) m_Hud.enabled = true;
+                    if (m_Hideout != null && m_Title == null) m_Hideout.HideUi = false;
+                    foreach (var (l, sh) in m_TestShadowed) if (l != null) l.shadows = sh;
+                    m_TestShadowed.Clear();
+                    SceneLighting.ApplyQuality();
+                    continue;
+                }
+                switch (name)
+                {
+                    case "shadow": if (m_Sun != null) m_Sun.shadows = on ? LightShadows.Soft : LightShadows.None; break;
+                    case "aa": if (on) SceneLighting.ApplyQuality(); else QualitySettings.antiAliasing = 0; break;
+                    case "hud":
+                        if (m_Hud != null) m_Hud.enabled = on;
+                        if (m_Hideout != null) m_Hideout.HideUi = !on;
+                        break;
+                    case "pointshadow":
+                        if (on) { foreach (var (l, sh) in m_TestShadowed) if (l != null) l.shadows = sh; m_TestShadowed.Clear(); }
+                        else foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                                if (l != m_Sun && l.shadows != LightShadows.None) { m_TestShadowed.Add((l, l.shadows)); l.shadows = LightShadows.None; }
+                        break;
+                    case "lights":
+                        if (on) { foreach (var l in m_TestLights) if (l != null) l.enabled = true; m_TestLights.Clear(); }
+                        else foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                                if (l != m_Sun && l.enabled) { l.enabled = false; m_TestLights.Add(l); }
+                        break;
+                    default: TestHide(name, on); break;
+                }
+            }
+        }
+
+        void TestHide(string name, bool show)
+        {
+            if (show)
+            {
+                if (m_TestHidden.TryGetValue(name, out var list)) foreach (var r in list) if (r != null) r.enabled = true;
+                m_TestHidden.Remove(name);
+                return;
+            }
+            if (m_TestHidden.ContainsKey(name)) return;
+            var hide = new System.Collections.Generic.List<Renderer>();
+            void Add(Transform t) { if (t != null) foreach (var r in t.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hide.Add(r); } }
+            var world = RaidWorld.Current != null ? RaidWorld.Current.transform : null;
+            if (name == "props" && world != null) { foreach (Transform c in world) if (c.name == "소품" || c.name == "나무") Add(c); }
+            else if (name == "actors") foreach (var a in Actor.All) if (a != null) Add(a.transform);
+            else if (name == "fx") { var fx = GameObject.Find("효과"); if (fx != null) Add(fx.transform); }
+            else if (name == "world") Add(world);
+            else if (name == "room" && m_HideoutRoot != null)
+            {
+                foreach (Transform c in m_HideoutRoot.transform) if (c.name != "미리보기") Add(c);
+            }
+            else if (name == "doll" && m_HideoutRoot != null) Add(m_HideoutRoot.transform.Find("미리보기"));
+            m_TestHidden[name] = hide;
+        }
+
         bool TestGround(string at, out Vector3 point)
         {
             point = default;
