@@ -169,7 +169,7 @@ namespace Dollcov.Game
                 {
                     c.RequiredKey = null;
                     Notice.Show("열쇠로 보급고를 열었습니다 (열쇠가 부러졌습니다)", UiStyle.Good);
-                    Sfx.Play2D(Sfx.ReloadEnd);
+                    Sfx.Play2D(Sfx.Equip);
                 }
                 else
                 {
@@ -187,7 +187,7 @@ namespace Dollcov.Game
             m_InventoryOpen = true;
             m_Looting = c;
             m_Inv.Cancel();
-            Sfx.Play2D(Sfx.Pickup, 0.5f);
+            Sfx.Play2D(Sfx.PickUp, 0.8f);
         }
 
         void CloseInventory()
@@ -872,7 +872,7 @@ namespace Dollcov.Game
                 var right = new Rect(W - 40 - Mathf.Max(420, g.Width * C + 60), 60, Mathf.Max(420, g.Width * C + 60), g.Height * C + 130);
                 UiStyle.PanelBox(right, m_Looting.DisplayName);
                 m_Inv.DrawGrid(g, new Vector2(right.x + 30, right.y + 70), "");
-                if (GUI.Button(new Rect(right.x + 30, right.yMax - 46, 180, 34), "모두 가져가기", UiStyle.Button)) TakeAll();
+                if (Sfx.Button(new Rect(right.x + 30, right.yMax - 46, 180, 34), "모두 가져가기", UiStyle.Button)) TakeAll();
                 if (m_Looting.Unrevealed.Count > 0)
                     GUI.Label(new Rect(right.x + 220, right.yMax - 44, right.width - 240, 30), $"<color=#aab>뒤지는 중… 남은 물건 {m_Looting.Unrevealed.Count}개</color>", UiStyle.Small);
             }
@@ -906,15 +906,15 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             var r = new Rect(W / 2 - 220, H / 2 - 170, 440, 340);
             UiStyle.PanelBox(r, "일시 정지");
-            if (GUI.Button(new Rect(r.x + 40, r.y + 70, r.width - 80, 56), "계속하기", UiStyle.BigButton)) SetPaused(false);
-            if (GUI.Button(new Rect(r.x + 40, r.y + 140, r.width - 80, 48), "조작법 보기", UiStyle.Button))
+            if (Sfx.Button(new Rect(r.x + 40, r.y + 70, r.width - 80, 56), "계속하기", UiStyle.BigButton)) SetPaused(false);
+            if (Sfx.Button(new Rect(r.x + 40, r.y + 140, r.width - 80, 48), "조작법 보기", UiStyle.Button))
             {
                 m_ShowHelp = true;
                 m_HelpUntil = Time.unscaledTime + 20f;
                 SetPaused(false);
             }
-            if (GUI.Button(new Rect(r.xMax - 40 - 100, r.y + 8, 100, 26), "설정", UiStyle.Button)) m_SettingsOpen = true;
-            if (GUI.Button(new Rect(r.x + 40, r.y + 200, r.width - 80, 48), "작전 포기 (장비를 잃습니다)", UiStyle.Button))
+            if (Sfx.Button(new Rect(r.xMax - 40 - 100, r.y + 8, 100, 26), "설정", UiStyle.Button)) m_SettingsOpen = true;
+            if (Sfx.Button(new Rect(r.x + 40, r.y + 200, r.width - 80, 48), "작전 포기 (장비를 잃습니다)", UiStyle.Button))
             {
                 SetPaused(false);
                 World.Abandon();

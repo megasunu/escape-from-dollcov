@@ -376,7 +376,7 @@ namespace Dollcov.Game
                 list.Add(new MenuEntry("보험 들기 " + cost.ToString("N0"), () =>
                 {
                     if (Insurance.Insure(P, it)) { Notice.Show(it.Def.Name + " 보험 가입 — 잃어도 60% 확률로 돌아옵니다", UiStyle.Good); Flow.SaveNow(); }
-                    else Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    else { Notice.Show("돈이 부족합니다", UiStyle.Bad); Sfx.Play2D(Sfx.Error); }
                 }));
             }
             if (Repair.CanRepair(it))
@@ -385,7 +385,7 @@ namespace Dollcov.Game
                 list.Add(new MenuEntry("수리 " + rc.ToString("N0"), () =>
                 {
                     if (Repair.Fix(P, it)) { Notice.Show(it.Def.Name + " 수리 완료", UiStyle.Good); Flow.SaveNow(); }
-                    else Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    else { Notice.Show("돈이 부족합니다", UiStyle.Bad); Sfx.Play2D(Sfx.Error); }
                 }));
             }
             var buyer = Flow.BestBuyer(it);
@@ -395,6 +395,7 @@ namespace Dollcov.Game
             {
                 int got = buyer.Sell(P, it);
                 Notice.Show(it.Def.Name + " 판매 +" + got.ToString("N0") + " — " + buyer.Name, UiStyle.Good);
+                Sfx.Play2D(Sfx.Sell);
                 Flow.SaveNow();
             }));
             return list;
@@ -512,7 +513,7 @@ namespace Dollcov.Game
             {
                 var style = (int)m_Tab == i ? UiStyle.TabOn : UiStyle.Tab;
                 var br = new Rect(tx + i * (tw + tg), 13, tw, 44);
-                if (GUI.Button(br, tabs[i], style))
+                if (Sfx.Button(br, tabs[i], style))
                 {
                     m_Tab = (Tab)i;
                     Sfx.Play2D(Sfx.UiClick);
@@ -532,13 +533,13 @@ namespace Dollcov.Game
             UiStyle.Bar(new Rect(lx, 44, 250, 8), (P.Experience - cur) / (float)System.Math.Max(1, next - cur), UiStyle.Accent, new Color(1, 1, 1, 0.12f));
             UiStyle.Frame(new Rect(lx - 1, 43, 252, 10), new Color(1, 1, 1, 0.1f));
 
-            if (GUI.Button(new Rect(W - 396, 13, 180, 44), "걸어 다니기", UiStyle.Button))
+            if (Sfx.Button(new Rect(W - 396, 13, 180, 44), "걸어 다니기", UiStyle.Button))
             {
                 Sfx.Play2D(Sfx.UiClick);
                 m_BodyEd.SaveIfDirty();
                 Flow.EnterWalk();
             }
-            if (GUI.Button(new Rect(W - 204, 10, 184, 50), "출격 ▶", UiStyle.BigButton))
+            if (Sfx.Button(new Rect(W - 204, 10, 184, 50), "출격 ▶", UiStyle.BigButton))
             {
                 m_ChoosingMap = true;
                 Sfx.Play2D(Sfx.UiClick);
@@ -575,7 +576,7 @@ namespace Dollcov.Game
                     UiStyle.Small);
                 if (locked)
                     GUI.Label(new Rect(c.x + 16, c.yMax - 50, c.width - 32, 30), $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
-                else if (GUI.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
+                else if (Sfx.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
                 {
                     m_SelectedMap = m;
                     m_ChoosingMap = false;
@@ -600,7 +601,7 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(opR.x + 34, opR.y, opR.width - 34, opR.height),
                     "임시 대원으로 출격 <color=#aaa>(보급 장비로 나감 · 죽어도 내 장비는 안전 · 살아오면 전부 창고로 · 15분마다)</color>", UiStyle.Small);
             }
-            if (GUI.Button(new Rect(r.xMax - 200, r.yMax - 56, 180, 40), "취소", UiStyle.Button)) m_ChoosingMap = false;
+            if (Sfx.Button(new Rect(r.xMax - 200, r.yMax - 56, 180, 40), "취소", UiStyle.Button)) m_ChoosingMap = false;
         }
 
         static string RewardText(QuestDefinition q)
@@ -651,7 +652,7 @@ namespace Dollcov.Game
                 var b = new Rect(row.xMax - 170, row.y + 12, 160, 42);
                 if (!claimed && done)
                 {
-                    if (GUI.Button(b, "보상 받기", UiStyle.BigButton) && Dailies.Claim(P, i))
+                    if (Sfx.Button(b, "보상 받기", UiStyle.BigButton) && Dailies.Claim(P, i))
                     {
                         Notice.Show("의뢰 완료: " + t.Title + " +" + t.Money.ToString("N0"), UiStyle.Good);
                         Sfx.Play2D(Sfx.Heal);
@@ -660,7 +661,7 @@ namespace Dollcov.Game
                 }
                 else if (!claimed && t.Goal == QuestGoal.Deliver)
                 {
-                    if (GUI.Button(b, $"납품 (창고 {P.Stash.CountOf(t.ItemId)})", UiStyle.Button))
+                    if (Sfx.Button(b, $"납품 (창고 {P.Stash.CountOf(t.ItemId)})", UiStyle.Button))
                     {
                         int got = Dailies.Deliver(P, i);
                         Notice.Show(got > 0 ? $"{got}개 납품" : "창고에 물건이 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
@@ -685,7 +686,7 @@ namespace Dollcov.Game
                 var btn = new Rect(row.xMax - 170, row.y + 38, 160, 42);
                 if (st.Status == QuestStatus.ReadyToClaim)
                 {
-                    if (GUI.Button(btn, "보상 받기", UiStyle.BigButton))
+                    if (Sfx.Button(btn, "보상 받기", UiStyle.BigButton))
                     {
                         int lvBefore = P.Level;
                         if (QuestLogic.Claim(P, q))
@@ -702,7 +703,7 @@ namespace Dollcov.Game
                 {
                     int have = P.Stash.CountOf(q.ItemId);
                     GUI.Label(new Rect(row.xMax - 170, row.y + 8, 160, 24), $"창고에 {have}개", UiStyle.Small);
-                    if (GUI.Button(btn, "납품", UiStyle.Button))
+                    if (Sfx.Button(btn, "납품", UiStyle.Button))
                     {
                         int got = QuestLogic.Deliver(P, q);
                         Notice.Show(got > 0 ? $"{got}개 납품" : "창고에 물건이 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
@@ -786,7 +787,7 @@ namespace Dollcov.Game
                 lvText = CompanionNeedText(st.Type, next.Companion) + lvText;
                 string money = (P.Money >= next.Money ? "<color=#e8c860>" : "<color=#f88>") + next.Money.ToString("N0") + "</color>";
                 GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 360, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
-                if (GUI.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), lv == 0 ? "짓기" : "개선", UiStyle.Button))
+                if (Sfx.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), lv == 0 ? "짓기" : "개선", UiStyle.Button))
                 {
                     var res = HideoutLogic.Upgrade(P, st.Type);
                     Notice.Show(ResultText(res, st.Name + " " + (lv + 1) + "단계 완성"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
@@ -801,7 +802,7 @@ namespace Dollcov.Game
                 if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
                 long pending = HideoutLogic.GeneratorPending(P, now);
                 GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
-                if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
+                if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
                 {
                     long got = HideoutLogic.CollectGenerator(P, now);
                     Notice.Show($"발전기 수익 +{got:N0}", UiStyle.Good);
@@ -814,7 +815,7 @@ namespace Dollcov.Game
                 if (P.GardenSince < 0) { HideoutLogic.StartGarden(P); Flow.SaveNow(); }
                 int pending = HideoutLogic.GardenPending(P);
                 GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCap(lv)}</color>", UiStyle.RightLabel);
-                if (GUI.Button(cb, "거두기", UiStyle.Button) && pending > 0)
+                if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
                 {
                     int got = HideoutLogic.CollectGarden(P);
                     Notice.Show(got > 0 ? $"작물 {got}번 수확" : "창고에 자리가 없습니다", got > 0 ? UiStyle.Good : UiStyle.Warn);
@@ -845,7 +846,7 @@ namespace Dollcov.Game
                        + (keeper != null && CompanionLogic.PairFriends(P, keeper.Id, rc.Partner) ? " <color=#9cf>(친한 사이 +1)</color>" : "") + " · ";
             }
             GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), coop + CostText(rc.Inputs), UiStyle.Tiny);
-            if (unlocked && GUI.Button(new Rect(row.xMax - 130, row.y + 6, 120, 36), "제작", UiStyle.Button))
+            if (unlocked && Sfx.Button(new Rect(row.xMax - 130, row.y + 6, 120, 36), "제작", UiStyle.Button))
             {
                 var res = HideoutLogic.Craft(P, rc);
                 Notice.Show(ResultText(res, outDef.Name + " 제작 완료"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
@@ -876,7 +877,7 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(row.x + 14, row.y + 4, row.width - 200, 24), owned ? "<b>" + d.Name + "</b>" : "<color=#777>??? (아직 찾지 못한 유물)</color>", UiStyle.Small);
                     GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24),
                         $"<color=#aaa>연구실 {need}단계에서 해독 · 경험치 {RelicLogic.XpFor(P, d)}</color>", UiStyle.Tiny);
-                    if (owned && GUI.Button(new Rect(row.xMax - 130, row.y + 12, 120, 40), "해독", UiStyle.Button))
+                    if (owned && Sfx.Button(new Rect(row.xMax - 130, row.y + 12, 120, 40), "해독", UiStyle.Button))
                     {
                         var res = RelicLogic.Decode(P, d);
                         if (res == RelicLogic.Result.Ok) { Notice.Show(d.Name + " 해독 — 기록을 읽었습니다", UiStyle.Good); Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
@@ -910,7 +911,7 @@ namespace Dollcov.Game
             else
             {
                 GUI.Label(new Rect(x, y, w - 170, 24), "<color=#e8c860>최고 등급 · 출격 지원 동료 +1명 · 사진 찍기 열림</color>", UiStyle.Tiny);
-                if (GUI.Button(new Rect(r.xMax - 180, r.y + 6, 164, 34), "사진 찍기", UiStyle.Button)) TakePhoto();
+                if (Sfx.Button(new Rect(r.xMax - 180, r.y + 6, 164, 34), "사진 찍기", UiStyle.Button)) TakePhoto();
             }
             y += 24;
             var cozyText = new System.Text.StringBuilder("아늑함 효과: ");
@@ -931,7 +932,7 @@ namespace Dollcov.Game
                 for (int i = 1; i <= 4; i++)
                 {
                     var b = (Branch)i;
-                    if (GUI.Button(new Rect(x + (i - 1) * (bw + 10), y, bw, 34), DwellingLogic.BranchNames[i], br == b ? UiStyle.TabOn : UiStyle.Button))
+                    if (Sfx.Button(new Rect(x + (i - 1) * (bw + 10), y, bw, 34), DwellingLogic.BranchNames[i], br == b ? UiStyle.TabOn : UiStyle.Button))
                     {
                         var res = DwellingLogic.ChooseBranch(P, b);
                         if (res == DwellingLogic.Result.Ok) { Notice.Show(DwellingLogic.BranchNames[i] + " 가지 — " + DwellingLogic.BranchEffects[i], UiStyle.Good, 4f); Flow.SaveNow(); }
@@ -969,9 +970,9 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(10, ly + 24, row.width - 110, 22), sub, UiStyle.Tiny);
                     if (restored)
                     {
-                        if (GUI.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "보기", UiStyle.Button)) m_SelectedRoom = room.Id;
+                        if (Sfx.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "보기", UiStyle.Button)) m_SelectedRoom = room.Id;
                     }
-                    else if (open && GUI.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "되찾기", UiStyle.Button))
+                    else if (open && Sfx.Button(new Rect(row.xMax - 96, ly + 6, 90, 34), "되찾기", UiStyle.Button))
                     {
                         var res = DwellingLogic.Restore(P, room);
                         if (res == DwellingLogic.Result.Ok) { m_SelectedRoom = room.Id; Notice.Show(room.Name + "을(를) 되찾았습니다", UiStyle.Good); Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
@@ -999,7 +1000,7 @@ namespace Dollcov.Game
                 var oc = owner != null ? CompanionDatabase.Get(owner) : null;
                 string taste = oc != null ? $"  <color=#aaa>좋아하는 주제: {DwellingDatabase.GetTheme(oc.LikedTheme)?.Name} · 귀환마다 신뢰도 +{DwellingLogic.RoomTrust(P, oc)}</color>" : "";
                 GUI.Label(new Rect(rx, gy, rw, 24), "방 주인: <b>" + (oc != null ? oc.Name : "없음") + "</b>" + taste, UiStyle.Small);
-                if (GUI.Button(new Rect(rx, gy + 28, 200, 36), "주인 바꾸기 ▶", UiStyle.Button))
+                if (Sfx.Button(new Rect(rx, gy + 28, 200, 36), "주인 바꾸기 ▶", UiStyle.Button))
                 {
                     // 합류한 동료를 차례로 돌며 고른다 (끝나면 비움)
                     var joined = new List<string>();
@@ -1072,14 +1073,14 @@ namespace Dollcov.Game
                 if (CompanionLogic.IsJoined(P, viewing.Id))
                 {
                     var vs = CompanionLogic.StateOf(P, viewing.Id);
-                    if (GUI.Button(new Rect(bar.xMax - 510, bar.y + 50, 156, 50), vs.TalkRaid == P.Stats.Raids ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(viewing);
+                    if (Sfx.Button(new Rect(bar.xMax - 510, bar.y + 50, 156, 50), vs.TalkRaid == P.Stats.Raids ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(viewing);
                     var vg = CompanionLogic.FindLikedGift(P, viewing);
                     bool vgifted = vs.GiftRaid == P.Stats.Raids;
                     GUI.enabled = vg != null && !vgifted;
-                    if (GUI.Button(new Rect(bar.xMax - 340, bar.y + 50, 156, 50), vgifted ? "선물 (완료)" : vg != null ? "선물: " + vg.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(viewing, vg);
+                    if (Sfx.Button(new Rect(bar.xMax - 340, bar.y + 50, 156, 50), vgifted ? "선물 (완료)" : vg != null ? "선물: " + vg.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(viewing, vg);
                     GUI.enabled = true;
                 }
-                if (GUI.Button(new Rect(bar.xMax - 170, bar.y + 50, 156, 50), "돌아가기", UiStyle.Button))
+                if (Sfx.Button(new Rect(bar.xMax - 170, bar.y + 50, 156, 50), "돌아가기", UiStyle.Button))
                 {
                     m_ViewCompanion = null;
                     Sfx.Play2D(Sfx.UiClick);
@@ -1116,7 +1117,7 @@ namespace Dollcov.Game
                     int heard = CompanionLogic.PairHeard(P, x.Id);
                     string friends = heard >= CompanionLogic.FriendTalks ? "  <color=#9cf>친한 사이</color>" : $"  <color=#888>친해지기까지 {CompanionLogic.FriendTalks - heard}번</color>";
                     GUI.Label(new Rect(14, y + 8, content.width - 200, 26), $"{a?.Name} · {b?.Name}  <color=#aaa>{x.Relation}</color>" + friends, UiStyle.Small);
-                    if (GUI.Button(new Rect(content.width - 130, y + 2, 120, 36), "듣기", UiStyle.Button))
+                    if (Sfx.Button(new Rect(content.width - 130, y + 2, 120, 36), "듣기", UiStyle.Button))
                     {
                         m_PairShown = CompanionLogic.NextTalk(P, x);
                         CompanionLogic.HearPair(P, x);
@@ -1143,7 +1144,7 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(row.x + 14, row.y + 78, row.width - 220, 48), "<color=#ccc>" + c.Hint + "</color>", UiStyle.Tiny);
                     GUI.Label(new Rect(row.x + 14, row.y + 128, row.width - 220, 24), "조건: " + JoinConditionText(c), UiStyle.Tiny);
                     GUI.enabled = meet;
-                    if (GUI.Button(new Rect(bx, row.y + 40, 160, 46), c.Join == CompanionJoin.Rescue ? "고쳐서 데려오기" : "함께 지내기", UiStyle.Button))
+                    if (Sfx.Button(new Rect(bx, row.y + 40, 160, 46), c.Join == CompanionJoin.Rescue ? "고쳐서 데려오기" : "함께 지내기", UiStyle.Button))
                     {
                         var res = CompanionLogic.Join(P, c);
                         if (res == CompanionLogic.Result.Ok)
@@ -1186,26 +1187,26 @@ namespace Dollcov.Game
                     if (CompanionLogic.CanSupport(P, c))
                     {
                         bool picked = P.SupportPicks.Contains(c.Id);
-                        if (GUI.Button(new Rect(bx - 170, row.y + 8, 160, 40), picked ? "지원 동료 ✔" : "지원 동료로", picked ? UiStyle.TabOn : UiStyle.Button))
+                        if (Sfx.Button(new Rect(bx - 170, row.y + 8, 160, 40), picked ? "지원 동료 ✔" : "지원 동료로", picked ? UiStyle.TabOn : UiStyle.Button))
                         {
                             CompanionLogic.TogglePick(P, c);
                             Flow.SaveNow();
                         }
                     }
-                    if (GUI.Button(new Rect(bx, row.y + 146, 160, 36), "모습 보기", UiStyle.Button))
+                    if (Sfx.Button(new Rect(bx, row.y + 146, 160, 36), "모습 보기", UiStyle.Button))
                     {
                         m_ViewCompanion = c.Id;
                         m_PreviewYaw = 0f;
                         Sfx.Play2D(Sfx.UiClick);
                     }
                     bool talked = st.TalkRaid == P.Stats.Raids;
-                    if (GUI.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(c);
+                    if (Sfx.Button(new Rect(bx, row.y + 8, 160, 40), talked ? "대화 (완료)" : "대화", UiStyle.Button)) TalkTo(c);
                     var gift = CompanionLogic.FindLikedGift(P, c);
                     bool gifted = st.GiftRaid == P.Stats.Raids;
                     GUI.enabled = gift != null && !gifted;
-                    if (GUI.Button(new Rect(bx, row.y + 54, 160, 40), gifted ? "선물 (완료)" : gift != null ? "선물: " + gift.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(c, gift);
+                    if (Sfx.Button(new Rect(bx, row.y + 54, 160, 40), gifted ? "선물 (완료)" : gift != null ? "선물: " + gift.Def.ShortName : "선물할 것 없음", UiStyle.Button)) GiftTo(c, gift);
                     GUI.enabled = true;
-                    if (CompanionLogic.StoryOpen(P, c) && GUI.Button(new Rect(bx, row.y + 100, 160, 40), "의뢰 물건 건네기", UiStyle.Button))
+                    if (CompanionLogic.StoryOpen(P, c) && Sfx.Button(new Rect(bx, row.y + 100, 160, 40), "의뢰 물건 건네기", UiStyle.Button))
                     {
                         var res = CompanionLogic.CompleteStory(P, c);
                         if (res == CompanionLogic.Result.Ok)
@@ -1278,9 +1279,9 @@ namespace Dollcov.Game
                 var plan = m_RebuyPlan;
                 var br = new Rect(r.x + 20, r.yMax - 118, r.width - 40, 44);
                 string label = $"지난 장비 다시 사기  {UiStyle.Money(plan.Total)}" + (plan.Missing.Count > 0 ? $"  (못 사는 것 {plan.Missing.Count}개)" : "");
-                if (GUI.Button(br, label, UiStyle.Button))
+                if (Sfx.Button(br, label, UiStyle.Button))
                 {
-                    if (plan.Total > P.Money) Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    if (plan.Total > P.Money) { Notice.Show("돈이 부족합니다", UiStyle.Bad); Sfx.Play2D(Sfx.Error); }
                     else if (Rebuy.Execute(P, plan))
                     {
                         Notice.Show("지난 장비를 다시 샀습니다" + (plan.Missing.Count > 0 ? " (못 산 것: " + string.Join(", ", plan.Missing) + ")" : ""), UiStyle.Good, 5f);
@@ -1303,7 +1304,7 @@ namespace Dollcov.Game
             var r = new Rect(W - g.Width * C - 70, 90, g.Width * C + 50, visible * C + 90);
             UiStyle.PanelBox(r, $"창고  ({g.Items.Count}개 · {UiStyle.Money(g.TotalValue())})");
             m_StashRow = m_Inv.DrawGrid(g, new Vector2(r.x + 20, r.y + 60), "휠로 넘기기", m_StashRow, visible);
-            if (GUI.Button(new Rect(r.xMax - 110, r.y + 30, 90, 26), "정리", UiStyle.Button) && !m_Inv.IsDragging)
+            if (Sfx.Button(new Rect(r.xMax - 110, r.y + 30, 90, 26), "정리", UiStyle.Button) && !m_Inv.IsDragging)
             {
                 if (g.Sort()) { Sfx.Play2D(Sfx.UiClick); Flow.SaveNow(); }
                 else Notice.Show("정리할 자리가 부족합니다", UiStyle.Warn);
@@ -1454,7 +1455,7 @@ namespace Dollcov.Game
             {
                 var b = new Rect(r.x + 100 + i * 190, r.y + 6, 180, 32);
                 bool on = i == m_TraderIndex;
-                if (GUI.Button(b, traders[i].Name, on ? UiStyle.TabOn : UiStyle.Tab)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
+                if (Sfx.Button(b, traders[i].Name, on ? UiStyle.TabOn : UiStyle.Tab)) { m_TraderIndex = i; m_TraderScroll = Vector2.zero; Sfx.Play2D(Sfx.UiClick); }
             }
             Trader.Restock(P, GameFlow.NowUnix);
             long restockIn = System.Math.Max(0, P.RestockAt - GameFlow.NowUnix);
@@ -1501,11 +1502,11 @@ namespace Dollcov.Game
                 if (o.Stock > 0)
                     GUI.Label(new Rect(row.xMax - 470, row.y + 12, 130, 26), left > 0 ? $"<color=#aaa>재고 {left}</color>" : "<color=#f77>품절</color>", UiStyle.RightLabel);
                 GUI.Label(new Rect(row.xMax - 330, row.y + 12, 180, 26), (afford ? "<color=#e8c860>" : "<color=#a55>") + o.Price.ToString("N0") + "</color>", UiStyle.RightLabel);
-                if (left > 0 && GUI.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
+                if (left > 0 && Sfx.Button(new Rect(row.xMax - 130, row.y + 8, 120, 36), "구매", UiStyle.Button))
                 {
                     var res = tr.Buy(P, o);
-                    if (res == Trader.BuyResult.Ok) { Notice.Show(def.Name + " 구매 — 창고로 보냈습니다", UiStyle.Good); Sfx.Play2D(Sfx.Pickup); Flow.SaveNow(); }
-                    else if (res == Trader.BuyResult.NoMoney) Notice.Show("돈이 부족합니다", UiStyle.Bad);
+                    if (res == Trader.BuyResult.Ok) { Notice.Show(def.Name + " 구매 — 창고로 보냈습니다", UiStyle.Good); Sfx.Play2D(Sfx.Buy); Flow.SaveNow(); }
+                    else if (res == Trader.BuyResult.NoMoney) { Notice.Show("돈이 부족합니다", UiStyle.Bad); Sfx.Play2D(Sfx.Error); }
                     else if (res == Trader.BuyResult.LowLevel) Notice.Show("등급이 부족합니다", UiStyle.Bad);
                     else if (res == Trader.BuyResult.LowLoyalty) Notice.Show("신뢰도가 부족합니다", UiStyle.Bad);
                     else if (res == Trader.BuyResult.OutOfStock) Notice.Show("품절입니다. 재입고를 기다리세요", UiStyle.Warn);
@@ -1523,14 +1524,14 @@ namespace Dollcov.Game
             var r = new Rect(W / 2 - 260, H / 2 - 110, 520, 220);
             UiStyle.PanelBox(r, "처음부터 다시 시작할까요?");
             GUI.Label(new Rect(r.x + 20, r.y + 50, r.width - 40, 60), "돈, 창고, 기록이 모두 사라집니다.", UiStyle.Label);
-            if (GUI.Button(new Rect(r.x + 20, r.yMax - 60, 230, 44), "초기화", UiStyle.BigButton))
+            if (Sfx.Button(new Rect(r.x + 20, r.yMax - 60, 230, 44), "초기화", UiStyle.BigButton))
             {
                 Flow.ResetProfile();
                 m_Inv.Cancel();
                 m_ConfirmReset = false;
                 m_StashRow = 0;
             }
-            if (GUI.Button(new Rect(r.xMax - 250, r.yMax - 60, 230, 44), "취소", UiStyle.Button)) m_ConfirmReset = false;
+            if (Sfx.Button(new Rect(r.xMax - 250, r.yMax - 60, 230, 44), "취소", UiStyle.Button)) m_ConfirmReset = false;
         }
 
         void DrawConfirmNoWeapon(float W, float H)
@@ -1539,8 +1540,8 @@ namespace Dollcov.Game
             var r = new Rect(W / 2 - 260, H / 2 - 110, 520, 220);
             UiStyle.PanelBox(r, "무기 없이 출격할까요?");
             GUI.Label(new Rect(r.x + 20, r.y + 50, r.width - 40, 60), "주무기와 보조무기 칸이 비어 있습니다.", UiStyle.Label);
-            if (GUI.Button(new Rect(r.x + 20, r.yMax - 60, 230, 44), "그래도 출격", UiStyle.BigButton)) { m_ConfirmNoWeapon = false; Launch(); }
-            if (GUI.Button(new Rect(r.xMax - 250, r.yMax - 60, 230, 44), "취소", UiStyle.Button)) m_ConfirmNoWeapon = false;
+            if (Sfx.Button(new Rect(r.x + 20, r.yMax - 60, 230, 44), "그래도 출격", UiStyle.BigButton)) { m_ConfirmNoWeapon = false; Launch(); }
+            if (Sfx.Button(new Rect(r.xMax - 250, r.yMax - 60, 230, 44), "취소", UiStyle.Button)) m_ConfirmNoWeapon = false;
         }
 
         void DrawResult(float W, float H)
@@ -1566,7 +1567,7 @@ namespace Dollcov.Game
             if (o.Operator && o.Survived) body += "\n<color=#7f7>가져온 물건을 모두 창고에 넣었습니다</color>" + (o.OperatorSold > 0 ? $" (자리가 없어 {UiStyle.Money(o.OperatorSold)}에 판매)" : "");
             body += $"\n<color=#f9c>경험치 +{o.XpGained:N0}</color>" + (o.LeveledUp ? $"  <color=#ff8><b>{P.Level}등급 달성!</b></color>" : "");
             GUI.Label(new Rect(r.x + 120, r.y + 150, r.width - 240, 230), o.MapName + "\n" + body, UiStyle.Label);
-            if (GUI.Button(new Rect(r.x + r.width / 2 - 150, r.yMax - 90, 300, 60), "은신처로", UiStyle.BigButton))
+            if (Sfx.Button(new Rect(r.x + r.width / 2 - 150, r.yMax - 90, 300, 60), "은신처로", UiStyle.BigButton))
             {
                 m_Result = null;
                 Sfx.Play2D(Sfx.UiClick);

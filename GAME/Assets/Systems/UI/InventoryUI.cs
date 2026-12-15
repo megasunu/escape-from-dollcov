@@ -125,6 +125,7 @@ namespace Dollcov.Game
                         {
                             m_Drag = it;
                             m_DragRot = it.Rotated;
+                            Sfx.Play2D(Sfx.PickUp);
                             m_Grab = new Vector2(Mathf.Floor((mouse.x - r.x) / Cell) + 0.5f, Mathf.Floor((mouse.y - r.y) / Cell) + 0.5f);
                             e.Use();
                         }
@@ -137,7 +138,7 @@ namespace Dollcov.Game
                 }
             }
 
-            if (quick != null && QuickMove != null && QuickMove(quick, g)) Sfx.Play2D(Sfx.UiClick);
+            if (quick != null && QuickMove != null && QuickMove(quick, g)) Sfx.Play2D(Sfx.Drop);
 
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && area.Contains(mouse))
             {
@@ -233,7 +234,7 @@ namespace Dollcov.Game
             }
             ReturnOverflowAmmo(gun, PlaceAnywhere);
             Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + " 장착");
-            Sfx.Play2D(Sfx.ReloadEnd);
+            Sfx.Play2D(Sfx.Equip);
             return true;
         }
 
@@ -288,7 +289,7 @@ namespace Dollcov.Game
                 }
                 else m_Drag.Owner?.MarkChanged();
                 g.MarkChanged();
-                Sfx.Play2D(Sfx.UiClick);
+                Sfx.Play2D(Sfx.Drop);
                 return;
             }
             CellUnder(g, pos, rowOffset, mouse, out int cx, out int cy);
@@ -296,7 +297,7 @@ namespace Dollcov.Game
             var fromSlot = Loadout?.SlotOf(m_Drag);
             if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
             g.TryPlace(m_Drag, cx, cy, m_DragRot);
-            Sfx.Play2D(Sfx.UiClick);
+            Sfx.Play2D(Sfx.Drop);
         }
 
         // ── 장비 칸 ─────────────────────────────
@@ -332,13 +333,14 @@ namespace Dollcov.Game
                     {
                         if (e.button == 0 && (e.control || e.command))
                         {
-                            if (QuickMove != null && QuickMove(it, null)) Sfx.Play2D(Sfx.UiClick);
+                            if (QuickMove != null && QuickMove(it, null)) Sfx.Play2D(Sfx.Drop);
                             e.Use();
                         }
                         else if (e.button == 0)
                         {
                             m_Drag = it;
                             m_DragRot = false;
+                            Sfx.Play2D(Sfx.PickUp);
                             m_Grab = new Vector2(0.5f, 0.5f);
                             e.Use();
                         }
@@ -372,7 +374,7 @@ namespace Dollcov.Game
 
             if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
             var old = Loadout.Equip(slot, item);
-            if (old == null) { Sfx.Play2D(Sfx.UiClick); return; }
+            if (old == null) { Sfx.Play2D(Sfx.Equip); return; }
 
             bool placed = false;
             if (fromSlot.HasValue && Loadout.Accepts(fromSlot.Value, old.Def)) { Loadout.Equip(fromSlot.Value, old); placed = true; }
@@ -387,7 +389,7 @@ namespace Dollcov.Game
                 Notice.Show("원래 장비를 둘 자리가 없습니다", UiStyle.Warn);
                 return;
             }
-            Sfx.Play2D(Sfx.UiClick);
+            Sfx.Play2D(Sfx.Equip);
         }
 
         // ── 마무리 (끌기 미리 보기, 설명창, 메뉴) ──
@@ -426,7 +428,7 @@ namespace Dollcov.Game
                 UiStyle.Frame(mr, UiStyle.Accent);
                 for (int i = 0; i < m_Menu.Count; i++)
                 {
-                    if (GUI.Button(new Rect(mr.x + 4, mr.y + 4 + i * 34, mw - 8, 32), m_Menu[i].Label, UiStyle.Button))
+                    if (Sfx.Button(new Rect(mr.x + 4, mr.y + 4 + i * 34, mw - 8, 32), m_Menu[i].Label, UiStyle.Button))
                     {
                         var act = m_Menu[i].Act;
                         m_Menu = null;

@@ -44,16 +44,16 @@ namespace Dollcov.Game
 
             // 단추: 같은 너비로 세로로 쌓는다
             const float BW = 440;
-            if (GUI.Button(new Rect(x, y, BW, 68), "은신처로", UiStyle.BigButton)) { Sfx.Play2D(Sfx.UiClick); Flow.EnterHideoutFromTitle(); }
+            if (Sfx.Button(new Rect(x, y, BW, 68), "은신처로", UiStyle.BigButton)) { Sfx.Play2D(Sfx.UiClick); Flow.EnterHideoutFromTitle(); }
             y += 68 + 8;
             var p = Flow != null ? Flow.Profile : null;
             if (p != null)
                 GUI.Label(new Rect(x + 2, y, BW, 24),
                     $"<color=#8a8c99><size=15>{p.Name} · {p.Level}등급 · 출격 {p.Stats.Raids}번 · <color=#c8b560>{UiStyle.Money(p.Money)}</color></size></color>", UiStyle.Small);
             y += 44;
-            if (GUI.Button(new Rect(x, y, BW, 52), "설정", UiStyle.Button)) { Sfx.Play2D(Sfx.UiClick); m_Settings = true; }
+            if (Sfx.Button(new Rect(x, y, BW, 52), "설정", UiStyle.Button)) { Sfx.Play2D(Sfx.UiClick); m_Settings = true; }
             y += 62;
-            if (!WebBridge.IsBrowser && GUI.Button(new Rect(x, y, BW, 52), "끝내기", UiStyle.Button))
+            if (!WebBridge.IsBrowser && Sfx.Button(new Rect(x, y, BW, 52), "끝내기", UiStyle.Button))
             {
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.isPlaying = false;

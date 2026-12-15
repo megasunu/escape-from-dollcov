@@ -198,7 +198,7 @@ namespace Dollcov.Game
             for (int i = 0; i < s_TabNames.Length; i++)
             {
                 var style = Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (GUI.Button(new Rect(r.x + i * (w + 6), r.y, w, r.height), s_TabNames[i], style) && Tab != i)
+                if (Sfx.Button(new Rect(r.x + i * (w + 6), r.y, w, r.height), s_TabNames[i], style) && Tab != i)
                 {
                     Tab = i;
                     m_LeftScroll = m_RightScroll = Vector2.zero;
@@ -265,7 +265,7 @@ namespace Dollcov.Game
                 bool odd = GUI.Toggle(new Rect(r.x + 110, y + 6, 24, 24), B.OddEye, GUIContent.none);
                 GUI.Label(new Rect(r.x + 136, y + 4, 110, 28), "오드아이", UiStyle.Label);
                 if (odd != B.OddEye) { m_FocusRegion = rg.Id; Change(b => b.SetOddEye(odd)); }
-                if (B.OddEye && GUI.Button(new Rect(r.x + 250, y + 2, 150, 32), "좌우 바꾸기", UiStyle.Button)) Change(b => b.SwapIris());
+                if (B.OddEye && Sfx.Button(new Rect(r.x + 250, y + 2, 150, 32), "좌우 바꾸기", UiStyle.Button)) Change(b => b.SwapIris());
                 GUI.Label(new Rect(r.x + 410, y + 6, r.width - 410, 26), B.OddEye ? "<color=#99a>눈동자를 좌우 따로</color>" : "<color=#99a>양쪽 같은 눈동자</color>", UiStyle.Small);
                 y += 44;
                 if (B.OddEye)
@@ -288,7 +288,7 @@ namespace Dollcov.Game
                     for (int i = 0; i < p.Labels.Length; i++)
                     {
                         var b = new Rect(r.x + 120 + i * 82, y, 78, 26);
-                        if (GUI.Button(b, "<size=15>" + p.Labels[i] + "</size>", Pick((int)v == i))) { int k = i; m_FocusRegion = rg.Id; Change(x => x.SetParam(p.Key, k)); }
+                        if (Sfx.Button(b, "<size=15>" + p.Labels[i] + "</size>", Pick((int)v == i))) { int k = i; m_FocusRegion = rg.Id; Change(x => x.SetParam(p.Key, k)); }
                     }
                 }
                 else
@@ -318,7 +318,7 @@ namespace Dollcov.Game
             {
                 var b = new Rect(r.x + 110 + (i % perRow) * 128, y + (i / perRow) * (ShapeH + 4), 122, ShapeH);
                 var s = shapes[i];
-                if (GUI.Button(b, "<size=16>" + s.Name + "</size>", Pick(s.Id == current))) pick(s.Id);
+                if (Sfx.Button(b, "<size=16>" + s.Name + "</size>", Pick(s.Id == current))) pick(s.Id);
             }
             return y + Mathf.Max(1, (shapes.Count + perRow - 1) / perRow) * (ShapeH + 4);
         }
@@ -381,7 +381,7 @@ namespace Dollcov.Game
             if (none != null)
             {
                 var b = new Rect(x, sy, 60, 30);
-                if (GUI.Button(b, "<size=13>" + none + "</size>", Pick(current < 0))) pick(-1);
+                if (Sfx.Button(b, "<size=13>" + none + "</size>", Pick(current < 0))) pick(-1);
                 x += 66;
             }
             foreach (var c in LookDatabase.Colors(slot))
@@ -390,7 +390,7 @@ namespace Dollcov.Game
                 var b = new Rect(x, sy, 34, 30);
                 UiStyle.Fill(b, Mats.Hex(c.Rgb));
                 if (c.Rgb == current) UiStyle.Frame(b, Color.white, 3);
-                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) pick(c.Rgb);
+                if (Sfx.Button(b, GUIContent.none, GUIStyle.none)) pick(c.Rgb);
                 x += 40;
             }
             return y + 66;
@@ -421,10 +421,10 @@ namespace Dollcov.Game
 
             // 칠하기 도구
             float bw = (w - 18) / 4f;
-            if (GUI.Button(new Rect(x, y, bw, 30), "<size=15>모두 칠하기</size>", UiStyle.Button)) Change(b => b.PaintAll(art));
-            if (GUI.Button(new Rect(x + (bw + 6), y, bw, 30), "<size=15>" + BodyPreset.HandNames[hand] + "만</size>", UiStyle.Button)) Change(b => b.PaintHand(hand, art));
-            if (GUI.Button(new Rect(x + (bw + 6) * 2, y, bw, 30), "<size=15>반대 손에 복사</size>", UiStyle.Button)) Change(b => b.MirrorNails(hand));
-            if (GUI.Button(new Rect(x + (bw + 6) * 3, y, bw, 30), "<size=15>무작위</size>", UiStyle.Button)) Randomize(RandomNails);
+            if (Sfx.Button(new Rect(x, y, bw, 30), "<size=15>모두 칠하기</size>", UiStyle.Button)) Change(b => b.PaintAll(art));
+            if (Sfx.Button(new Rect(x + (bw + 6), y, bw, 30), "<size=15>" + BodyPreset.HandNames[hand] + "만</size>", UiStyle.Button)) Change(b => b.PaintHand(hand, art));
+            if (Sfx.Button(new Rect(x + (bw + 6) * 2, y, bw, 30), "<size=15>반대 손에 복사</size>", UiStyle.Button)) Change(b => b.MirrorNails(hand));
+            if (Sfx.Button(new Rect(x + (bw + 6) * 3, y, bw, 30), "<size=15>무작위</size>", UiStyle.Button)) Randomize(RandomNails);
             y += 38;
 
             var view = new Rect(r.x + 8, y, r.width - 16, r.yMax - 218 - y);
@@ -460,7 +460,7 @@ namespace Dollcov.Game
             for (int i = 0; i < opts.Count; i++)
             {
                 var b = new Rect(66 + (i % perRow) * 102, y + (i / perRow) * 34, 98, 30);
-                if (GUI.Button(b, "<size=14>" + opts[i].Name + "</size>", Pick(opts[i].Id == (current ?? "")))) pick(opts[i].Id);
+                if (Sfx.Button(b, "<size=14>" + opts[i].Name + "</size>", Pick(opts[i].Id == (current ?? "")))) pick(opts[i].Id);
             }
             return y + Mathf.Max(1, (opts.Count + perRow - 1) / perRow) * 34 + 6;
         }
@@ -497,7 +497,7 @@ namespace Dollcov.Game
                 var nail = new Rect(fr.x + fr.width * 0.14f, fr.y + 4, fr.width * 0.72f, Mathf.Min(fr.height * 0.36f, 46f) * Mathf.Lerp(0.85f, 1.25f, Mathf.InverseLerp(0.7f, 1.6f, B.Param("nails.length"))));
                 DrawNail2D(nail, B.Nails[idx], skin);
                 if (idx == m_Finger) UiStyle.Frame(new Rect(fr.x - 3, fr.y - 3, fr.width + 6, fr.height + 6), UiStyle.Accent, 3);
-                if (GUI.Button(fr, GUIContent.none, GUIStyle.none)) { m_Finger = idx; Sfx.Play2D(Sfx.UiClick); }
+                if (Sfx.Button(fr, GUIContent.none, GUIStyle.none)) { m_Finger = idx; Sfx.Play2D(Sfx.UiClick); }
             }
         }
 
@@ -563,7 +563,7 @@ namespace Dollcov.Game
                 var b = new Rect(x + 100 + i * 58, y, 50, 34);
                 UiStyle.Fill(b, DollVisual.OutfitColors[i]);
                 if (P.OutfitColorIndex == i) UiStyle.Frame(b, Color.white, 3);
-                if (GUI.Button(b, GUIContent.none, GUIStyle.none)) { P.OutfitColorIndex = i; m_DirtyAt = Time.unscaledTime; }
+                if (Sfx.Button(b, GUIContent.none, GUIStyle.none)) { P.OutfitColorIndex = i; m_DirtyAt = Time.unscaledTime; }
             }
             GUI.Label(new Rect(x + 100, y + 38, 400, 24), DollVisual.OutfitColorNames[P.OutfitColorIndex % DollVisual.OutfitColorNames.Length], UiStyle.Small);
             y += 74;
@@ -571,14 +571,14 @@ namespace Dollcov.Game
             for (int i = 0; i < DollVisual.AccessoryNames.Length; i++)
             {
                 var b = new Rect(x + 100 + (i % 4) * 124, y + (i / 4) * 38, 118, 32);
-                if (GUI.Button(b, DollVisual.AccessoryNames[i], Pick(P.AccessoryIndex == i))) { P.AccessoryIndex = i; m_DirtyAt = Time.unscaledTime; }
+                if (Sfx.Button(b, DollVisual.AccessoryNames[i], Pick(P.AccessoryIndex == i))) { P.AccessoryIndex = i; m_DirtyAt = Time.unscaledTime; }
             }
             y += 96;
             GUI.Label(new Rect(x, y + 4, 120, 26), "이름", UiStyle.Label);
             var newName = GUI.TextField(new Rect(x + 100, y, 240, 32), P.Name, 12, UiStyle.TextField);
             if (newName != P.Name) { P.Name = newName; m_DirtyAt = Time.unscaledTime; }
             y += 60;
-            if (GUI.Button(new Rect(x, y, 220, 36), "처음부터 다시", UiStyle.Button)) m_Reset();
+            if (Sfx.Button(new Rect(x, y, 220, 36), "처음부터 다시", UiStyle.Button)) m_Reset();
         }
 
         // ── 저장 칸, 무작위, 되돌리기 ─────────────────────────────
@@ -592,12 +592,12 @@ namespace Dollcov.Game
             string regionName = R.Get(m_FocusRegion)?.Name ?? "부위";
             bool body = Tab < TabNails;
             GUI.enabled = body;
-            if (GUI.Button(new Rect(x + 80, y, bw, 30), "<size=14>" + regionName + "만</size>", UiStyle.Button))
+            if (Sfx.Button(new Rect(x + 80, y, bw, 30), "<size=14>" + regionName + "만</size>", UiStyle.Button))
                 Randomize(b => RandomRegion(b, R.Get(m_FocusRegion)));
-            if (GUI.Button(new Rect(x + 80 + bw + 6, y, bw, 30), "<size=14>" + (body ? R.GroupNames[Tab] : "탭") + " 전체</size>", UiStyle.Button))
+            if (Sfx.Button(new Rect(x + 80 + bw + 6, y, bw, 30), "<size=14>" + (body ? R.GroupNames[Tab] : "탭") + " 전체</size>", UiStyle.Button))
                 Randomize(b => RandomGroup(b, (BodyGroup)Tab));
             GUI.enabled = true;
-            if (GUI.Button(new Rect(x + 80 + (bw + 6) * 2, y, bw, 30), "<size=14>몸 전체</size>", UiStyle.Button))
+            if (Sfx.Button(new Rect(x + 80 + (bw + 6) * 2, y, bw, 30), "<size=14>몸 전체</size>", UiStyle.Button))
                 Randomize(b => { for (int g = 0; g < 4; g++) RandomGroup(b, (BodyGroup)g); });
             y += 40;
 
@@ -609,14 +609,14 @@ namespace Dollcov.Game
                 bool has = !string.IsNullOrEmpty(P.BodySlots[i]);
                 UiStyle.Fill(new Rect(sx, y, sw, 70), new Color(1, 1, 1, 0.05f));
                 GUI.Label(new Rect(sx + 6, y + 2, sw, 22), "<size=13>" + (i + 1) + "번 " + (has ? "<color=#9c9>저장됨</color>" : "<color=#777>비어 있음</color>") + "</size>", UiStyle.Small);
-                if (GUI.Button(new Rect(sx + 4, y + 30, sw / 2 - 6, 34), "<size=14>저장</size>", UiStyle.Button))
+                if (Sfx.Button(new Rect(sx + 4, y + 30, sw / 2 - 6, 34), "<size=14>저장</size>", UiStyle.Button))
                 {
                     P.BodySlots[i] = B.ToText();
                     m_DirtyAt = Time.unscaledTime;
                     Notice.Show((i + 1) + "번 칸에 저장했습니다", UiStyle.Good);
                 }
                 GUI.enabled = has;
-                if (GUI.Button(new Rect(sx + sw / 2 + 2, y + 30, sw / 2 - 6, 34), "<size=14>불러오기</size>", UiStyle.Button))
+                if (Sfx.Button(new Rect(sx + sw / 2 + 2, y + 30, sw / 2 - 6, 34), "<size=14>불러오기</size>", UiStyle.Button))
                 {
                     PushUndo();
                     P.Body = BodyPreset.Parse(P.BodySlots[i]);
@@ -625,8 +625,8 @@ namespace Dollcov.Game
                 GUI.enabled = true;
             }
             y += 82;
-            if (GUI.Button(new Rect(x, y, 160, 34), "<size=15>되돌리기 (" + m_Undo.Count + ")</size>", UiStyle.Button)) Undo();
-            if (GUI.Button(new Rect(x + 170, y, 160, 34), "<size=15>기본 모습</size>", UiStyle.Button)) { PushUndo(); P.Body = BodyPreset.PlayerDefault(); m_DirtyAt = Time.unscaledTime; }
+            if (Sfx.Button(new Rect(x, y, 160, 34), "<size=15>되돌리기 (" + m_Undo.Count + ")</size>", UiStyle.Button)) Undo();
+            if (Sfx.Button(new Rect(x + 170, y, 160, 34), "<size=15>기본 모습</size>", UiStyle.Button)) { PushUndo(); P.Body = BodyPreset.PlayerDefault(); m_DirtyAt = Time.unscaledTime; }
         }
 
         // ── 미리보기 조작 (가운데 아래) ─────────────────────────────
@@ -642,9 +642,9 @@ namespace Dollcov.Game
                 var b = new Rect(r.x + 64 + i * (bw + 6), r.y + 8, bw, 34);
                 if (Skeleton)
                 {
-                    if (GUI.Button(b, s_Layers[i], (int)Layer == i ? UiStyle.TabOn : UiStyle.Tab)) Layer = (SkeletonView.Layer)i;
+                    if (Sfx.Button(b, s_Layers[i], (int)Layer == i ? UiStyle.TabOn : UiStyle.Tab)) Layer = (SkeletonView.Layer)i;
                 }
-                else if (GUI.Button(b, views[i], (int)Focus == i ? UiStyle.TabOn : UiStyle.Tab)) Focus = (View)i;
+                else if (Sfx.Button(b, views[i], (int)Focus == i ? UiStyle.TabOn : UiStyle.Tab)) Focus = (View)i;
             }
             if (Skeleton)
             {
@@ -652,7 +652,7 @@ namespace Dollcov.Game
                 for (int i = 0; i < s_SkelViews.Length; i++)
                 {
                     var b = new Rect(r.x + 64 + i * 66, r.y + 52, 62, 30);
-                    if (GUI.Button(b, "<size=15>" + s_SkelViews[i] + "</size>", (int)SkelFocus == i ? UiStyle.TabOn : UiStyle.Tab)) SkelFocus = (SkelView)i;
+                    if (Sfx.Button(b, "<size=15>" + s_SkelViews[i] + "</size>", (int)SkelFocus == i ? UiStyle.TabOn : UiStyle.Tab)) SkelFocus = (SkelView)i;
                 }
                 string info = Layer == SkeletonView.Layer.Bone
                     ? "실제 모형 " + SkeletonReal + "개 · 삼각형 " + SkeletonTriangles.ToString("N0") + "\n자료: BodyParts3D (CC BY 4.0)"
