@@ -71,6 +71,24 @@ namespace Dollcov.Core.Items
             return true;
         }
 
+        /// <summary>
+        /// 이 물건이 (같은 종류 묶음에 합치는 것까지 쳐서) 통째로 들어가는가. 바꾸지는 않는다.
+        /// TryAdd 는 일부만 합치고 실패할 수 있으므로, 일부만 들어가면 안 되는 곳(사기 등)은 이것을 먼저 본다.
+        /// </summary>
+        public bool CanFit(ItemInstance item)
+        {
+            if (item == null) return false;
+            if (Accept != null && !Accept(item)) return false;
+            if (item.Def.IsStackable)
+            {
+                int room = 0;
+                foreach (var other in m_Items)
+                    if (other != item && other.Def == item.Def && other.Count < other.Def.MaxStack) room += other.Def.MaxStack - other.Count;
+                if (room >= item.Count) return true;
+            }
+            return FindFreeSpot(item, out _, out _, out _);
+        }
+
         public bool FindFreeSpot(ItemInstance item, out int x, out int y, out bool rotated)
         {
             for (int pass = 0; pass < 2; pass++)

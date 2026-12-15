@@ -19,15 +19,12 @@ namespace Dollcov.Game
         public bool Conditional => Cost > 0 || NoBackpack;
 
         /// <summary>조건 설명 (없으면 빈 문자열).</summary>
-        public string ConditionText => Cost > 0 ? $"통행료 {Cost:N0}" : NoBackpack ? "배낭 불가" : "";
+        public string ConditionText => m_CondText ??= Core.Progress.Extraction.ConditionText(Cost, NoBackpack);
+        string m_CondText;
 
         /// <summary>지금 이 대원이 이곳으로 나갈 수 없는 까닭 (나갈 수 있으면 null).</summary>
         public string BlockReason(PlayerController p, long money)
-        {
-            if (NoBackpack && p.Loadout.Get(Core.Profile.EquipSlot.Backpack) != null) return "배낭을 메고는 지나갈 수 없습니다";
-            if (Cost > 0 && money < Cost) return $"통행료 {Cost:N0}이(가) 모자랍니다";
-            return null;
-        }
+            => Core.Progress.Extraction.BlockReason(Cost, NoBackpack, p.Loadout.Get(Core.Profile.EquipSlot.Backpack) != null, money);
 
         public static ExtractionPoint Create(Transform parent, Vector3 pos, string name)
         {

@@ -46,7 +46,12 @@ namespace Dollcov.Core.Profile
         {
             if (item != null && !Accepts(slot, item.Def)) throw new InvalidOperationException("이 칸에 넣을 수 없는 물건입니다.");
             var old = Slots[(int)slot];
+            if (old == item) return null; // 이미 그 칸에 있다
             item?.Owner?.Remove(item);
+            // 다른 장비 칸에 끼워져 있던 물건이면 그 칸을 비운다 (한 물건이 두 칸에 동시에 있지 않게)
+            if (item != null)
+                for (int i = 0; i < Slots.Length; i++)
+                    if (Slots[i] == item) Slots[i] = null;
             Slots[(int)slot] = item;
             return old;
         }

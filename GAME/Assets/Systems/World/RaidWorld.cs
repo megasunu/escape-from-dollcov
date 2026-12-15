@@ -54,7 +54,7 @@ namespace Dollcov.Game
         float m_DropAt = -1f;
 
         public const float HalfSize = 75f;
-        public const float ExtractSeconds = 7f;
+        public const float ExtractSeconds = Core.Progress.Extraction.Seconds;
 
         public MapDefinition Map { get; private set; }
         public string MapName => Map.Name;
@@ -229,7 +229,7 @@ namespace Dollcov.Game
                 bool paid = RI(0, 2) == 0;
                 var cp = FreeSpot(new Vector3(sx * 56f, 0, sz * 56f));
                 var ce = ExtractionPoint.Create(t, cp, paid ? "밀수꾼의 뒷길" : "좁은 배수관");
-                if (paid) ce.Cost = 5000 + 2500 * Map.Danger; else ce.NoBackpack = true;
+                if (paid) ce.Cost = Core.Progress.Extraction.TollFor(Map.Danger); else ce.NoBackpack = true;
                 ce.SetActive(true);
                 Extractions.Add(ce);
             }
@@ -1175,9 +1175,10 @@ namespace Dollcov.Game
                 m_ExtractTimer += dt;
                 int sec = Mathf.FloorToInt(m_ExtractTimer);
                 if (sec > m_LastBeep) { m_LastBeep = sec; Sfx.Play2D(Sfx.Beep, 0.6f); }
-                if (m_ExtractTimer >= ExtractSeconds)
+                if (Core.Progress.Extraction.Done(m_ExtractTimer)
+                    && Core.Progress.Extraction.TryPay(m_Profile.Money, ExtractingAt.Cost, out long after))
                 {
-                    if (ExtractingAt.Cost > 0) m_Profile.Money -= ExtractingAt.Cost;
+                    m_Profile.Money = after;
                     End(true, ExtractingAt.DisplayName + "(으)로 탈출 성공" + (ExtractingAt.Cost > 0 ? $" (통행료 {ExtractingAt.Cost:N0})" : ""));
                 }
             }

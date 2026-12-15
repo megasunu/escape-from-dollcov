@@ -58,6 +58,7 @@ static class Program
         SkeletonTests();
         TacticsTests();
         SaveGuardTests();
+        RuleGapTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1432,6 +1433,113 @@ static class Program
             var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(lp));
             Check(back.Money == 5000 && back.Loadout.Get(EquipSlot.Primary) != null && back.Stash.CountOf("ammo_9") == 30, "예전 저장을 새 형식으로 다시 저장");
         }
+    }
+
+
+    // 물건 이동·사고팔기·탈출 판정에서 검사가 비어 있던 곳
+    static void RuleGapTests()
+    {
+        // 장비 칸 사이 이동: 한 물건이 두 칸에 동시에 있으면 안 된다
+        var lo = new Loadout();
+        var pistol = ItemDatabase.Create("wpn_p9");
+        if (pistol == null) foreach (var d in ItemDatabase.All) if (d.Weapon != null && d.Width <= 2) { pistol = ItemDatabase.Create(d.Id); break; }
+        lo.Equip(EquipSlot.Primary, pistol);
+        lo.Equip(EquipSlot.Secondary, pistol);
+        Check(lo.Get(EquipSlot.Secondary) == pistol && lo.Get(EquipSlot.Primary) == null, "다른 칸으로 옮기면 원래 칸은 빔");
+        Check(lo.Equip(EquipSlot.Secondary, pistol) == null && lo.Get(EquipSlot.Secondary) == pistol, "같은 칸에 다시 끼우기");
+        var grid = new GridInventory(4, 4);
+        var mk = ItemDatabase.Create("wpn_mk");
+        grid.TryAdd(mk);
+        lo.Equip(EquipSlot.Primary, mk);
+        Check(mk.Owner == null && grid.Items.Count == 0, "격자에서 장비 칸으로 옮기면 격자에서 빠짐");
+        bool threw = false;
+        try { lo.Equip(EquipSlot.Helmet, ItemDatabase.Create("val_core")); } catch (InvalidOperationException) { threw = true; }
+        Check(threw, "맞지 않는 칸에는 끼울 수 없음");
+
+        // 묶음 합치기: 일부만 들어가면 남은 수가 그대로 남는다
+        var tight = new GridInventory(1, 1);
+        var a9 = ItemDatabase.Create("ammo_9", 50);
+        tight.TryAdd(a9);
+        var more = ItemDatabase.Create("ammo_9", 30);
+        Check(!tight.CanFit(more), "가득 찬 격자에 통째로는 안 들어감");
+        Check(!tight.TryAdd(more) && a9.Count == 60 && more.Count == 20, "일부만 합쳐지고 남은 수가 남음");
+        Check(tight.CanFit(ItemDatabase.Create("ammo_9", 1)) == false, "다 찬 묶음에는 더 못 넣음");
+        var roomy = new GridInventory(2, 1);
+        roomy.TryAdd(ItemDatabase.Create("ammo_9", 50));
+        Check(roomy.CanFit(ItemDatabase.Create("ammo_9", 30)), "합치고 남은 것은 빈 칸에");
+        Check(roomy.TryAdd(ItemDatabase.Create("ammo_9", 30)) && roomy.CountOf("ammo_9") == 80, "합치고 빈 칸에 놓기");
+
+        // 사기: 창고가 꽉 찼을 때 기존 묶음에 일부만 합쳐져 공짜로 얻는 일이 없어야 한다
+        var mira = TraderDatabase.Get("mira");
+        TraderOffer ammoOffer = null;
+        foreach (var t in TraderDatabase.All)
+            foreach (var o in t.Offers)
+            {
+                var d = ItemDatabase.Get(o.ItemId);
+                if (ammoOffer == null && d != null && d.IsStackable && o.RequiredLevel <= 1 && o.RequiredLoyalty <= 1 && o.Count > 1) { ammoOffer = o; mira = t; }
+            }
+        Check(ammoOffer != null, "묶음 물건을 파는 상인");
+        if (ammoOffer != null)
+        {
+            var bp = PlayerProfile.CreateNew();
+            bp.Money = 10_000_000;
+            bp.Stash.Clear();
+            var def = ItemDatabase.Get(ammoOffer.ItemId);
+            // 창고를 다른 물건으로 채우고, 한 칸에만 거의 찬 묶음을 둔다
+            var part = ItemDatabase.Create(def.Id, def.MaxStack - 1);
+            bp.Stash.TryAdd(part);
+            while (bp.Stash.TryAdd(ItemDatabase.Create("val_core"))) { }
+            long money = bp.Money;
+            int had = bp.Stash.CountOf(def.Id);
+            var res = mira.Buy(bp, ammoOffer);
+            Check(res == Trader.BuyResult.NoSpace && bp.Stash.CountOf(def.Id) == had && bp.Money == money, "자리가 없으면 일부도 받지 않고 돈도 그대로");
+        }
+        // 판매 목록의 묶음 수는 한 묶음에 들어가야 한다 (넘치면 산 수보다 적게 받는다)
+        foreach (var t in TraderDatabase.All)
+            foreach (var o in t.Offers)
+            {
+                var d = ItemDatabase.Get(o.ItemId);
+                Check(d != null && o.Count >= 1 && o.Count <= d.MaxStack, "판매 묶음 수 " + t.Id + ":" + o.ItemId);
+                Check(o.Price > 0, "판매 값 " + t.Id + ":" + o.ItemId);
+            }
+        // 팔기: 장착한 배낭을 팔면 칸이 비고 내용물 값도 받는다
+        var sp = PlayerProfile.CreateNew();
+        var sbag = ItemDatabase.Create("bag_small");
+        sbag.Contents.TryAdd(ItemDatabase.Create("val_core"));
+        sp.Loadout.Equip(EquipSlot.Backpack, sbag);
+        var kasha = TraderDatabase.Get("kasha");
+        int expect = (int)(kasha.SellPriceOf(sbag) * HideoutLogic.SellMultiplier(sp));
+        long m0 = sp.Money;
+        int got = kasha.Sell(sp, sbag);
+        Check(got == expect && sp.Money == m0 + got && sp.Loadout.Get(EquipSlot.Backpack) == null, "장착한 배낭 팔기");
+        Check(kasha.SellPriceOf(sbag) > kasha.SellPriceOf(ItemDatabase.Create("bag_small")), "내용물 값이 더해짐");
+        // 매입가는 사는 값보다 싸야 한다 (사서 바로 팔아 돈을 벌 수 없게)
+        foreach (var t in TraderDatabase.All)
+            foreach (var o in t.Offers)
+            {
+                var it = ItemDatabase.Create(o.ItemId, o.Count);
+                if (it == null) continue;
+                int best = Trader.BestBuyer(Trader.CreateAll(), it).SellPriceOf(it);
+                Check(best * 1.5 < o.Price + 1, "사서 바로 팔아도 남지 않음 " + t.Id + ":" + o.ItemId);
+            }
+
+        // 죽으면 보안 상자만 남는다
+        var dp = PlayerProfile.CreateNew();
+        dp.Loadout.Secure.TryAdd(ItemDatabase.Create("val_core"));
+        dp.Loadout.Pockets.TryAdd(ItemDatabase.Create("val_core"));
+        dp.Loadout.LoseOnDeath();
+        Check(dp.Loadout.Secure.CountOf("val_core") == 1 && dp.Loadout.Pockets.Items.Count == 0 && dp.Loadout.Get(EquipSlot.Secondary) == null, "죽으면 보안 상자만 남음");
+
+        // 탈출 판정
+        Check(Extraction.BlockReason(0, false, true, 0) == null, "조건 없는 탈출구");
+        Check(Extraction.BlockReason(0, true, true, 0) != null && Extraction.BlockReason(0, true, false, 0) == null, "배낭 불가 탈출구");
+        int toll = Extraction.TollFor(3);
+        Check(toll > 0 && Extraction.BlockReason(toll, false, false, toll - 1) != null && Extraction.BlockReason(toll, false, false, toll) == null, "통행료가 모자라면 막힘");
+        Check(Extraction.ConditionText(0, false) == "" && Extraction.ConditionText(toll, false).Contains("통행료") && Extraction.ConditionText(0, true) == "배낭 불가", "조건 설명");
+        Check(!Extraction.Done(Extraction.Seconds - 0.01f) && Extraction.Done(Extraction.Seconds), "버틴 시간으로 탈출");
+        Check(Extraction.TryPay(100000, toll, out long left) && left == 100000 - toll, "통행료 내기");
+        Check(!Extraction.TryPay(toll - 1, toll, out long kept) && kept == toll - 1, "돈이 모자라면 내지 않음");
+        Check(Extraction.TryPay(5, 0, out long same) && same == 5, "통행료 없는 탈출");
     }
 
 }

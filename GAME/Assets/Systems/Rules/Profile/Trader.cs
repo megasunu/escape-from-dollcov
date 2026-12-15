@@ -117,7 +117,9 @@ namespace Dollcov.Core.Profile
             if (StockLeft(profile, offer) <= 0) return BuyResult.OutOfStock;
             if (profile.Money < offer.Price) return BuyResult.NoMoney;
             var item = ItemDatabase.Create(offer.ItemId, offer.Count);
-            if (!profile.Stash.TryAdd(item)) return BuyResult.NoSpace;
+            if (item == null) return BuyResult.NoSpace;
+            // 일부만 기존 묶음에 합쳐지고 실패하면 돈을 내지 않고 물건을 얻게 되므로, 통째로 들어갈 때만 산다
+            if (!profile.Stash.CanFit(item) || !profile.Stash.TryAdd(item)) return BuyResult.NoSpace;
             if (offer.Stock > 0)
             {
                 profile.StockBought.TryGetValue(StockKey(offer), out int b);
