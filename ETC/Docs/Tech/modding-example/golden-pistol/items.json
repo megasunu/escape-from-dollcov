@@ -9,6 +9,20 @@
     { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "BasePrice",     "value": "90000" },
     { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "LootWeight",    "value": "1" },
     { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Damage", "value": "38" },
-    { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Class",  "value": "HG" }
+    { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Class",  "value": "HG" },
+    { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Role",   "value": "보조무기" },
+    { "op": "set",  "table": "items", "id": "wpn_hg_gold", "field": "Weapon.BayonetMount", "value": "true" },
+
+    { "op": "copy", "table": "items", "from": "mel_combat", "id": "mel_gold" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Name",          "value": "황금 대검" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "ShortName",     "value": "황금검" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Description",   "value": "황금 권총과 짝을 맞춘 의장용 대검. 총에 끌어다 놓으면 총검으로 끼울 수 있다." },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Color",         "value": "#FFD34D" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Tier",          "value": "3" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "BasePrice",     "value": "40000" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "LootWeight",    "value": "1" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Melee.Damage",  "value": "40" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Melee.Role",    "value": "보조무기" },
+    { "op": "set",  "table": "items", "id": "mel_gold", "field": "Melee.Bayonet", "value": "true" }
   ]
 }

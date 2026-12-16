@@ -23,7 +23,7 @@ Mods/
     art/            그림·소리 바꾸기 (준비 중)
 ```
 
-예시 모드가 `ETC/Docs/Tech/modding-example/golden-pistol` 에 있습니다. 이 폴더를 통째로 `Mods` 안에 복사하면 바로 적용됩니다.
+예시 모드가 `ETC/Docs/Tech/modding-example/golden-pistol` 에 있습니다 (새 권총에 총검 자리를 따로 켜고, 총검이 되는 새 근접 무기를 만드는 예도 들어 있습니다). 이 폴더를 통째로 `Mods` 안에 복사하면 바로 적용됩니다.
 적용되면 제목 화면 왼쪽 아래에 **모드 N개 적용** 이 뜹니다. 문제가 있는 줄은 무시되고, 오류 기록 창에 이유가 나옵니다.
 
 ## 2. mod.json
@@ -79,6 +79,8 @@ Mods/
 | 참/거짓 | `"true"`, `"false"` |
 | 종류 이름 | `"Medical"`, `"Weapon"` (대소문자 상관없음) |
 | 등급 | `"1"`, `"2"`, `"3"` (`"T2"`, `"2등급"` 도 됨) |
+| 무기 성격 | `"주무기"`, `"보조무기"` (`"Primary"`, `"Secondary"` 도 됨) |
+| 비워 둘 수 있는 칸 | `Weapon.Role`, `Weapon.BayonetMount` 는 `"기본"`(또는 `"null"`, 빈 글자)으로 기본값에 되돌림 |
 | 이름표 목록 | `"Valuable, Key"` (쉼표로 나누면 목록을 통째로 바꿈) |
 | 물건과 개수 | `"med_kit:2"` (임무 보상, 제작 재료 등) |
 
@@ -102,7 +104,7 @@ Mods/
 
 적의 몸 모습은 `enemies` 표의 `Body` 칸으로 고칩니다. 예) `"Field": "Body.Pools[hair_back]", "Value": "buns:2, twin:1"`, `"Field": "Body.ColorPools[hair]", "Value": "#F2E09E"`.
 
-칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Tier`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
+칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Tier`, `Category`, 그리고 묶음 `Weapon`, `Melee`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
 
 물건의 등급은 `Tier` 칸입니다. 1등급이 가장 낮고 3등급이 가장 좋으며, 정하지 않은 새 물건은 1등급입니다. 등급에 따라 화면의 색, 상인 재고(1등급 무제한, 2등급 5개, 3등급 3개), 상자를 뒤지는 시간, 3등급 물건의 전리품 가중치 배수가 달라집니다.
 예전 모드 파일의 희귀도 칸과 값도 그대로 읽습니다. 칸 이름은 `Tier` 로 보고, 값은 일반 → 1등급, 고급 → 2등급, 희귀·전설 → 3등급으로 바꿉니다.
@@ -121,6 +123,51 @@ Mods/
 | `SG` | 산탄총 | `wpn_sg_t1`, `wpn_sg_t2`, `wpn_sg_t3` |
 
 예) `{ "op": "set", "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Class", "value": "HG" }`
+
+### 무기 칸 넷과 주무기·보조무기
+장비의 무기 칸은 넷입니다: 1·2번 주무기 칸, 3번 보조무기 칸, 4번 근접 무기 칸.
+
+| 칸 | 들어가는 것 |
+|---|---|
+| 1·2번 (주무기 칸) | 총이든 근접 무기든 모든 무기 (보조무기도 됨) |
+| 3번 (보조무기 칸) | 보조무기만 (보조무기 총, 보조무기 근접 무기). 주무기는 안 됨 |
+| 4번 (근접 무기 칸) | 근접 무기만 (주무기·보조무기 모두) |
+
+모든 무기에는 주무기인지 보조무기인지 표시가 있습니다.
+- **총**: `Weapon.Role` 칸. 분류가 아니라 **총마다** 정합니다. 비워 두면 분류로 정한 기본값을 씁니다 (권총·기관단총은 보조무기, 나머지는 주무기). 기본 총 24종은 모두 직접 정해 두었습니다: 권총 셋, `wpn_smg_t1`·`wpn_smg_t2`, `wpn_sg_t1` 이 보조무기이고 나머지는 주무기입니다.
+- **근접 무기**: `Melee.Role` 칸.
+
+복사한 총은 원래 총의 성격을 물려받습니다. 예) 짧게 자른 돌격소총을 보조무기로:
+`{ "op": "set", "table": "items", "id": "wpn_ar_short", "field": "Weapon.Role", "value": "보조무기" }`
+
+### 근접 무기
+근접 무기는 `Category` 가 `Melee` 이고 수치는 `Melee` 묶음에 있습니다 (총의 `Weapon` 묶음은 비워 둡니다).
+
+| 칸 | 뜻 |
+|---|---|
+| `Melee.Role` | `주무기` / `보조무기`. 보조무기 근접 무기를 4번 칸에 끼우면 손에 들지 않아도 근접 공격 키로 바로 휘두릅니다. 주무기 근접 무기는 손에 들어야 휘두릅니다 |
+| `Melee.Kind` | `Blade`(칼), `Blunt`(둔기), `Greatsword`(대검), `Fist`(주먹). 휘두르는 모양과 겉모습이 달라집니다 (한글 이름도 됨) |
+| `Melee.Damage` | 한 번 맞혔을 때 피해 |
+| `Melee.AttackInterval` | 공격 간격(초) |
+| `Melee.Range` | 닿는 거리(미터, 몸 중심에서) |
+| `Melee.Penetration` | 방어구 관통력 0~1 |
+| `Melee.BleedChance`, `Melee.FractureChance` | 맞혔을 때 더해지는 출혈 확률, 팔다리 골절 확률 (0~1) |
+| `Melee.StaminaCost`, `Melee.NoiseRadius` | 휘두를 때 쓰는 달리기 체력, 소리가 들리는 거리 |
+| `Melee.Bayonet` | `true` 면 총검으로 총에 끼울 수 있음 |
+| `Melee.Length` | 손에 든 모습의 길이(미터, 0이면 성격으로 정함) |
+
+기본 자료: `mel_kitchen`(식칼), `mel_dagger`(단검), `mel_knuckle`(너클), `mel_combat`(군용대검), `mel_bat`(야구방망이), `mel_katana`(일본도), `mel_zweihander`(투핸디드소드), `mel_rose`(장미칼).
+
+예) `{ "op": "copy", "table": "items", "from": "mel_combat", "id": "mel_machete" }`, `{ "op": "set", "table": "items", "id": "mel_machete", "field": "Melee.Damage", "value": "42" }`
+
+### 총검
+부착물 자리에 `Bayonet`(총검) 자리가 있습니다. `Melee.Bayonet` 이 `true` 인 근접 무기(기본은 식칼·군용대검·장미칼) 물건 자체를 총에 끌어다 놓으면 총검으로 끼워집니다. 총검을 단 총을 들고 근접 공격 키를 누르면 그 근접 무기의 피해로 찌르고, 사거리만 0.55미터 더 깁니다. 총의 사격 성능은 바뀌지 않습니다.
+- 총검 자리가 있는지는 `Weapon.BayonetMount` 칸으로 **총마다** 정합니다. 비워 두면 주무기 총에는 있고 보조무기 총에는 없습니다. 예외 총은 `"true"`/`"false"` 로 따로 켜고 끕니다.
+
+예) 총검 자리가 있는 의장용 권총: `{ "op": "set", "table": "items", "id": "wpn_hg_gold", "field": "Weapon.BayonetMount", "value": "true" }`
+
+적이 차고 나오는 근접 무기는 `enemies` 표의 `MeleeChance`(차고 나올 확률 0~100), `MeleeWeapons`(물건과 가중치 목록, 총의 `Weapons` 와 같은 꼴), `BayonetChance`(총검 자리가 있는 총에 총검으로 끼워 나올 확률)로 고칩니다.
+예) `{ "op": "set", "table": "enemies", "id": "soldier", "field": "MeleeWeapons[+].ItemId", "value": "mel_machete" }`, `{ "op": "set", "table": "enemies", "id": "soldier", "field": "MeleeWeapons[last].Weight", "value": "10" }`
 
 ### 방어구 (머리·몸통·신발)
 방어구는 성능만 맡고 겉모습을 바꾸지 않습니다 (겉모습은 의상). 끼워지는 자리는 `Armor.Slot` 칸이고, 자리마다 쓰는 칸이 다릅니다. 그 자리가 쓰지 않는 칸은 기본값(효과 없음)으로 두세요.
