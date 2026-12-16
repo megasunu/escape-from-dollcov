@@ -17,7 +17,7 @@ namespace Dollcov.Data
             ContainerDatabase.Register(new ContainerDefinition
             {
                 Kind = ContainerKind.Weapons, Name = "무기 상자", Width = 6, Height = 4, MinItems = 1, MaxItems = 4,
-                Categories = { ItemCategory.Weapon, ItemCategory.Ammo, ItemCategory.Armor, ItemCategory.Helmet, ItemCategory.Throwable, ItemCategory.Attachment },
+                Categories = { ItemCategory.Weapon, ItemCategory.Ammo, ItemCategory.Armor, ItemCategory.Helmet, ItemCategory.Boots, ItemCategory.Throwable, ItemCategory.Attachment },
             });
             ContainerDatabase.Register(new ContainerDefinition
             {

@@ -38,7 +38,7 @@ namespace Dollcov.Game
             var w = go.AddComponent<HideoutWalker>();
             w.m_Cc = cc;
             Sfx.Ears = go.transform;
-            w.Visual = DollVisual.Build(go.transform, null, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.AccessoryIndex));
+            w.Visual = DollVisual.Build(go.transform, null, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.Wear));
             foreach (var hb in w.Visual.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             w.Visual.SetWeapon(null);
             var bag = profile.Loadout.Get(EquipSlot.Backpack);

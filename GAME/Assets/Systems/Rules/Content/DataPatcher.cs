@@ -33,7 +33,8 @@ namespace Dollcov.Core
     {
         /// <summary>모드가 고칠 수 있는 표 이름.</summary>
         public static readonly string[] Tables = { "items", "maps", "quests", "traders", "recipes", "stations", "containers", "enemies", "hair", "eyes", "outfits",
-            "skin", "lips", "sclera", "nails", "body_shapes", BodyDatabase.NailPatterns, BodyDatabase.NailFinishes, BodyDatabase.NailCharms };
+            "skin", "lips", "sclera", "nails", "body_shapes", BodyDatabase.NailPatterns, BodyDatabase.NailFinishes, BodyDatabase.NailCharms,
+            "outfit_pieces" };
 
         /// <summary>적용한다. 실패하면 이유를, 성공하면 null 을 돌려준다.</summary>
         public static string Apply(ModPatch p)
@@ -101,6 +102,7 @@ namespace Dollcov.Core
                 case "sclera": return LookDatabase.Get(LookSlot.Sclera, id);
                 case "nails": return LookDatabase.Get(LookSlot.Nail, id);
                 case "body_shapes": return BodyDatabase.Get(id);
+                case "outfit_pieces": return OutfitDatabase.Get(id);
                 case BodyDatabase.NailPatterns:
                 case BodyDatabase.NailFinishes:
                 case BodyDatabase.NailCharms: return BodyDatabase.Option(table, id);
@@ -127,6 +129,7 @@ namespace Dollcov.Core
                 case "sclera": LookDatabase.Register(LookSlot.Sclera, (ColorOption)o); return null;
                 case "nails": LookDatabase.Register(LookSlot.Nail, (ColorOption)o); return null;
                 case "body_shapes": BodyDatabase.Register((BodyShape)o); return null;
+                case "outfit_pieces": OutfitDatabase.Register((OutfitPiece)o); return null;
                 case BodyDatabase.NailPatterns:
                 case BodyDatabase.NailFinishes:
                 case BodyDatabase.NailCharms: BodyDatabase.RegisterOption(table, (NamedOption)o); return null;
@@ -145,6 +148,7 @@ namespace Dollcov.Core
                 case "recipes": return HideoutDatabase.RemoveRecipe(id);
                 case "companions": return CompanionDatabase.Remove(id);
                 case "rooms": return DwellingDatabase.RemoveRoom(id);
+                case "outfit_pieces": return OutfitDatabase.Remove(id);
                 // 부위마다 모양이 하나는 남아야 한다
                 case "body_shapes":
                     {

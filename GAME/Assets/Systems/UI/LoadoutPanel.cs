@@ -12,8 +12,9 @@ namespace Dollcov.Game
             {
                 case EquipSlot.Primary: return "주무기";
                 case EquipSlot.Secondary: return "보조무기";
-                case EquipSlot.Armor: return "방탄조끼";
-                case EquipSlot.Helmet: return "방탄모";
+                case EquipSlot.Armor: return "몸통 방어구";
+                case EquipSlot.Helmet: return "머리 방어구";
+                case EquipSlot.Boots: return "신발";
                 default: return "배낭";
             }
         }
@@ -24,9 +25,11 @@ namespace Dollcov.Game
             inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 100), showKeys ? "주무기 (1)" : "주무기");
             inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 100), showKeys ? "보조무기 (2)" : "보조무기");
             y += 110;
-            inv.DrawSlot(EquipSlot.Helmet, new Rect(x, y, 120, 120), "방탄모");
-            inv.DrawSlot(EquipSlot.Armor, new Rect(x + 130, y, 150, 120), "방탄조끼");
-            inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 290, y, 150, 120), "배낭");
+            // 방어구 자리 셋 (머리·몸통·신발)과 배낭. 방어구는 성능만 맡고 겉모습은 의상이 정한다
+            inv.DrawSlot(EquipSlot.Helmet, new Rect(x, y, 110, 120), "머리");
+            inv.DrawSlot(EquipSlot.Armor, new Rect(x + 116, y, 140, 120), "몸통");
+            inv.DrawSlot(EquipSlot.Boots, new Rect(x + 262, y, 110, 120), "신발");
+            inv.DrawSlot(EquipSlot.Backpack, new Rect(x + 378, y, 142, 120), "배낭");
             y += 128;
             // 무게는 따로 한 줄에 적는다 (아래 칸 이름과 겹치지 않게)
             float kg = lo.TotalWeight();

@@ -5,13 +5,21 @@ using Dollcov.Core.Progress;
 
 namespace Dollcov.Core.Profile
 {
+    /// <summary>
+    /// 장비 칸. 저장 파일은 순서 번호로 기억하므로 새 칸은 맨 뒤에 더한다.
+    /// 방어구 자리 셋: Helmet(머리), Armor(몸통), Boots(신발).
+    /// </summary>
     public enum EquipSlot
     {
         Primary,
         Secondary,
+        /// <summary>몸통 방어구 (방탄복)</summary>
         Armor,
         Backpack,
+        /// <summary>머리 방어구</summary>
         Helmet,
+        /// <summary>신발 방어구</summary>
+        Boots,
     }
 
     /// <summary>
@@ -19,7 +27,9 @@ namespace Dollcov.Core.Profile
     /// </summary>
     public sealed class Loadout
     {
-        public readonly ItemInstance[] Slots = new ItemInstance[5];
+        /// <summary>장비 칸 수 (EquipSlot 값 수).</summary>
+        public const int SlotCount = 6;
+        public readonly ItemInstance[] Slots = new ItemInstance[SlotCount];
         public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
         /// <summary>보안 상자: 죽어도 잃지 않는 작은 칸.</summary>
         public readonly GridInventory Secure = new GridInventory(2, 2, "보안 상자") { Accept = it => it.Contents == null };
@@ -34,8 +44,9 @@ namespace Dollcov.Core.Profile
             {
                 case EquipSlot.Primary: return def.Weapon != null;
                 case EquipSlot.Secondary: return def.Weapon != null && def.Width <= 2;
-                case EquipSlot.Armor: return def.Armor != null && !def.ProtectsHead;
-                case EquipSlot.Helmet: return def.Armor != null && def.ProtectsHead;
+                case EquipSlot.Armor: return def.ArmorSlotOf == ArmorSlot.Body;
+                case EquipSlot.Helmet: return def.ArmorSlotOf == ArmorSlot.Head;
+                case EquipSlot.Boots: return def.ArmorSlotOf == ArmorSlot.Feet;
                 case EquipSlot.Backpack: return def.Backpack != null;
                 default: return false;
             }
@@ -55,6 +66,23 @@ namespace Dollcov.Core.Profile
             Slots[(int)slot] = item;
             return old;
         }
+
+        /// <summary>방어구 자리에 맞는 장비 칸.</summary>
+        public static EquipSlot SlotFor(ArmorSlot a)
+            => a == ArmorSlot.Head ? EquipSlot.Helmet : a == ArmorSlot.Feet ? EquipSlot.Boots : EquipSlot.Armor;
+
+        /// <summary>그 부위를 막는 방어구 (머리 → 머리 방어구, 가슴·배 → 몸통 방어구). 없으면 null.</summary>
+        public ItemInstance ArmorFor(Dollcov.Core.Health.BodyPartType part)
+        {
+            var a = ArmorLogic.SlotFor(part);
+            return a.HasValue ? Get(SlotFor(a.Value)) : null;
+        }
+
+        /// <summary>신발이 정하는 이동 속도 배율 (신발이 없으면 1).</summary>
+        public float MoveSpeedMul => Get(EquipSlot.Boots)?.Def.Armor?.MoveSpeedMul ?? 1f;
+
+        /// <summary>신발이 정하는 발소리 배율 (신발이 없으면 1).</summary>
+        public float StepNoiseMul => Get(EquipSlot.Boots)?.Def.Armor?.StepNoiseMul ?? 1f;
 
         public ItemInstance Unequip(EquipSlot slot)
         {
@@ -253,9 +281,10 @@ namespace Dollcov.Core.Profile
         }
         public readonly Loadout Loadout = new Loadout();
         public readonly ProfileStats Stats = new ProfileStats();
-        /// <summary>의상 색과 장식 번호 (의상·장신구 체계가 생기기 전까지 쓰는 임시 방식).</summary>
+        /// <summary>옷 색 번호 (LookSlot.Outfit). 색을 따르는 의상 조각(상의·하의·소매)이 이 색을 쓴다.</summary>
         public int OutfitColorIndex;
-        public int AccessoryIndex;
+        /// <summary>입은 의상 (자리 10개). 겉모습만 정하고 방어구와 상관없다.</summary>
+        public Dollcov.Core.Appearance.Outfit Wear = Dollcov.Core.Appearance.Outfit.Default();
         /// <summary>예전 저장 파일의 머리색·머리 모양·눈 색 번호. 처음 불러올 때 Body 로 옮긴다.</summary>
         public int HairColorIndex;
         public int HairStyleIndex;
@@ -277,7 +306,7 @@ namespace Dollcov.Core.Profile
             p.Stash.TryAdd(ItemDatabase.Create("wpn_smg_t2"));
             p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
             p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
-            p.Stash.TryAdd(ItemDatabase.Create("arm_light"));
+            p.Stash.TryAdd(ItemDatabase.Create("arm_body_t1"));
             p.Stash.TryAdd(ItemDatabase.Create("drink_water"));
             p.Stash.TryAdd(ItemDatabase.Create("food_bar"));
             p.Stash.TryAdd(ItemDatabase.Create("key_cache"));

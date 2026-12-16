@@ -16,6 +16,8 @@ namespace Dollcov.Core.Items
         Key,
         /// <summary>가구와 장식: 은신처 방에 놓는다</summary>
         Furniture,
+        /// <summary>신발 방어구 (발 자리)</summary>
+        Boots,
     }
 
     /// <summary>은신처 방에 놓는 가구의 성질.</summary>
@@ -148,11 +150,52 @@ namespace Dollcov.Core.Items
         public string AmmoId;
     }
 
+    /// <summary>방어구가 끼워지는 자리. 방어구는 성능만 맡고 겉모습은 의상(Appearance.Outfit)이 맡는다.</summary>
+    public enum ArmorSlot
+    {
+        /// <summary>몸통: 방탄복 (방호 등급·내구도로 가슴과 배를 막는다)</summary>
+        Body,
+        /// <summary>머리: 머리 맞음 피해 배율을 낮춘다</summary>
+        Head,
+        /// <summary>신발: 이동 속도와 발소리(적이 듣는 거리)를 정한다</summary>
+        Feet,
+    }
+
+    public static class ArmorSlots
+    {
+        public static string Name(ArmorSlot s)
+        {
+            switch (s)
+            {
+                case ArmorSlot.Head: return "머리";
+                case ArmorSlot.Feet: return "신발";
+                default: return "몸통";
+            }
+        }
+    }
+
+    /// <summary>
+    /// 방어구 성능. 자리(Slot)마다 쓰는 칸이 다르고, 그 자리가 쓰지 않는 칸은 기본값(효과 없음)으로 둔다.
+    /// 부가 효과는 칸을 더해 넣는다 (기본값이 '효과 없음'이면 예전 방어구와 모드는 그대로 동작한다).
+    /// </summary>
     public sealed class ArmorStats
     {
+        public ArmorSlot Slot = ArmorSlot.Body;
+
+        // ── 몸통 ──
         /// <summary>방호 등급 1~6.</summary>
         public int ArmorClass;
         public float MaxDurability;
+
+        // ── 머리 ──
+        /// <summary>머리에 맞은 피해에 곱하는 값 (1 = 그대로, 0.6 = 40% 줄임).</summary>
+        public float HeadDamageMul = 1f;
+
+        // ── 신발 ──
+        /// <summary>이동 속도 배율 (1 = 그대로).</summary>
+        public float MoveSpeedMul = 1f;
+        /// <summary>발소리 배율: 적이 발소리를 듣는 거리와 들리는 크기 (1 = 그대로, 작을수록 조용).</summary>
+        public float StepNoiseMul = 1f;
     }
 
     public sealed class ThrowableStats
@@ -241,8 +284,8 @@ namespace Dollcov.Core.Items
         public ThrowableStats Throwable;
         public AttachmentStats Attachment;
         public AmmoStats Ammo;
-        /// <summary>방어구일 때 머리 보호용인지.</summary>
-        public bool ProtectsHead;
+        /// <summary>방어구라면 끼워지는 자리. 방어구가 아니면 null.</summary>
+        public ArmorSlot? ArmorSlotOf => Armor?.Slot;
 
         /// <summary>표시용 색상 (0xRRGGBB).</summary>
         public int Color = 0x808080;

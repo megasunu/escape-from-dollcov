@@ -64,7 +64,7 @@ namespace Dollcov.Game
 
         CharacterController m_Cc;
         ItemInstance m_GunItem;
-        ItemInstance m_ArmorShown, m_BackpackShown, m_HelmetShown;
+        ItemInstance m_BackpackShown;
         Light m_Flashlight;
         float m_NextThrow;
         float m_VerticalVelocity;
@@ -75,9 +75,7 @@ namespace Dollcov.Game
         protected override ItemInstance ArmorFor(BodyPartType part)
         {
             if (Loadout == null) return null;
-            if (part == BodyPartType.Head) return Loadout.Get(EquipSlot.Helmet);
-            if (part == BodyPartType.Chest || part == BodyPartType.Stomach) return Loadout.Get(EquipSlot.Armor);
-            return null;
+            return Loadout.ArmorFor(part);
         }
 
         float BodyScale => IsCrouching ? 0.68f : 1f;
@@ -140,7 +138,7 @@ namespace Dollcov.Game
             Loadout = profile.Loadout;
             Health = new HealthModel { Metabolism = true };
             m_Cc = GetComponent<CharacterController>();
-            Visual = DollVisual.Build(transform, this, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.AccessoryIndex));
+            Visual = DollVisual.Build(transform, this, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.Wear));
             ActiveSlot = Loadout.Get(EquipSlot.Primary) != null ? EquipSlot.Primary : EquipSlot.Secondary;
             SyncEquipment();
         }
@@ -176,18 +174,7 @@ namespace Dollcov.Game
                 m_NadeAimShown = GrenadeAiming;
                 Visual.SetHeldThrowable(nadeShow >= 0 ? NadeColors[nadeShow] : (Color?)null, GrenadeAiming);
             }
-            var armor = Loadout.Get(EquipSlot.Armor);
-            if (armor != m_ArmorShown)
-            {
-                m_ArmorShown = armor;
-                Visual.SetArmor(armor != null, armor?.Def);
-            }
-            var helmet = Loadout.Get(EquipSlot.Helmet);
-            if (helmet != m_HelmetShown)
-            {
-                m_HelmetShown = helmet;
-                Visual.SetHelmet(helmet != null, helmet?.Def);
-            }
+            // 방어구(머리·몸통·신발)는 성능만 맡고 겉모습을 바꾸지 않는다 (겉모습은 의상 profile.Wear)
             var bag = Loadout.Get(EquipSlot.Backpack);
             if (bag != m_BackpackShown)
             {
@@ -268,6 +255,7 @@ namespace Dollcov.Game
             if (IsAiming && !wantSprint) speed *= 0.65f;
             speed *= Health.MovementMultiplier;
             speed *= Loadout.WeightSpeedFactor(m_Weight - m_CarryBonus);
+            speed *= Loadout.MoveSpeedMul; // 신발
             if (m_Weight > LightLimit && input.sqrMagnitude > 0.01f) SkillGain[(int)SkillType.Strength] += dt * 0.6f;
             if (UsingItem != null) speed *= 0.5f;
             if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
@@ -301,9 +289,11 @@ namespace Dollcov.Game
                     m_StepTimer = 0.38f;
                     bool quiet = !wantSprint && (GameInput.Walk || IsCrouching);
                     // 걸음 세기: 달리기 > 걷기 > 조용히 걷기 > 웅크리기 (조용한 걸음은 적에게 들리지 않는다)
-                    float loud = wantSprint ? 0.9f : IsCrouching ? 0.15f : quiet ? 0.25f : 0.5f;
-                    Sfx.Footstep(transform.position, loud, true);
-                    if (!quiet) Noise.Emit(transform.position, wantSprint ? 14f : 6f, this);
+                    // 신발이 발소리 크기와 적이 듣는 거리를 정한다
+                    float stepMul = Loadout.StepNoiseMul;
+                    float loud = (wantSprint ? 0.9f : IsCrouching ? 0.15f : quiet ? 0.25f : 0.5f) * stepMul;
+                    Sfx.Footstep(transform.position, Mathf.Min(1f, loud), true);
+                    if (!quiet) Noise.Emit(transform.position, (wantSprint ? 14f : 6f) * stepMul, this);
                 }
             }
         }

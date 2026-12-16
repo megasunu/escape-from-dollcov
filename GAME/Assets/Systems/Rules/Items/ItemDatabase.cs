@@ -92,7 +92,8 @@ namespace Dollcov.Core.Items
                     }
                 case ItemCategory.Weapon: return 0.7f + cells * 0.45f;
                 case ItemCategory.Armor: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 9f : 4.5f;
-                case ItemCategory.Helmet: return d.Armor != null && d.Armor.ArmorClass >= 4 ? 2.4f : 1.3f;
+                case ItemCategory.Helmet: return d.Armor != null && d.Armor.HeadDamageMul <= 0.6f ? 2.4f : 1.3f;
+                case ItemCategory.Boots: return 0.9f;
                 case ItemCategory.Backpack: return 0.6f + cells * 0.1f;
                 case ItemCategory.Throwable: return 0.4f;
                 case ItemCategory.Attachment: return 0.25f * cells;

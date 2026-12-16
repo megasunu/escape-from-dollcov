@@ -34,6 +34,7 @@ namespace Dollcov.Game
                 case ItemCategory.Food: return def.Medical != null && def.Medical.Hydration > 0 ? "drink" : "food";
                 case ItemCategory.Armor: return "armor";
                 case ItemCategory.Helmet: return "helmet";
+                case ItemCategory.Boots: return "boots";
                 case ItemCategory.Backpack: return "backpack";
                 case ItemCategory.Valuable: return "valuable";
                 case ItemCategory.Throwable: return "grenade";
@@ -198,6 +199,15 @@ namespace Dollcov.Game
                     c.Rect(0.0f, 0.68f, 1.0f, 1.0f, true);
                     c.Rect(0.04f, 0.66f, 0.96f, 0.8f);                // 챙
                     c.Rect(0.2f, 0.5f, 0.8f, 0.54f, true);
+                    break;
+                case "boots": // 목 긴 신발 한 짝 (옆에서 본 모양)
+                    c = new Canvas(80, 80);
+                    c.Rect(0.22f, 0.06f, 0.56f, 0.7f);                 // 목
+                    c.Poly(false, 0.22f, 0.55f, 0.56f, 0.55f, 0.92f, 0.72f, 0.94f, 0.86f, 0.22f, 0.86f);
+                    c.Ellipse(0.82f, 0.79f, 0.12f, 0.08f);             // 앞코
+                    c.Rect(0.18f, 0.86f, 0.96f, 0.94f);                // 밑창
+                    c.Rect(0.22f, 0.2f, 0.56f, 0.23f, true);           // 끈
+                    c.Rect(0.22f, 0.34f, 0.56f, 0.37f, true);
                     break;
                 case "backpack":
                     c = new Canvas(80, 88);

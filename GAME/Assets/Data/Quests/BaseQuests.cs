@@ -29,7 +29,7 @@ namespace Dollcov.Data
             R(q3);
             R(Q("q_wires", "전선 보급", "구리 전선 4개를 가져와. 작업대 수리에 쓸 거야.", QuestGoal.Deliver, 4, 9000, 400, "q_first_steps", "mat_wire"));
             var q5 = Q("q_foreman", "작업반장 해체", "공장지대의 정예 인형을 쓰러뜨려.", QuestGoal.KillElite, 1, 45000, 1500, "q_cull", map: "factory", level: 2);
-            q5.RewardItems.Add(new KeyValuePair<string, int>("hel_light", 1));
+            q5.RewardItems.Add(new KeyValuePair<string, int>("arm_head_t1", 1));
             R(q5);
             R(Q("q_survivor", "살아남는 법", "생존 귀환 3회.", QuestGoal.Extract, 3, 25000, 900, "q_cull"));
             var q7 = Q("q_streets", "골목 청소", "주거 구역에서 인형 병사 8기를 쓰러뜨려.", QuestGoal.Kill, 8, 40000, 1500, "q_survivor", map: "residential", level: 3);
@@ -43,7 +43,7 @@ namespace Dollcov.Data
             R(qp);
             R(Q("q_port_hunt", "부두의 저격수", "녹슨 항구에서 인형 10기를 쓰러뜨려.", QuestGoal.Kill, 10, 70000, 2500, "q_port", map: "port", level: 4));
             var q9 = Q("q_night", "어둠 속으로", "한밤의 공장지대에서 살아 돌아와.", QuestGoal.Extract, 1, 60000, 2500, "q_streets", map: "factory_night", level: 5);
-            q9.RewardItems.Add(new KeyValuePair<string, int>("arm_tactical", 1));
+            q9.RewardItems.Add(new KeyValuePair<string, int>("arm_body_t2", 1));
             R(q9);
             var qb = Q("q_boss", "인형사 사냥", "호위를 거느리고 다니는 우두머리 '인형사'를 쓰러뜨려. 어느 지역에나 나타날 수 있어.", QuestGoal.KillBoss, 1, 150000, 5000, "q_foreman", level: 4);
             qb.RewardItems.Add(new KeyValuePair<string, int>("att_scope", 1));

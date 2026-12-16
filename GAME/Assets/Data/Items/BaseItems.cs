@@ -202,27 +202,56 @@ namespace Dollcov.Data
                 Medical = new MedicalStats { PainkillerDuration = 90, UseTime = 1.5f, Uses = 4 } });
 
             // ── 방어구 ────────────────────────────
-            R(new ItemDefinition { Id = "arm_light", Name = "경량 방탄조끼", ShortName = "경량조끼", Category = ItemCategory.Armor,
+            // 자리 셋(머리·몸통·신발) × 1~3등급. 이름은 임시 (등급+자리). 방어구는 성능만 맡고 겉모습은 의상이 정한다.
+            // 머리: 머리에 맞은 피해를 줄인다 (내구도 없음)
+            R(new ItemDefinition { Id = "arm_head_t1", Name = "1T머리방어구", ShortName = "1T머리", Category = ItemCategory.Helmet,
+                Width = 2, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x4A5040, Weight = 1.3f,
+                Description = "머리에 맞은 피해를 15% 줄인다.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Head, HeadDamageMul = 0.85f } });
+            R(new ItemDefinition { Id = "arm_head_t2", Name = "2T머리방어구", ShortName = "2T머리", Category = ItemCategory.Helmet,
+                Width = 2, Height = 2, BasePrice = 24000, LootWeight = 3, Color = 0x3C4438, Tier = ItemTier.T2, Weight = 1.8f,
+                Description = "머리에 맞은 피해를 30% 줄인다.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Head, HeadDamageMul = 0.7f } });
+            R(new ItemDefinition { Id = "arm_head_t3", Name = "3T머리방어구", ShortName = "3T머리", Category = ItemCategory.Helmet,
+                Width = 2, Height = 2, BasePrice = 40000, LootWeight = 1, Color = 0x2E3430, Tier = ItemTier.T3, Weight = 2.4f,
+                Description = "머리에 맞은 피해를 45% 줄인다.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Head, HeadDamageMul = 0.55f } });
+
+            // 몸통: 방탄복. 방호 등급·내구도로 가슴과 배를 막는다 (계산은 예전 방탄복과 같다)
+            R(new ItemDefinition { Id = "arm_body_t1", Name = "1T몸통방어구", ShortName = "1T몸통", Category = ItemCategory.Armor,
                 Width = 3, Height = 3, BasePrice = 18000, LootWeight = 6, Color = 0x5A6A50,
                 Description = "가슴과 배를 보호한다. 방호 2등급.",
-                Armor = new ArmorStats { ArmorClass = 2, MaxDurability = 45 } });
-            R(new ItemDefinition { Id = "arm_tactical", Name = "전술 방탄복", ShortName = "전술복", Category = ItemCategory.Armor,
+                Armor = new ArmorStats { Slot = ArmorSlot.Body, ArmorClass = 2, MaxDurability = 45 } });
+            R(new ItemDefinition { Id = "arm_body_t2", Name = "2T몸통방어구", ShortName = "2T몸통", Category = ItemCategory.Armor,
                 Width = 3, Height = 3, BasePrice = 46000, LootWeight = 3, Color = 0x3A4A3A, Tier = ItemTier.T2,
                 Description = "가슴과 배를 보호한다. 방호 4등급.",
-                Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 65 } });
-            R(new ItemDefinition { Id = "arm_heavy", Name = "중장 방탄복", ShortName = "중장복", Category = ItemCategory.Armor,
+                Armor = new ArmorStats { Slot = ArmorSlot.Body, ArmorClass = 4, MaxDurability = 65 } });
+            R(new ItemDefinition { Id = "arm_body_t3", Name = "3T몸통방어구", ShortName = "3T몸통", Category = ItemCategory.Armor,
                 Width = 3, Height = 3, BasePrice = 88000, LootWeight = 1, Color = 0x2A322C, Tier = ItemTier.T3, Weight = 13f,
                 Description = "가슴과 배를 단단히 보호한다. 방호 5등급. 매우 무겁다.",
-                Armor = new ArmorStats { ArmorClass = 5, MaxDurability = 85 } });
+                Armor = new ArmorStats { Slot = ArmorSlot.Body, ArmorClass = 5, MaxDurability = 85 } });
 
-            R(new ItemDefinition { Id = "hel_light", Name = "경량 방탄모", ShortName = "경량모", Category = ItemCategory.Helmet,
-                Width = 2, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x4A5040, ProtectsHead = true,
-                Description = "머리를 보호한다. 방호 2등급.",
-                Armor = new ArmorStats { ArmorClass = 2, MaxDurability = 25 } });
-            R(new ItemDefinition { Id = "hel_heavy", Name = "중장 방탄모", ShortName = "중장모", Category = ItemCategory.Helmet,
-                Width = 2, Height = 2, BasePrice = 34000, LootWeight = 2, Color = 0x2E3430, Tier = ItemTier.T3, ProtectsHead = true,
-                Description = "머리를 단단히 보호한다. 방호 4등급.",
-                Armor = new ArmorStats { ArmorClass = 4, MaxDurability = 40 } });
+            // 신발: 이동 속도와 발소리. 등급이 오를수록 빠르기만 하지 않고 속도와 조용함의 균형이 좋아진다
+            // (1등급은 빠르지만 시끄럽고, 3등급은 2등급보다 조금 느린 대신 훨씬 조용하다)
+            R(new ItemDefinition { Id = "arm_feet_t1", Name = "1T신발", ShortName = "1T신발", Category = ItemCategory.Boots,
+                Width = 2, Height = 2, BasePrice = 6000, LootWeight = 6, Color = 0x6A5A48, Weight = 0.8f,
+                Description = "이동 속도 +4%. 대신 발소리가 10% 더 멀리 들린다.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Feet, MoveSpeedMul = 1.04f, StepNoiseMul = 1.1f } });
+            R(new ItemDefinition { Id = "arm_feet_t2", Name = "2T신발", ShortName = "2T신발", Category = ItemCategory.Boots,
+                Width = 2, Height = 2, BasePrice = 15000, LootWeight = 3, Color = 0x4E4438, Tier = ItemTier.T2, Weight = 1f,
+                Description = "이동 속도 +7%, 발소리 -5%.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Feet, MoveSpeedMul = 1.07f, StepNoiseMul = 0.95f } });
+            R(new ItemDefinition { Id = "arm_feet_t3", Name = "3T신발", ShortName = "3T신발", Category = ItemCategory.Boots,
+                Width = 2, Height = 2, BasePrice = 30000, LootWeight = 1, Color = 0x34302C, Tier = ItemTier.T3, Weight = 1.1f,
+                Description = "이동 속도 +6%, 발소리 -25%. 빠르면서도 조용하다.",
+                Armor = new ArmorStats { Slot = ArmorSlot.Feet, MoveSpeedMul = 1.06f, StepNoiseMul = 0.75f } });
+
+            // 없앤 옛 방어구 5종의 이름표 → 같은 자리의 비슷한 등급 (예전 저장 파일을 읽을 때 바꿔 준다)
+            ItemDatabase.RegisterRename("arm_light", "arm_body_t1");
+            ItemDatabase.RegisterRename("arm_tactical", "arm_body_t2");
+            ItemDatabase.RegisterRename("arm_heavy", "arm_body_t3");
+            ItemDatabase.RegisterRename("hel_light", "arm_head_t1");
+            ItemDatabase.RegisterRename("hel_heavy", "arm_head_t3");
 
             R(new ItemDefinition { Id = "val_crown", Name = "인형사의 왕관", ShortName = "왕관", Category = ItemCategory.Valuable,
                 Width = 2, Height = 2, BasePrice = 180000, LootWeight = 0, Color = 0xE8C040, Tier = ItemTier.T3,

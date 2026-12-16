@@ -57,8 +57,14 @@ namespace Dollcov.Core.Progress
         public string HairStyle = "bob";
         /// <summary>옷 색 번호.</summary>
         public int Outfit;
-        /// <summary>장신구 번호.</summary>
+        /// <summary>장신구 번호 (예전 방식: 0 없음, 1 큰 리본, 2 고양이 귀, 3 안경, 4 꽃 머리핀). Wear 가 비었을 때 기본 의상에 얹는다.</summary>
         public int Accessory;
+        /// <summary>입은 의상 (Appearance.Outfit.ToText). 비면 기본 의상 + Accessory.</summary>
+        public string Wear;
+
+        /// <summary>이 동료가 입는 의상 한 벌.</summary>
+        public Dollcov.Core.Appearance.Outfit WearSet()
+            => string.IsNullOrEmpty(Wear) ? Dollcov.Core.Appearance.Outfit.FromLegacy(Accessory) : Dollcov.Core.Appearance.Outfit.Parse(Wear);
 
         // ── 관계 ──
         /// <summary>대화할 때 돌아가며 하는 말.</summary>

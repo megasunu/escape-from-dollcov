@@ -37,8 +37,10 @@ namespace Dollcov.Game
         NavMeshAgent m_Agent;
         Gun m_Gun;
         ItemInstance m_Weapon;
+        // 방어구 세 자리 (성능만, 겉모습은 바꾸지 않는다)
         ItemInstance m_Armor;
         ItemInstance m_Helmet;
+        ItemInstance m_Boots;
 
         Vector3 m_Home;
         float m_PatrolRadius = 14f;
@@ -64,9 +66,8 @@ namespace Dollcov.Game
 
         protected override ItemInstance ArmorFor(BodyPartType part)
         {
-            if (part == BodyPartType.Head) return m_Helmet;
-            if (part == BodyPartType.Chest || part == BodyPartType.Stomach) return m_Armor;
-            return null;
+            var slot = ArmorLogic.SlotFor(part);
+            return slot == ArmorSlot.Head ? m_Helmet : slot == ArmorSlot.Body ? m_Armor : null;
         }
 
         public static EnemyAI Spawn(Transform parent, Vector3 position, System.Random rng, EnemyKind kind)
@@ -149,13 +150,16 @@ namespace Dollcov.Game
 
             if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
             {
-                m_Armor = ItemDatabase.Create(kind == EnemyKind.Boss ? "arm_heavy" : "arm_tactical");
-                m_Helmet = ItemDatabase.Create("hel_heavy");
+                m_Armor = ItemDatabase.Create(kind == EnemyKind.Boss ? "arm_body_t3" : "arm_body_t2");
+                m_Helmet = ItemDatabase.Create("arm_head_t3");
+                m_Boots = ItemDatabase.Create(kind == EnemyKind.Boss ? "arm_feet_t3" : "arm_feet_t2");
             }
             else if (kind == EnemyKind.Soldier)
             {
-                if (rng.Next(100) < 22) m_Armor = ItemDatabase.Create("arm_light");
-                if (rng.Next(100) < 15) m_Helmet = ItemDatabase.Create("hel_light");
+                if (rng.Next(100) < 22) m_Armor = ItemDatabase.Create("arm_body_t1");
+                if (rng.Next(100) < 15) m_Helmet = ItemDatabase.Create("arm_head_t1");
+                // 신발은 지도 배치 난수를 건드리지 않도록 엔진 난수로
+                if (Random.value < 0.2f) m_Boots = ItemDatabase.Create("arm_feet_t1");
             }
 
             var palette = kind == EnemyKind.Boss ? DollVisual.BossPalette() : DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite);
@@ -166,8 +170,6 @@ namespace Dollcov.Game
             Visual.SetWeapon(m_Weapon?.Def, m_Weapon);
             Visual.SetBlade(kind == EnemyKind.Rusher);
             if (kind == EnemyKind.Bomber) BuildBombPack();
-            Visual.SetArmor(m_Armor != null, m_Armor?.Def);
-            Visual.SetHelmet(m_Helmet != null, m_Helmet?.Def);
 
             // 응급 처치 도구 (지도 배치 난수를 건드리지 않도록 엔진 난수를 쓴다)
             m_Meds = kind == EnemyKind.Boss ? 2 : kind == EnemyKind.Elite ? 1
@@ -425,7 +427,9 @@ namespace Dollcov.Game
                 if (m_StepTimer <= 0f)
                 {
                     m_StepTimer = 0.4f;
-                    Sfx.Footstep(transform.position, Mathf.Clamp(speed / 4f, 0.3f, 0.95f), false);
+                    // 신발이 발소리 크기를 정한다 (조용한 신발을 신은 적은 덜 들린다)
+                    float stepMul = m_Boots?.Def.Armor?.StepNoiseMul ?? 1f;
+                    Sfx.Footstep(transform.position, Mathf.Min(1f, Mathf.Clamp(speed / 4f, 0.3f, 0.95f) * stepMul), false);
                 }
             }
         }
@@ -738,6 +742,7 @@ namespace Dollcov.Game
             if (Kind == EnemyKind.Bomber) loot.Grid.TryAdd(ItemDatabase.Create("mat_powder", Random.Range(1, 3)));
             if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
+            if (m_Boots != null) loot.Grid.TryAdd(m_Boots);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));
             if (Kind == EnemyKind.Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
             if (Kind == EnemyKind.Boss)

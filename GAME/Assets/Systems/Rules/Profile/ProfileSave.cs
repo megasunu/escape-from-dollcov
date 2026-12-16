@@ -19,7 +19,7 @@ namespace Dollcov.Core.Profile
         public int x;
         public int y;
         public bool rot;
-        /// <summary>"stash", "pockets", "slot:0"~"slot:3", "in:고유번호" (배낭 안)</summary>
+        /// <summary>"stash", "pockets", "secure", "slot:번호" (EquipSlot 순서), "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물), "room:방"</summary>
         public string where;
     }
 
@@ -64,7 +64,10 @@ namespace Dollcov.Core.Profile
         public int outfit;
         public int hairStyle;
         public int eyes;
+        /// <summary>예전 저장의 장식 번호. wear 가 비어 있을 때만 읽어 의상으로 옮긴다.</summary>
         public int accessory;
+        /// <summary>입은 의상 (Outfit.ToText). 비어 있으면 예전 저장 파일이므로 기본 의상에 accessory 를 옮긴다.</summary>
+        public string wear;
         /// <summary>육체 (BodyPreset.ToText). 비어 있으면 예전 저장 파일이므로 hair·hairStyle·eyes 를 옮긴다.</summary>
         public string body;
         public List<string> bodySlots = new List<string>();
@@ -114,12 +117,19 @@ namespace Dollcov.Core.Profile
     /// </summary>
     public static class ProfileSerializer
     {
+        /// <summary>의상을 저장 글로. 전부 벗은 벌은 예전 저장(빈 칸)과 구별되게 "-" 로 쓴다.</summary>
+        static string WearText(Dollcov.Core.Appearance.Outfit o)
+        {
+            string t = (o ?? Dollcov.Core.Appearance.Outfit.Default()).ToText();
+            return t.Length == 0 ? "-" : t;
+        }
+
         public static ProfileSave ToSave(PlayerProfile p)
         {
             var s = new ProfileSave
             {
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
-                hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, accessory = p.AccessoryIndex,
+                hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, wear = WearText(p.Wear),
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
                 kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
                 eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
@@ -197,8 +207,11 @@ namespace Dollcov.Core.Profile
             {
                 Name = string.IsNullOrEmpty(s.name) ? "대원" : s.name, Money = s.money,
                 HairColorIndex = s.hair, OutfitColorIndex = s.outfit,
-                HairStyleIndex = s.hairStyle, EyeColorIndex = s.eyes, AccessoryIndex = s.accessory,
+                HairStyleIndex = s.hairStyle, EyeColorIndex = s.eyes,
             };
+            // 의상: 예전 저장 파일(wear 없음)은 기본 의상 위에 예전 장식을 옮긴다. 전부 벗은 벌은 "-" 로 저장된다
+            p.Wear = s.wear == null || s.wear.Length == 0 ? Dollcov.Core.Appearance.Outfit.FromLegacy(s.accessory)
+                : Dollcov.Core.Appearance.Outfit.Parse(s.wear == "-" ? "" : s.wear);
             p.Body = string.IsNullOrEmpty(s.body)
                 ? Dollcov.Core.Appearance.BodyPreset.FromLegacy(s.hair, s.hairStyle, s.eyes)
                 : Dollcov.Core.Appearance.BodyPreset.Parse(s.body);
@@ -287,6 +300,8 @@ namespace Dollcov.Core.Profile
                     // 숫자가 아닌 내구도(망가진 저장)는 새 물건 값 그대로 둔다
                     if (!float.IsNaN(e.durability) && !float.IsInfinity(e.durability)) it.Durability = e.durability;
                     if (def.Weapon != null && !(e.durability > 0f)) it.Durability = Repair.GunMax; // 예전 저장 파일
+                    // 옛 방어구가 새 방어구로 바뀌었으면 내구도를 새 최대치 안으로 (옛 방탄모 → 내구도 없는 머리 방어구)
+                    if (def.Armor != null) it.Durability = Math.Max(0f, Math.Min(it.Durability, def.Armor.MaxDurability));
                     // 고유 번호가 겹치면 (망가진 저장) 뒤의 것은 새 번호를 받고, 다른 물건이 그 번호로 가리키지 못한다
                     if (e.uid > 0 && !byUid.ContainsKey(e.uid))
                     {

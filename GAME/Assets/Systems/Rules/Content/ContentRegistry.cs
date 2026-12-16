@@ -26,6 +26,7 @@ namespace Dollcov.Core
             TraderDatabase.Clear();
             LookDatabase.Clear();
             BodyDatabase.Clear();
+            OutfitDatabase.Clear();
         }
     }
 }

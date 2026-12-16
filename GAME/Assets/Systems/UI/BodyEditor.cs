@@ -328,11 +328,11 @@ namespace Dollcov.Game
         void DrawRight(Rect r)
         {
             if (Tab == TabNails) { DrawNails(r); return; }
-            UiStyle.PanelBox(r, Tab == TabCostume ? "의상 (임시)" : "색");
+            UiStyle.PanelBox(r, Tab == TabCostume ? "의상" : "색");
             if (Tab == TabCostume)
             {
-                GUI.Label(new Rect(r.x + 16, r.y + 50, r.width - 32, 120),
-                    "<color=#aab>의상과 장신구는 따로 만드는 중입니다.\n지금은 옷 색과 장식만 고를 수 있습니다.\n\n아래 [의상 벗기기] 를 켜면 기본 몸 덮개 차림으로\n몸 모양을 확인할 수 있습니다.</color>", UiStyle.Small);
+                GUI.Label(new Rect(r.x + 16, r.y + 50, r.width - 32, 160),
+                    "<color=#aab>의상 자리 10개(머리·귀·목·상의·하의·속옷·팔·손·다리·발)에\n조각을 하나씩 입힙니다. 의상은 겉모습만 있고 방어 효과가 없습니다.\n방어 성능은 가방 화면의 방어구 칸(머리·몸통·신발)이 맡습니다.\n\n아래 [의상 벗기기] 를 켜면 기본 몸 덮개 차림으로\n몸 모양을 확인할 수 있습니다.</color>", UiStyle.Small);
                 DrawPresets(new Rect(r.x + 12, r.yMax - 210, r.width - 24, 200));
                 return;
             }
@@ -552,11 +552,25 @@ namespace Dollcov.Game
             }
         }
 
-        // ── 의상 (임시) ─────────────────────────────
+        // ── 의상 (자리 10개) ─────────────────────────────
+
+        /// <summary>한 자리의 단추 줄 수 ("없음" 포함).</summary>
+        static int WearRows(OutfitSlot slot, float width)
+        {
+            int perRow = Mathf.Max(1, (int)((width - 100) / 124));
+            int n = OutfitDatabase.InSlot(slot).Count + 1;
+            return (n + perRow - 1) / perRow;
+        }
 
         void DrawCostume(Rect r)
         {
-            float x = r.x + 10, y = r.y + 6;
+            // 의상은 겉모습만 정한다. 방어구(머리·몸통·신발)를 입어도 겉모습은 여기서 고른 의상 그대로다
+            float w = r.width - 28;
+            float contentH = 74 + 30;
+            foreach (OutfitSlot slot in System.Enum.GetValues(typeof(OutfitSlot))) contentH += WearRows(slot, w) * 38 + 6;
+            contentH += 60 + 50;
+            m_LeftScroll = GUI.BeginScrollView(r, m_LeftScroll, new Rect(0, 0, r.width - 20, contentH));
+            float x = 10, y = 6;
             GUI.Label(new Rect(x, y + 4, 120, 26), "옷 색", UiStyle.Label);
             for (int i = 0; i < DollVisual.OutfitColors.Length; i++)
             {
@@ -567,18 +581,40 @@ namespace Dollcov.Game
             }
             GUI.Label(new Rect(x + 100, y + 38, 400, 24), DollVisual.OutfitColorNames[P.OutfitColorIndex % DollVisual.OutfitColorNames.Length], UiStyle.Small);
             y += 74;
-            GUI.Label(new Rect(x, y + 4, 120, 26), "장식", UiStyle.Label);
-            for (int i = 0; i < DollVisual.AccessoryNames.Length; i++)
+            GUI.Label(new Rect(x, y, w, 24), "<color=#99a>의상은 겉모습만 바꿉니다. 방어구를 입어도 의상은 그대로 보입니다.</color>", UiStyle.Small);
+            y += 30;
+            if (P.Wear == null) P.Wear = Dollcov.Core.Appearance.Outfit.Default();
+            int perRow = Mathf.Max(1, (int)((w - 100) / 124));
+            foreach (OutfitSlot slot in System.Enum.GetValues(typeof(OutfitSlot)))
             {
-                var b = new Rect(x + 100 + (i % 4) * 124, y + (i / 4) * 38, 118, 32);
-                if (Sfx.Button(b, DollVisual.AccessoryNames[i], Pick(P.AccessoryIndex == i))) { P.AccessoryIndex = i; m_DirtyAt = Time.unscaledTime; }
+                GUI.Label(new Rect(x, y + 4, 96, 26), OutfitSlots.Name(slot), UiStyle.Label);
+                var pieces = OutfitDatabase.InSlot(slot);
+                string worn = P.Wear.Get(slot);
+                for (int i = 0; i <= pieces.Count; i++)
+                {
+                    var piece = i == 0 ? null : pieces[i - 1];
+                    var b = new Rect(x + 100 + (i % perRow) * 124, y + (i / perRow) * 38, 118, 32);
+                    bool on = piece == null ? worn == null : worn == piece.Id;
+                    if (Sfx.Button(b, "<size=14>" + (piece == null ? "없음" : piece.Name) + "</size>", Pick(on)) && !on)
+                    {
+                        P.Wear.Set(slot, piece?.Id);
+                        m_DirtyAt = Time.unscaledTime;
+                    }
+                }
+                y += WearRows(slot, w) * 38 + 6;
             }
-            y += 96;
+            y += 10;
             GUI.Label(new Rect(x, y + 4, 120, 26), "이름", UiStyle.Label);
             var newName = GUI.TextField(new Rect(x + 100, y, 240, 32), P.Name, 12, UiStyle.TextField);
             if (newName != P.Name) { P.Name = newName; m_DirtyAt = Time.unscaledTime; }
-            y += 60;
+            y += 50;
             if (Sfx.Button(new Rect(x, y, 220, 36), "처음부터 다시", UiStyle.Button)) m_Reset();
+            if (Sfx.Button(new Rect(x + 230, y, 220, 36), "기본 의상으로", UiStyle.Button))
+            {
+                P.Wear = Dollcov.Core.Appearance.Outfit.Default();
+                m_DirtyAt = Time.unscaledTime;
+            }
+            GUI.EndScrollView();
         }
 
         // ── 저장 칸, 무작위, 되돌리기 ─────────────────────────────

@@ -60,6 +60,8 @@ static class Program
         SaveGuardTests();
         WeaponClassTests();
         RuleGapTests();
+        ArmorSlotTests();
+        OutfitTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -254,8 +256,11 @@ static class Program
         Check(r.Stash.Height == q.Stash.Height && r.StationLevels[0] == 1 && r.Experience == q.Experience, "시설·경험치 저장");
         Check(r.Stash.Items.Count == q.Stash.Items.Count, "확장 창고 물건 보존");
 
-        // 방탄모 칸
-        Check(Loadout.Accepts(EquipSlot.Helmet, ItemDatabase.Get("hel_light")) && !Loadout.Accepts(EquipSlot.Armor, ItemDatabase.Get("hel_light")), "방탄모 칸");
+        // 방어구 자리 셋: 머리·몸통·신발은 서로의 칸에 들어가지 않는다
+        var headA = ItemDatabase.Get("arm_head_t1"); var bodyA = ItemDatabase.Get("arm_body_t1"); var feetA = ItemDatabase.Get("arm_feet_t1");
+        Check(Loadout.Accepts(EquipSlot.Helmet, headA) && !Loadout.Accepts(EquipSlot.Armor, headA) && !Loadout.Accepts(EquipSlot.Boots, headA), "머리 방어구 칸");
+        Check(Loadout.Accepts(EquipSlot.Armor, bodyA) && !Loadout.Accepts(EquipSlot.Helmet, bodyA) && !Loadout.Accepts(EquipSlot.Boots, bodyA), "몸통 방어구 칸");
+        Check(Loadout.Accepts(EquipSlot.Boots, feetA) && !Loadout.Accepts(EquipSlot.Helmet, feetA) && !Loadout.Accepts(EquipSlot.Armor, feetA), "신발 칸");
         foreach (var m in MapDatabase.All) Check(m.Enemies > 0, "지도 " + m.Id);
     }
 
@@ -990,7 +995,7 @@ static class Program
         Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 18, "임무 18개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
-        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 61, "은신처 시설 11개·제작법 61개");
+        Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 62, "은신처 시설 11개·제작법 62개");
         Check(CompanionDatabase.All.Count == 11, "동료 인형 11명 등록");
         Check(EnemyDatabase.All.Count == 6, "적 6종 등록");
         Check(ContainerDatabase.All.Count == 5, "상자 5종 등록");
@@ -1033,9 +1038,10 @@ static class Program
     {
         BaseContent.Register();
         // 옛 무기는 모두 지워졌고, 옛 이름표는 같은 분류의 새 총으로 이어진다
-        Check(ItemDatabase.Renamed.Count == 9, "옛 무기 이름표 9개를 새 이름표로 이음");
+        Check(ItemDatabase.Renamed.Count(kv => kv.Key.StartsWith("wpn_")) == 9, "옛 무기 이름표 9개를 새 이름표로 이음");
         foreach (var kv in ItemDatabase.Renamed)
         {
+            if (!kv.Key.StartsWith("wpn_")) continue;
             Check(ItemDatabase.Get(kv.Key) == null, "옛 무기는 등록되지 않음: " + kv.Key);
             Check(ItemDatabase.Get(kv.Value)?.Weapon != null && ItemDatabase.Resolve(kv.Key) == kv.Value, "옛 이름표가 새 총으로: " + kv.Key);
         }
@@ -1651,4 +1657,173 @@ static class Program
         Check(fe.Shapes.Count == 0 || fe.Fingerprint() != fc.Fingerprint(), "모양이 바뀌면 지문도 바뀜");
     }
 
+    static void ArmorSlotTests()
+    {
+        BaseContent.Register();
+        // 옛 방어구 5종은 지워졌고, 옛 이름표는 같은 자리의 새 방어구로 이어진다
+        var oldArmor = new Dictionary<string, (string to, ArmorSlot slot)>
+        {
+            { "arm_light", ("arm_body_t1", ArmorSlot.Body) }, { "arm_tactical", ("arm_body_t2", ArmorSlot.Body) }, { "arm_heavy", ("arm_body_t3", ArmorSlot.Body) },
+            { "hel_light", ("arm_head_t1", ArmorSlot.Head) }, { "hel_heavy", ("arm_head_t3", ArmorSlot.Head) },
+        };
+        foreach (var kv in oldArmor)
+        {
+            Check(ItemDatabase.Get(kv.Key) == null, "옛 방어구는 등록되지 않음: " + kv.Key);
+            Check(ItemDatabase.Resolve(kv.Key) == kv.Value.to && ItemDatabase.Get(kv.Value.to)?.Armor?.Slot == kv.Value.slot, "옛 방어구가 같은 자리 새 방어구로: " + kv.Key);
+        }
+        // 자리마다 1~3등급 하나씩, 모두 9종
+        int armorCount = 0;
+        foreach (var d in ItemDatabase.All) if (d.Armor != null) armorCount++;
+        Check(armorCount == 9, "방어구는 자리별 1~3등급 9종");
+        var slots = new[] { (ArmorSlot.Head, "head", "머리방어구", ItemCategory.Helmet, EquipSlot.Helmet),
+                            (ArmorSlot.Body, "body", "몸통방어구", ItemCategory.Armor, EquipSlot.Armor),
+                            (ArmorSlot.Feet, "feet", "신발", ItemCategory.Boots, EquipSlot.Boots) };
+        foreach (var (slot, key, name, cat, equip) in slots)
+        {
+            ItemDefinition prev = null;
+            for (int t = 1; t <= 3; t++)
+            {
+                string id = "arm_" + key + "_t" + t;
+                var d = ItemDatabase.Get(id);
+                Check(d != null && d.Armor != null && d.Armor.Slot == slot && d.Category == cat && (int)d.Tier == t, "자리별 방어구 있음: " + id);
+                if (d == null) continue;
+                Check(d.Name == t + "T" + name, "방어구 임시 이름 (등급+자리): " + id);
+                Check(Loadout.Accepts(equip, d) && Loadout.SlotFor(slot) == equip, "방어구는 자기 자리 칸에만: " + id);
+                var a = d.Armor;
+                // 자리가 쓰지 않는 수치는 효과 없음 그대로
+                if (slot != ArmorSlot.Head) Check(a.HeadDamageMul == 1f, "머리가 아니면 머리 배율 없음: " + id);
+                if (slot != ArmorSlot.Body) Check(a.ArmorClass == 0 && a.MaxDurability == 0f, "몸통이 아니면 방호 등급·내구도 없음: " + id);
+                if (slot != ArmorSlot.Feet) Check(a.MoveSpeedMul == 1f && a.StepNoiseMul == 1f, "신발이 아니면 속도·발소리 없음: " + id);
+                if (prev != null)
+                {
+                    var b = prev.Armor;
+                    bool better = slot == ArmorSlot.Head ? a.HeadDamageMul < b.HeadDamageMul
+                        : slot == ArmorSlot.Body ? a.ArmorClass > b.ArmorClass && a.MaxDurability > b.MaxDurability
+                        : a.MoveSpeedMul / a.StepNoiseMul > b.MoveSpeedMul / b.StepNoiseMul && a.StepNoiseMul < b.StepNoiseMul;
+                    Check(better && d.BasePrice > prev.BasePrice && d.LootWeight < prev.LootWeight,
+                          "등급이 오르면 성능·값이 오르고 전리품 비중이 낮아짐: " + id);
+                }
+                prev = d;
+            }
+        }
+        // 신발: 3등급은 2등급보다 빠르지 않지만 훨씬 조용하다 (속도와 소리의 균형)
+        var f1 = ItemDatabase.Get("arm_feet_t1").Armor; var f2 = ItemDatabase.Get("arm_feet_t2").Armor; var f3 = ItemDatabase.Get("arm_feet_t3").Armor;
+        Check(f1.MoveSpeedMul > 1f && f1.StepNoiseMul > 1f, "1등급 신발은 빠르지만 시끄러움");
+        Check(f3.MoveSpeedMul <= f2.MoveSpeedMul && f3.StepNoiseMul < f2.StepNoiseMul, "3등급 신발은 속도보다 조용함");
+
+        // 피해 계산
+        var head = ItemDatabase.Create("arm_head_t3");
+        float left = ArmorLogic.Absorb(head, BodyPartType.Head, 100f, 0.5f, out float ab);
+        Check(Math.Abs(left - 55f) < 0.01f && Math.Abs(ab - 45f) < 0.01f, "머리 방어구는 머리 맞음 피해에 배율을 곱함");
+        Check(ArmorLogic.Absorb(head, BodyPartType.Chest, 100f, 0f, out ab) == 100f && ab == 0f, "머리 방어구는 가슴을 막지 않음");
+        var body = ItemDatabase.Create("arm_body_t1");
+        float dur = body.Durability;
+        left = ArmorLogic.Absorb(body, BodyPartType.Chest, 100f, 0f, out ab);
+        Check(Math.Abs(ab - 32f) < 0.01f && left < 100f && body.Durability < dur, "몸통 방어구는 예전 방탄복처럼 막고 닳음");
+        Check(ArmorLogic.Absorb(body, BodyPartType.Head, 100f, 0f, out ab) == 100f, "몸통 방어구는 머리를 막지 않음");
+        Check(ArmorLogic.Absorb(body, BodyPartType.LeftLeg, 100f, 0f, out ab) == 100f, "팔다리는 막지 않음");
+        Check(ArmorLogic.Absorb(ItemDatabase.Create("arm_feet_t3"), BodyPartType.LeftLeg, 100f, 0f, out ab) == 100f, "신발은 피해를 막지 않음");
+        body.Durability = 0f;
+        Check(ArmorLogic.Absorb(body, BodyPartType.Chest, 100f, 0f, out ab) == 100f, "다 닳은 몸통 방어구는 막지 못함");
+
+        // 장비 칸: 부위별 방어구, 신발 속도·발소리
+        var lo = new Loadout();
+        Check(lo.MoveSpeedMul == 1f && lo.StepNoiseMul == 1f && lo.ArmorFor(BodyPartType.Head) == null, "신발이 없으면 속도·발소리 그대로");
+        var boots = ItemDatabase.Create("arm_feet_t2");
+        lo.Equip(EquipSlot.Boots, boots);
+        lo.Equip(EquipSlot.Helmet, head);
+        Check(lo.MoveSpeedMul == boots.Def.Armor.MoveSpeedMul && lo.StepNoiseMul == boots.Def.Armor.StepNoiseMul, "신발이 속도·발소리를 정함");
+        Check(lo.ArmorFor(BodyPartType.Head) == head && lo.ArmorFor(BodyPartType.Chest) == null && lo.ArmorFor(BodyPartType.LeftLeg) == null, "부위별 방어구");
+        bool threw = false;
+        try { lo.Equip(EquipSlot.Boots, ItemDatabase.Create("arm_head_t1")); } catch (InvalidOperationException) { threw = true; }
+        Check(threw && lo.Get(EquipSlot.Boots) == boots, "신발 칸에 다른 방어구는 못 넣음");
+
+        // 저장: 신발 칸까지 저장되고, 옛 방어구를 입은 예전 저장은 새 방어구로 읽힌다
+        var p = PlayerProfile.CreateNew();
+        p.Loadout.Equip(EquipSlot.Boots, ItemDatabase.Create("arm_feet_t3"));
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.Loadout.Get(EquipSlot.Boots)?.Def.Id == "arm_feet_t3", "신발 칸 저장");
+        Check(p.Stash.CountOf("arm_body_t1") == 1, "시작 창고의 방탄복은 1등급 몸통 방어구");
+        var legacy = new ProfileSave { name = "옛 방어구", money = 10 };
+        legacy.items.Add(new ItemSave { uid = 7001, id = "arm_heavy", count = 1, durability = 60f, where = "slot:" + (int)EquipSlot.Armor });
+        legacy.items.Add(new ItemSave { uid = 7002, id = "hel_heavy", count = 1, durability = 30f, where = "slot:" + (int)EquipSlot.Helmet });
+        legacy.items.Add(new ItemSave { uid = 7003, id = "hel_light", count = 1, durability = 20f, where = "stash" });
+        legacy.kit.Add(new KitSave { slot = (int)EquipSlot.Helmet, att = -1, id = "hel_light", count = 1 });
+        var lp = ProfileSerializer.FromSave(legacy);
+        Check(lp.Loadout.Get(EquipSlot.Armor)?.Def.Id == "arm_body_t3" && Math.Abs(lp.Loadout.Get(EquipSlot.Armor).Durability - 60f) < 0.01f, "예전 저장: 입던 중장 방탄복 → 3등급 몸통 (내구도 유지)");
+        Check(lp.Loadout.Get(EquipSlot.Helmet)?.Def.Id == "arm_head_t3" && lp.Loadout.Get(EquipSlot.Helmet).Durability == 0f, "예전 저장: 입던 중장 방탄모 → 3등급 머리");
+        Check(lp.Stash.CountOf("arm_head_t1") == 1 && lp.LastKit.Exists(k => k.Id == "arm_head_t1"), "예전 저장: 창고·장비 목록의 경량 방탄모 → 1등급 머리");
+
+        // 임시 대원: 신발 칸까지 맡겼다 돌려받음
+        var op = PlayerProfile.CreateNew();
+        var myBoots = ItemDatabase.Create("arm_feet_t2");
+        op.Loadout.Equip(EquipSlot.Boots, myBoots);
+        var held = OperatorRun.Begin(op, new Random(3), 0);
+        Check(op.Loadout.Get(EquipSlot.Boots) != myBoots, "임시 대원은 내 신발을 신지 않음");
+        OperatorRun.Finish(op, held, false, null);
+        Check(op.Loadout.Get(EquipSlot.Boots) == myBoots, "임시 대원 출격 뒤 신발을 돌려받음");
+
+        // 자료끼리 이어진 이름표: 옛 방어구 이름표가 자료 어디에도 남지 않음
+        foreach (var t in TraderDatabase.All)
+            foreach (var o in t.Offers) Check(!oldArmor.ContainsKey(o.ItemId), "상인 판매 목록에 옛 방어구 없음: " + o.ItemId);
+        foreach (var rc in HideoutDatabase.Recipes) Check(!oldArmor.ContainsKey(rc.OutputId), "제작법에 옛 방어구 없음: " + rc.Id);
+        foreach (var q in QuestDatabase.All)
+            foreach (var ri in q.RewardItems) Check(!oldArmor.ContainsKey(ri.Key), "임무 보상에 옛 방어구 없음: " + q.Id);
+    }
+
+    static void OutfitTests()
+    {
+        BaseContent.Register();
+        Check(OutfitSlots.Count == 10 && Enum.GetValues(typeof(OutfitSlot)).Length == 10
+              && OutfitSlots.Ids.Distinct().Count() == 10 && OutfitSlots.Names.Distinct().Count() == 10, "의상 자리 10개");
+        Check(string.Join(",", OutfitSlots.Names) == "머리,귀,목,상의,하의,속옷,팔,손,다리,발", "의상 자리 이름");
+        foreach (OutfitSlot s in Enum.GetValues(typeof(OutfitSlot)))
+            Check(OutfitDatabase.InSlot(s).Count >= 1, "자리마다 의상 조각이 하나 이상: " + OutfitSlots.Name(s));
+        // 의상 조각에는 방어·성능 수치가 없다 (이름·자리·생김새·색만)
+        var fields = typeof(OutfitPiece).GetFields().Select(f => f.Name).OrderBy(n => n).ToArray();
+        Check(string.Join(",", fields) == "Id,Name,Rgb,Slot,Style", "의상 조각에는 겉모습 칸만 있음");
+        // 기본 의상 한 벌
+        var def = Outfit.Default();
+        foreach (OutfitSlot s in Enum.GetValues(typeof(OutfitSlot)))
+        {
+            string id = def.Get(s);
+            if (id != null) Check(def.Piece(s)?.Slot == s, "기본 의상 조각은 등록되어 있고 자리가 맞음: " + id);
+        }
+        Check(def.Has(OutfitSlot.Top) && def.Has(OutfitSlot.Bottom) && def.Has(OutfitSlot.Underwear) && def.Has(OutfitSlot.Arms)
+              && def.Has(OutfitSlot.Legs) && def.Has(OutfitSlot.Feet) && def.Has(OutfitSlot.Neck) && !def.Has(OutfitSlot.Head), "기본 의상은 세일러 교복 한 벌");
+        // 글로 바꾸고 되읽기, 다른 자리 조각은 거부
+        var o = def.Clone();
+        Check(o.Set(OutfitSlot.Hands, "hands_gloves") && !o.Set(OutfitSlot.Hands, "top_sailor") && o.Get(OutfitSlot.Hands) == "hands_gloves", "다른 자리 조각은 못 입음");
+        o.Set(OutfitSlot.Arms, null);
+        var back = Outfit.Parse(o.ToText());
+        Check(back.Equals(o) && !back.Equals(def) && back.Get(OutfitSlot.Arms) == null, "의상 글로 저장·되읽기");
+        Check(Outfit.Parse("모르는자리=x;top=feet_loafers;feet=feet_loafers").ToText() == "feet=feet_loafers", "모르는 자리·잘못된 조각은 건너뜀");
+        Check(Outfit.FromLegacy(2).Get(OutfitSlot.Head) == "head_cat" && Outfit.FromLegacy(4).Get(OutfitSlot.Ear) == "ear_flower"
+              && Outfit.FromLegacy(0).Equals(def), "예전 장식 번호를 의상으로");
+        // 프로필 저장
+        var p = PlayerProfile.CreateNew();
+        Check(p.Wear.Equals(def), "새 캐릭터는 기본 의상을 입음");
+        p.Wear.Set(OutfitSlot.Head, "head_ribbon");
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        Check(r.Wear.Get(OutfitSlot.Head) == "head_ribbon" && r.Wear.Equals(p.Wear), "의상 저장");
+        var bare = PlayerProfile.CreateNew();
+        bare.Wear = new Outfit();
+        Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(bare)).Wear.ToText() == "", "다 벗은 의상도 그대로 저장");
+        var legacy = new ProfileSave { name = "옛 장식", accessory = 3 };
+        Check(ProfileSerializer.FromSave(legacy).Wear.Get(OutfitSlot.Head) == "head_glasses", "예전 저장의 장식이 의상으로");
+        // 방어구는 의상을 바꾸지 않는다
+        string before = p.Wear.ToText();
+        p.Loadout.Equip(EquipSlot.Helmet, ItemDatabase.Create("arm_head_t3"));
+        p.Loadout.Equip(EquipSlot.Armor, ItemDatabase.Create("arm_body_t3"));
+        p.Loadout.Equip(EquipSlot.Boots, ItemDatabase.Create("arm_feet_t3"));
+        Check(p.Wear.ToText() == before, "방어구를 입어도 의상은 그대로");
+        // 동료 인형도 의상을 입음
+        foreach (var c in CompanionDatabase.All) Check(c.WearSet().Has(OutfitSlot.Top), "동료 의상: " + c.Id);
+        // 모드: 의상 조각을 복사해 이름·색만 바꿔 더함
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "outfit_pieces", From = "top_sailor", Id = "top_mod" }) == null
+              && DataPatcher.Apply(new ModPatch { Op = "set", Table = "outfit_pieces", Id = "top_mod", Field = "Name", Value = "모드 상의" }) == null
+              && OutfitDatabase.Get("top_mod")?.Name == "모드 상의" && OutfitDatabase.Get("top_mod").Slot == OutfitSlot.Top, "모드로 의상 조각 더하기");
+        BaseContent.Register();
+        Check(OutfitDatabase.Get("top_mod") == null, "다시 등록하면 모드 조각은 사라짐");
+    }
 }

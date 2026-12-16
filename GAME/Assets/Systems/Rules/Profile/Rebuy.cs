@@ -110,7 +110,7 @@ namespace Dollcov.Core.Profile
                 p.TraderSpent[l.Trader.Id ?? ""] = l.Trader.SpentBy(p) + cost;
                 int total = l.Offer.Count * l.Times;
                 var e = l.Entry;
-                if (e.Slot >= 0)
+                if (e.Slot >= 0 && e.Slot < Loadout.SlotCount)
                 {
                     var it = ItemDatabase.Create(e.Id);
                     var slot = (EquipSlot)e.Slot;

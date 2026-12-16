@@ -3,30 +3,32 @@ using Dollcov.Core.Appearance;
 using Dollcov.Core.Health;
 using Dollcov.Core.Items;
 using UnityEngine;
+using OutfitSet = Dollcov.Core.Appearance.Outfit;
 
 namespace Dollcov.Game
 {
     /// <summary>
     /// 기본 도형으로 만든 임시 미소녀 인형 모델. 3단계(미술)에서 정식 모델로 교체한다.
-    /// 이 파일: 뼈대(관절), 판정 충돌체 7개, 장비 겉모습, 동작.
-    /// DollVisual.Body.cs: 뼈대에 육체 부위(BodyPreset)와 임시 의상을 붙인다.
+    /// 이 파일: 뼈대(관절), 판정 충돌체 7개, 장비 겉모습(총·배낭. 방어구는 겉모습이 없다), 동작.
+    /// DollVisual.Body.cs: 뼈대에 육체 부위(BodyPreset)와 의상(Palette.Wear, 자리 10개)을 붙인다.
     /// 판정 충돌체는 보이지 않고 크기가 고정이라 체형을 바꿔도 맞는 크기는 같다.
     /// </summary>
     public partial class DollVisual : MonoBehaviour
     {
-        /// <summary>임시 의상 (의상·장신구 체계가 생기기 전까지). 육체는 BodyPreset 이 맡는다.</summary>
+        /// <summary>
+        /// 의상: 어떤 조각을 입었는지(Wear, 자리 10개)와 색을 따르는 조각이 쓸 색. 육체는 BodyPreset 이 맡는다.
+        /// 방어구는 겉모습을 바꾸지 않는다 (방어구는 성능만, 겉모습은 의상).
+        /// </summary>
         public struct Palette
         {
             public Color Outfit, OutfitAccent, Legs, Shoes;
             /// <summary>깃·소맷단·치맛단 색.</summary>
             public Color Trim;
-            /// <summary>장식 (AccessoryNames). 0은 없음.</summary>
-            public int Accessory;
+            /// <summary>입은 의상 (Core.Appearance.Outfit). null 이면 기본 의상.</summary>
+            public OutfitSet Wear;
             /// <summary>의상 대신 기본 몸 덮개만 입힌다 (꾸미기 화면에서 몸 모양 확인용).</summary>
             public bool Bare;
         }
-
-        public static readonly string[] AccessoryNames = { "없음", "큰 리본", "고양이 귀", "안경", "꽃 머리핀" };
         // 색 목록은 Data/Appearance 에 있다 (모드로 더할 수 있음). 화면에서 자주 읽으므로 바뀔 때만 다시 만든다.
         static int s_LookVersion = -1;
         static Color[] s_Outfit;
@@ -46,12 +48,13 @@ namespace Dollcov.Game
         public static Color[] OutfitColors { get { EnsureLooks(); return s_Outfit; } }
         public static string[] OutfitColorNames { get { EnsureLooks(); return s_OutfitN; } }
 
-        public static Palette PlayerPalette(int outfit, int accessory = 0)
+        /// <summary>주인공·동료: 고른 옷 색과 입은 의상.</summary>
+        public static Palette PlayerPalette(int outfit, OutfitSet wear)
         {
             var o = OutfitColors[Mathf.Abs(outfit) % OutfitColors.Length];
             return new Palette
             {
-                Accessory = Mathf.Abs(accessory) % AccessoryNames.Length,
+                Wear = wear ?? OutfitSet.Default(),
                 Outfit = o,
                 OutfitAccent = Color.Lerp(o, Color.black, 0.35f),
                 Legs = new Color(0.12f, 0.12f, 0.14f),
@@ -63,9 +66,11 @@ namespace Dollcov.Game
         /// <summary>우두머리 인형사: 검은 드레스에 금빛 장식, 큰 리본.</summary>
         public static Palette BossPalette()
         {
+            var wear = OutfitSet.Default();
+            wear.Set(OutfitSlot.Head, "head_ribbon");
             return new Palette
             {
-                Accessory = 1,
+                Wear = wear,
                 Outfit = new Color(0.12f, 0.08f, 0.16f),
                 OutfitAccent = new Color(0.75f, 0.6f, 0.2f),
                 Legs = new Color(0.08f, 0.08f, 0.1f),
@@ -79,6 +84,7 @@ namespace Dollcov.Game
             var outfit = elite ? new Color(0.35f, 0.08f, 0.1f) : new Color(0.3f + (float)rng.NextDouble() * 0.2f, 0.3f, 0.3f);
             return new Palette
             {
+                Wear = OutfitSet.Default(),
                 Outfit = outfit,
                 OutfitAccent = Color.Lerp(outfit, Color.black, 0.4f),
                 Legs = new Color(0.2f, 0.2f, 0.2f),
@@ -96,7 +102,7 @@ namespace Dollcov.Game
         public readonly List<Hitbox> Hitboxes = new List<Hitbox>();
 
         Transform m_LegL, m_LegR, m_KneeL, m_KneeR, m_ArmL, m_ArmR, m_ElbowL, m_ElbowR, m_WristL, m_WristR, m_Head;
-        GameObject m_Gun, m_Armor, m_Backpack, m_Helmet, m_Blade;
+        GameObject m_Gun, m_Backpack, m_Blade;
         float m_BackpackY;
         float m_Crouch;
         float m_CrouchTarget;
@@ -167,14 +173,10 @@ namespace Dollcov.Game
             muzzle.transform.SetParent(m_Gun.transform, false);
             Muzzle = muzzle.transform;
 
-            // 장비 겉모습
-            m_Armor = Prim.Box(Model, new Vector3(0, sk.T(1.08f), 0), new Vector3(0.36f * sk.Width, 0.34f, 0.28f * sk.Width), new Color(0.3f, 0.36f, 0.28f), false, "방탄조끼");
+            // 장비 겉모습: 배낭만 보인다. 방어구(머리·몸통·신발)는 성능만 맡고 겉모습은 의상이 정한다
             m_BackpackY = sk.T(1.1f);
             m_Backpack = Prim.Box(Model, new Vector3(0, m_BackpackY, -0.2f), new Vector3(0.3f, 0.34f, 0.16f), new Color(0.4f, 0.34f, 0.24f), false, "배낭");
-            m_Helmet = Prim.Make(PrimitiveType.Sphere, m_Head, new Vector3(0, 0.09f, -0.01f), new Vector3(0.36f, 0.26f, 0.37f), new Color(0.3f, 0.34f, 0.28f), false, "방탄모");
-            m_Armor.SetActive(false);
             m_Backpack.SetActive(false);
-            m_Helmet.SetActive(false);
 
             // 아래몸·윗몸으로 나누고 발목 관절을 만든다 (자세와 동작은 DollVisual.Pose.cs)
             BuildRig(sk);
@@ -217,22 +219,6 @@ namespace Dollcov.Game
             hb.Owner = owner;
             hb.Part = part;
             Hitboxes.Add(hb);
-        }
-
-        public void SetArmor(bool on, ItemDefinition def = null)
-        {
-            m_Armor.SetActive(on);
-            if (on && def != null) m_Armor.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
-            ToonPass(m_Armor.transform);
-        }
-
-        /// <summary>방탄모: 바보털을 숨기고 앞머리를 눌린 모양으로 바꾼다.</summary>
-        public void SetHelmet(bool on, ItemDefinition def = null)
-        {
-            m_Helmet.SetActive(on);
-            if (on && def != null) m_Helmet.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
-            ToonPass(m_Helmet.transform);
-            ApplyHatHiding(on);
         }
 
         GameObject m_HeldNade;

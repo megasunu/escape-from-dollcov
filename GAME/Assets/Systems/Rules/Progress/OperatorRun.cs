@@ -16,7 +16,7 @@ namespace Dollcov.Core.Progress
         /// <summary>출격 동안 맡아 두는 원래 장비.</summary>
         public sealed class Held
         {
-            public readonly ItemInstance[] Slots = new ItemInstance[5];
+            public readonly ItemInstance[] Slots = new ItemInstance[Loadout.SlotCount];
             public readonly List<ItemInstance> Pockets = new List<ItemInstance>();
             public readonly List<ItemInstance> Secure = new List<ItemInstance>();
         }
@@ -65,8 +65,9 @@ namespace Dollcov.Core.Progress
                 side.LoadedAmmo = side.Def.Weapon.MagazineSize;
                 lo.Equip(EquipSlot.Secondary, side);
             }
-            if (rng.NextDouble() < 0.4) lo.Equip(EquipSlot.Armor, Worn(ItemDatabase.Create("arm_light"), rng));
-            if (rng.NextDouble() < 0.25) lo.Equip(EquipSlot.Helmet, Worn(ItemDatabase.Create("hel_light"), rng));
+            if (rng.NextDouble() < 0.4) lo.Equip(EquipSlot.Armor, Worn(ItemDatabase.Create("arm_body_t1"), rng));
+            if (rng.NextDouble() < 0.25) lo.Equip(EquipSlot.Helmet, Worn(ItemDatabase.Create("arm_head_t1"), rng));
+            if (rng.NextDouble() < 0.3) lo.Equip(EquipSlot.Boots, ItemDatabase.Create("arm_feet_t1"));
             if (rng.NextDouble() < 0.55) lo.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
 
             lo.TryAddCarried(ItemDatabase.Create(w.AmmoId, Math.Max(w.MagazineSize, w.MagazineSize * (1 + rng.Next(2)))));

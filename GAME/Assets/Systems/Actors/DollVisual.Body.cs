@@ -3,12 +3,14 @@ using Dollcov.Core.Appearance;
 using Dollcov.Core.Health;
 using UnityEngine;
 using R = Dollcov.Core.Appearance.BodyRegions;
+using OutfitSet = Dollcov.Core.Appearance.Outfit;
 
 namespace Dollcov.Game
 {
     /// <summary>
     /// 뼈대에 육체 부위를 붙인다. 부위마다 BodyPreset 의 모양·수치·색을 읽는다.
-    /// 의상이 덮는 구역(가림 구역)은 맨살 대신 옷 색으로 칠하거나, 옷 조각을 덧붙인다.
+    /// 의상(Palette.Wear, 자리 10개)이 덮는 구역은 맨살 대신 옷 색으로 칠하거나, 옷 조각을 덧붙인다.
+    /// 의상은 방어구와 상관없이 늘 보인다.
     /// </summary>
     public partial class DollVisual
     {
@@ -48,6 +50,7 @@ namespace Dollcov.Game
 
         BodyPreset m_Body;
         Palette m_Costume;
+        OutfitSet m_Wear;
         Skeleton m_Sk;
         bool m_Detail;
         Color m_SkinColor;
@@ -114,6 +117,7 @@ namespace Dollcov.Game
         {
             m_Body = b;
             m_Costume = p;
+            m_Wear = p.Wear ?? OutfitSet.Default();
             m_Sk = sk;
             m_Detail = detail;
 
@@ -140,9 +144,19 @@ namespace Dollcov.Game
             BuildMarks(b, p, sk);
         }
 
-        // 의상이 덮는가 (임시 의상: 긴소매 상의, 치마, 스타킹, 구두 / 몸 덮개: 몸통만)
-        bool CoversArms(Palette p) => !p.Bare;
-        bool CoversLegs(Palette p) => !p.Bare;
+        // ── 의상 자리 ─────────────────────────────
+
+        /// <summary>그 자리에 입은 조각 (몸 덮개만 입힌 화면이면 늘 null).</summary>
+        OutfitPiece W(OutfitSlot s) => m_Costume.Bare ? null : m_Wear?.Piece(s);
+
+        /// <summary>조각의 색. 색이 정해지지 않은 조각(-1)은 인형의 색 구성(fallback)을 따른다.</summary>
+        static Color WearColor(OutfitPiece piece, Color fallback) => piece != null && piece.Rgb >= 0 ? C(piece.Rgb) : fallback;
+
+        static readonly Color s_UnderDefault = new Color(0.95f, 0.94f, 0.92f);
+
+        // 의상이 덮는가 (팔: 소매, 다리: 스타킹 / 몸 덮개: 몸통만)
+        bool CoversArms(Palette p) => W(OutfitSlot.Arms) != null;
+        bool CoversLegs(Palette p) => W(OutfitSlot.Legs) != null;
         static readonly Color s_Suit = new Color(0.22f, 0.22f, 0.27f);
 
         // ── 몸통 ─────────────────────────────
@@ -153,8 +167,13 @@ namespace Dollcov.Game
             float hips = b.Param("hips.width") * (b.Shape(R.Hips) == "hips_wide" ? 1.08f : 1f);
             float waist = b.Param("waist.width") * (b.Shape(R.Waist) == "waist_narrow" ? 0.9f : 1f);
             float chest = b.Param("chest.size") * (b.Shape(R.Chest) == "chest_flat" ? 0.92f : 1f);
-            var top = p.Bare ? s_Suit : p.Outfit;
-            var lower = p.Bare ? s_Suit : p.OutfitAccent;
+            // 몸통 색: 상의(하의) → 없으면 속옷 → 없으면 몸 덮개 색
+            var topP = W(OutfitSlot.Top);
+            var botP = W(OutfitSlot.Bottom);
+            var under = W(OutfitSlot.Underwear);
+            var underCol = WearColor(under, s_UnderDefault);
+            var top = topP != null ? WearColor(topP, p.Outfit) : under != null ? underCol : s_Suit;
+            var lower = botP != null ? WearColor(botP, p.OutfitAccent) : under != null ? underCol : s_Suit;
 
             // 골반 (치마 속), 허리에서 가슴까지 (곡면)
             // 윗끝은 치마 허리선(0.885)보다 아래, 배보다 조금 가늘게 끝내 배 안으로 숨긴다
@@ -205,12 +224,19 @@ namespace Dollcov.Game
                 Piece(PrimitiveType.Cylinder, Model, new Vector3(0, neckY, 0), new Vector3(0.076f * nw, 0.003f, 0.07f * nw), m_SkinColor * 0.55f, 0.1f, "목 이음새");
 
             if (p.Bare) return;
-            // 임시 의상: 주름치마와 가슴 리본
-            Surf(MeshKit.Skirt(0.12f * hips * w, 0.25f * hips * w, 0.2f * sk.Height, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f), 0), Quaternion.identity, p.OutfitAccent, "치마", false, 0.0032f);
-            float skirtH = 0.2f * sk.Height;
-            Surf(MeshKit.Skirt(0.247f * hips * w, 0.252f * hips * w, 0.014f, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f) - skirtH + 0.016f, 0), Quaternion.identity, p.Trim, "치맛단", false, 0f);
-            BuildSailorCollar(p, sk, w, chest);
-            var red = new Color(0.85f, 0.15f, 0.25f);
+            // 하의: 주름치마 (생김새가 하나뿐이라 하의는 모두 치마로 그린다)
+            if (botP != null)
+            {
+                Surf(MeshKit.Skirt(0.12f * hips * w, 0.25f * hips * w, 0.2f * sk.Height, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f), 0), Quaternion.identity, lower, "치마", false, 0.0032f);
+                float skirtH = 0.2f * sk.Height;
+                Surf(MeshKit.Skirt(0.247f * hips * w, 0.252f * hips * w, 0.014f, 10, 0.012f, 0.82f), Model, new Vector3(0, sk.T(0.885f) - skirtH + 0.016f, 0), Quaternion.identity, p.Trim, "치맛단", false, 0f);
+            }
+            // 상의: 세일러 상의만 깃이 있다
+            if (topP != null && topP.Style == "sailor") BuildSailorCollar(p, sk, w, chest);
+            // 목: 가슴 리본
+            var neckP = W(OutfitSlot.Neck);
+            if (neckP == null) return;
+            var red = WearColor(neckP, new Color(0.85f, 0.15f, 0.25f));
             float rz = 0.1f * w * chest + 0.004f;
             for (int s = -1; s <= 1; s += 2)
             {
@@ -262,7 +288,7 @@ namespace Dollcov.Game
             var elbow = side == 0 ? m_ElbowL : m_ElbowR;
             var wrist = side == 0 ? m_WristL : m_WristR;
             bool cover = CoversArms(p);
-            var col = cover ? p.Outfit : m_SkinColor;
+            var col = cover ? WearColor(W(OutfitSlot.Arms), p.Outfit) : m_SkinColor;
             float sm = cover ? 0.1f : m_SkinSmooth;
 
             string ua = b.Shape(R.UpperArm);
@@ -288,8 +314,11 @@ namespace Dollcov.Game
             string shape = b.Shape(R.Hands);
             float hs = b.Param("hands.size") * (shape == "hands_small" ? 0.88f : 1f);
             bool mech = shape == "hands_mech", doll = shape == "hands_doll";
-            var col = mech ? C(0x6E7480) : m_SkinColor;
-            float sm = mech ? 0.8f : m_SkinSmooth;
+            // 손 의상(장갑)을 끼면 손 전체를 장갑 색으로 칠하고 손톱은 그리지 않는다
+            var glove = W(OutfitSlot.Hands);
+            var col = glove != null ? WearColor(glove, Color.white) : mech ? C(0x6E7480) : m_SkinColor;
+            float sm = glove != null ? 0.1f : mech ? 0.8f : m_SkinSmooth;
+            bool bare = !mech && glove == null; // 맨살인가 (피부 재질)
             var hand = new GameObject("손").transform;
             hand.SetParent(wrist, false);
             hand.localScale = Vector3.one * hs;
@@ -306,22 +335,22 @@ namespace Dollcov.Game
 
             // 손바닥 (손등 포함), 엄지두덩, 손목뼈
             MeshKit.Make(MeshKit.Loft(new[] { new Vector3(0, 0f, 0), new Vector3(0, -0.03f, 0), new Vector3(0, -0.056f, 0) },
-                new[] { new Vector2(0.012f, 0.024f), new Vector2(0.015f, 0.031f), new Vector2(0.013f, 0.03f) }, 12), hand, Vector3.zero, Quaternion.identity, Mats.Toon(col, 0.002f, mech ? 1f : 0f, !mech), "손바닥");
-            Piece(PrimitiveType.Sphere, hand, new Vector3(-out_ * 0.007f, -0.026f, 0.02f), new Vector3(0.02f, 0.032f, 0.024f), col, sm, "엄지두덩", 0f, !mech);
-            Piece(PrimitiveType.Sphere, hand, new Vector3(out_ * 0.008f, -0.002f, -0.021f), Vector3.one * 0.011f, col, sm, "손목뼈", 0f, !mech);
-            if (mech)
+                new[] { new Vector2(0.012f, 0.024f), new Vector2(0.015f, 0.031f), new Vector2(0.013f, 0.03f) }, 12), hand, Vector3.zero, Quaternion.identity, Mats.Toon(col, 0.002f, mech && glove == null ? 1f : 0f, bare), "손바닥");
+            Piece(PrimitiveType.Sphere, hand, new Vector3(-out_ * 0.007f, -0.026f, 0.02f), new Vector3(0.02f, 0.032f, 0.024f), col, sm, "엄지두덩", 0f, bare);
+            Piece(PrimitiveType.Sphere, hand, new Vector3(out_ * 0.008f, -0.002f, -0.021f), Vector3.one * 0.011f, col, sm, "손목뼈", 0f, bare);
+            if (mech && glove == null)
                 Piece(PrimitiveType.Cylinder, hand, new Vector3(0, -0.002f, 0), new Vector3(0.05f, 0.006f, 0.05f), C(0x3A3E46), 0.8f, "기계 손목");
 
             if (doll)
             {
                 // 인형 손: 손가락이 붙어 있지만 손톱 자리는 다섯
-                Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.072f, -0.004f), new Vector3(0.026f, 0.022f, 0.056f), col, sm, "붙은 손가락", 0f, !mech);
-                var th = Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.035f, 0.036f), new Vector3(0.014f, 0.016f, 0.014f), col, sm, "엄지", 0f, !mech);
+                Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.072f, -0.004f), new Vector3(0.026f, 0.022f, 0.056f), col, sm, "붙은 손가락", 0f, bare);
+                var th = Piece(PrimitiveType.Capsule, hand, new Vector3(0, -0.035f, 0.036f), new Vector3(0.014f, 0.016f, 0.014f), col, sm, "엄지", 0f, bare);
                 th.transform.localRotation = Quaternion.Euler(-35f, 0, 0);
                 for (int f = 0; f < 5; f++)
                 {
                     var tip = f == 0 ? new Vector3(0, -0.047f, 0.044f) : new Vector3(0, -0.088f, s_FingerZ[f] * 0.95f);
-                    BuildNail(b, hand, tip + new Vector3(out_ * 0.0068f, 0, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], f == 0);
+                    if (glove == null) BuildNail(b, hand, tip + new Vector3(out_ * 0.0068f, 0, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], f == 0);
                 }
                 return;
             }
@@ -342,22 +371,22 @@ namespace Dollcov.Game
                     piv.localRotation = Quaternion.Euler(0, 0, curl * bend[k] * (1f + 0.18f * (f - 1)));
                     m_Fingers.Add(new FingerJoint { T = piv, Base = piv.localRotation, Side = side, Seg = k, Dir = curl });
                     float sl = segLen[k] * L, r = segR[k] * (f == 4 ? 0.9f : 1f);
-                    Piece(PrimitiveType.Capsule, piv, new Vector3(0, -sl * 0.5f, 0), new Vector3(r * 2f, sl * 0.5f + r, r * 2f), col, sm, segName[k], 0f, !mech);
-                    if (k == 0) Piece(PrimitiveType.Sphere, piv, new Vector3(out_ * 0.004f, 0.001f, 0), Vector3.one * 0.0115f, col, sm, "손가락 관절", 0f, !mech);
+                    Piece(PrimitiveType.Capsule, piv, new Vector3(0, -sl * 0.5f, 0), new Vector3(r * 2f, sl * 0.5f + r, r * 2f), col, sm, segName[k], 0f, bare);
+                    if (k == 0) Piece(PrimitiveType.Sphere, piv, new Vector3(out_ * 0.004f, 0.001f, 0), Vector3.one * 0.0115f, col, sm, "손가락 관절", 0f, bare);
                     j = piv;
                     at = new Vector3(0, -sl, 0);
                 }
-                BuildNail(b, j, new Vector3(out_ * 0.0062f, -segLen[2] * L - 0.002f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], false);
+                if (glove == null) BuildNail(b, j, new Vector3(out_ * 0.0062f, -segLen[2] * L - 0.002f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, f)], false);
             }
 
             // 엄지: 엄지두덩에서 앞(+z)으로 비스듬히, 두 마디
             var tb = Pivot("손가락 관절", hand, new Vector3(-out_ * 0.002f, -0.03f, 0.03f));
             tb.localRotation = Quaternion.Euler(-38f, 0, curl * 12f);
-            Piece(PrimitiveType.Capsule, tb, new Vector3(0, -0.009f, 0), new Vector3(0.016f, 0.0165f, 0.016f), col, sm, "첫마디", 0f, !mech);
+            Piece(PrimitiveType.Capsule, tb, new Vector3(0, -0.009f, 0), new Vector3(0.016f, 0.0165f, 0.016f), col, sm, "첫마디", 0f, bare);
             var tt = Pivot("손가락 관절", tb, new Vector3(0, -0.018f, 0));
             tt.localRotation = Quaternion.Euler(0, 0, curl * 14f);
-            Piece(PrimitiveType.Capsule, tt, new Vector3(0, -0.007f, 0), new Vector3(0.0145f, 0.0142f, 0.0145f), col, sm, "끝마디", 0f, !mech);
-            BuildNail(b, tt, new Vector3(out_ * 0.0066f, -0.014f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, 0)], false);
+            Piece(PrimitiveType.Capsule, tt, new Vector3(0, -0.007f, 0), new Vector3(0.0145f, 0.0142f, 0.0145f), col, sm, "끝마디", 0f, bare);
+            if (glove == null) BuildNail(b, tt, new Vector3(out_ * 0.0066f, -0.014f, 0), out_, nl, b.Nails[BodyPreset.Finger(side, 0)], false);
         }
 
         void BuildNail(BodyPreset b, Transform hand, Vector3 tip, float out_, float lengthK, NailArt art, bool thumb)
@@ -451,7 +480,7 @@ namespace Dollcov.Game
             var hip = side == 0 ? m_LegL : m_LegR;
             var knee = side == 0 ? m_KneeL : m_KneeR;
             bool cover = CoversLegs(p);
-            var col = cover ? p.Legs : m_SkinColor;
+            var col = cover ? WearColor(W(OutfitSlot.Legs), p.Legs) : m_SkinColor;
             float sm = cover ? 0.2f : m_SkinSmooth;
 
             string th = b.Shape(R.Thigh);
@@ -471,15 +500,23 @@ namespace Dollcov.Game
             if (kn == "knee_ball") Piece(PrimitiveType.Sphere, knee, Vector3.zero, Vector3.one * 0.085f * cw, cover ? col : m_SkinColor * 0.95f, sm, "구체 관절 무릎", 0f, !cover);
             else if (kn == "knee_seam" && !cover) Piece(PrimitiveType.Cylinder, knee, Vector3.zero, new Vector3(0.084f * cw, 0.003f, 0.084f * cw), m_SkinColor * 0.55f, 0.1f, "무릎 이음새");
 
-            // 발 (구두가 덮는다)
+            // 발: 발 의상(구두)이 덮는다. 구두 없이 다리 의상만 입었으면 스타킹 발
             string ft = b.Shape(R.Feet);
             float fs = b.Param("feet.size") * (ft == "feet_small" ? 0.88f : 1f);
             float ay = -sk.Calf - 0.005f;
-            if (cover)
+            var shoe = W(OutfitSlot.Feet);
+            if (shoe != null)
             {
                 Surf(MeshKit.Loft(new[] { new Vector3(0, ay + 0.01f, -0.05f * fs), new Vector3(0, ay, 0.02f * fs), new Vector3(0, ay - 0.008f, 0.1f * fs) },
                     new[] { new Vector2(0.042f * fs, 0.04f), new Vector2(0.046f * fs, 0.034f), new Vector2(0.038f * fs, 0.024f) }, 14, null, Vector3.right),
-                    knee, Vector3.zero, Quaternion.identity, p.Shoes, "구두", false, 0.003f, 1f);
+                    knee, Vector3.zero, Quaternion.identity, WearColor(shoe, p.Shoes), "구두", false, 0.003f, 1f);
+                return;
+            }
+            if (cover)
+            {
+                Surf(MeshKit.Loft(new[] { new Vector3(0, ay + 0.012f, -0.042f * fs), new Vector3(0, ay, 0.02f * fs), new Vector3(0, ay - 0.008f, 0.09f * fs) },
+                    new[] { new Vector2(0.034f * fs, 0.034f), new Vector2(0.037f * fs, 0.026f), new Vector2(0.034f * fs, 0.018f) }, 14, null, Vector3.right),
+                    knee, Vector3.zero, Quaternion.identity, col, "스타킹 발", false, 0.003f, 0.6f);
                 return;
             }
             float flat = ft == "feet_doll" ? 1.15f : 1f;
@@ -628,7 +665,12 @@ namespace Dollcov.Game
             BuildEars(b);
             BuildSkinDetails(b);
             BuildHair(b);
-            BuildAccessory(p.Accessory, C(b.HairColor));
+            // 머리·귀 의상 (장식)
+            var hair = C(b.HairColor);
+            var headP = W(OutfitSlot.Head);
+            if (headP != null) BuildAccessory(headP.Style, WearColor(headP, hair), hair);
+            var earP = W(OutfitSlot.Ear);
+            if (earP != null) BuildAccessory(earP.Style, WearColor(earP, hair), hair);
         }
 
         readonly Renderer[] m_EyeR = new Renderer[2];
@@ -1016,44 +1058,45 @@ namespace Dollcov.Game
             Strand(pivot, Vector3.zero, new Vector3(s * 0.03f, 0.03f, -0.01f), new Vector3(s * 0.05f, 0.04f, -0.02f), new Vector3(s * 0.07f, 0.02f, -0.03f), 0.03f, 0.012f, side, "묶은 머리 끝", false);
         }
 
-        /// <summary>모자를 쓰면 바보털을 숨기고 앞머리를 눌린 모양(납작하게)으로 바꾼다.</summary>
+        /// <summary>모자를 쓰면 바보털을 숨기고 앞머리를 눌린 모양(납작하게)으로 바꾼다. (지금은 모자 의상이 없어 쓰지 않는다. 방어구는 겉모습을 바꾸지 않는다)</summary>
         void ApplyHatHiding(bool hat)
         {
             foreach (var t in m_Tufts) if (t != null) t.SetActive(!hat);
             if (m_Bangs != null) m_Bangs.localScale = hat ? new Vector3(m_BangsScale.x * 1.02f, m_BangsScale.y * 0.85f, m_BangsScale.z) : m_BangsScale;
         }
 
-        void BuildAccessory(int acc, Color hair)
+        /// <summary>머리·귀 의상 조각을 생김새 이름표(OutfitPiece.Style)로 만든다. col 은 조각 색, hair 는 머리카락 색.</summary>
+        void BuildAccessory(string style, Color col, Color hair)
         {
             var h = m_Head;
-            switch (acc)
+            switch (style)
             {
-                case 1: // 큰 리본
-                    var red = new Color(0.9f, 0.2f, 0.3f);
+                case "ribbon": // 큰 리본
+                    var red = col;
                     var l = Prim.Box(h, new Vector3(-0.07f, 0.19f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
                     l.transform.localRotation = Quaternion.Euler(0, 0, 20f);
                     var r = Prim.Box(h, new Vector3(0.07f, 0.19f, -0.06f), new Vector3(0.12f, 0.08f, 0.03f), red, false, "리본");
                     r.transform.localRotation = Quaternion.Euler(0, 0, -20f);
                     Prim.Box(h, new Vector3(0, 0.19f, -0.06f), new Vector3(0.04f, 0.05f, 0.04f), red * 0.8f, false, "리본 매듭");
                     break;
-                case 2: // 고양이 귀
+                case "cat_ears": // 고양이 귀 (색을 정하지 않으면 머리카락 색)
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        var ear = Prim.Box(h, new Vector3(0.1f * s, 0.19f, 0f), new Vector3(0.07f, 0.09f, 0.03f), hair, false, "고양이 귀");
+                        var ear = Prim.Box(h, new Vector3(0.1f * s, 0.19f, 0f), new Vector3(0.07f, 0.09f, 0.03f), col, false, "고양이 귀");
                         ear.transform.localRotation = Quaternion.Euler(0, 0, -25f * s + 45f);
                         Prim.Box(ear.transform, new Vector3(0, -0.05f, 0.55f), new Vector3(0.6f, 0.6f, 0.2f), new Color(1f, 0.75f, 0.8f), false, "귀 안쪽");
                     }
                     break;
-                case 3: // 안경
-                    var frame = new Color(0.15f, 0.12f, 0.12f);
+                case "glasses": // 안경
+                    var frame = col;
                     float gap = m_Body.Param("eyes.gap"), ey = -0.005f + m_Body.Param("eyes.height");
                     for (int s = -1; s <= 1; s += 2)
                         Prim.Make(PrimitiveType.Cylinder, h, new Vector3(0.055f * gap * s, ey, 0.155f), new Vector3(0.075f, 0.004f, 0.075f), frame, false, "안경알")
                             .transform.localRotation = Quaternion.Euler(90, 0, 0);
                     Prim.Box(h, new Vector3(0, ey + 0.005f, 0.156f), new Vector3(0.04f, 0.008f, 0.008f), frame, false, "안경 다리");
                     break;
-                case 4: // 꽃 머리핀
-                    var petal = new Color(1f, 0.85f, 0.4f);
+                case "flower_pin": // 꽃 머리핀
+                    var petal = col;
                     for (int i = 0; i < 5; i++)
                     {
                         float a = i * 72f * Mathf.Deg2Rad;

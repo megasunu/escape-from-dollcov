@@ -528,7 +528,7 @@ namespace Dollcov.Game
             col.center = new Vector3(0, 0.85f, 0);
             col.height = 1.7f;
             col.radius = 0.28f;
-            var v = DollVisual.Build(go.transform, null, CompanionLogic.LookOf(c), DollVisual.PlayerPalette(c.Outfit, c.Accessory), false);
+            var v = DollVisual.Build(go.transform, null, CompanionLogic.LookOf(c), DollVisual.PlayerPalette(c.Outfit, c.WearSet()), false);
             foreach (var hb in v.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             v.SetWeapon(null);
             m_Residents.Add(new Resident { T = go.transform, Yaw = yaw, Def = c });

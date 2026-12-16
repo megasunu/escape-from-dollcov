@@ -22,6 +22,7 @@ namespace Dollcov.Data
             BaseTraders.Register();
             BaseLooks.Register();
             BaseBody.Register();
+            BaseOutfits.Register();
         }
     }
 }

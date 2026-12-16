@@ -62,10 +62,12 @@ namespace Dollcov.Game
         struct PreviewKey : System.IEquatable<PreviewKey>
         {
             public long Body;
-            public int Outfit, Acc, BodyVer, LookVer;
-            public bool Bare;
+            public int Outfit, BodyVer, LookVer, WearRev, WearVer;
+            public object Wear;
+            public bool Bare, NoGloves;
             public string Mate;
-            public bool Equals(PreviewKey o) => Body == o.Body && Outfit == o.Outfit && Acc == o.Acc && Bare == o.Bare && Mate == o.Mate && BodyVer == o.BodyVer && LookVer == o.LookVer;
+            public bool Equals(PreviewKey o) => Body == o.Body && Outfit == o.Outfit && ReferenceEquals(Wear, o.Wear) && WearRev == o.WearRev && WearVer == o.WearVer
+                && NoGloves == o.NoGloves && Bare == o.Bare && Mate == o.Mate && BodyVer == o.BodyVer && LookVer == o.LookVer;
         }
         int m_ShownLook = -1;
         BodyEditor m_BodyEd;
@@ -77,7 +79,9 @@ namespace Dollcov.Game
         int m_TraderIndex;
         Rebuy.PlanResult m_RebuyPlan;
         float m_RebuyPlanAt;
-        ItemInstance m_ShownWeapon, m_ShownArmor, m_ShownBag;
+        ItemInstance m_ShownWeapon, m_ShownBag;
+        Dollcov.Core.Appearance.Outfit m_MateWear;
+        string m_MateWearId;
         float m_PreviewYaw = 0f;
         bool m_DraggingPreview;
         float m_LastPreviewDrag = -10f;
@@ -244,11 +248,16 @@ namespace Dollcov.Game
             bool bare = looks && m_BodyEd.Bare;
             var mate = m_ViewCompanion != null ? CompanionDatabase.Get(m_ViewCompanion) : null;
             var body = mate != null ? CompanionLogic.LookOf(mate) : P.Body;
-            int outfit = mate != null ? mate.Outfit : P.OutfitColorIndex, acc = mate != null ? mate.Accessory : P.AccessoryIndex;
+            int outfit = mate != null ? mate.Outfit : P.OutfitColorIndex;
+            if (mate != null && m_MateWearId != mate.Id) { m_MateWearId = mate.Id; m_MateWear = mate.WearSet(); }
+            var wear = mate != null ? m_MateWear : P.Wear;
+            // 손톱 꾸미기 중에는 장갑을 벗겨 손톱이 보이게 한다
+            bool noGloves = looks && m_BodyEd.ShowHands && wear != null && wear.Has(Dollcov.Core.Appearance.OutfitSlot.Hands);
             // 매 프레임 저장 글을 만들어 비교하지 않고, 같은 글이면 같은 지문으로 본다
             var key = new PreviewKey
             {
-                Body = body.Fingerprint(), Outfit = outfit, Acc = acc, Bare = bare, Mate = mate?.Id,
+                Body = body.Fingerprint(), Outfit = outfit, Bare = bare, Mate = mate?.Id,
+                Wear = wear, WearRev = wear?.Revision ?? 0, WearVer = Dollcov.Core.Appearance.OutfitDatabase.Version, NoGloves = noGloves,
                 BodyVer = BodyDatabase.Version, LookVer = LookDatabase.Version,
             };
             if (m_Preview == null || !m_PreviewKey.Equals(key))
@@ -257,12 +266,14 @@ namespace Dollcov.Game
                 m_PreviewHolder = new GameObject("미리보기").transform;
                 m_PreviewHolder.SetParent(PreviewRoot, false);
                 m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
-                var costume = DollVisual.PlayerPalette(outfit, acc);
+                var shown = wear;
+                if (noGloves) { shown = wear.Clone(); shown.Set(Dollcov.Core.Appearance.OutfitSlot.Hands, null); }
+                var costume = DollVisual.PlayerPalette(outfit, shown);
                 costume.Bare = bare;
                 m_Preview = DollVisual.Build(m_PreviewHolder, null, body, costume);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
                 m_PreviewKey = key;
-                m_ShownWeapon = m_ShownArmor = m_ShownBag = null;
+                m_ShownWeapon = m_ShownBag = null;
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
             }
@@ -272,8 +283,7 @@ namespace Dollcov.Game
             var weapon = plain ? null : lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
             int look = (weapon?.AttachVersion ?? 0) + (looks ? 100000 : 0);
             if (weapon != m_ShownWeapon || look != m_ShownLook) { m_ShownWeapon = weapon; m_ShownLook = look; m_Preview.SetWeapon(weapon?.Def, weapon); }
-            var armor = plain ? null : lo.Get(EquipSlot.Armor);
-            if (armor != m_ShownArmor || (armor == null && plain)) { m_ShownArmor = armor; m_Preview.SetArmor(armor != null, armor?.Def); }
+            // 방어구는 겉모습이 없다 (겉모습은 의상이 정한다)
             var bag = plain ? null : lo.Get(EquipSlot.Backpack);
             if (bag != m_ShownBag || (bag == null && plain)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
             m_Preview.ShowHands(looks && m_BodyEd.ShowHands);

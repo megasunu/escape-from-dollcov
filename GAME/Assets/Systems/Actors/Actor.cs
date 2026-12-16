@@ -54,16 +54,8 @@ namespace Dollcov.Game
         {
             if (IsDead) return default;
             if (TestInvulnerable) damage = 0f;
-            float absorbed = 0f;
-            var armor = ArmorFor(part);
-            if (armor != null && armor.Def.Armor != null && armor.Durability > 0f)
-            {
-                float strength = armor.Def.Armor.ArmorClass * 0.16f * Mathf.Sqrt(armor.Durability / armor.Def.Armor.MaxDurability);
-                float block = Mathf.Clamp(strength - penetration * 0.7f, 0.05f, 0.85f);
-                absorbed = damage * block;
-                armor.Durability = Mathf.Max(0f, armor.Durability - damage * 0.3f * (1f - penetration * 0.4f));
-                damage -= absorbed;
-            }
+            // 머리 방어구는 머리 맞음 피해에 배율을 곱하고, 몸통 방어구는 방호 등급·내구도로 막는다 (Core.Items.ArmorLogic)
+            damage = ArmorLogic.Absorb(ArmorFor(part), part, damage, penetration, out float absorbed);
 
             LastAttacker = attacker;
             var r = Health.ApplyDamage(part, damage, Roll);

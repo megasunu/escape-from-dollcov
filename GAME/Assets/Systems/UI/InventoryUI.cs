@@ -538,7 +538,7 @@ namespace Dollcov.Game
             long kind, val;
             if (def.IsStackable && it.Count > 1) { kind = 1; val = it.Count; }
             else if (def.Weapon != null) { kind = 2; val = (long)it.LoadedAmmo * 65536 + it.Weapon.MagazineSize; }
-            else if (def.Armor != null) { kind = 3; val = Mathf.CeilToInt(it.Durability); }
+            else if (def.Armor != null && def.Armor.MaxDurability > 0f) { kind = 3; val = Mathf.CeilToInt(it.Durability); }
             else if (def.Medical != null && def.Medical.HealPool > 0) { kind = 4; val = Mathf.CeilToInt(it.Durability); }
             else if (def.Medical != null && def.Medical.Uses > 1) { kind = 5; val = it.UsesLeft; }
             else if (it.Contents != null && it.Contents.Items.Count > 0) { kind = 6; val = it.Contents.Items.Count; }
@@ -641,7 +641,23 @@ namespace Dollcov.Game
                 sb.Append("</color>\n");
             }
             if (d.Armor != null)
-                sb.Append("방호 ").Append(d.Armor.ArmorClass).Append("등급 · 내구도 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(d.Armor.MaxDurability).Append('\n');
+            {
+                var a = d.Armor;
+                sb.Append("<color=#8cf>").Append(ArmorSlots.Name(a.Slot)).Append(" 방어구</color>  ");
+                switch (a.Slot)
+                {
+                    case ArmorSlot.Head:
+                        sb.Append("머리 맞음 피해 ").Append(Pct(a.HeadDamageMul));
+                        break;
+                    case ArmorSlot.Feet:
+                        sb.Append("이동 속도 ").Append(Pct(a.MoveSpeedMul)).Append("  발소리 ").Append(Pct(a.StepNoiseMul));
+                        break;
+                    default:
+                        sb.Append("방호 ").Append(a.ArmorClass).Append("등급 · 내구도 ").Append(Mathf.CeilToInt(it.Durability)).Append('/').Append(a.MaxDurability);
+                        break;
+                }
+                sb.Append('\n');
+            }
             if (d.Backpack != null)
                 sb.Append("가방 칸 ").Append(d.Backpack.GridWidth).Append('×').Append(d.Backpack.GridHeight).Append('\n');
             if (d.Medical != null)
