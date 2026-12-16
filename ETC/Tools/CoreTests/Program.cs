@@ -58,6 +58,7 @@ static class Program
         SkeletonTests();
         TacticsTests();
         SaveGuardTests();
+        WeaponClassTests();
         RuleGapTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
@@ -1024,6 +1025,51 @@ static class Program
         // 다시 불러도 개수가 늘지 않는다
         BaseContent.Register();
         Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 5, "다시 등록해도 중복 없음");
+    }
+
+    static void WeaponClassTests()
+    {
+        BaseContent.Register();
+        var expect = new Dictionary<string, WeaponClass>
+        {
+            ["wpn_p9"] = WeaponClass.HG, ["wpn_mp"] = WeaponClass.HG, ["wpn_mk"] = WeaponClass.SMG, ["wpn_sg"] = WeaponClass.SG,
+            ["wpn_ar"] = WeaponClass.AR, ["wpn_carbine"] = WeaponClass.AR, ["wpn_dmr"] = WeaponClass.DMR,
+            ["wpn_bolt"] = WeaponClass.SR, ["wpn_lmg"] = WeaponClass.MG,
+        };
+        foreach (var kv in expect) Check(ItemDatabase.Get(kv.Key)?.Weapon?.Class == kv.Value, "기존 총 분류: " + kv.Key);
+        var classes = (WeaponClass[])Enum.GetValues(typeof(WeaponClass));
+        Check(classes.Length == 8, "총기 분류는 여덟 가지");
+        foreach (var c in classes)
+        {
+            ItemDefinition prev = null;
+            for (int t = 1; t <= 3; t++)
+            {
+                string id = "wpn_" + c.ToString().ToLowerInvariant() + "_t" + t;
+                var d = ItemDatabase.Get(id);
+                Check(d != null && d.Category == ItemCategory.Weapon && d.Weapon != null && d.Weapon.Class == c, "분류별 총 있음: " + id);
+                if (d == null) continue;
+                Check(d.Name == t + "T" + WeaponClasses.Name(c), "분류별 총 이름: " + id);
+                Check(ItemDatabase.Get(d.Weapon.AmmoId)?.Ammo != null, "분류별 총 탄: " + id);
+                Check(ItemDatabase.Create(id) != null, "분류별 총 만들기: " + id);
+                if (prev != null)
+                    Check(d.BasePrice > prev.BasePrice && d.Rarity > prev.Rarity && d.LootWeight < prev.LootWeight
+                          && d.Weapon.Damage >= prev.Weapon.Damage && d.Weapon.Penetration > prev.Weapon.Penetration,
+                          "등급이 오르면 값·희귀도·성능이 오르고 전리품 비중이 낮아짐: " + id);
+                prev = d;
+            }
+        }
+        // 부착물·다른 탄을 끼워도 분류는 그대로
+        var gun = ItemDatabase.Create("wpn_dmr_t2");
+        gun.LoadedAmmoId = "ammo_762_ap";
+        Check(gun.Weapon.Class == WeaponClass.DMR, "다른 탄을 넣어도 분류 유지");
+        // 모드로 분류 바꾸기
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_mk_gold", From = "wpn_mk" }) == null
+              && ItemDatabase.Get("wpn_mk_gold").Weapon.Class == WeaponClass.SMG, "모드: 복사한 총은 분류를 물려받음");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_mk_gold", Field = "Weapon.Class", Value = "hg" }) == null
+              && ItemDatabase.Get("wpn_mk_gold").Weapon.Class == WeaponClass.HG
+              && ItemDatabase.Get("wpn_mk").Weapon.Class == WeaponClass.SMG, "모드: 분류 바꾸기");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_mk_gold", Field = "Weapon.Class", Value = "회전식" }) != null, "모드 오류: 없는 분류");
+        BaseContent.Register();
     }
 
     static void ModTests()

@@ -598,6 +598,7 @@ namespace Dollcov.Game
             if (d.Weapon != null)
             {
                 var w = it.Weapon;
+                sb.Append("<color=#aaa>").Append(WeaponClasses.Name(w.Class)).Append("</color>\n");
                 sb.Append("위력 ").Append(Mathf.RoundToInt(w.Damage)).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
                   .Append(" · 분당 ").Append(Mathf.RoundToInt(60f / w.FireInterval)).Append("발")
                   .Append(w.Automatic ? " · 자동" : " · 반자동").Append('\n');

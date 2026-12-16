@@ -102,6 +102,21 @@ Mods/
 
 칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Rarity`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
 
+총의 분류는 `Weapon.Class` 칸입니다. 값은 아래 여덟 가지 중 하나이고, 대소문자는 상관없습니다. 복사한 총은 원래 총의 분류를 그대로 물려받으며, 분류를 정하지 않은 새 총은 `HG`(권총)가 됩니다.
+
+| 값 | 분류 | 기본 자료의 예 |
+|---|---|---|
+| `HG` | 권총 | `wpn_p9`, `wpn_mp`, `wpn_hg_t1`~`t3` |
+| `SMG` | 기관단총 | `wpn_mk`, `wpn_smg_t1`~`t3` |
+| `MG` | 기관총 | `wpn_lmg`, `wpn_mg_t1`~`t3` |
+| `AR` | 돌격소총 | `wpn_ar`, `wpn_carbine`, `wpn_ar_t1`~`t3` |
+| `RF` | 소총 | `wpn_rf_t1`~`t3` |
+| `SR` | 저격소총 | `wpn_bolt`, `wpn_sr_t1`~`t3` |
+| `DMR` | 지정사수소총 | `wpn_dmr`, `wpn_dmr_t1`~`t3` |
+| `SG` | 산탄총 | `wpn_sg`, `wpn_sg_t1`~`t3` |
+
+예) `{ "op": "set", "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Class", "value": "HG" }`
+
 ## 5. 주의할 점
 - 상인 판매 가격은 기본 자료를 등록할 때 계산됩니다. 모드로 물건 값을 바꿔도 이미 있는 판매 가격은 그대로이니, 필요하면 `Offers[n].Price` 도 함께 바꾸세요.
 - 외형 색과 물건은 저장 파일에 이름표나 순서로 기록됩니다. 모드를 빼면 그 물건은 사라지고, 색은 다른 색으로 바뀔 수 있습니다. 색은 지우지 말고 뒤에 더하는 것을 권합니다.

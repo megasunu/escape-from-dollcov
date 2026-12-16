@@ -42,8 +42,54 @@ namespace Dollcov.Core.Items
         Legendary,
     }
 
+    /// <summary>
+    /// 총기 분류. 하위 분류(회전식 권총, 이중 총열 산탄총 등)는 분류로 두지 않고 따로 구현한다.
+    /// 값을 정하지 않은 총은 첫 값(권총)이 된다.
+    /// </summary>
+    public enum WeaponClass
+    {
+        /// <summary>권총</summary>
+        HG,
+        /// <summary>기관단총</summary>
+        SMG,
+        /// <summary>기관총</summary>
+        MG,
+        /// <summary>돌격소총</summary>
+        AR,
+        /// <summary>소총</summary>
+        RF,
+        /// <summary>저격소총</summary>
+        SR,
+        /// <summary>지정사수소총</summary>
+        DMR,
+        /// <summary>산탄총</summary>
+        SG,
+    }
+
+    public static class WeaponClasses
+    {
+        /// <summary>화면에 쓰는 분류 이름.</summary>
+        public static string Name(WeaponClass c)
+        {
+            switch (c)
+            {
+                case WeaponClass.HG: return "권총";
+                case WeaponClass.SMG: return "기관단총";
+                case WeaponClass.MG: return "기관총";
+                case WeaponClass.AR: return "돌격소총";
+                case WeaponClass.RF: return "소총";
+                case WeaponClass.SR: return "저격소총";
+                case WeaponClass.DMR: return "지정사수소총";
+                case WeaponClass.SG: return "산탄총";
+                default: return c.ToString();
+            }
+        }
+    }
+
     public sealed class WeaponStats
     {
+        /// <summary>총기 분류.</summary>
+        public WeaponClass Class;
         public float Damage;
         /// <summary>발사 간격(초).</summary>
         public float FireInterval;

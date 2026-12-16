@@ -53,7 +53,7 @@ namespace Dollcov.Core.Items
                     var b = Def.Weapon;
                     var w = new WeaponStats
                     {
-                        Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
+                        Class = b.Class, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
                         Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
                         Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId,
                     };

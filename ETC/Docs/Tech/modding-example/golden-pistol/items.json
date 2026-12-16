@@ -8,6 +8,7 @@
     { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Rarity",        "value": "Legendary" },
     { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "BasePrice",     "value": "90000" },
     { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "LootWeight",    "value": "1" },
-    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Damage", "value": "48" }
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Damage", "value": "48" },
+    { "op": "set",  "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Class",  "value": "HG" }
   ]
 }
