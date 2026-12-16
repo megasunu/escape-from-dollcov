@@ -72,7 +72,7 @@ namespace Dollcov.Data
                 {
                     Id = f.id, Name = f.name, ShortName = f.shortName, Category = ItemCategory.Furniture,
                     Width = f.w, Height = f.h, BasePrice = f.comfort * 1500, LootWeight = 3, Color = f.color,
-                    Rarity = f.comfort >= 8 ? ItemRarity.Rare : f.comfort >= 5 ? ItemRarity.Uncommon : ItemRarity.Common,
+                    Tier = f.comfort >= 8 ? ItemTier.T3 : f.comfort >= 5 ? ItemTier.T2 : ItemTier.T1,
                     Weight = 1.5f * f.w * f.h,
                     Description = f.desc + $" 은신처 방에 놓으면 아늑함 {f.comfort} ({themes[f.theme].Name}).",
                     Decor = new DecorStats { Comfort = f.comfort, Theme = f.theme },

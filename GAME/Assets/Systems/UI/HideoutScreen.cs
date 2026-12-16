@@ -1506,7 +1506,7 @@ namespace Dollcov.Game
                 var def = ItemDatabase.Get(o.ItemId);
                 var row = new Rect(0, i * rowH, content.width, rowH - 6);
                 UiStyle.Fill(row, new Color(1, 1, 1, i % 2 == 0 ? 0.04f : 0.07f));
-                UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), UiStyle.RarityColor(def.Rarity));
+                UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), UiStyle.TierColor(def.Tier));
                 string name = def.Name + (o.Count > 1 ? " ×" + o.Count : "");
                 GUI.Label(new Rect(row.x + 14, row.y + 4, 320, 24), name, UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 26, 360, 22), "<color=#aaa>" + def.Description + "</color>", UiStyle.Tiny);

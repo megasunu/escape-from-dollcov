@@ -360,14 +360,15 @@ namespace Dollcov.Game
 
         public static string Money(long v) => v.ToString("N0") + " 크레딧";
 
-        public static Color RarityColor(Core.Items.ItemRarity r)
+        /// <summary>등급 색. 1등급 회색, 2등급 초록, 3등급 파랑, 그보다 높은 등급은 금색.</summary>
+        public static Color TierColor(Core.Items.ItemTier t)
         {
-            switch (r)
+            switch (t)
             {
-                case Core.Items.ItemRarity.Uncommon: return new Color(0.45f, 0.85f, 0.45f);
-                case Core.Items.ItemRarity.Rare: return new Color(0.45f, 0.65f, 1f);
-                case Core.Items.ItemRarity.Legendary: return new Color(1f, 0.7f, 0.25f);
-                default: return new Color(0.6f, 0.6f, 0.62f);
+                case Core.Items.ItemTier.T1: return new Color(0.6f, 0.6f, 0.62f);
+                case Core.Items.ItemTier.T2: return new Color(0.45f, 0.85f, 0.45f);
+                case Core.Items.ItemTier.T3: return new Color(0.45f, 0.65f, 1f);
+                default: return (int)t > 3 ? new Color(1f, 0.7f, 0.25f) : new Color(0.6f, 0.6f, 0.62f);
             }
         }
 

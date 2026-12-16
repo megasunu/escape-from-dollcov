@@ -77,7 +77,8 @@ Mods/
 | 정수 | `"1500"`, 색은 `"#FFD34D"` 또는 `"0xFFD34D"` |
 | 소수 | `"0.85"` (점으로) |
 | 참/거짓 | `"true"`, `"false"` |
-| 종류 이름 | `"Legendary"`, `"Medical"` (대소문자 상관없음) |
+| 종류 이름 | `"Medical"`, `"Weapon"` (대소문자 상관없음) |
+| 등급 | `"1"`, `"2"`, `"3"` (`"T2"`, `"2등급"` 도 됨) |
 | 이름표 목록 | `"Valuable, Key"` (쉼표로 나누면 목록을 통째로 바꿈) |
 | 물건과 개수 | `"med_kit:2"` (임무 보상, 제작 재료 등) |
 
@@ -100,7 +101,10 @@ Mods/
 
 적의 몸 모습은 `enemies` 표의 `Body` 칸으로 고칩니다. 예) `"Field": "Body.Pools[hair_back]", "Value": "buns:2, twin:1"`, `"Field": "Body.ColorPools[hair]", "Value": "#F2E09E"`.
 
-칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Rarity`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
+칸 이름은 원래 자료 파일에 적힌 이름 그대로입니다. 예를 들어 물건은 `Name`, `Description`, `BasePrice`, `Width`, `Height`, `MaxStack`, `LootWeight`, `Color`, `Weight`, `Tier`, `Category`, 그리고 묶음 `Weapon`, `Ammo`, `Armor`, `Medical`, `Throwable`, `Attachment`, `Backpack` 의 칸들이 있습니다.
+
+물건의 등급은 `Tier` 칸입니다. 1등급이 가장 낮고 3등급이 가장 좋으며, 정하지 않은 새 물건은 1등급입니다. 등급에 따라 화면의 색, 상인 재고(1등급 무제한, 2등급 5개, 3등급 3개), 상자를 뒤지는 시간, 3등급 물건의 전리품 가중치 배수가 달라집니다.
+예전 모드 파일의 희귀도 칸과 값도 그대로 읽습니다. 칸 이름은 `Tier` 로 보고, 값은 일반 → 1등급, 고급 → 2등급, 희귀·전설 → 3등급으로 바꿉니다.
 
 총의 분류는 `Weapon.Class` 칸입니다. 값은 아래 여덟 가지 중 하나이고, 대소문자는 상관없습니다. 복사한 총은 원래 총의 분류를 그대로 물려받으며, 분류를 정하지 않은 새 총은 `HG`(권총)가 됩니다.
 

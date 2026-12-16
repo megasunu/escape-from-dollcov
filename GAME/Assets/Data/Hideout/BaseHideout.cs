@@ -164,10 +164,10 @@ namespace Dollcov.Data
                     Type = StationType.Study, Name = "연구실", Description = "인간 시대 유물을 해독해 기록을 읽는다. 해독해도 유물은 남는다.",
                     Levels =
                     {
-                        L(20000, 2, "흔한 유물 해독", ("mat_cloth", 2), ("mat_bolts", 1)),
-                        L(50000, 3, "드문 유물 해독", ("mat_battery", 1), ("mat_wire", 2)),
-                        L(110000, 5, "귀한 유물 해독", ("val_gpu", 1)),
-                        L(200000, 6, "전설 유물 해독 (갈피의 기억)", CompanionNeed.Joined, ("val_gpu", 1), ("mat_battery", 2)),
+                        L(20000, 2, "1등급 유물 해독", ("mat_cloth", 2), ("mat_bolts", 1)),
+                        L(50000, 3, "2등급 유물 해독", ("mat_battery", 1), ("mat_wire", 2)),
+                        L(110000, 5, "3등급 유물 해독", ("val_gpu", 1)),
+                        L(200000, 6, "마지막 기록 해독 (갈피의 기억)", CompanionNeed.Joined, ("val_gpu", 1), ("mat_battery", 2)),
                         L(320000, 8, "해독 경험치 2배 (갈피의 서고)", CompanionNeed.Bonded, ("val_core", 1), ("val_camera", 1)),
                     },
                 },

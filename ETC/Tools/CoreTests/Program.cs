@@ -563,7 +563,7 @@ static class Program
         var t = TraderDatabase.Get("kasha");
         Trader.Restock(p, 1000);
         var o = t.Offers.First(x => x.ItemId == "wpn_mg_t2");
-        Check(o.Stock == 3 && t.StockLeft(p, o) == 3, "희귀 무기 재고 3");
+        Check(o.Stock == 5 && t.StockLeft(p, o) == 5, "2등급 무기 재고 5");
         bool allOk = true;
         for (int i = 0; i < o.Stock; i++) allOk &= t.Buy(p, o) == Trader.BuyResult.Ok;
         Check(allOk && t.Buy(p, o) == Trader.BuyResult.OutOfStock, "품절");
@@ -572,7 +572,7 @@ static class Program
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(t.StockLeft(r, o) == 0 && r.RestockAt == p.RestockAt, "재고 저장");
         Trader.Restock(p, 1000 + Trader.RestockSeconds);
-        Check(t.StockLeft(p, o) == 3, "재입고");
+        Check(t.StockLeft(p, o) == 5, "재입고");
     }
 
     static void GeneratorTests()
@@ -748,7 +748,7 @@ static class Program
         Check(RelicLogic.Decode(rp, photo) == RelicLogic.Result.Ok && RelicLogic.IsRead(rp, "rel_photo")
               && rp.Stash.CountOf("rel_photo") == 1 && rp.Experience == xp0 + RelicLogic.XpFor(photo), "흔한 유물 해독, 유물은 남음");
         Check(RelicLogic.Decode(rp, photo) == RelicLogic.Result.AlreadyRead, "두 번 해독 안 됨");
-        Check(RelicLogic.CanDecode(rp, final) == RelicLogic.Result.LowLevel, "전설 유물은 4단계");
+        Check(RelicLogic.CanDecode(rp, final) == RelicLogic.Result.LowLevel, "마지막 기록 유물은 4단계");
         Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(rp)).ReadRelics.Contains("rel_photo"), "해독 기록 저장");
         foreach (var d in ItemDatabase.All)
             if (d.IsRelic) Check(d.LootWeight > 0 && d.Category == ItemCategory.Valuable, "유물은 전리품으로 나옴 " + d.Id);
@@ -1040,6 +1040,15 @@ static class Program
             Check(ItemDatabase.Get(kv.Value)?.Weapon != null && ItemDatabase.Resolve(kv.Key) == kv.Value, "옛 이름표가 새 총으로: " + kv.Key);
         }
         Check(ItemDatabase.Resolve("wpn_hg_t1") == "wpn_hg_t1" && ItemDatabase.Resolve("없는물건") == "없는물건", "지금 이름표와 모르는 이름표는 그대로");
+        foreach (var d in ItemDatabase.All)
+        {
+            Check((int)d.Tier >= 1 && d.Tier <= ItemTiers.Highest, "등급은 1~3: " + d.Id);
+            if (d.Category == ItemCategory.Weapon)
+                Check(d.Name.StartsWith(((int)d.Tier) + "T"), "총 등급은 이름과 같음: " + d.Id);
+        }
+        Check(ItemTiers.Name(ItemTier.T2) == "2등급" && ItemTiers.Index(ItemTier.T1) == 0, "등급 이름과 순번");
+        Check(RelicLogic.RequiredStudyLevel(ItemDatabase.Get("rel_photo")) == 1 && RelicLogic.RequiredStudyLevel(ItemDatabase.Get("rel_toy")) == 2
+              && RelicLogic.RequiredStudyLevel(ItemDatabase.Get("rel_ring")) == 3 && RelicLogic.RequiredStudyLevel(ItemDatabase.Get("rel_final")) == 4, "유물 해독 단계는 예전과 같음");
         int weapons = 0;
         foreach (var d in ItemDatabase.All) if (d.Category == ItemCategory.Weapon) weapons++;
         Check(weapons == 24, "무기는 분류별 1~3등급 24종");
@@ -1076,9 +1085,9 @@ static class Program
                 Check(ItemDatabase.Get(d.Weapon.AmmoId)?.Ammo != null, "분류별 총 탄: " + id);
                 Check(ItemDatabase.Create(id) != null, "분류별 총 만들기: " + id);
                 if (prev != null)
-                    Check(d.BasePrice > prev.BasePrice && d.Rarity > prev.Rarity && d.LootWeight < prev.LootWeight
+                    Check(d.BasePrice > prev.BasePrice && d.Tier > prev.Tier && d.LootWeight < prev.LootWeight
                           && d.Weapon.Damage >= prev.Weapon.Damage && d.Weapon.Penetration > prev.Weapon.Penetration,
-                          "등급이 오르면 값·희귀도·성능이 오르고 전리품 비중이 낮아짐: " + id);
+                          "등급이 오르면 값·등급·성능이 오르고 전리품 비중이 낮아짐: " + id);
                 prev = d;
             }
         }
@@ -1108,8 +1117,18 @@ static class Program
               && ItemDatabase.Get("wpn_ar_t2").Name == "황금 소총", "모드: 종류를 비우면 set");
         Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Color", Value = "#FFD700" }) == null
               && ItemDatabase.Get("wpn_ar_t2").Color == 0xFFD700, "모드: 색은 #RRGGBB");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Rarity", Value = "legendary" }) == null
-              && ItemDatabase.Get("wpn_ar_t2").Rarity == ItemRarity.Legendary, "모드: 열거값은 이름으로");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Category", Value = "valuable" }) == null
+              && ItemDatabase.Get("wpn_ar_t2").Category == ItemCategory.Valuable, "모드: 열거값은 이름으로");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Category", Value = "Weapon" }) == null, "모드: 종류 되돌리기");
+        // 등급: 숫자·T숫자·○등급, 예전 희귀도 칸과 값도 읽음
+        foreach (var (val, want) in new[] { ("3", ItemTier.T3), ("T1", ItemTier.T1), ("2등급", ItemTier.T2), ("t3", ItemTier.T3) })
+            Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Tier", Value = val }) == null
+                  && ItemDatabase.Get("wpn_ar_t2").Tier == want, "모드: 등급 " + val);
+        foreach (var (val, want) in new[] { ("Common", ItemTier.T1), ("uncommon", ItemTier.T2), ("Rare", ItemTier.T3), ("LEGENDARY", ItemTier.T3) })
+            Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Rarity", Value = val }) == null
+                  && ItemDatabase.Get("wpn_ar_t2").Tier == want, "모드: 예전 희귀도 값 " + val);
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Tier", Value = "0" }) != null
+              && DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Tier", Value = "최고" }) != null, "모드 오류: 없는 등급");
         // 새 물건 = 복사 + 바꾸기. 원본은 그대로여야 한다
         float baseDmg = ItemDatabase.Get("wpn_smg_t2").Weapon.Damage;
         Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_hg_gold", From = "wpn_smg_t2" }) == null, "모드: 물건 복사");

@@ -469,7 +469,7 @@ namespace Dollcov.Game
             bg.a = 0.95f * alpha;
             var inner = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
             UiStyle.Fill(inner, bg);
-            var rc = UiStyle.RarityColor(def.Rarity);
+            var rc = UiStyle.TierColor(def.Tier);
             UiStyle.Fill(new Rect(inner.x, inner.y, inner.width, 3), new Color(rc.r, rc.g, rc.b, alpha));
             UiStyle.Frame(inner, new Color(rc.r, rc.g, rc.b, 0.45f * alpha));
             // 위쪽 이름 띠: 칸 너비에 맞게 글자를 줄이거나 자르고, 그림은 그 아래에만 그려 겹치지 않게 한다
@@ -577,7 +577,7 @@ namespace Dollcov.Game
             if (r.xMax > UiStyle.Width) r.x = mouse.x - w - 10;
             if (r.yMax > UiStyle.Height) r.y = UiStyle.Height - h - 4;
             UiStyle.Fill(r, new Color(0.04f, 0.04f, 0.05f, 0.96f));
-            UiStyle.Frame(r, UiStyle.RarityColor(it.Def.Rarity));
+            UiStyle.Frame(r, UiStyle.TierColor(it.Def.Tier));
             GUI.Label(new Rect(r.x + 10, r.y + 8, w - 20, h - 12), content, UiStyle.Small);
         }
 
@@ -591,8 +591,9 @@ namespace Dollcov.Game
         {
             var d = it.Def;
             var sb = new StringBuilder();
-            var rc = UiStyle.RarityColor(d.Rarity);
+            var rc = UiStyle.TierColor(d.Tier);
             sb.Append("<b><color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(d.Name).Append("</color></b>");
+            sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(ItemTiers.Name(d.Tier)).Append("</color>");
             sb.Append("  <color=#9aa>").Append(it.Def.Width).Append("×").Append(it.Def.Height).Append("</color>\n");
             if (!string.IsNullOrEmpty(d.Description)) sb.Append(d.Description).Append('\n');
             if (d.Weapon != null)

@@ -119,9 +119,9 @@ namespace Dollcov.Game
                 var found = m_Looting.TickSearch(Time.deltaTime);
                 if (found != null)
                 {
-                    bool rare = found.Def.Rarity >= ItemRarity.Rare;
+                    bool rare = found.Def.Tier >= ItemTiers.Highest;
                     Sfx.Play2D(rare ? Sfx.Pickup : Sfx.UiClick, rare ? 0.8f : 0.35f);
-                    if (found.Def.Rarity == ItemRarity.Legendary) Notice.Show("귀한 물건 발견! " + found.Def.Name, UiStyle.RarityColor(found.Def.Rarity), 2f);
+                    if (rare) Notice.Show(ItemTiers.Name(found.Def.Tier) + " 물건 발견! " + found.Def.Name, UiStyle.TierColor(found.Def.Tier), 2f);
                 }
             }
 

@@ -224,7 +224,7 @@ namespace Dollcov.Data
                     ItemDatabase.Register(new ItemDefinition
                     {
                         Id = c.RescueItem, Name = c.Name + "의 핵심 장치", ShortName = c.Name + "핵심",
-                        Category = ItemCategory.Valuable, Rarity = ItemRarity.Legendary, BasePrice = 500, LootWeight = 0,
+                        Category = ItemCategory.Valuable, Tier = ItemTier.T3, BasePrice = 500, LootWeight = 0,
                         Color = 0x70E0FF, Weight = 0.5f,
                         Description = $"고장 난 {c.Role} 인형 {c.Name}의 핵심 장치. 은신처로 가져가면 동료 탭에서 고쳐 데려올 수 있다.",
                     });

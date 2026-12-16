@@ -264,13 +264,13 @@ namespace Dollcov.Game
         /// <summary>유물: 받침대 위에 귀할수록 큰 물건과 빛나는 유리 덮개.</summary>
         public static void Relic(MeshBatch b, ItemDefinition d, Frame f, bool display)
         {
-            var main = d.Color != 0 ? Mats.Hex(d.Color) : UiStyle.RarityColor(d.Rarity);
+            var main = d.Color != 0 ? Mats.Hex(d.Color) : UiStyle.TierColor(d.Tier);
             var stone = display ? new Color(0.88f, 0.86f, 0.82f) : new Color(0.55f, 0.5f, 0.46f);
             float top = display ? 1.0f : 0.8f;
             B(b, f, 0, 0, 0, 0.6f, 0.08f, 0.6f, Shade(stone, 0.85f));
             C(b, f, 0, 0.08f, 0, 0.42f, top - 0.16f, stone, true);
             B(b, f, 0, top - 0.08f, 0, 0.56f, 0.08f, 0.56f, Shade(stone, 0.92f));
-            float s = 0.16f + 0.04f * (int)d.Rarity;
+            float s = 0.16f + 0.04f * (Dollcov.Core.Progress.RelicLogic.RequiredStudyLevel(d) - 1);
             if (d.Width > d.Height) b.Box(f.P(0, top + s * 0.4f, 0), new Vector3(s * 1.6f, s * 0.8f, s), f.Rot * Quaternion.Euler(0, 20f, 0), main);
             else if (d.Height > d.Width) C(b, f, 0, top, 0, s * 0.8f, s * 1.8f, main);
             else S(b, f, 0, top + s * 0.5f, 0, s, main);
@@ -281,7 +281,7 @@ namespace Dollcov.Game
                 foreach (var sx in new[] { -1f, 1f })
                     foreach (var sz in new[] { -1f, 1f })
                         B(b, f, sx * 0.24f, top, sz * 0.24f, 0.02f, 0.6f, 0.02f, new Color(0.8f, 0.9f, 1f));
-                B(b, f, 0, top - 0.3f, -0.215f, 0.3f, 0.06f, 0.01f, UiStyle.RarityColor(d.Rarity));
+                B(b, f, 0, top - 0.3f, -0.215f, 0.3f, 0.06f, 0.01f, UiStyle.TierColor(d.Tier));
             }
         }
 

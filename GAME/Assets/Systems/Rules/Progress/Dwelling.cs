@@ -194,7 +194,7 @@ namespace Dollcov.Core.Progress
             if (d.Decor != null) return d.Decor.Comfort;
             if (d.IsRelic)
             {
-                int c = 8 + 4 * (int)d.Rarity;
+                int c = 8 + 4 * (RelicLogic.RequiredStudyLevel(d) - 1);
                 return kind == RoomKind.Display ? c * 3 / 2 : c;
             }
             return 0;

@@ -183,6 +183,8 @@ namespace Dollcov.Core
                     index = name.Substring(lb + 1, rb - lb - 1);
                     name = name.Substring(0, lb);
                 }
+                // 예전 모드 파일의 희귀도 칸은 등급 칸으로 읽는다
+                if (cur is ItemDefinition && string.Equals(name, "Rarity", StringComparison.OrdinalIgnoreCase)) name = "Tier";
                 var f = cur.GetType().GetField(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
                 if (f == null) return $"'{cur.GetType().Name}' 에 '{name}' 칸이 없음";
 
@@ -283,6 +285,12 @@ namespace Dollcov.Core
             s = s ?? "";
             var inv = CultureInfo.InvariantCulture;
             if (t == typeof(string)) return s;
+            if (t == typeof(ItemTier))
+            {
+                if (ItemTiers.TryParse(s, out var tier)) return tier;
+                error = $"'{s}' 는 등급 값이 아님 (1, 2, 3 또는 T1, T2, T3)";
+                return null;
+            }
             if (t.IsEnum)
             {
                 try { return Enum.Parse(t, s.Trim(), true); }

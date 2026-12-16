@@ -33,12 +33,12 @@ namespace Dollcov.Game
         /// <summary>물건 하나를 뒤지는 데 걸리는 시간. 귀한 것일수록 오래 걸린다.</summary>
         public static float SearchTime(ItemInstance it)
         {
-            switch (it.Def.Rarity)
+            switch (it.Def.Tier)
             {
-                case ItemRarity.Uncommon: return 0.75f;
-                case ItemRarity.Rare: return 1.15f;
-                case ItemRarity.Legendary: return 1.6f;
-                default: return 0.45f;
+                case ItemTier.T1: return 0.45f;
+                case ItemTier.T2: return 0.75f;
+                case ItemTier.T3: return 1.15f;
+                default: return (int)it.Def.Tier > 3 ? 1.6f : 0.45f;
             }
         }
 

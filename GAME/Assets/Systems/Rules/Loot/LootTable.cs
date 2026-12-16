@@ -33,7 +33,7 @@ namespace Dollcov.Core.Loot
         public List<string> ExtraItems = new List<string>();
         /// <summary>들어갈 수 없는 물건 종류.</summary>
         public List<ItemCategory> Excluded = new List<ItemCategory>();
-        /// <summary>희귀 이상 물건이 뽑힐 가중치 배수.</summary>
+        /// <summary>가장 높은 등급(3등급) 물건이 뽑힐 가중치 배수.</summary>
         public int RareWeightMul = 1;
 
         public bool Allows(ItemDefinition d)
@@ -74,7 +74,7 @@ namespace Dollcov.Core.Loot
         }
 
         static int WeightOf(ContainerDefinition c, ItemDefinition d)
-            => d.Rarity >= ItemRarity.Rare ? d.LootWeight * c.RareWeightMul : d.LootWeight;
+            => d.Tier >= ItemTiers.Highest ? d.LootWeight * c.RareWeightMul : d.LootWeight;
 
         public static ItemDefinition Pick(ContainerKind k, Random rng)
         {

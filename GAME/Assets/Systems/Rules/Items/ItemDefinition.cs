@@ -34,12 +34,53 @@ namespace Dollcov.Core.Items
         Magazine,
     }
 
-    public enum ItemRarity
+    /// <summary>
+    /// 물건 등급. 1등급이 가장 낮고, 숫자가 클수록 좋다. 지금은 3등급까지 쓴다 (나중에 4등급 이상을 더할 수 있다).
+    /// </summary>
+    public enum ItemTier
     {
-        Common,
-        Uncommon,
-        Rare,
-        Legendary,
+        T1 = 1,
+        T2 = 2,
+        T3 = 3,
+    }
+
+    public static class ItemTiers
+    {
+        /// <summary>지금 쓰는 가장 높은 등급.</summary>
+        public const ItemTier Highest = ItemTier.T3;
+
+        /// <summary>0부터 세는 순번 (1등급 = 0). 배율·크기 계산용.</summary>
+        public static int Index(ItemTier t) => (int)t < 1 ? 0 : (int)t - 1;
+
+        /// <summary>화면에 쓰는 이름. 예) "2등급"</summary>
+        public static string Name(ItemTier t) => (int)t + "등급";
+
+        /// <summary>
+        /// 글자를 등급으로 읽는다. "2", "T2", "2등급" 모두 된다.
+        /// 예전 모드 파일의 희귀도 값도 받아 준다 (일반 → 1등급, 고급 → 2등급, 희귀·전설 → 3등급).
+        /// </summary>
+        public static bool TryParse(string s, out ItemTier tier)
+        {
+            tier = ItemTier.T1;
+            if (s == null) return false;
+            string x = s.Trim();
+            if (x.EndsWith("등급")) x = x.Substring(0, x.Length - 2).Trim();
+            if (x.StartsWith("T") || x.StartsWith("t")) x = x.Substring(1);
+            if (int.TryParse(x, out int n))
+            {
+                if (n < 1) return false;
+                tier = (ItemTier)n;
+                return true;
+            }
+            switch (s.Trim().ToLowerInvariant())
+            {
+                case "common": tier = ItemTier.T1; return true;
+                case "uncommon": tier = ItemTier.T2; return true;
+                case "rare":
+                case "legendary": tier = ItemTier.T3; return true;
+            }
+            return false;
+        }
     }
 
     /// <summary>
@@ -184,7 +225,8 @@ namespace Dollcov.Core.Items
         public string ShortName;
         public string Description;
         public ItemCategory Category;
-        public ItemRarity Rarity;
+        /// <summary>등급 (1등급이 가장 낮다).</summary>
+        public ItemTier Tier = ItemTier.T1;
         public int Width = 1;
         public int Height = 1;
         public int MaxStack = 1;
@@ -215,5 +257,7 @@ namespace Dollcov.Core.Items
         /// <summary>가구라면 아늑함과 주제.</summary>
         public DecorStats Decor;
         public bool IsRelic => !string.IsNullOrEmpty(Lore);
+        /// <summary>유물을 해독하는 데 필요한 연구실 단계. 0이면 등급과 같다.</summary>
+        public int StudyLevel;
     }
 }

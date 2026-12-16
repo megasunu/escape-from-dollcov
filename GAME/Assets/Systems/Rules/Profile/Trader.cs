@@ -52,8 +52,9 @@ namespace Dollcov.Core.Profile
         {
             var d = ItemDatabase.Get(id);
             if (d == null) return;
-            int stock = d.Category == ItemCategory.Ammo || d.Rarity == ItemRarity.Common ? 0
-                : d.Rarity == ItemRarity.Uncommon ? 5 : d.Rarity == ItemRarity.Rare ? 3 : 1;
+            // 탄과 1등급은 무제한, 2등급 5개, 3등급 3개, 그보다 높은 등급은 1개
+            int stock = d.Category == ItemCategory.Ammo || d.Tier <= ItemTier.T1 ? 0
+                : d.Tier == ItemTier.T2 ? 5 : d.Tier == ItemTier.T3 ? 3 : 1;
             Offers.Add(new TraderOffer { ItemId = id, Count = count, Price = (int)(d.BasePrice * count * markup), RequiredLevel = level, RequiredLoyalty = loyalty, Stock = stock });
         }
 
