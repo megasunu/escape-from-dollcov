@@ -15,7 +15,7 @@ namespace Dollcov.Data
             {
                 Kind = EnemyKind.Soldier, Name = "인형 병사", CorpseName = "인형 잔해",
                 Health = 0.75f, ViewRange = 36f, DamageMul = 0.65f, Skill = 0.55f, SkillRandom = 0.25f, CombatSpeed = 3.2f,
-                Weapons = { W("wpn_p9", 32), W("wpn_mp", 12), W("wpn_mk", 20), W("wpn_sg", 16), W("wpn_carbine", 10), W("wpn_ar", 10) },
+                Weapons = { W("wpn_hg_t1", 32), W("wpn_hg_t2", 12), W("wpn_smg_t2", 20), W("wpn_sg_t2", 16), W("wpn_ar_t1", 10), W("wpn_ar_t2", 10) },
             });
             EnemyDatabase.Register(new EnemyDefinition
             {
@@ -26,19 +26,19 @@ namespace Dollcov.Data
             {
                 Kind = EnemyKind.Sniper, Name = "저격 인형", CorpseName = "저격 인형 잔해",
                 Health = 0.7f, ViewRange = 62f, DamageMul = 0.75f, Skill = 0.9f, CombatSpeed = 2.4f, LootRichness = 1.3f,
-                Weapons = { W("wpn_dmr", 60), W("wpn_bolt", 40) },
+                Weapons = { W("wpn_dmr_t2", 60), W("wpn_sr_t2", 40) },
             });
             EnemyDatabase.Register(new EnemyDefinition
             {
                 Kind = EnemyKind.Elite, Name = "정예 인형", CorpseName = "정예 인형 잔해",
                 Health = 1.25f, ViewRange = 46f, DamageMul = 0.85f, Skill = 1f, CombatSpeed = 3.2f, Grenades = 2, LootRichness = 2f,
-                Weapons = { W("wpn_ar", 55), W("wpn_dmr", 25), W("wpn_lmg", 20) },
+                Weapons = { W("wpn_ar_t2", 55), W("wpn_dmr_t2", 25), W("wpn_mg_t2", 20) },
             });
             EnemyDatabase.Register(new EnemyDefinition
             {
                 Kind = EnemyKind.Boss, Name = "인형사", CorpseName = "인형사의 잔해",
                 Health = 2.4f, ViewRange = 50f, DamageMul = 0.9f, Skill = 1.1f, CombatSpeed = 3.0f, Grenades = 3, LootRichness = 3f,
-                Weapons = { W("wpn_ar", 70), W("wpn_sg", 30) },
+                Weapons = { W("wpn_ar_t2", 70), W("wpn_sg_t2", 30) },
             });
             EnemyDatabase.Register(new EnemyDefinition
             {

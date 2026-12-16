@@ -180,6 +180,16 @@ namespace Dollcov.Core.Profile
         /// <remarks>
         /// 예전 형식(빠진 칸)이나 일부가 망가진 저장(빈 목록·빈 칸·이상한 숫자)도 멈추지 않고 읽을 수 있는 만큼 읽는다.
         /// </remarks>
+        /// <summary>상인 재고 기록의 열쇠("상인:물건:개수")에 든 옛 물건 이름표를 새 이름표로 바꾼다.</summary>
+        static string ResolveStockKey(string key)
+        {
+            int a = key.IndexOf(':'), b = key.LastIndexOf(':');
+            if (a < 0 || b <= a) return key;
+            string item = key.Substring(a + 1, b - a - 1);
+            string now = ItemDatabase.Resolve(item);
+            return now == item ? key : key.Substring(0, a + 1) + now + key.Substring(b);
+        }
+
         public static PlayerProfile FromSave(ProfileSave s)
         {
             if (s == null) throw new ArgumentNullException(nameof(s));
@@ -203,7 +213,12 @@ namespace Dollcov.Core.Profile
             p.GeneratorSince = s.generatorSince;
             if (s.stockKeys != null && s.stockCounts != null)
                 for (int i = 0; i < s.stockKeys.Count && i < s.stockCounts.Count; i++)
-                    if (s.stockKeys[i] != null) p.StockBought[s.stockKeys[i]] = s.stockCounts[i];
+                    if (s.stockKeys[i] != null)
+                    {
+                        string key = ResolveStockKey(s.stockKeys[i]);
+                        p.StockBought.TryGetValue(key, out int had);
+                        p.StockBought[key] = had + s.stockCounts[i];
+                    }
             p.DailyDay = s.dailyDay; p.DailyLevel = Math.Max(1, s.dailyLevel);
             for (int i = 0; i < Dailies.PerDay; i++)
             {
@@ -214,7 +229,11 @@ namespace Dollcov.Core.Profile
             p.OperatorReadyAt = s.operatorReady;
             if (s.kit != null)
                 foreach (var k in s.kit)
-                    if (k != null && ItemDatabase.Get(k.id) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = k.id, Count = Math.Max(1, k.count) });
+                {
+                    if (k == null) continue;
+                    string kid = ItemDatabase.Resolve(k.id);
+                    if (ItemDatabase.Get(kid) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = kid, Count = Math.Max(1, k.count) });
+                }
             if (s.skills != null)
                 for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
             if (s.traderIds != null && s.traderSpent != null)
@@ -258,12 +277,12 @@ namespace Dollcov.Core.Profile
                 foreach (var e in s.items)
                 {
                     if (e == null) continue;
-                    var def = ItemDatabase.Get(e.id);
+                    var def = ItemDatabase.Get(ItemDatabase.Resolve(e.id)); // 이름표가 바뀐 물건은 새 이름표로
                     if (def == null) continue; // 삭제된 물건은 건너뜀
                     var it = new ItemInstance(def, e.count)
                     {
                         LoadedAmmo = Math.Max(0, e.ammo), UsesLeft = e.uses, Insured = e.ins,
-                        LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(e.ammoId) == null ? null : e.ammoId,
+                        LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(ItemDatabase.Resolve(e.ammoId)) == null ? null : ItemDatabase.Resolve(e.ammoId),
                     };
                     // 숫자가 아닌 내구도(망가진 저장)는 새 물건 값 그대로 둔다
                     if (!float.IsNaN(e.durability) && !float.IsInfinity(e.durability)) it.Durability = e.durability;

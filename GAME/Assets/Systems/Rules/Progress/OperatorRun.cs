@@ -54,14 +54,14 @@ namespace Dollcov.Core.Progress
         {
             var lo = p.Loadout;
             int lv = p.Level;
-            string[] guns = lv >= 4 ? new[] { "wpn_p9", "wpn_mk", "wpn_sg", "wpn_ar" } : new[] { "wpn_p9", "wpn_mk", "wpn_sg" };
+            string[] guns = lv >= 4 ? new[] { "wpn_hg_t1", "wpn_smg_t2", "wpn_sg_t2", "wpn_ar_t2" } : new[] { "wpn_hg_t1", "wpn_smg_t2", "wpn_sg_t2" };
             var gun = ItemDatabase.Create(guns[rng.Next(guns.Length)]);
             var w = gun.Def.Weapon;
             gun.LoadedAmmo = w.MagazineSize;
             lo.Equip(EquipSlot.Primary, gun);
-            if (gun.Def.Id != "wpn_p9" && rng.NextDouble() < 0.35)
+            if (w.Class != WeaponClass.HG && rng.NextDouble() < 0.35)
             {
-                var side = ItemDatabase.Create("wpn_p9");
+                var side = ItemDatabase.Create("wpn_hg_t1");
                 side.LoadedAmmo = side.Def.Weapon.MagazineSize;
                 lo.Equip(EquipSlot.Secondary, side);
             }

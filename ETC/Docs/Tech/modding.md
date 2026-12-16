@@ -45,8 +45,8 @@ Mods/
 ```json
 {
   "patches": [
-    { "op": "set",    "table": "items", "id": "wpn_ar", "field": "Weapon.Damage", "value": "40" },
-    { "op": "copy",   "table": "items", "from": "wpn_mk", "id": "wpn_mk_gold" },
+    { "op": "set",    "table": "items", "id": "wpn_ar_t2", "field": "Weapon.Damage", "value": "40" },
+    { "op": "copy",   "table": "items", "from": "wpn_hg_t3", "id": "wpn_hg_gold" },
     { "op": "remove", "table": "quests", "id": "q_final" }
   ]
 }
@@ -84,7 +84,7 @@ Mods/
 ## 4. 바꿀 수 있는 표
 | table | id 예시 | 새로 더하기 | 원래 자료 위치 |
 |---|---|---|---|
-| `items` | `wpn_ar`, `ammo_9`, `med_kit` | 가능 | `GAME/Assets/Data/Items/BaseItems.cs` |
+| `items` | `wpn_ar_t2`, `ammo_9`, `med_kit` | 가능 | `GAME/Assets/Data/Items/BaseItems.cs` |
 | `maps` | `factory`, `port`, `woods` | 가능 (모양은 기존 배치 방식 중 고름) | `Data/Maps/BaseMaps.cs` |
 | `quests` | `q_first_steps` | 가능 | `Data/Quests/BaseQuests.cs` |
 | `traders` | `mira`, `kasha` | 가능 | `Data/Traders/BaseTraders.cs` |
@@ -104,18 +104,18 @@ Mods/
 
 총의 분류는 `Weapon.Class` 칸입니다. 값은 아래 여덟 가지 중 하나이고, 대소문자는 상관없습니다. 복사한 총은 원래 총의 분류를 그대로 물려받으며, 분류를 정하지 않은 새 총은 `HG`(권총)가 됩니다.
 
-| 값 | 분류 | 기본 자료의 예 |
+| 값 | 분류 | 기본 자료 |
 |---|---|---|
-| `HG` | 권총 | `wpn_p9`, `wpn_mp`, `wpn_hg_t1`~`t3` |
-| `SMG` | 기관단총 | `wpn_mk`, `wpn_smg_t1`~`t3` |
-| `MG` | 기관총 | `wpn_lmg`, `wpn_mg_t1`~`t3` |
-| `AR` | 돌격소총 | `wpn_ar`, `wpn_carbine`, `wpn_ar_t1`~`t3` |
-| `RF` | 소총 | `wpn_rf_t1`~`t3` |
-| `SR` | 저격소총 | `wpn_bolt`, `wpn_sr_t1`~`t3` |
-| `DMR` | 지정사수소총 | `wpn_dmr`, `wpn_dmr_t1`~`t3` |
-| `SG` | 산탄총 | `wpn_sg`, `wpn_sg_t1`~`t3` |
+| `HG` | 권총 | `wpn_hg_t1`, `wpn_hg_t2`, `wpn_hg_t3` |
+| `SMG` | 기관단총 | `wpn_smg_t1`, `wpn_smg_t2`, `wpn_smg_t3` |
+| `MG` | 기관총 | `wpn_mg_t1`, `wpn_mg_t2`, `wpn_mg_t3` |
+| `AR` | 돌격소총 | `wpn_ar_t1`, `wpn_ar_t2`, `wpn_ar_t3` |
+| `RF` | 소총 | `wpn_rf_t1`, `wpn_rf_t2`, `wpn_rf_t3` |
+| `SR` | 저격소총 | `wpn_sr_t1`, `wpn_sr_t2`, `wpn_sr_t3` |
+| `DMR` | 지정사수소총 | `wpn_dmr_t1`, `wpn_dmr_t2`, `wpn_dmr_t3` |
+| `SG` | 산탄총 | `wpn_sg_t1`, `wpn_sg_t2`, `wpn_sg_t3` |
 
-예) `{ "op": "set", "table": "items", "id": "wpn_mk_gold", "field": "Weapon.Class", "value": "HG" }`
+예) `{ "op": "set", "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Class", "value": "HG" }`
 
 ## 5. 주의할 점
 - 상인 판매 가격은 기본 자료를 등록할 때 계산됩니다. 모드로 물건 값을 바꿔도 이미 있는 판매 가격은 그대로이니, 필요하면 `Offers[n].Price` 도 함께 바꾸세요.

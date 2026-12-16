@@ -42,53 +42,6 @@ namespace Dollcov.Data
                 Description = "산탄 대신 큰 탄 한 발. 멀리까지 정확하고 강하다.",
                 Ammo = new AmmoStats { Caliber = "12g", Pellets = 1, DamageMul = 5.2f, SpreadMul = 0.3f, Penetration = 0.35f } });
 
-            // ── 무기 ──────────────────────────────
-            R(new ItemDefinition { Id = "wpn_p9", Name = "P9 권총", ShortName = "P9", Category = ItemCategory.Weapon,
-                Width = 2, Height = 1, BasePrice = 9000, LootWeight = 14, Color = 0x505860,
-                Description = "가볍고 믿을 만한 반자동 권총.",
-                Weapon = new WeaponStats { Class = WeaponClass.HG, Damage = 26, FireInterval = 0.16f, MagazineSize = 15, ReloadTime = 1.5f,
-                    Spread = 2.6f, Range = 45, Automatic = false, Penetration = 0.1f, NoiseRadius = 40, AmmoId = "ammo_9" } });
-            R(new ItemDefinition { Id = "wpn_mk", Name = "MK 기관단총", ShortName = "MK", Category = ItemCategory.Weapon,
-                Width = 3, Height = 2, BasePrice = 24000, LootWeight = 8, Color = 0x404850, Rarity = ItemRarity.Uncommon,
-                Description = "연사력이 높은 기관단총. 근거리 실내전에 강하다.",
-                Weapon = new WeaponStats { Class = WeaponClass.SMG, Damage = 22, FireInterval = 0.075f, MagazineSize = 30, ReloadTime = 2.1f,
-                    Spread = 4.2f, Range = 50, Automatic = true, Penetration = 0.15f, NoiseRadius = 50, AmmoId = "ammo_9" } });
-            R(new ItemDefinition { Id = "wpn_sg", Name = "브루저 산탄총", ShortName = "브루저", Category = ItemCategory.Weapon,
-                Width = 4, Height = 1, BasePrice = 21000, LootWeight = 8, Color = 0x5A4030, Rarity = ItemRarity.Uncommon,
-                Description = "펌프식 산탄총. 한 방에 산탄 8발이 퍼진다.",
-                Weapon = new WeaponStats { Class = WeaponClass.SG, Damage = 15, FireInterval = 0.8f, MagazineSize = 6, ReloadTime = 3.0f,
-                    Spread = 8.5f, Range = 30, Automatic = false, Pellets = 8, Penetration = 0.05f, NoiseRadius = 60, AmmoId = "ammo_12g" } });
-            R(new ItemDefinition { Id = "wpn_ar", Name = "AR-7 돌격소총", ShortName = "AR-7", Category = ItemCategory.Weapon,
-                Width = 4, Height = 2, BasePrice = 52000, LootWeight = 4, Color = 0x3A4038, Rarity = ItemRarity.Rare,
-                Description = "균형 잡힌 자동 소총. 관통력이 좋다.",
-                Weapon = new WeaponStats { Class = WeaponClass.AR, Damage = 36, FireInterval = 0.1f, MagazineSize = 30, ReloadTime = 2.5f,
-                    Spread = 2.2f, Range = 80, Automatic = true, Penetration = 0.45f, NoiseRadius = 70, AmmoId = "ammo_556" } });
-            R(new ItemDefinition { Id = "wpn_dmr", Name = "롱보우 지정사수소총", ShortName = "롱보우", Category = ItemCategory.Weapon,
-                Width = 5, Height = 1, BasePrice = 78000, LootWeight = 2, Color = 0x30362E, Rarity = ItemRarity.Legendary,
-                Description = "멀리 있는 적을 한두 발로 쓰러뜨리는 반자동 소총.",
-                Weapon = new WeaponStats { Class = WeaponClass.DMR, Damage = 72, FireInterval = 0.38f, MagazineSize = 10, ReloadTime = 2.8f,
-                    Spread = 0.6f, Range = 110, Automatic = false, Penetration = 0.65f, NoiseRadius = 85, AmmoId = "ammo_762" } });
-            R(new ItemDefinition { Id = "wpn_mp", Name = "스팅어 기관권총", ShortName = "스팅어", Category = ItemCategory.Weapon,
-                Width = 2, Height = 1, BasePrice = 16000, LootWeight = 9, Color = 0x484C58, Rarity = ItemRarity.Uncommon,
-                Description = "권총만 한 크기에 자동 사격이 된다. 빠르지만 많이 튄다.",
-                Weapon = new WeaponStats { Class = WeaponClass.HG, Damage = 20, FireInterval = 0.06f, MagazineSize = 20, ReloadTime = 1.7f,
-                    Spread = 4.8f, Range = 35, Automatic = true, Penetration = 0.1f, NoiseRadius = 45, AmmoId = "ammo_9" } });
-            R(new ItemDefinition { Id = "wpn_carbine", Name = "K-5 카빈", ShortName = "K-5", Category = ItemCategory.Weapon,
-                Width = 3, Height = 2, BasePrice = 38000, LootWeight = 6, Color = 0x46483E, Rarity = ItemRarity.Uncommon,
-                Description = "짧고 가벼운 자동 소총. 돌격소총보다 덜 정확하지만 다루기 쉽다.",
-                Weapon = new WeaponStats { Class = WeaponClass.AR, Damage = 32, FireInterval = 0.09f, MagazineSize = 30, ReloadTime = 2.2f,
-                    Spread = 2.9f, Range = 65, Automatic = true, Penetration = 0.4f, NoiseRadius = 65, AmmoId = "ammo_556" } });
-            R(new ItemDefinition { Id = "wpn_bolt", Name = "사냥꾼 볼트액션", ShortName = "사냥꾼", Category = ItemCategory.Weapon,
-                Width = 5, Height = 1, BasePrice = 64000, LootWeight = 3, Color = 0x5A4430, Rarity = ItemRarity.Rare,
-                Description = "한 발씩 장전하는 저격총. 느리지만 한 방이 매우 강하다.",
-                Weapon = new WeaponStats { Class = WeaponClass.SR, Damage = 115, FireInterval = 1.2f, MagazineSize = 5, ReloadTime = 3.4f,
-                    Spread = 0.35f, Range = 130, Automatic = false, Penetration = 0.75f, NoiseRadius = 90, AmmoId = "ammo_762" } });
-            R(new ItemDefinition { Id = "wpn_lmg", Name = "망치 경기관총", ShortName = "망치", Category = ItemCategory.Weapon,
-                Width = 5, Height = 2, BasePrice = 96000, LootWeight = 1, Color = 0x2E302C, Rarity = ItemRarity.Legendary, Weight = 9f,
-                Description = "탄창 75발의 경기관총. 무겁고 재장전이 느리지만 쉬지 않고 쏟아붓는다.",
-                Weapon = new WeaponStats { Class = WeaponClass.MG, Damage = 34, FireInterval = 0.085f, MagazineSize = 75, ReloadTime = 5.5f,
-                    Spread = 3.4f, Range = 75, Automatic = true, Penetration = 0.45f, NoiseRadius = 85, AmmoId = "ammo_556" } });
-
             // ── 무기 (분류·등급별, 이름은 임시) ──────
             R(new ItemDefinition { Id = "wpn_hg_t1", Name = "1T권총", ShortName = "1T권총", Category = ItemCategory.Weapon,
                 Width = 2, Height = 1, BasePrice = 6000, LootWeight = 16, Color = 0x5A5E64,
@@ -210,6 +163,17 @@ namespace Dollcov.Data
                 Description = "반자동 산탄총. 펌프질 없이 빠르게 연달아 쏜다.",
                 Weapon = new WeaponStats { Class = WeaponClass.SG, Damage = 16, FireInterval = 0.45f, MagazineSize = 8, ReloadTime = 2.8f,
                     Spread = 7, Range = 36, Automatic = false, Pellets = 9, Penetration = 0.08f, NoiseRadius = 58, AmmoId = "ammo_12g" } });
+
+            // 없앤 옛 무기 9종의 이름표 → 같은 분류의 가까운 등급 (예전 저장 파일을 읽을 때 바꿔 준다)
+            ItemDatabase.RegisterRename("wpn_p9", "wpn_hg_t1");
+            ItemDatabase.RegisterRename("wpn_mp", "wpn_hg_t2");
+            ItemDatabase.RegisterRename("wpn_mk", "wpn_smg_t2");
+            ItemDatabase.RegisterRename("wpn_sg", "wpn_sg_t2");
+            ItemDatabase.RegisterRename("wpn_carbine", "wpn_ar_t1");
+            ItemDatabase.RegisterRename("wpn_ar", "wpn_ar_t2");
+            ItemDatabase.RegisterRename("wpn_dmr", "wpn_dmr_t2");
+            ItemDatabase.RegisterRename("wpn_bolt", "wpn_sr_t2");
+            ItemDatabase.RegisterRename("wpn_lmg", "wpn_mg_t2");
 
             // ── 의료품 ────────────────────────────
             R(new ItemDefinition { Id = "med_bandage", Name = "붕대", ShortName = "붕대", Category = ItemCategory.Medical,

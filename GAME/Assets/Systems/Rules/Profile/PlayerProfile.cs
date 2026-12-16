@@ -268,13 +268,13 @@ namespace Dollcov.Core.Profile
         public static PlayerProfile CreateNew()
         {
             var p = new PlayerProfile { Money = 60000 };
-            p.Loadout.Equip(EquipSlot.Secondary, ItemDatabase.Create("wpn_p9"));
+            p.Loadout.Equip(EquipSlot.Secondary, ItemDatabase.Create("wpn_hg_t1"));
             p.Loadout.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
             p.Loadout.Pockets.TryAdd(ItemDatabase.Create("ammo_9", 45));
             p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_bandage"));
             p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_kit"));
 
-            p.Stash.TryAdd(ItemDatabase.Create("wpn_mk"));
+            p.Stash.TryAdd(ItemDatabase.Create("wpn_smg_t2"));
             p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
             p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
             p.Stash.TryAdd(ItemDatabase.Create("arm_light"));
@@ -296,7 +296,7 @@ namespace Dollcov.Core.Profile
             bool hasWeapon = Loadout.Get(EquipSlot.Primary) != null || Loadout.Get(EquipSlot.Secondary) != null
                              || Stash.Find(i => i.Def.Weapon != null) != null;
             if (hasWeapon || Money >= 15000) return false;
-            Stash.TryAdd(ItemDatabase.Create("wpn_p9"));
+            Stash.TryAdd(ItemDatabase.Create("wpn_hg_t1"));
             Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
             Stash.TryAdd(ItemDatabase.Create("med_bandage"));
             return true;

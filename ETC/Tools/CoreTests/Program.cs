@@ -67,15 +67,15 @@ static class Program
     static void GridTests()
     {
         var g = new GridInventory(4, 4);
-        var rifle = ItemDatabase.Create("wpn_ar"); // 4x2
+        var rifle = ItemDatabase.Create("wpn_ar_t2"); // 4x2
         Check(g.TryPlace(rifle, 0, 0, false), "소총 배치");
-        var mk = ItemDatabase.Create("wpn_mk"); // 3x2
+        var mk = ItemDatabase.Create("wpn_smg_t2"); // 3x2
         Check(!g.CanPlace(mk, 0, 1, false), "겹침 거부");
         Check(g.TryPlace(mk, 0, 2, false), "아래 배치");
         Check(g.GetAt(3, 1) == rifle, "칸 조회");
         var bag = ItemDatabase.Create("bag_small"); // 3x3
         Check(!g.TryAdd(bag), "공간 부족");
-        var sg = ItemDatabase.Create("wpn_sg"); // 4x1
+        var sg = ItemDatabase.Create("wpn_sg_t2"); // 4x1
         var g2 = new GridInventory(1, 4);
         Check(g2.TryAdd(sg) && sg.Rotated, "회전 자동 배치");
         // 배낭을 자기 안에 넣지 않기
@@ -146,7 +146,7 @@ static class Program
         long m = p.Money;
         var offer = t.Offers.Find(o => o.ItemId == "med_bandage");
         Check(t.Buy(p, offer) == Trader.BuyResult.Ok && p.Money == m - offer.Price, "구매");
-        var item = p.Stash.Find(i => i.Def.Id == "wpn_mk");
+        var item = p.Stash.Find(i => i.Def.Id == "wpn_smg_t2");
         int price = t.Sell(p, item);
         Check(price > 0 && item.Owner == null, "판매");
         p.Money = 0;
@@ -156,7 +156,7 @@ static class Program
         var g = TraderDatabase.Get("kasha");
         var q = PlayerProfile.CreateNew();
         Check(g.LoyaltyOf(q) == 1, "신뢰도 1단계 시작");
-        var ar = g.Offers.Find(o => o.ItemId == "wpn_ar");
+        var ar = g.Offers.Find(o => o.ItemId == "wpn_ar_t2");
         q.Experience = PlayerProfile.XpForLevel(3);
         q.Money = 10_000_000;
         Check(g.Buy(q, ar) == Trader.BuyResult.LowLoyalty, "신뢰도 부족");
@@ -166,7 +166,7 @@ static class Program
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(q));
         Check(g.SpentBy(r) == g.SpentBy(q), "구매액 저장");
         // 종류별 매입가: 총은 총포상이 더 비싸게
-        var gun = ItemDatabase.Create("wpn_mk");
+        var gun = ItemDatabase.Create("wpn_smg_t2");
         var all = Trader.CreateAll();
         var kq = PlayerProfile.CreateNew();
         kq.Experience = PlayerProfile.XpForLevel(6);
@@ -261,7 +261,7 @@ static class Program
 
     static void AttachmentTests()
     {
-        var gun = ItemDatabase.Create("wpn_ar");
+        var gun = ItemDatabase.Create("wpn_ar_t2");
         var baseW = gun.Weapon;
         gun.LoadedAmmo = baseW.MagazineSize;
         var mag = ItemDatabase.Create("att_mag");
@@ -289,7 +289,7 @@ static class Program
         Check(p.Stash.TryAdd(gun), "창고에 넣기");
         gun.LoadedAmmo = 40;
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
-        var g2 = System.Linq.Enumerable.FirstOrDefault(r.Stash.Items, x => x.Def.Id == "wpn_ar");
+        var g2 = System.Linq.Enumerable.FirstOrDefault(r.Stash.Items, x => x.Def.Id == "wpn_ar_t2");
         Check(g2 != null && g2.GetAttachment(AttachmentSlot.Magazine) != null && g2.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_comp", "부착물 저장");
         Check(g2 != null && g2.LoadedAmmo == 40 && r.Stash.CountOf("att_mag") == 0, "부착물 저장 후 탄·중복 없음");
     }
@@ -355,7 +355,7 @@ static class Program
 
     static void WeightTests()
     {
-        var gun = ItemDatabase.Create("wpn_ar");
+        var gun = ItemDatabase.Create("wpn_ar_t2");
         float w0 = gun.Weight;
         gun.Attach(ItemDatabase.Create("att_suppressor"));
         Check(gun.Weight > w0, "부착물 무게");
@@ -388,7 +388,7 @@ static class Program
 
     static void AmmoTests()
     {
-        var ar = ItemDatabase.Create("wpn_ar");
+        var ar = ItemDatabase.Create("wpn_ar_t2");
         float basePen = ar.Weapon.Penetration;
         Check(AmmoLogic.Fits(ar.Def, ItemDatabase.Get("ammo_556_ap")) && !AmmoLogic.Fits(ar.Def, ItemDatabase.Get("ammo_9")), "구경 맞춤");
         var bag = new GridInventory(6, 4);
@@ -405,9 +405,9 @@ static class Program
         var p = PlayerProfile.CreateNew();
         p.Stash.TryAdd(ar);
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
-        var ar2 = System.Linq.Enumerable.First(r.Stash.Items, x => x.Def.Id == "wpn_ar");
+        var ar2 = System.Linq.Enumerable.First(r.Stash.Items, x => x.Def.Id == "wpn_ar_t2");
         Check(ar2.LoadedAmmoId == "ammo_556_ap" && ar2.LoadedAmmo == 5, "탄 종류 저장");
-        var sg = ItemDatabase.Create("wpn_sg");
+        var sg = ItemDatabase.Create("wpn_sg_t2");
         AmmoLogic.SwapOut(sg, "ammo_12g_slug");
         Check(sg.Weapon.Pellets == 1 && sg.Weapon.Damage > sg.Def.Weapon.Damage, "슬러그");
         var un = AmmoLogic.Unload(ar2);
@@ -455,14 +455,14 @@ static class Program
         var g = new GridInventory(6, 4);
         g.TryAdd(ItemDatabase.Create("ammo_9", 20));
         g.TryAdd(ItemDatabase.Create("med_bandage"));
-        g.TryAdd(ItemDatabase.Create("wpn_mk"));
+        g.TryAdd(ItemDatabase.Create("wpn_smg_t2"));
         var a2 = ItemDatabase.Create("ammo_9", 20);
         g.TryPlace(a2, 5, 3, false);
         int value = g.TotalValue();
         Check(g.Sort() && g.CountOf("ammo_9") == 40 && g.TotalValue() == value, "정리 후 보존·합치기");
         Check(g.Items.Count == 3, "정리 후 묶음 합침 " + g.Items.Count);
         var tight = new GridInventory(2, 1);
-        tight.TryAdd(ItemDatabase.Create("wpn_p9"));
+        tight.TryAdd(ItemDatabase.Create("wpn_hg_t1"));
         Check(tight.Sort() && tight.Items.Count == 1, "꽉 찬 격자 정리");
     }
 
@@ -507,7 +507,7 @@ static class Program
     static void RepairTests()
     {
         var p = PlayerProfile.CreateNew();
-        var gun = ItemDatabase.Create("wpn_p9");
+        var gun = ItemDatabase.Create("wpn_hg_t1");
         Check(gun.Durability == Repair.GunMax && !Repair.CanRepair(gun), "새 총은 내구도 가득");
         for (int i = 0; i < 1000; i++) Repair.Wear(gun);
         Check(gun.Durability < Repair.JamBelow && Repair.JamChance(gun) > 0f, "닳은 총은 고장 확률");
@@ -562,15 +562,17 @@ static class Program
         p.ApplyStashSize();
         var t = TraderDatabase.Get("kasha");
         Trader.Restock(p, 1000);
-        var o = t.Offers.First(x => x.ItemId == "wpn_lmg");
-        Check(o.Stock == 1 && t.StockLeft(p, o) == 1, "전설 무기 재고 1");
-        Check(t.Buy(p, o) == Trader.BuyResult.Ok && t.Buy(p, o) == Trader.BuyResult.OutOfStock, "품절");
+        var o = t.Offers.First(x => x.ItemId == "wpn_mg_t2");
+        Check(o.Stock == 3 && t.StockLeft(p, o) == 3, "희귀 무기 재고 3");
+        bool allOk = true;
+        for (int i = 0; i < o.Stock; i++) allOk &= t.Buy(p, o) == Trader.BuyResult.Ok;
+        Check(allOk && t.Buy(p, o) == Trader.BuyResult.OutOfStock, "품절");
         var ammo = t.Offers.First(x => x.ItemId == "ammo_9");
         Check(t.StockLeft(p, ammo) == int.MaxValue, "탄은 무제한");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(t.StockLeft(r, o) == 0 && r.RestockAt == p.RestockAt, "재고 저장");
         Trader.Restock(p, 1000 + Trader.RestockSeconds);
-        Check(t.StockLeft(p, o) == 1, "재입고");
+        Check(t.StockLeft(p, o) == 3, "재입고");
     }
 
     static void GeneratorTests()
@@ -1019,8 +1021,8 @@ static class Program
             foreach (var w in e.Weapons) Check(ItemDatabase.Get(w.ItemId)?.Weapon != null, "적 총 있음: " + w.ItemId);
         // 적 총 고르기: 0~99 전체가 목록 안의 총을 고른다
         var soldier = EnemyDatabase.Get(EnemyKind.Soldier);
-        Check(soldier.PickWeapon(0) == "wpn_p9" && soldier.PickWeapon(31) == "wpn_p9" && soldier.PickWeapon(32) == "wpn_mp", "병사 총 고르기 경계");
-        Check(soldier.PickWeapon(99) == "wpn_ar", "병사 총 고르기 끝");
+        Check(soldier.PickWeapon(0) == "wpn_hg_t1" && soldier.PickWeapon(31) == "wpn_hg_t1" && soldier.PickWeapon(32) == "wpn_hg_t2", "병사 총 고르기 경계");
+        Check(soldier.PickWeapon(99) == "wpn_ar_t2", "병사 총 고르기 끝");
         Check(EnemyDatabase.Get(EnemyKind.Rusher).PickWeapon(50) == null, "가위 인형은 맨손");
         // 다시 불러도 개수가 늘지 않는다
         BaseContent.Register();
@@ -1030,13 +1032,35 @@ static class Program
     static void WeaponClassTests()
     {
         BaseContent.Register();
-        var expect = new Dictionary<string, WeaponClass>
+        // 옛 무기는 모두 지워졌고, 옛 이름표는 같은 분류의 새 총으로 이어진다
+        Check(ItemDatabase.Renamed.Count == 9, "옛 무기 이름표 9개를 새 이름표로 이음");
+        foreach (var kv in ItemDatabase.Renamed)
         {
-            ["wpn_p9"] = WeaponClass.HG, ["wpn_mp"] = WeaponClass.HG, ["wpn_mk"] = WeaponClass.SMG, ["wpn_sg"] = WeaponClass.SG,
-            ["wpn_ar"] = WeaponClass.AR, ["wpn_carbine"] = WeaponClass.AR, ["wpn_dmr"] = WeaponClass.DMR,
-            ["wpn_bolt"] = WeaponClass.SR, ["wpn_lmg"] = WeaponClass.MG,
-        };
-        foreach (var kv in expect) Check(ItemDatabase.Get(kv.Key)?.Weapon?.Class == kv.Value, "기존 총 분류: " + kv.Key);
+            Check(ItemDatabase.Get(kv.Key) == null, "옛 무기는 등록되지 않음: " + kv.Key);
+            Check(ItemDatabase.Get(kv.Value)?.Weapon != null && ItemDatabase.Resolve(kv.Key) == kv.Value, "옛 이름표가 새 총으로: " + kv.Key);
+        }
+        Check(ItemDatabase.Resolve("wpn_hg_t1") == "wpn_hg_t1" && ItemDatabase.Resolve("없는물건") == "없는물건", "지금 이름표와 모르는 이름표는 그대로");
+        int weapons = 0;
+        foreach (var d in ItemDatabase.All) if (d.Category == ItemCategory.Weapon) weapons++;
+        Check(weapons == 24, "무기는 분류별 1~3등급 24종");
+        // 예전 저장 파일: 옛 이름표의 총·마지막 장비 목록·상인 재고 기록을 새 이름표로 읽음
+        var old = new ProfileSave { name = "옛 저장", money = 1000 };
+        int slotIdx = 0;
+        foreach (var kv in ItemDatabase.Renamed)
+        {
+            old.items.Add(new ItemSave { uid = 900 + slotIdx, id = kv.Key, count = 1, durability = 80f, where = "stash" });
+            old.kit.Add(new KitSave { slot = slotIdx, att = -1, id = kv.Key, count = 1 });
+            old.stockKeys.Add("kasha:" + kv.Key + ":1"); old.stockCounts.Add(2);
+            slotIdx++;
+        }
+        var loaded = ProfileSerializer.FromSave(old);
+        foreach (var kv in ItemDatabase.Renamed)
+        {
+            Check(loaded.Stash.CountOf(kv.Value) >= 1 && loaded.Stash.CountOf(kv.Key) == 0, "예전 저장의 총을 새 이름표로: " + kv.Key);
+            Check(loaded.LastKit.Exists(k => k.Id == kv.Value) && !loaded.LastKit.Exists(k => k.Id == kv.Key), "예전 장비 목록을 새 이름표로: " + kv.Key);
+            Check(loaded.StockBought.TryGetValue("kasha:" + kv.Value + ":1", out int bought) && bought >= 2 && !loaded.StockBought.ContainsKey("kasha:" + kv.Key + ":1"),
+                  "예전 상인 재고 기록을 새 이름표로: " + kv.Key);
+        }
         var classes = (WeaponClass[])Enum.GetValues(typeof(WeaponClass));
         Check(classes.Length == 8, "총기 분류는 여덟 가지");
         foreach (var c in classes)
@@ -1063,12 +1087,12 @@ static class Program
         gun.LoadedAmmoId = "ammo_762_ap";
         Check(gun.Weapon.Class == WeaponClass.DMR, "다른 탄을 넣어도 분류 유지");
         // 모드로 분류 바꾸기
-        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_mk_gold", From = "wpn_mk" }) == null
-              && ItemDatabase.Get("wpn_mk_gold").Weapon.Class == WeaponClass.SMG, "모드: 복사한 총은 분류를 물려받음");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_mk_gold", Field = "Weapon.Class", Value = "hg" }) == null
-              && ItemDatabase.Get("wpn_mk_gold").Weapon.Class == WeaponClass.HG
-              && ItemDatabase.Get("wpn_mk").Weapon.Class == WeaponClass.SMG, "모드: 분류 바꾸기");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_mk_gold", Field = "Weapon.Class", Value = "회전식" }) != null, "모드 오류: 없는 분류");
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_hg_gold", From = "wpn_smg_t2" }) == null
+              && ItemDatabase.Get("wpn_hg_gold").Weapon.Class == WeaponClass.SMG, "모드: 복사한 총은 분류를 물려받음");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_hg_gold", Field = "Weapon.Class", Value = "hg" }) == null
+              && ItemDatabase.Get("wpn_hg_gold").Weapon.Class == WeaponClass.HG
+              && ItemDatabase.Get("wpn_smg_t2").Weapon.Class == WeaponClass.SMG, "모드: 분류 바꾸기");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_hg_gold", Field = "Weapon.Class", Value = "회전식" }) != null, "모드 오류: 없는 분류");
         BaseContent.Register();
     }
 
@@ -1076,26 +1100,26 @@ static class Program
     {
         BaseContent.Register();
         // 수치 바꾸기
-        int oldDmg = ItemDatabase.Get("wpn_ar").Weapon.Damage > 0 ? 1 : 0;
+        int oldDmg = ItemDatabase.Get("wpn_ar_t2").Weapon.Damage > 0 ? 1 : 0;
         Check(oldDmg == 1, "소총 위력 있음");
-        Check(DataPatcher.Apply(new ModPatch { Op = "set", Table = "items", Id = "wpn_ar", Field = "Weapon.Damage", Value = "99" }) == null, "모드: 소총 위력 바꾸기");
-        Check(Math.Abs(ItemDatabase.Get("wpn_ar").Weapon.Damage - 99) < 0.01f, "모드: 소총 위력 99");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar", Field = "Name", Value = "황금 소총" }) == null
-              && ItemDatabase.Get("wpn_ar").Name == "황금 소총", "모드: 종류를 비우면 set");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar", Field = "Color", Value = "#FFD700" }) == null
-              && ItemDatabase.Get("wpn_ar").Color == 0xFFD700, "모드: 색은 #RRGGBB");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar", Field = "Rarity", Value = "legendary" }) == null
-              && ItemDatabase.Get("wpn_ar").Rarity == ItemRarity.Legendary, "모드: 열거값은 이름으로");
+        Check(DataPatcher.Apply(new ModPatch { Op = "set", Table = "items", Id = "wpn_ar_t2", Field = "Weapon.Damage", Value = "99" }) == null, "모드: 소총 위력 바꾸기");
+        Check(Math.Abs(ItemDatabase.Get("wpn_ar_t2").Weapon.Damage - 99) < 0.01f, "모드: 소총 위력 99");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Name", Value = "황금 소총" }) == null
+              && ItemDatabase.Get("wpn_ar_t2").Name == "황금 소총", "모드: 종류를 비우면 set");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Color", Value = "#FFD700" }) == null
+              && ItemDatabase.Get("wpn_ar_t2").Color == 0xFFD700, "모드: 색은 #RRGGBB");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "Rarity", Value = "legendary" }) == null
+              && ItemDatabase.Get("wpn_ar_t2").Rarity == ItemRarity.Legendary, "모드: 열거값은 이름으로");
         // 새 물건 = 복사 + 바꾸기. 원본은 그대로여야 한다
-        float baseDmg = ItemDatabase.Get("wpn_mk").Weapon.Damage;
-        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_mk_gold", From = "wpn_mk" }) == null, "모드: 물건 복사");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_mk_gold", Field = "Weapon.Damage", Value = "77.5" }) == null, "모드: 복사본 수치");
-        Check(ItemDatabase.Get("wpn_mk_gold")?.Weapon.Damage == 77.5f && ItemDatabase.Get("wpn_mk").Weapon.Damage == baseDmg, "모드: 복사본만 바뀜");
-        Check(ItemDatabase.Create("wpn_mk_gold") != null, "모드: 새 물건 만들기");
+        float baseDmg = ItemDatabase.Get("wpn_smg_t2").Weapon.Damage;
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "wpn_hg_gold", From = "wpn_smg_t2" }) == null, "모드: 물건 복사");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_hg_gold", Field = "Weapon.Damage", Value = "77.5" }) == null, "모드: 복사본 수치");
+        Check(ItemDatabase.Get("wpn_hg_gold")?.Weapon.Damage == 77.5f && ItemDatabase.Get("wpn_smg_t2").Weapon.Damage == baseDmg, "모드: 복사본만 바뀜");
+        Check(ItemDatabase.Create("wpn_hg_gold") != null, "모드: 새 물건 만들기");
         // 상인 판매 목록에 더하기 (끝 번호 = 새 줄)
         var mira = TraderDatabase.Get("mira");
         int n = mira.Offers.Count;
-        Check(DataPatcher.Apply(new ModPatch { Table = "traders", Id = "mira", Field = $"Offers[{n}].ItemId", Value = "wpn_mk_gold" }) == null
+        Check(DataPatcher.Apply(new ModPatch { Table = "traders", Id = "mira", Field = $"Offers[{n}].ItemId", Value = "wpn_hg_gold" }) == null
               && DataPatcher.Apply(new ModPatch { Table = "traders", Id = "mira", Field = $"Offers[{n}].Price", Value = "12345" }) == null
               && mira.Offers.Count == n + 1 && mira.Offers[n].Price == 12345, "모드: 상인 판매 목록에 더하기");
         Check(DataPatcher.Apply(new ModPatch { Table = "traders", Id = "mira", Field = "Offers[+].ItemId", Value = "med_kit" }) == null
@@ -1118,13 +1142,13 @@ static class Program
               && LookDatabase.Colors(LookSlot.Hair).Count == hairs + 1, "모드: 머리색 더하기");
         // 잘못된 줄은 이유를 알려 주고 아무것도 망가뜨리지 않는다
         Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "없는것", Field = "Name", Value = "x" }) != null, "모드 오류: 없는 물건");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar", Field = "없는칸", Value = "x" }) != null, "모드 오류: 없는 칸");
-        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar", Field = "BasePrice", Value = "많이" }) != null, "모드 오류: 숫자 아님");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "없는칸", Value = "x" }) != null, "모드 오류: 없는 칸");
+        Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_ar_t2", Field = "BasePrice", Value = "많이" }) != null, "모드 오류: 숫자 아님");
         Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "enemies", From = "boss", Id = "boss2" }) != null, "모드 오류: 적 종류는 더할 수 없음");
         Check(DataPatcher.Apply(new ModPatch { Op = "remove", Table = "quests", Id = "q_final" }) == null && QuestDatabase.Get("q_final") == null, "모드: 임무 지우기");
         // 다시 불러오면 원래대로
         BaseContent.Register();
-        Check(ItemDatabase.Get("wpn_mk_gold") == null && ItemDatabase.Get("wpn_ar").Name != "황금 소총" && QuestDatabase.Get("q_final") != null, "다시 불러오면 기본 자료로 돌아감");
+        Check(ItemDatabase.Get("wpn_hg_gold") == null && ItemDatabase.Get("wpn_ar_t2").Name != "황금 소총" && QuestDatabase.Get("q_final") != null, "다시 불러오면 기본 자료로 돌아감");
     }
 
     static void BodyTests()
@@ -1418,7 +1442,7 @@ static class Program
 
         // 저장 자료 자체가 일부 망가진 경우 (빈 목록·빈 칸·겹친 번호·숫자가 아닌 값)
         var src = PlayerProfile.CreateNew();
-        var rifle = ItemDatabase.Create("wpn_ar");
+        var rifle = ItemDatabase.Create("wpn_ar_t2");
         src.Stash.TryAdd(rifle);
         var bag = ItemDatabase.Create("bag_small");
         src.Stash.TryAdd(bag);
@@ -1427,7 +1451,7 @@ static class Program
         int before = bad.items.Count;
         bad.items.Insert(0, null);
         bad.items.Add(new ItemSave { uid = rifle.Uid, id = "val_core", count = 1, where = "stash" });     // 번호가 겹침
-        bad.items.Add(new ItemSave { uid = 0, id = "wpn_ar", count = 1, durability = float.NaN, where = "stash" });
+        bad.items.Add(new ItemSave { uid = 0, id = "wpn_ar_t2", count = 1, durability = float.NaN, where = "stash" });
         bad.items.Add(new ItemSave { uid = 99991, id = null, where = "stash" });
         bad.items.Add(new ItemSave { uid = 99992, id = "val_core", where = null });
         bad.items.Add(new ItemSave { uid = 99993, id = "val_core", where = "in:424242" });               // 없는 배낭 안
@@ -1447,9 +1471,9 @@ static class Program
             bool unique = true;
             foreach (var it in br.Stash.Items) unique &= uids.Add(it.Uid);
             Check(unique, "겹친 고유 번호는 새 번호로");
-            Check(br.Stash.CountOf("wpn_ar") == 2, "숫자가 아닌 내구도의 총도 살림");
+            Check(br.Stash.CountOf("wpn_ar_t2") == 2, "숫자가 아닌 내구도의 총도 살림");
             foreach (var it in br.Stash.Items)
-                if (it.Def.Id == "wpn_ar") Check(it.Durability > 0f && !float.IsNaN(it.Durability), "총 내구도 되살림");
+                if (it.Def.Id == "wpn_ar_t2") Check(it.Durability > 0f && !float.IsNaN(it.Durability), "총 내구도 되살림");
             var bagBack = br.Stash.Find(x => x.Def.Id == "bag_small");
             Check(bagBack != null && bagBack.Contents.CountOf("val_core") == 1, "배낭 안 물건 보존");
             Check(br.Stash.CountOf("val_core") >= 3, "자리를 잃은 물건은 창고로");
@@ -1464,7 +1488,7 @@ static class Program
 
         // 예전 형식: 육체 글이 없고(머리·눈 번호만), 총 내구도·고유 번호가 없던 시절
         var legacy = new ProfileSave { name = "", money = 5000, hair = 2, hairStyle = 1, eyes = 3 };
-        legacy.items.Add(new ItemSave { id = "wpn_ar", count = 1, where = "slot:" + (int)EquipSlot.Primary });
+        legacy.items.Add(new ItemSave { id = "wpn_ar_t2", count = 1, where = "slot:" + (int)EquipSlot.Primary });
         legacy.items.Add(new ItemSave { id = "ammo_9", count = 30, where = "stash" });
         legacy.items.Add(new ItemSave { id = "없어진_물건", count = 1, where = "stash" });
         PlayerProfile lp = null;
@@ -1473,7 +1497,7 @@ static class Program
         if (lp != null)
         {
             var gun = lp.Loadout.Get(EquipSlot.Primary);
-            Check(gun != null && gun.Def.Id == "wpn_ar" && gun.Durability == Repair.GunMax, "예전 총은 내구도 가득");
+            Check(gun != null && gun.Def.Id == "wpn_ar_t2" && gun.Durability == Repair.GunMax, "예전 총은 내구도 가득");
             Check(lp.Stash.CountOf("ammo_9") == 30, "예전 탄 보존");
             Check(lp.Body != null, "예전 외형 옮기기");
             var back = ProfileSerializer.FromSave(ProfileSerializer.ToSave(lp));
@@ -1487,14 +1511,14 @@ static class Program
     {
         // 장비 칸 사이 이동: 한 물건이 두 칸에 동시에 있으면 안 된다
         var lo = new Loadout();
-        var pistol = ItemDatabase.Create("wpn_p9");
+        var pistol = ItemDatabase.Create("wpn_hg_t1");
         if (pistol == null) foreach (var d in ItemDatabase.All) if (d.Weapon != null && d.Width <= 2) { pistol = ItemDatabase.Create(d.Id); break; }
         lo.Equip(EquipSlot.Primary, pistol);
         lo.Equip(EquipSlot.Secondary, pistol);
         Check(lo.Get(EquipSlot.Secondary) == pistol && lo.Get(EquipSlot.Primary) == null, "다른 칸으로 옮기면 원래 칸은 빔");
         Check(lo.Equip(EquipSlot.Secondary, pistol) == null && lo.Get(EquipSlot.Secondary) == pistol, "같은 칸에 다시 끼우기");
         var grid = new GridInventory(4, 4);
-        var mk = ItemDatabase.Create("wpn_mk");
+        var mk = ItemDatabase.Create("wpn_smg_t2");
         grid.TryAdd(mk);
         lo.Equip(EquipSlot.Primary, mk);
         Check(mk.Owner == null && grid.Items.Count == 0, "격자에서 장비 칸으로 옮기면 격자에서 빠짐");

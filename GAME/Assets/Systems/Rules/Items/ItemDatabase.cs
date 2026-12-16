@@ -10,6 +10,7 @@ namespace Dollcov.Core.Items
     {
         static readonly Dictionary<string, ItemDefinition> s_Items = new Dictionary<string, ItemDefinition>();
         static readonly List<ItemDefinition> s_Order = new List<ItemDefinition>();
+        static readonly Dictionary<string, string> s_Renamed = new Dictionary<string, string>();
 
         /// <summary>등록된 순서대로 모든 물건.</summary>
         public static IReadOnlyList<ItemDefinition> All => s_Order;
@@ -51,6 +52,28 @@ namespace Dollcov.Core.Items
         {
             s_Items.Clear();
             s_Order.Clear();
+            s_Renamed.Clear();
+        }
+
+        /// <summary>없어진 물건의 옛 이름표를 대신할 새 이름표를 적어 둔다 (예전 저장 파일을 읽을 때 쓴다).</summary>
+        public static void RegisterRename(string oldId, string newId)
+        {
+            if (string.IsNullOrEmpty(oldId) || string.IsNullOrEmpty(newId) || oldId == newId) return;
+            s_Renamed[oldId] = newId;
+        }
+
+        /// <summary>옛 이름표와 새 이름표 목록.</summary>
+        public static IReadOnlyDictionary<string, string> Renamed => s_Renamed;
+
+        /// <summary>
+        /// 저장 파일 등에서 읽은 이름표를 지금 쓰는 이름표로 바꾼다.
+        /// 등록된 물건이면 그대로, 옛 이름표면 새 이름표로 (여러 번 바뀌었으면 끝까지 따라간다), 둘 다 아니면 그대로 돌려준다.
+        /// </summary>
+        public static string Resolve(string id)
+        {
+            if (id == null || s_Items.ContainsKey(id)) return id;
+            for (int i = 0; i < 8 && id != null && !s_Items.ContainsKey(id) && s_Renamed.TryGetValue(id, out var next); i++) id = next;
+            return id;
         }
 
         /// <summary>무게를 다시 계산해야 할 때 (모드가 크기·종류를 바꾼 뒤) 쓴다.</summary>

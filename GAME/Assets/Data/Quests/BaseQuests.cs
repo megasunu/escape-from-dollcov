@@ -36,7 +36,7 @@ namespace Dollcov.Data
             q7.RewardItems.Add(new KeyValuePair<string, int>("thr_frag", 2));
             R(q7);
             var q8 = Q("q_cores", "심장 회수", "인형 동력 핵 2개를 가져와.", QuestGoal.Deliver, 2, 90000, 2500, "q_foreman", "val_core", level: 4);
-            q8.RewardItems.Add(new KeyValuePair<string, int>("wpn_dmr", 1));
+            q8.RewardItems.Add(new KeyValuePair<string, int>("wpn_dmr_t2", 1));
             R(q8);
             var qp = Q("q_port", "부두 정찰", "녹슨 항구에서 살아 돌아와. 컨테이너 사이를 조심해.", QuestGoal.Extract, 1, 50000, 2000, "q_streets", map: "port", level: 4);
             qp.RewardItems.Add(new KeyValuePair<string, int>("key_cache", 1));
@@ -49,19 +49,19 @@ namespace Dollcov.Data
             qb.RewardItems.Add(new KeyValuePair<string, int>("att_scope", 1));
             R(qb);
             var qd = Q("q_dresses", "인형 옷장", "수제 인형 드레스 2벌을 가져와. 손님이 기다리고 있어.", QuestGoal.Deliver, 2, 35000, 1200, "q_heads", "val_dress", level: 2);
-            qd.RewardItems.Add(new KeyValuePair<string, int>("wpn_mp", 1));
+            qd.RewardItems.Add(new KeyValuePair<string, int>("wpn_hg_t2", 1));
             R(qd);
             var qc = Q("q_camera", "기록 보관", "필름 사진기 2대를 가져와.", QuestGoal.Deliver, 2, 30000, 1000, "q_survivor", "val_camera", level: 3);
             qc.RewardItems.Add(new KeyValuePair<string, int>("thr_smoke", 2));
             R(qc);
             var qv = Q("q_veteran", "베테랑", "살아서 탈출 10회.", QuestGoal.Extract, 10, 80000, 3000, "q_survivor", level: 5);
-            qv.RewardItems.Add(new KeyValuePair<string, int>("wpn_carbine", 1));
+            qv.RewardItems.Add(new KeyValuePair<string, int>("wpn_ar_t1", 1));
             R(qv);
             var qe = Q("q_elite_hunt", "정예 사냥꾼", "어느 지역에서든 정예 인형 5기를 쓰러뜨려.", QuestGoal.KillElite, 5, 120000, 4000, "q_foreman", level: 6);
             qe.RewardItems.Add(new KeyValuePair<string, int>("thr_flash", 3));
             R(qe);
             var qw = Q("q_woods", "안개 속 연구소", "안개 숲 연구소에서 인형 8기를 쓰러뜨려. 나무 위 망루의 저격수를 조심해.", QuestGoal.Kill, 8, 75000, 2600, "q_streets", map: "woods", level: 4);
-            qw.RewardItems.Add(new KeyValuePair<string, int>("wpn_bolt", 1));
+            qw.RewardItems.Add(new KeyValuePair<string, int>("wpn_sr_t2", 1));
             R(qw);
             R(Q("q_final", "공장의 주인", "한밤의 공장지대에서 정예 인형 2기를 쓰러뜨려.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "factory_night", level: 6));
         }
