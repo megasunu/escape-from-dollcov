@@ -91,13 +91,14 @@ Mods/
 | `traders` | `mira`, `kasha` | 가능 | `Data/Traders/BaseTraders.cs` |
 | `recipes` | `r_ammo9` | 가능 | `Data/Hideout/BaseHideout.cs` |
 | `stations` | `workbench`, `storage`, `infirmary`, `training`, `generator`, `kitchen`, `garden`, `exchange`, `tailor`, `lab`, `study` | 불가 (효과가 코드) | `Data/Hideout/BaseHideout.cs` |
-| `companions` | `mushoe`, `haedam`, `pureum`, `galpi` … (11명) | 가능 (시설 하나에 한 명, 모습은 `HairColor`, `IrisColor`, `SkinColor`, `HairStyle`, `Outfit`, `Accessory`) | `Data/Hideout/BaseCompanions.cs` |
+| `companions` | `mushoe`, `haedam`, `pureum`, `galpi` … (11명) | 가능 (시설 하나에 한 명, 모습은 `HairColor`, `IrisColor`, `SkinColor`, `HairStyle`, `Outfit`(옷 색 번호), `Wear`(의상, 아래 참고), `Accessory`(예전 장식 번호, `Wear` 가 비었을 때만)) | `Data/Hideout/BaseCompanions.cs` |
 | `rooms` | `g_hall`, `s_bed1`, `t_gallery`, `r_garden` … (22곳) | 가능 | `Data/Hideout/BaseDwelling.cs` |
 | `containers` | `junk`, `weapons`, `medical`, `safe`, `enemybody` | 불가 | `Data/Loot/BaseContainers.cs` |
 | `enemies` | `soldier`, `rusher`, `sniper`, `elite`, `boss`, `bomber` | 불가 (행동이 코드) | `Data/Enemies/BaseEnemies.cs` |
 | `hair`, `eyes`, `outfits`, `skin`, `lips`, `sclera`, `nails` | `pink`, `blue`, `navy`, `fair`, `rose`, `white`, `red` | 가능 | `Data/Appearance/BaseLooks.cs` |
 | `body_shapes` | `front_straight`, `eyes_round`, `twin` | 가능 (생김새는 복사한 모양을 따름) | `Data/Appearance/BaseBody.cs` |
 | `nail_patterns`, `nail_finishes`, `nail_charms` | `french`, `glitter`, `gem` | 가능 | `Data/Appearance/BaseBody.cs` |
+| `outfit_pieces` | `top_sailor`, `head_ribbon`, `feet_loafers` | 가능 (생김새는 복사한 조각의 `Style` 을 따름) | `Data/Appearance/BaseOutfits.cs` |
 
 적의 몸 모습은 `enemies` 표의 `Body` 칸으로 고칩니다. 예) `"Field": "Body.Pools[hair_back]", "Value": "buns:2, twin:1"`, `"Field": "Body.ColorPools[hair]", "Value": "#F2E09E"`.
 
@@ -120,6 +121,25 @@ Mods/
 | `SG` | 산탄총 | `wpn_sg_t1`, `wpn_sg_t2`, `wpn_sg_t3` |
 
 예) `{ "op": "set", "table": "items", "id": "wpn_hg_gold", "field": "Weapon.Class", "value": "HG" }`
+
+### 방어구 (머리·몸통·신발)
+방어구는 성능만 맡고 겉모습을 바꾸지 않습니다 (겉모습은 의상). 끼워지는 자리는 `Armor.Slot` 칸이고, 자리마다 쓰는 칸이 다릅니다. 그 자리가 쓰지 않는 칸은 기본값(효과 없음)으로 두세요.
+
+| `Armor.Slot` | 장비 칸 | 쓰는 칸 | 기본 자료 |
+|---|---|---|---|
+| `Head` | 머리 | `Armor.HeadDamageMul` (머리에 맞은 피해에 곱함, 0.55 = 45% 줄임) | `arm_head_t1`, `arm_head_t2`, `arm_head_t3` |
+| `Body` | 몸통 | `Armor.ArmorClass` (방호 등급), `Armor.MaxDurability` (내구도) | `arm_body_t1`, `arm_body_t2`, `arm_body_t3` |
+| `Feet` | 신발 | `Armor.MoveSpeedMul` (이동 속도 배율), `Armor.StepNoiseMul` (발소리 크기와 적이 듣는 거리 배율) | `arm_feet_t1`, `arm_feet_t2`, `arm_feet_t3` |
+
+`Category` 는 화면 그림과 상자 종류에 쓰입니다 (머리 `Helmet`, 몸통 `Armor`, 신발 `Boots`). 예전 방어구 이름표(`arm_light`, `arm_tactical`, `arm_heavy`, `hel_light`, `hel_heavy`)는 없어졌으니 새 이름표를 쓰세요. 예전 `ProtectsHead` 칸 대신 `Armor.Slot` 을 `Head` 로 정합니다.
+
+예) `{ "op": "copy", "table": "items", "from": "arm_feet_t2", "id": "arm_feet_silent" }`, `{ "op": "set", "table": "items", "id": "arm_feet_silent", "field": "Armor.StepNoiseMul", "value": "0.5" }`
+
+### 의상 (자리 10개)
+의상은 겉모습만 있고 방어·성능 수치가 없습니다. 자리는 `Slot` 칸이며 `Head`(머리), `Ear`(귀), `Neck`(목), `Top`(상의), `Bottom`(하의), `Underwear`(속옷), `Arms`(팔), `Hands`(손), `Legs`(다리), `Feet`(발) 중 하나입니다. 생김새는 `Style` 이름표로 정해지고 지금은 기본 조각의 생김새만 있으므로, 있는 조각을 복사해 `Name`·`Rgb`(색, `-1` 이면 인형의 옷 색을 따름)를 바꾸는 방식으로 더합니다.
+동료의 의상은 `companions` 표의 `Wear` 칸에 `"top=top_sailor;bottom=bottom_pleated;head=head_cat"` 처럼 적습니다 (자리 이름표=조각 이름표, 비운 자리는 아무것도 입지 않음).
+
+예) `{ "op": "copy", "table": "outfit_pieces", "from": "top_sailor", "id": "top_red" }`, `{ "op": "set", "table": "outfit_pieces", "id": "top_red", "field": "Rgb", "value": "#C03040" }`
 
 ## 5. 주의할 점
 - 상인 판매 가격은 기본 자료를 등록할 때 계산됩니다. 모드로 물건 값을 바꿔도 이미 있는 판매 가격은 그대로이니, 필요하면 `Offers[n].Price` 도 함께 바꾸세요.
