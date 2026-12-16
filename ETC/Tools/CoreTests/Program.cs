@@ -134,8 +134,8 @@ static class Program
     static void ProfileTests()
     {
         var p = PlayerProfile.CreateNew();
-        Check(p.Loadout.Get(EquipSlot.Sidearm)?.Def.Id == "wpn_hg_t1", "시작 권총은 3번 보조무기 칸");
-        Check(p.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "시작 식칼은 4번 근접 무기 칸");
+        Check(p.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "wpn_hg_t1", "시작 권총은 2번 주무기 칸");
+        Check(p.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "시작 식칼은 3번 근접 무기 칸");
         p.Loadout.BackpackGrid.TryAdd(ItemDatabase.Create("val_core"));
         var save = ProfileSerializer.ToSave(p);
         var q = ProfileSerializer.FromSave(save);
@@ -385,7 +385,7 @@ static class Program
         Check(p.Loadout.Secure.TryAdd(gold), "보안 상자에 넣기");
         Check(!p.Loadout.Secure.TryAdd(ItemDatabase.Create("bag_small")), "보안 상자에 가방 금지");
         p.Loadout.LoseOnDeath();
-        Check(gold.Owner == p.Loadout.Secure && p.Loadout.Get(EquipSlot.Sidearm) == null && p.Loadout.Get(EquipSlot.Melee) == null, "죽어도 보안 상자는 남음");
+        Check(gold.Owner == p.Loadout.Secure && p.Loadout.Get(EquipSlot.Primary2) == null && p.Loadout.Get(EquipSlot.Melee) == null, "죽어도 보안 상자는 남음");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         Check(r.Loadout.Secure.CountOf("val_gold_chain") == 1, "보안 상자 저장");
         // 임시 대원: 내 보안 상자는 맡겨 두고, 출격 중 넣은 것은 죽어도 창고로
@@ -428,19 +428,19 @@ static class Program
     static void InsuranceTests()
     {
         var p = PlayerProfile.CreateNew();
-        var gun = p.Loadout.Get(EquipSlot.Sidearm);
+        var gun = p.Loadout.Get(EquipSlot.Primary2);
         long m = p.Money;
         int cost = Insurance.CostOf(gun);
         Check(Insurance.Insure(p, gun) && gun.Insured && p.Money == m - cost, "보험 가입");
         Check(!Insurance.CanInsure(gun) && !Insurance.CanInsure(ItemDatabase.Create("ammo_9", 10)), "중복·묶음 보험 불가");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
-        Check(r.Loadout.Get(EquipSlot.Sidearm).Insured, "보험 저장");
+        Check(r.Loadout.Get(EquipSlot.Primary2).Insured, "보험 저장");
         // 여러 번 시도해 돌려받기 확률 확인
         int back = 0;
         for (int i = 0; i < 200; i++)
         {
             var q = PlayerProfile.CreateNew();
-            var g = q.Loadout.Get(EquipSlot.Sidearm);
+            var g = q.Loadout.Get(EquipSlot.Primary2);
             g.Insured = true;
             var ins = Insurance.InsuredCarried(q.Loadout);
             q.Loadout.LoseOnDeath();
@@ -480,10 +480,10 @@ static class Program
     static void RebuyTests()
     {
         var p = PlayerProfile.CreateNew();
-        var gun = p.Loadout.Get(EquipSlot.Sidearm);
+        var gun = p.Loadout.Get(EquipSlot.Primary2);
         gun.Attach(ItemDatabase.Create("att_comp"));
         Rebuy.Remember(p);
-        Check(p.LastKit.Exists(k => k.Slot == (int)EquipSlot.Sidearm) && p.LastKit.Exists(k => k.AttachTo >= 0), "장비 목록 기억");
+        Check(p.LastKit.Exists(k => k.Slot == (int)EquipSlot.Primary2) && p.LastKit.Exists(k => k.AttachTo >= 0), "장비 목록 기억");
         p.Loadout.LoseOnDeath();
         p.Experience = PlayerProfile.XpForLevel(3);
         p.Money = 1_000_000;
@@ -492,7 +492,7 @@ static class Program
         Check(plan.Total > 0 && plan.Lines.Count > 0, "다시 사기 계획");
         long before = p.Money;
         Check(Rebuy.Execute(p, plan) && p.Money == before - plan.Total, "다시 사기 실행");
-        var g2 = p.Loadout.Get(EquipSlot.Sidearm);
+        var g2 = p.Loadout.Get(EquipSlot.Primary2);
         Check(g2 != null && g2.Def.Id == gun.Def.Id && g2.GetAttachment(AttachmentSlot.Muzzle) != null, "총과 부착물 복구");
         Check(p.Loadout.CountCarried("ammo_9") >= 45, "탄 복구");
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
@@ -1545,9 +1545,9 @@ static class Program
         var pistol = ItemDatabase.Create("wpn_hg_t1");
         if (pistol == null) foreach (var d in ItemDatabase.All) if (d.Weapon != null && d.Width <= 2) { pistol = ItemDatabase.Create(d.Id); break; }
         lo.Equip(EquipSlot.Primary1, pistol);
-        lo.Equip(EquipSlot.Sidearm, pistol);
-        Check(lo.Get(EquipSlot.Sidearm) == pistol && lo.Get(EquipSlot.Primary1) == null, "다른 칸으로 옮기면 원래 칸은 빔");
-        Check(lo.Equip(EquipSlot.Sidearm, pistol) == null && lo.Get(EquipSlot.Sidearm) == pistol, "같은 칸에 다시 끼우기");
+        lo.Equip(EquipSlot.Primary2, pistol);
+        Check(lo.Get(EquipSlot.Primary2) == pistol && lo.Get(EquipSlot.Primary1) == null, "다른 칸으로 옮기면 원래 칸은 빔");
+        Check(lo.Equip(EquipSlot.Primary2, pistol) == null && lo.Get(EquipSlot.Primary2) == pistol, "같은 칸에 다시 끼우기");
         var grid = new GridInventory(4, 4);
         var mk = ItemDatabase.Create("wpn_smg_t2");
         grid.TryAdd(mk);
@@ -1629,7 +1629,7 @@ static class Program
         dp.Loadout.Secure.TryAdd(ItemDatabase.Create("val_core"));
         dp.Loadout.Pockets.TryAdd(ItemDatabase.Create("val_core"));
         dp.Loadout.LoseOnDeath();
-        Check(dp.Loadout.Secure.CountOf("val_core") == 1 && dp.Loadout.Pockets.Items.Count == 0 && dp.Loadout.Get(EquipSlot.Sidearm) == null, "죽으면 보안 상자만 남음");
+        Check(dp.Loadout.Secure.CountOf("val_core") == 1 && dp.Loadout.Pockets.Items.Count == 0 && dp.Loadout.Get(EquipSlot.Primary2) == null, "죽으면 보안 상자만 남음");
 
         // 탈출 판정
         Check(Extraction.BlockReason(0, false, true, 0) == null, "조건 없는 탈출구");
@@ -1771,7 +1771,7 @@ static class Program
               && DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_test_short", Field = "Weapon.Role", Value = "보조무기" }) == null
               && DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_test_short", Field = "Weapon.BayonetMount", Value = "true" }) == null, "모드: 총 성격·총검 자리 바꾸기");
         var ts = ItemDatabase.Get("wpn_test_short");
-        Check(ts.Weapon.RoleOf == WeaponRole.Secondary && ts.Weapon.HasBayonetMount && Loadout.Accepts(EquipSlot.Sidearm, ts), "모드 총: 보조무기 칸에 들어가고 총검 자리 있음");
+        Check(ts.Weapon.RoleOf == WeaponRole.Secondary && ts.Weapon.HasBayonetMount && Loadout.Accepts(EquipSlot.Primary2, ts) && !Loadout.Accepts(EquipSlot.Melee, ts), "모드 총: 보조무기이고 총검 자리 있음");
         Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_test_short", Field = "Weapon.BayonetMount", Value = "기본" }) == null && ts.Weapon.BayonetMount == null && !ts.Weapon.HasBayonetMount,
               "모드: 총검 자리를 기본값으로 되돌림");
         Check(DataPatcher.Apply(new ModPatch { Table = "items", Id = "wpn_test_short", Field = "Weapon.Role", Value = "검" }) != null, "모드 오류: 없는 무기 성격");
@@ -1781,86 +1781,120 @@ static class Program
               && DataPatcher.Apply(new ModPatch { Table = "items", Id = "mel_test", Field = "Melee.Bayonet", Value = "false" }) == null, "모드: 새 근접 무기");
         var mt = ItemDatabase.Get("mel_test");
         Check(mt.Melee.Kind == MeleeKind.Blunt && mt.Melee.Role == WeaponRole.Primary && !mt.Melee.Bayonet && ItemDatabase.Get("mel_combat").Melee.Bayonet
-              && !Loadout.Accepts(EquipSlot.Sidearm, mt) && Loadout.Accepts(EquipSlot.Melee, mt), "모드 근접 무기는 원본과 따로 바뀜");
+              && !MeleeLogic.IsQuickMelee(mt) && Loadout.Accepts(EquipSlot.Melee, mt), "모드 근접 무기는 원본과 따로 바뀜");
         ItemDatabase.Remove("wpn_test_short");
         ItemDatabase.Remove("mel_test");
     }
 
     static void WeaponSlotTests()
     {
-        // 저장 번호: 예전 주무기(0)·보조무기(1) 칸은 1·2번 주무기 칸으로, 새 칸은 맨 뒤
+        // 저장 번호: 예전 주무기(0)·보조무기(1) 칸은 1·2번 주무기 칸으로, 3번 근접 무기 칸은 6번
         Check((int)EquipSlot.Primary1 == 0 && (int)EquipSlot.Primary2 == 1 && (int)EquipSlot.Armor == 2 && (int)EquipSlot.Backpack == 3
-              && (int)EquipSlot.Helmet == 4 && (int)EquipSlot.Boots == 5 && (int)EquipSlot.Sidearm == 6 && (int)EquipSlot.Melee == 7, "장비 칸 저장 번호");
-        Check(Loadout.SlotCount == Enum.GetValues(typeof(EquipSlot)).Length, "장비 칸 수");
-        Check(EquipSlots.Weapons.Length == 4 && EquipSlots.Number(EquipSlot.Sidearm) == 3 && EquipSlots.Number(EquipSlot.Melee) == 4
-              && EquipSlots.WeaponByNumber(2) == EquipSlot.Primary2 && EquipSlots.Number(EquipSlot.Armor) == 0, "무기 칸 번호 1~4");
+              && (int)EquipSlot.Helmet == 4 && (int)EquipSlot.Boots == 5 && (int)EquipSlot.Melee == 6, "장비 칸 저장 번호");
+        Check(Loadout.SlotCount == Enum.GetValues(typeof(EquipSlot)).Length && Loadout.SlotCount == 7, "장비 칸 수 7");
+        Check(EquipSlots.Weapons.Length == 3 && EquipSlots.Number(EquipSlot.Primary1) == 1 && EquipSlots.Number(EquipSlot.Primary2) == 2
+              && EquipSlots.Number(EquipSlot.Melee) == 3 && EquipSlots.WeaponByNumber(3) == EquipSlot.Melee && EquipSlots.WeaponByNumber(9) == EquipSlot.Melee
+              && EquipSlots.Number(EquipSlot.Armor) == 0, "무기 칸 셋, 번호 1~3");
+        Check(!Enum.GetNames(typeof(EquipSlot)).Contains("Sidearm"), "보조무기 칸은 없음");
 
         // 어느 칸에 무엇이 들어가는가: 모든 물건 × 모든 칸
         foreach (var d in ItemDatabase.All)
         {
             bool weapon = d.Weapon != null || d.Melee != null;
-            var role = d.RoleOf;
-            Check(Loadout.Accepts(EquipSlot.Primary1, d) == weapon && Loadout.Accepts(EquipSlot.Primary2, d) == weapon, "1·2번 칸은 모든 무기: " + d.Id);
-            Check(Loadout.Accepts(EquipSlot.Sidearm, d) == (weapon && role == WeaponRole.Secondary), "3번 칸은 보조무기만: " + d.Id);
-            Check(Loadout.Accepts(EquipSlot.Melee, d) == (d.Melee != null), "4번 칸은 근접 무기만: " + d.Id);
+            Check(Loadout.Accepts(EquipSlot.Primary1, d) == weapon && Loadout.Accepts(EquipSlot.Primary2, d) == weapon, "1·2번 칸은 주무기·보조무기 모든 무기: " + d.Id);
+            Check(Loadout.Accepts(EquipSlot.Melee, d) == (d.Melee != null), "3번 칸은 근접 무기만: " + d.Id);
             if (weapon)
                 Check(!Loadout.Accepts(EquipSlot.Armor, d) && !Loadout.Accepts(EquipSlot.Helmet, d) && !Loadout.Accepts(EquipSlot.Boots, d) && !Loadout.Accepts(EquipSlot.Backpack, d),
                       "무기는 방어구·배낭 칸에 안 들어감: " + d.Id);
         }
-        var ar = ItemDatabase.Get("wpn_ar_t2"); var hg = ItemDatabase.Get("wpn_hg_t1"); var smg3 = ItemDatabase.Get("wpn_smg_t3"); var sg1 = ItemDatabase.Get("wpn_sg_t1");
+        var ar = ItemDatabase.Get("wpn_ar_t2"); var hg = ItemDatabase.Get("wpn_hg_t1");
         var bat = ItemDatabase.Get("mel_bat"); var knife = ItemDatabase.Get("mel_kitchen"); var katana = ItemDatabase.Get("mel_katana");
-        Check(!Loadout.Accepts(EquipSlot.Sidearm, ar) && !Loadout.Accepts(EquipSlot.Sidearm, smg3) && Loadout.Accepts(EquipSlot.Sidearm, sg1), "주무기 총은 3번 칸에 못 낌 (3T기관단총도), 보조무기 1T산탄총은 낌");
-        Check(Loadout.Accepts(EquipSlot.Primary1, hg) && Loadout.Accepts(EquipSlot.Primary2, hg), "보조무기 총도 1·2번 주무기 칸에 낌");
-        Check(Loadout.Accepts(EquipSlot.Primary1, bat) && Loadout.Accepts(EquipSlot.Primary2, katana) && !Loadout.Accepts(EquipSlot.Sidearm, bat) && Loadout.Accepts(EquipSlot.Melee, bat),
-              "주무기 근접 무기는 1·2·4번 칸");
-        Check(Loadout.Accepts(EquipSlot.Primary1, knife) && Loadout.Accepts(EquipSlot.Sidearm, knife) && Loadout.Accepts(EquipSlot.Melee, knife), "보조무기 근접 무기는 1·2·3·4번 칸");
-        Check(!Loadout.Accepts(EquipSlot.Melee, hg) && !Loadout.Accepts(EquipSlot.Melee, ar), "4번 칸에는 총이 못 들어감");
+        Check(Loadout.Accepts(EquipSlot.Primary1, ar) && Loadout.Accepts(EquipSlot.Primary2, ar) && Loadout.Accepts(EquipSlot.Primary1, hg) && Loadout.Accepts(EquipSlot.Primary2, hg),
+              "주무기 총과 보조무기 총 모두 1·2번 칸");
+        Check(Loadout.Accepts(EquipSlot.Primary1, bat) && Loadout.Accepts(EquipSlot.Primary2, katana) && Loadout.Accepts(EquipSlot.Melee, bat), "주무기 근접 무기는 1·2·3번 칸");
+        Check(Loadout.Accepts(EquipSlot.Primary1, knife) && Loadout.Accepts(EquipSlot.Primary2, knife) && Loadout.Accepts(EquipSlot.Melee, knife), "보조무기 근접 무기는 1·2·3번 칸");
+        Check(!Loadout.Accepts(EquipSlot.Melee, hg) && !Loadout.Accepts(EquipSlot.Melee, ar), "3번 칸에는 총이 못 들어감");
+        Check(hg.RoleOf == WeaponRole.Secondary && knife.RoleOf == WeaponRole.Secondary && ar.RoleOf == WeaponRole.Primary, "주무기·보조무기 표시는 남아 있음");
         var lo = new Loadout();
         bool threw = false;
-        try { lo.Equip(EquipSlot.Sidearm, ItemDatabase.Create("wpn_ar_t2")); } catch (InvalidOperationException) { threw = true; }
-        Check(threw && lo.Get(EquipSlot.Sidearm) == null, "주무기를 3번 칸에 끼우면 거부");
-        threw = false;
         try { lo.Equip(EquipSlot.Melee, ItemDatabase.Create("wpn_hg_t1")); } catch (InvalidOperationException) { threw = true; }
-        Check(threw && lo.Get(EquipSlot.Melee) == null, "총을 4번 칸에 끼우면 거부");
+        Check(threw && lo.Get(EquipSlot.Melee) == null, "총을 3번 칸에 끼우면 거부");
         // 빈 칸 고르기 (빠른 이동·전리품 장착)
-        Check(lo.FreeSlotFor(knife) == EquipSlot.Melee && lo.FreeSlotFor(bat) == EquipSlot.Melee && lo.FreeSlotFor(hg) == EquipSlot.Sidearm && lo.FreeSlotFor(ar) == EquipSlot.Primary1,
-              "빈 칸 고르기: 근접은 4번, 보조무기 총은 3번, 주무기 총은 1번");
+        Check(lo.FreeSlotFor(knife) == EquipSlot.Melee && lo.FreeSlotFor(bat) == EquipSlot.Melee && lo.FreeSlotFor(hg) == EquipSlot.Primary1 && lo.FreeSlotFor(ar) == EquipSlot.Primary1,
+              "빈 칸 고르기: 근접은 3번, 총은 1번");
         lo.Equip(EquipSlot.Melee, ItemDatabase.Create("mel_kitchen"));
-        lo.Equip(EquipSlot.Sidearm, ItemDatabase.Create("wpn_hg_t1"));
         lo.Equip(EquipSlot.Primary1, ItemDatabase.Create("wpn_ar_t2"));
         Check(lo.FreeSlotFor(knife) == EquipSlot.Primary2 && lo.FreeSlotFor(hg) == EquipSlot.Primary2 && lo.FreeSlotFor(ar) == EquipSlot.Primary2, "칸이 차면 남은 맞는 칸");
         lo.Equip(EquipSlot.Primary2, ItemDatabase.Create("mel_bat"));
         Check(lo.FreeSlotFor(knife) == null && lo.FreeWeaponSlotFor(ar) == null && lo.FreeSlotFor(ItemDatabase.Get("arm_body_t1")) == EquipSlot.Armor, "무기 칸이 다 차면 없음");
         Check(lo.HasAnyGun && lo.FirstWeaponSlot() == EquipSlot.Primary1, "총 있음, 처음 들 칸");
-        Check(lo.PreferredSlotFor(knife) == EquipSlot.Melee && lo.PreferredSlotFor(hg) == EquipSlot.Sidearm && lo.PreferredSlotFor(ar) == EquipSlot.Primary1, "장착 메뉴의 첫 칸");
+        Check(lo.PreferredSlotFor(knife) == EquipSlot.Melee && lo.PreferredSlotFor(hg) == EquipSlot.Primary1 && lo.PreferredSlotFor(ar) == EquipSlot.Primary1, "장착 메뉴의 첫 칸");
         var only = new Loadout();
         only.Equip(EquipSlot.Melee, ItemDatabase.Create("mel_bat"));
         Check(!only.HasAnyGun && only.HasAnyWeapon && only.FirstWeaponSlot() == EquipSlot.Melee, "근접 무기만 있으면 총은 없음");
 
-        // 저장·불러오기: 네 칸 모두, 그리고 예전 저장 (0·1번 칸)
+        // 저장·불러오기: 세 칸 모두
         var p = PlayerProfile.CreateNew();
         p.Loadout.Equip(EquipSlot.Primary1, ItemDatabase.Create("wpn_ar_t2"));
-        p.Loadout.Equip(EquipSlot.Primary2, ItemDatabase.Create("mel_katana"));
-        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
-        Check(r.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "wpn_ar_t2" && r.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "mel_katana"
-              && r.Loadout.Get(EquipSlot.Sidearm)?.Def.Id == "wpn_hg_t1" && r.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "무기 칸 넷 저장");
+        var save = ProfileSerializer.ToSave(p);
+        Check(save.version == ProfileSerializer.CurrentVersion && save.version == 2, "새 저장은 판 2");
+        var r = ProfileSerializer.FromSave(save);
+        Check(r.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "wpn_ar_t2" && r.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "wpn_hg_t1"
+              && r.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "무기 칸 셋 저장");
+        // 무기 칸이 둘이던 예전 저장 (0·1번)
         var old = new ProfileSave { name = "옛 저장", money = 100 };
         old.items.Add(new ItemSave { uid = 7001, id = "wpn_ar_t2", count = 1, durability = 90f, where = "slot:0" });
         old.items.Add(new ItemSave { uid = 7002, id = "wpn_hg_t1", count = 1, durability = 90f, where = "slot:1" });
         var lp = ProfileSerializer.FromSave(old);
         Check(lp.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "wpn_ar_t2" && lp.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "wpn_hg_t1"
-              && lp.Loadout.Get(EquipSlot.Sidearm) == null && lp.Loadout.Get(EquipSlot.Melee) == null, "예전 주무기·보조무기 칸은 1·2번 주무기 칸으로");
-        // 잘못된 칸에 적힌 저장 (주무기 총이 3번, 총이 4번) 은 창고로
-        var bad = new ProfileSave { name = "잘못", money = 100 };
-        bad.items.Add(new ItemSave { uid = 7101, id = "wpn_ar_t2", count = 1, durability = 90f, where = "slot:" + (int)EquipSlot.Sidearm });
+              && lp.Loadout.Get(EquipSlot.Melee) == null, "예전 주무기·보조무기 칸은 1·2번 주무기 칸으로");
+        // 무기 칸이 넷이던 저장 (판 1: 6번 보조무기 칸, 7번 근접 무기 칸)
+        // ① 2번 칸이 비어 있으면 옛 보조무기 칸의 권총이 그리로, 옛 근접 칸의 식칼은 새 3번으로, 권총의 총검·부착물도 따라감
+        var four = new ProfileSave { name = "네 칸", money = 100, version = 1 };
+        four.items.Add(new ItemSave { uid = 7301, id = "wpn_ar_t2", count = 1, durability = 90f, where = "slot:0" });
+        four.items.Add(new ItemSave { uid = 7302, id = "wpn_hg_t1", count = 1, durability = 90f, where = "slot:6" });
+        four.items.Add(new ItemSave { uid = 7303, id = "att_comp", count = 1, where = "att:7302" });
+        four.items.Add(new ItemSave { uid = 7304, id = "mel_kitchen", count = 1, where = "slot:7" });
+        four.kit.Add(new KitSave { slot = 0, att = -1, id = "wpn_ar_t2", count = 1 });
+        four.kit.Add(new KitSave { slot = 6, att = -1, id = "wpn_hg_t1", count = 1 });
+        four.kit.Add(new KitSave { slot = -1, att = 6, id = "att_comp", count = 1 });
+        four.kit.Add(new KitSave { slot = 7, att = -1, id = "mel_kitchen", count = 1 });
+        var fp = ProfileSerializer.FromSave(four);
+        Check(fp.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "wpn_ar_t2" && fp.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "wpn_hg_t1"
+              && fp.Loadout.Get(EquipSlot.Primary2)?.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_comp"
+              && fp.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen" && fp.Stash.Items.Count == 0, "판 1: 옛 3번은 빈 2번 칸으로, 옛 4번은 새 3번으로");
+        Check(fp.LastKit.Exists(k => k.Slot == (int)EquipSlot.Primary2 && k.Id == "wpn_hg_t1") && fp.LastKit.Exists(k => k.AttachTo == (int)EquipSlot.Primary2 && k.Id == "att_comp")
+              && fp.LastKit.Exists(k => k.Slot == (int)EquipSlot.Melee && k.Id == "mel_kitchen") && !fp.LastKit.Exists(k => k.Slot >= Loadout.SlotCount), "판 1: 지난 출격 장비 목록도 옮김");
+        // ② 1·2번 칸이 모두 차 있으면 옛 보조무기 칸의 것은 창고로
+        var full = new ProfileSave { name = "꽉 참", money = 100, version = 1 };
+        full.items.Add(new ItemSave { uid = 7401, id = "wpn_ar_t2", count = 1, durability = 90f, where = "slot:0" });
+        full.items.Add(new ItemSave { uid = 7402, id = "wpn_smg_t2", count = 1, durability = 90f, where = "slot:1" });
+        full.items.Add(new ItemSave { uid = 7403, id = "wpn_hg_t1", count = 1, durability = 90f, where = "slot:6" });
+        full.kit.Add(new KitSave { slot = 0, att = -1, id = "wpn_ar_t2", count = 1 });
+        full.kit.Add(new KitSave { slot = 1, att = -1, id = "wpn_smg_t2", count = 1 });
+        full.kit.Add(new KitSave { slot = 6, att = -1, id = "wpn_hg_t1", count = 1 });
+        var fl = ProfileSerializer.FromSave(full);
+        Check(fl.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "wpn_ar_t2" && fl.Loadout.Get(EquipSlot.Primary2)?.Def.Id == "wpn_smg_t2"
+              && fl.Stash.CountOf("wpn_hg_t1") == 1 && fl.Loadout.Get(EquipSlot.Melee) == null, "판 1: 1·2번이 차 있으면 옛 3번은 창고로");
+        Check(fl.LastKit.Exists(k => k.Slot == -1 && k.Id == "wpn_hg_t1"), "판 1: 칸이 없는 옛 보조무기는 장비 목록에서 가방 물건으로");
+        // ③ 1번 칸이 비어 있으면 1번으로 (2번보다 먼저), 근접 무기도 옛 보조무기 칸에서 1번으로
+        var empty1 = new ProfileSave { name = "빈 1번", money = 100, version = 1 };
+        empty1.items.Add(new ItemSave { uid = 7501, id = "mel_dagger", count = 1, where = "slot:6" });
+        var e1 = ProfileSerializer.FromSave(empty1);
+        Check(e1.Loadout.Get(EquipSlot.Primary1)?.Def.Id == "mel_dagger" && e1.Loadout.Get(EquipSlot.Melee) == null, "판 1: 옛 3번의 단검은 빈 1번 칸으로");
+        // 판 2 저장의 6번은 근접 무기 칸 그대로
+        var v2 = new ProfileSave { name = "판 2", money = 100, version = 2 };
+        v2.items.Add(new ItemSave { uid = 7601, id = "mel_bat", count = 1, where = "slot:6" });
+        Check(ProfileSerializer.FromSave(v2).Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_bat", "판 2: 6번은 3번 근접 무기 칸");
+        // 잘못된 칸에 적힌 저장 (총이 근접 무기 칸) 은 창고로
+        var bad = new ProfileSave { name = "잘못", money = 100, version = 2 };
         bad.items.Add(new ItemSave { uid = 7102, id = "wpn_hg_t1", count = 1, durability = 90f, where = "slot:" + (int)EquipSlot.Melee });
         var bp = ProfileSerializer.FromSave(bad);
-        Check(bp.Loadout.Get(EquipSlot.Sidearm) == null && bp.Loadout.Get(EquipSlot.Melee) == null && bp.Stash.CountOf("wpn_ar_t2") == 1 && bp.Stash.CountOf("wpn_hg_t1") == 1,
-              "맞지 않는 칸에 적힌 무기는 창고로");
+        Check(bp.Loadout.Get(EquipSlot.Melee) == null && bp.Stash.CountOf("wpn_hg_t1") == 1, "맞지 않는 칸에 적힌 무기는 창고로");
         // 다시 사기: 근접 무기 칸도 기억한다
         var rb = PlayerProfile.CreateNew();
         Rebuy.Remember(rb);
-        Check(rb.LastKit.Exists(k => k.Slot == (int)EquipSlot.Melee && k.Id == "mel_kitchen") && rb.LastKit.Exists(k => k.Slot == (int)EquipSlot.Sidearm), "다시 사기 목록에 3·4번 칸");
+        Check(rb.LastKit.Exists(k => k.Slot == (int)EquipSlot.Melee && k.Id == "mel_kitchen") && rb.LastKit.Exists(k => k.Slot == (int)EquipSlot.Primary2), "다시 사기 목록에 2·3번 칸");
         // 임시 대원: 무기 칸 규칙을 지킨다
         for (int seed = 0; seed < 30; seed++)
         {
@@ -1869,7 +1903,7 @@ static class Program
             OperatorRun.Begin(op, new Random(seed), 1_000_000);
             bool ok = true;
             foreach (var s in EquipSlots.Weapons) { var it = op.Loadout.Get(s); if (it != null && !Loadout.Accepts(s, it.Def)) ok = false; }
-            Check(ok && op.Loadout.HasAnyGun, "임시 대원 무기 칸 규칙 " + seed);
+            Check(ok && op.Loadout.Get(EquipSlot.Primary1)?.Def.Weapon != null, "임시 대원 무기 칸 규칙 " + seed);
         }
         // 구호 물자: 근접 무기만 있으면 총을 준다
         var broke = new PlayerProfile { Money = 0 };
@@ -1883,17 +1917,17 @@ static class Program
         var knife = ItemDatabase.Create("mel_kitchen");
         var bat = ItemDatabase.Create("mel_bat");
         var katana = ItemDatabase.Create("mel_katana");
-        // 보조무기 근접 무기를 4번 칸에 끼우면 총을 들고 있어도 근접 공격 키로 바로
+        // 보조무기 근접 무기를 3번 칸에 끼우면 총을 들고 있어도 근접 공격 키로 바로
         var a = MeleeLogic.ForKey(gun, knife);
-        Check(a != null && a.Quick && !a.Bayonet && a.Weapon == knife && a.Damage == knife.Def.Melee.Damage && a.Range == knife.Def.Melee.Range, "4번 칸 보조무기 근접 무기로 바로 공격");
-        Check(MeleeLogic.ForKey(null, knife)?.Quick == true, "맨손이어도 4번 칸 보조무기 근접 무기로 공격");
+        Check(a != null && a.Quick && !a.Bayonet && a.Weapon == knife && a.Damage == knife.Def.Melee.Damage && a.Range == knife.Def.Melee.Range, "3번 칸 보조무기 근접 무기로 바로 공격");
+        Check(MeleeLogic.ForKey(null, knife)?.Quick == true, "맨손이어도 3번 칸 보조무기 근접 무기로 공격");
         // 주무기 근접 무기는 손에 들어야 한다
-        Check(MeleeLogic.ForKey(gun, bat) == null && !MeleeLogic.CanUseKey(gun, bat), "4번 칸 주무기 근접 무기는 손에 들지 않으면 못 휘두름");
-        Check(MeleeLogic.ForKey(gun, katana) == null, "4번 칸 일본도도 손에 들어야 함");
+        Check(MeleeLogic.ForKey(gun, bat) == null && !MeleeLogic.CanUseKey(gun, bat), "3번 칸 주무기 근접 무기는 손에 들지 않으면 못 휘두름");
+        Check(MeleeLogic.ForKey(gun, katana) == null, "3번 칸 일본도도 손에 들어야 함");
         var held = MeleeLogic.ForKey(bat, null);
         Check(held != null && !held.Quick && held.Weapon == bat && held.Range == bat.Def.Melee.Range, "주무기 근접 무기를 손에 들면 휘두름");
         Check(MeleeLogic.ForHeld(bat) != null && MeleeLogic.ForHeld(gun) == null && MeleeLogic.ForHeld(null) == null, "손에 든 것으로 하는 공격");
-        // 손에 든 근접 무기가 4번 칸보다 먼저
+        // 손에 든 근접 무기가 3번 칸보다 먼저
         Check(MeleeLogic.ForKey(katana, knife)?.Weapon == katana, "손에 든 근접 무기가 먼저");
         // 아무것도 없으면 못 함
         Check(MeleeLogic.ForKey(gun, null) == null && MeleeLogic.ForKey(null, null) == null, "근접 무기도 총검도 없으면 근접 공격 없음");
@@ -1948,11 +1982,11 @@ static class Program
         // 총검을 단 총을 들고 근접 공격: 피해는 그 근접 무기와 같고 사거리만 조금 더 길다
         var atk = MeleeLogic.ForKey(ar, ItemDatabase.Create("mel_dagger"));
         var km = knife.Def.Melee;
-        Check(atk != null && atk.Bayonet && !atk.Quick && atk.Weapon == knife, "총검 단 총으로 근접 공격 (4번 칸보다 먼저)");
+        Check(atk != null && atk.Bayonet && !atk.Quick && atk.Weapon == knife, "총검 단 총으로 근접 공격 (3번 칸보다 먼저)");
         Check(atk != null && atk.Damage == km.Damage && atk.Interval == km.AttackInterval && atk.Stats.Penetration == km.Penetration, "총검 피해는 근접 무기와 같음");
         Check(atk != null && Math.Abs(atk.Range - (km.Range + MeleeLogic.BayonetReach)) < 1e-4f && atk.Range > km.Range && MeleeLogic.BayonetReach > 0f && MeleeLogic.BayonetReach < 1f,
               "총검 사거리 = 근접 무기 사거리 + " + MeleeLogic.BayonetReach + "m");
-        Check(MeleeLogic.ForHeld(ar)?.Bayonet == true && MeleeLogic.ForKey(ar, null) != null, "4번 칸이 비어도 총검으로 공격");
+        Check(MeleeLogic.ForHeld(ar)?.Bayonet == true && MeleeLogic.ForKey(ar, null) != null, "3번 칸이 비어도 총검으로 공격");
         foreach (var id in new[] { "mel_kitchen", "mel_combat", "mel_rose" })
         {
             var g = ItemDatabase.Create("wpn_dmr_t1");
@@ -1982,7 +2016,7 @@ static class Program
         p.TraderSpent["mira"] = 10_000_000;
         var plan = Rebuy.Plan(p, Trader.CreateAll());
         Check(Rebuy.Execute(p, plan) && p.Loadout.Get(EquipSlot.Primary1)?.GetAttachment(AttachmentSlot.Bayonet)?.Def.Id == "mel_kitchen"
-              && p.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "다시 사면 총검과 4번 칸 식칼 복구");
+              && p.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "다시 사면 총검과 3번 칸 식칼 복구");
         // 총검 자리가 없는 총에 적힌 총검(망가진 저장)은 창고로
         var bad = new ProfileSave { name = "총검", money = 1 };
         bad.items.Add(new ItemSave { uid = 7201, id = "wpn_hg_t1", count = 1, durability = 90f, where = "stash" });

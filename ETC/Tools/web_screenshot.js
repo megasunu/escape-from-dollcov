@@ -120,7 +120,7 @@ const POSE_STEPS = [
   ['kdown', 'Shift'], ['wait', 900], ['shot', 'pose_07_sprint'], ['kup', 'Shift'], ['kup', 'w'], ['wait', 600],
   ['press', 'c'], ['wait', 1000], ['shot', 'pose_11_crouch'],
   ['kdown', 'd'], ['wait', 700], ['shot', 'pose_12_crouch_walk'], ['kup', 'd'], ['press', 'c'], ['wait', 600],
-  ['press', '3'], ['wait', 1500], ['shot', 'pose_13_pistol'], // 권총은 3번 보조무기 칸
+  ['press', '2'], ['wait', 1500], ['shot', 'pose_13_pistol'], // 권총은 2번 주무기 칸
   ['rdown'], ['wait', 1000], ['shot', 'pose_14_pistol_aim'], ['rup'],
   ['press', '1'], ['zoom', 10], ['wait', 2000], ['shot', 'pose_15_close_idle'],
   ['move', 1000, 500], ['rdown'], ['wait', 1000], ['shot', 'pose_16_close_aim'], ['rup'],

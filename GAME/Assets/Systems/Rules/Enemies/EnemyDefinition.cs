@@ -46,7 +46,7 @@ namespace Dollcov.Core.Enemies
         public float LootRichness = 1f;
         /// <summary>들고 나오는 총과 그 가중치. 비우면 맨손(근접·자폭).</summary>
         public List<WeaponChance> Weapons = new List<WeaponChance>();
-        /// <summary>근접 무기 칸(4번)에 차고 나올 확률(0~100).</summary>
+        /// <summary>근접 무기 칸(3번)에 차고 나올 확률(0~100).</summary>
         public int MeleeChance;
         /// <summary>차고 나오는 근접 무기와 그 가중치. 보조무기 근접 무기면 가까이 붙었을 때 바로 휘두른다.</summary>
         public List<WeaponChance> MeleeWeapons = new List<WeaponChance>();

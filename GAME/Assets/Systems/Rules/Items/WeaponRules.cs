@@ -36,7 +36,7 @@ namespace Dollcov.Core.Items
         public float Range;
         /// <summary>총에 붙은 총검으로 찌른다.</summary>
         public bool Bayonet;
-        /// <summary>손에 들지 않고 근접 무기 칸(4번)에서 바로 꺼내 휘두른다.</summary>
+        /// <summary>손에 들지 않고 근접 무기 칸(3번)에서 바로 꺼내 휘두른다.</summary>
         public bool Quick;
         public float Damage => Stats.Damage;
         public float Interval => Stats.AttackInterval;
@@ -46,7 +46,7 @@ namespace Dollcov.Core.Items
     /// 근접 공격 규칙.
     /// - 근접 무기를 손에 들면 사격 버튼이나 근접 공격 키로 휘두른다.
     /// - 총검을 단 총을 들고 근접 공격 키를 누르면 총검으로 찌른다 (피해는 그 근접 무기와 같고 사거리만 BayonetReach 만큼 길다).
-    /// - 근접 무기 칸(4번)에 보조무기인 근접 무기가 있으면 손에 들지 않아도 근접 공격 키로 바로 휘두른다.
+    /// - 근접 무기 칸(3번)에 보조무기인 근접 무기가 있으면 손에 들지 않아도 근접 공격 키로 바로 휘두른다.
     ///   주무기 근접 무기는 손에 들어야만 휘두른다.
     /// </summary>
     public static class MeleeLogic
@@ -74,7 +74,7 @@ namespace Dollcov.Core.Items
         }
 
         /// <summary>
-        /// 근접 공격 키를 눌렀을 때 하는 공격. 손에 든 것(근접 무기·총검) 먼저, 없으면 근접 무기 칸(4번)의 보조무기 근접 무기.
+        /// 근접 공격 키를 눌렀을 때 하는 공격. 손에 든 것(근접 무기·총검) 먼저, 없으면 근접 무기 칸(3번)의 보조무기 근접 무기.
         /// 아무것도 없으면 null.
         /// </summary>
         public static MeleeAttack ForKey(ItemInstance held, ItemInstance meleeSlot)

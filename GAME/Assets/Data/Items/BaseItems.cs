@@ -178,7 +178,7 @@ namespace Dollcov.Data
             ItemDatabase.RegisterRename("wpn_lmg", "wpn_mg_t2");
 
             // ── 근접 무기 ─────────────────────────
-            // 주무기 근접 무기는 손에 들어야 휘두르고, 보조무기 근접 무기는 근접 무기 칸(4번)에 끼우면 근접 공격 키로 바로 휘두른다.
+            // 주무기 근접 무기는 손에 들어야 휘두르고, 보조무기 근접 무기는 근접 무기 칸(3번)에 끼우면 근접 공격 키로 바로 휘두른다.
             // 식칼·군용대검·장미칼은 총검 자리가 있는 총에 끼워 총검으로 쓸 수 있다.
             R(new ItemDefinition { Id = "mel_kitchen", Name = "식칼", ShortName = "식칼", Category = ItemCategory.Melee,
                 Width = 2, Height = 1, BasePrice = 2500, LootWeight = 14, Color = 0xB8BCC2, Weight = 0.3f,

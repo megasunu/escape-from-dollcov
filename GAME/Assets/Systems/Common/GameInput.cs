@@ -64,7 +64,6 @@ namespace Dollcov.Game
         public static bool Slot1 => Down(Action.Slot1);
         public static bool Slot2 => Down(Action.Slot2);
         public static bool Slot3 => Down(Action.Slot3);
-        public static bool Slot4 => Down(Action.Slot4);
         /// <summary>근접 공격 키 (눌렀음).</summary>
         public static bool MeleeAttack => Down(Action.Melee);
         public static bool UseBleed => Down(Action.UseBleed);
@@ -85,23 +84,23 @@ namespace Dollcov.Game
         public enum Action
         {
             Reload, CycleAmmo, Interact, Inventory, Sprint, Walk, RotateLeft, RotateRight,
-            Slot1, Slot2, Slot3, Slot4, Melee, UseBleed, UseSplint, UseMedkit, UsePainkiller, UseSurgery, UseFood,
+            Slot1, Slot2, Slot3, Melee, UseBleed, UseSplint, UseMedkit, UsePainkiller, UseSurgery, UseFood,
             CenterCamera, Crouch, Throw, Flashlight, Map,
         }
 
         public static readonly string[] ActionNames =
         {
             "재장전 / 고장 손보기", "탄 종류 바꾸기", "줍기 / 상자 열기", "가방", "달리기", "천천히 걷기", "카메라 왼쪽 회전", "카메라 오른쪽 회전",
-            "1번 무기 (주무기 칸)", "2번 무기 (주무기 칸)", "3번 무기 (보조무기 칸)", "4번 무기 (근접 무기 칸)",
-            "근접 공격 (근접 무기·총검, 또는 4번 칸의 보조무기 근접 무기로 바로)", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
+            "1번 무기 (주무기 칸)", "2번 무기 (주무기 칸)", "3번 무기 (근접 무기 칸)",
+            "근접 공격 (근접 무기·총검, 또는 3번 칸의 보조무기 근접 무기로 바로)", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
             "카메라 가운데로", "앉기", "투척물 들기 (누른 채 휠 또는 1·2·3으로 종류 고르기)", "손전등", "지도",
         };
 
         static readonly KeyCode[] s_Defaults =
         {
             KeyCode.R, KeyCode.T, KeyCode.F, KeyCode.I, KeyCode.LeftShift, KeyCode.LeftControl, KeyCode.Q, KeyCode.E,
-            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.V,
-            KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0,
+            KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.V,
+            KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9,
             KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.L, KeyCode.M,
         };
 
@@ -120,7 +119,7 @@ namespace Dollcov.Game
                         int v = PlayerPrefs.GetInt("key_" + (Action)i, -1);
                         if (v > 0 && System.Enum.IsDefined(typeof(KeyCode), v)) { s_Keys[i] = (KeyCode)v; saved[i] = true; }
                     }
-                    // 예전에 바꿔 둔 키가 새로 생긴 동작(3·4번 무기, 근접 공격)이나 바뀐 기본 키와 겹치면, 바꿔 둔 쪽을 남기고 기본값 쪽을 비운다
+                    // 예전에 바꿔 둔 키가 새로 생긴 동작(3번 무기, 근접 공격)이나 바뀐 기본 키와 겹치면, 바꿔 둔 쪽을 남기고 기본값 쪽을 비운다
                     for (int i = 0; i < s_Keys.Length; i++)
                     {
                         if (saved[i]) continue;

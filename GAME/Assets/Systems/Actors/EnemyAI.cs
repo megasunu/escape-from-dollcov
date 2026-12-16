@@ -37,7 +37,7 @@ namespace Dollcov.Game
         NavMeshAgent m_Agent;
         Gun m_Gun;
         ItemInstance m_Weapon;
-        /// <summary>근접 무기 칸(4번)에 찬 근접 무기 (총검으로 끼웠으면 null, 총에 붙어 있다).</summary>
+        /// <summary>근접 무기 칸(3번)에 찬 근접 무기 (총검으로 끼웠으면 null, 총에 붙어 있다).</summary>
         ItemInstance m_MeleeItem;
         float m_NextMelee;
         // 방어구 세 자리 (성능만, 겉모습은 바꾸지 않는다)

@@ -26,7 +26,7 @@ namespace Dollcov.Game
         public Gun CurrentGun { get; private set; }
         /// <summary>손에 든 근접 무기 (총을 들었으면 null).</summary>
         public ItemInstance CurrentMelee { get; private set; }
-        /// <summary>근접 공격 키로 지금 할 수 있는 공격 (손에 든 근접 무기·총검, 또는 4번 칸의 보조무기 근접 무기). 없으면 null.</summary>
+        /// <summary>근접 공격 키로 지금 할 수 있는 공격 (손에 든 근접 무기·총검, 또는 3번 칸의 보조무기 근접 무기). 없으면 null.</summary>
         public MeleeAttack MeleeReady => MeleeLogic.ForKey(m_GunItem, Loadout?.Get(EquipSlot.Melee));
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
@@ -153,7 +153,7 @@ namespace Dollcov.Game
             var want = Loadout.Get(ActiveSlot);
             if (want == null)
             {
-                // 든 칸이 비었으면 1·2·3·4번 순서로 차 있는 다른 무기 칸을 든다
+                // 든 칸이 비었으면 1·2·3번 순서로 차 있는 다른 무기 칸을 든다
                 var other = Loadout.FirstWeaponSlot();
                 if (Loadout.Get(other) != null) { ActiveSlot = other; want = Loadout.Get(other); }
             }
@@ -380,8 +380,7 @@ namespace Dollcov.Game
             {
                 if (!m_ThrowHolding && GameInput.Slot1) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary1); }
                 if (!m_ThrowHolding && GameInput.Slot2) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary2); }
-                if (!m_ThrowHolding && GameInput.Slot3) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Sidearm); }
-                if (!m_ThrowHolding && GameInput.Slot4) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Melee); }
+                if (!m_ThrowHolding && GameInput.Slot3) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Melee); }
             }
             UpdateGrenadeHand();
             UpdateMelee();
@@ -452,7 +451,7 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 근접 무기를 손에 들었으면 사격 버튼(누르고 있으면 계속)이나 근접 공격 키로 휘두른다.
-        /// 총을 들었으면 근접 공격 키로 총검(달려 있으면)이나 근접 무기 칸(4번)의 보조무기 근접 무기를 바로 휘두른다.
+        /// 총을 들었으면 근접 공격 키로 총검(달려 있으면)이나 근접 무기 칸(3번)의 보조무기 근접 무기를 바로 휘두른다.
         /// </summary>
         void UpdateMelee()
         {
@@ -467,8 +466,8 @@ namespace Dollcov.Game
                 if (key && Time.time >= m_NextMeleeWarn)
                 {
                     m_NextMeleeWarn = Time.time + 1.5f;
-                    var slot4 = Loadout.Get(EquipSlot.Melee);
-                    Notice.Show(slot4 != null ? slot4.Def.Name + ": 주무기 근접 무기는 손에 들어야 휘두릅니다 (" + GameInput.KeyName(GameInput.Key(GameInput.Action.Slot4)) + " 키로 들기)"
+                    var meleeSlot = Loadout.Get(EquipSlot.Melee);
+                    Notice.Show(meleeSlot != null ? meleeSlot.Def.Name + ": 주무기 근접 무기는 손에 들어야 휘두릅니다 (" + GameInput.KeyName(GameInput.Key(GameInput.Action.Slot3)) + " 키로 들기)"
                         : "근접 공격할 무기가 없습니다", new Color(1f, 0.8f, 0.5f));
                 }
                 return;

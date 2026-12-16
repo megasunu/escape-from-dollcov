@@ -281,7 +281,7 @@ namespace Dollcov.Game
             // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
             bool plain = looks || mate != null;
-            // 미리 보기 인형이 드는 무기: 1·2·3번 칸의 총을 먼저, 총이 없으면 처음 차 있는 무기 칸 (근접 무기도)
+            // 미리 보기 인형이 드는 무기: 1·2번 칸의 총을 먼저, 총이 없으면 처음 차 있는 무기 칸 (근접 무기도)
             ItemInstance weapon = null;
             if (!plain)
             {
@@ -344,7 +344,7 @@ namespace Dollcov.Game
             var lo = P.Loadout;
             if (from == P.Stash)
             {
-                // 빈 칸에 맞춰 장착 (무기는 성격에 맞는 1·2·3·4번 칸, 근접 무기는 4번 먼저)
+                // 빈 칸에 맞춰 장착 (근접 무기는 3번 칸 먼저, 그 밖의 무기는 1·2번 칸)
                 var free = lo.FreeSlotFor(it.Def);
                 if (free.HasValue) { lo.Equip(free.Value, it); return true; }
                 return lo.TryAddCarried(it);
@@ -1579,7 +1579,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             var r = new Rect(W / 2 - 260, H / 2 - 110, 520, 220);
             UiStyle.PanelBox(r, "무기 없이 출격할까요?");
-            GUI.Label(new Rect(r.x + 20, r.y + 50, r.width - 40, 60), "주무기와 보조무기 칸이 비어 있습니다.", UiStyle.Label);
+            GUI.Label(new Rect(r.x + 20, r.y + 50, r.width - 40, 60), "1·2번 주무기 칸에 총이 없습니다.", UiStyle.Label);
             if (Sfx.Button(new Rect(r.x + 20, r.yMax - 60, 230, 44), "그래도 출격", UiStyle.BigButton)) { m_ConfirmNoWeapon = false; Launch(); }
             if (Sfx.Button(new Rect(r.xMax - 250, r.yMax - 60, 230, 44), "취소", UiStyle.Button)) m_ConfirmNoWeapon = false;
         }

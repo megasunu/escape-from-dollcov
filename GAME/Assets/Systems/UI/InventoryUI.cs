@@ -641,7 +641,7 @@ namespace Dollcov.Game
                     if (m.FractureChance > 0f) sb.Append("골절 +").Append(Mathf.RoundToInt(m.FractureChance * 100)).Append('%');
                     sb.Append("</color>\n");
                 }
-                sb.Append("<color=#9aa>").Append(m.Role == WeaponRole.Secondary ? "4번 칸에 끼우면 근접 공격 키로 바로 휘두름" : "손에 들어야 휘두름 (1·2·4번 칸)").Append("</color>\n");
+                sb.Append("<color=#9aa>").Append(m.Role == WeaponRole.Secondary ? "3번 칸에 끼우면 근접 공격 키로 바로 휘두름" : "손에 들어야 휘두름").Append("</color>\n");
                 if (m.Bayonet) sb.Append("<color=#8cf>총검 자리가 있는 총에 끌어다 놓으면 총검으로 장착 (사거리 +").Append(MeleeLogic.BayonetReach.ToString("0.0#")).Append("m)</color>\n");
             }
             if (d.Ammo != null)

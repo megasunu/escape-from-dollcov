@@ -5,7 +5,7 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 손에 든 근접 무기의 모양 (칼·둔기·대검·주먹). 가위 인형의 가위처럼 오른 손목에 달고 날은 손목 아래(-y)로 뻗는다.
-    /// 총을 든 채 근접 무기 칸(4번)의 보조무기 근접 무기로 바로 휘두를 때는 잠깐 총을 감추고 근접 무기를 보여 준다(FlashMelee).
+    /// 총을 든 채 근접 무기 칸(3번)의 보조무기 근접 무기로 바로 휘두를 때는 잠깐 총을 감추고 근접 무기를 보여 준다(FlashMelee).
     /// </summary>
     public partial class DollVisual
     {

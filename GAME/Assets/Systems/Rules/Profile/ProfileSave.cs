@@ -20,7 +20,8 @@ namespace Dollcov.Core.Profile
         public int y;
         public bool rot;
         /// <summary>
-        /// "stash", "pockets", "secure", "slot:번호" (EquipSlot 순서: 예전 0·1번 주무기·보조무기 칸은 1·2번 주무기 칸으로 읽는다),
+        /// "stash", "pockets", "secure", "slot:번호" (EquipSlot 순서: 예전 0·1번 주무기·보조무기 칸은 1·2번 주무기 칸으로 읽는다.
+        /// 판 1 저장의 6번 보조무기 칸은 빈 1·2번 칸이나 창고로, 7번 근접 무기 칸은 지금의 6번으로 옮긴다),
         /// "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물·총검), "room:방"
         /// </summary>
         public string where;
@@ -60,6 +61,10 @@ namespace Dollcov.Core.Profile
     [Serializable]
     public class ProfileSave
     {
+        /// <summary>
+        /// 저장 판. 1: 무기 칸 넷(6번 보조무기 칸, 7번 근접 무기 칸)이던 때와 그 이전, 2: 무기 칸 셋(6번 근접 무기 칸).
+        /// 판 칸이 없는 예전 저장도 1로 읽힌다.
+        /// </summary>
         public int version = 1;
         public string name;
         public long money;
@@ -131,6 +136,7 @@ namespace Dollcov.Core.Profile
         {
             var s = new ProfileSave
             {
+                version = ProfileSerializer.CurrentVersion,
                 name = p.Name, money = p.Money, hair = p.HairColorIndex, outfit = p.OutfitColorIndex,
                 hairStyle = p.HairStyleIndex, eyes = p.EyeColorIndex, wear = WearText(p.Wear),
                 raids = p.Stats.Raids, survived = p.Stats.Survived, deaths = p.Stats.Deaths,
@@ -250,6 +256,7 @@ namespace Dollcov.Core.Profile
                     string kid = ItemDatabase.Resolve(k.id);
                     if (ItemDatabase.Get(kid) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = kid, Count = Math.Max(1, k.count) });
                 }
+            if (s.version < 2) MigrateKitSlots(p.LastKit);
             if (s.skills != null)
                 for (int i = 0; i < s.skills.Length && i < p.SkillXp.Length; i++) p.SkillXp[i] = s.skills[i];
             if (s.traderIds != null && s.traderSpent != null)
@@ -288,6 +295,7 @@ namespace Dollcov.Core.Profile
             QuestLogic.Refresh(p);
 
             var byUid = new Dictionary<int, ItemInstance>();
+            var oldSidearm = new List<ItemInstance>();
             var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
             if (s.items != null)
                 foreach (var e in s.items)
@@ -325,7 +333,14 @@ namespace Dollcov.Core.Profile
                 else if (e.where == "secure") target = p.Loadout.Secure;
                 else if (e.where != null && e.where.StartsWith("slot:"))
                 {
-                    if (int.TryParse(e.where.Substring(5), out int slot) && slot >= 0 && slot < p.Loadout.Slots.Length
+                    bool parsed = int.TryParse(e.where.Substring(5), out int slot);
+                    if (parsed && s.version < 2)
+                    {
+                        // 판 1: 6번(옛 3번 보조무기 칸)은 나중에 빈 1·2번 칸이나 창고로, 7번(옛 4번 근접 무기 칸)은 새 3번 칸으로
+                        if (slot == OldSidearmSlot) { oldSidearm.Add(it); continue; }
+                        if (slot == OldMeleeSlot) slot = (int)EquipSlot.Melee;
+                    }
+                    if (parsed && slot >= 0 && slot < p.Loadout.Slots.Length
                         && Loadout.Accepts((EquipSlot)slot, it.Def))
                     {
                         p.Loadout.Equip((EquipSlot)slot, it);
@@ -360,7 +375,37 @@ namespace Dollcov.Core.Profile
                 if (!target.TryPlace(it, e.x, e.y, e.rot) && !target.TryAdd(it))
                     p.Stash.TryAdd(it);
             }
+            // 옛 3번 보조무기 칸에 있던 것: 1·2번 칸이 비어 있으면 그리로, 아니면 창고, 창고가 차면 주머니·배낭
+            foreach (var it in oldSidearm)
+            {
+                if (p.Loadout.Get(EquipSlot.Primary1) == null && Loadout.Accepts(EquipSlot.Primary1, it.Def)) p.Loadout.Equip(EquipSlot.Primary1, it);
+                else if (p.Loadout.Get(EquipSlot.Primary2) == null && Loadout.Accepts(EquipSlot.Primary2, it.Def)) p.Loadout.Equip(EquipSlot.Primary2, it);
+                else if (!p.Stash.TryAdd(it)) p.Loadout.TryAddCarried(it);
+            }
             return p;
+        }
+
+        /// <summary>지금 저장 판. 2: 무기 칸 셋 (1·2번 주무기 칸, 6번 = 3번 근접 무기 칸).</summary>
+        public const int CurrentVersion = 2;
+        /// <summary>판 1 저장의 6번(옛 3번 보조무기 칸)과 7번(옛 4번 근접 무기 칸).</summary>
+        public const int OldSidearmSlot = 6, OldMeleeSlot = 7;
+
+        /// <summary>
+        /// 판 1 저장의 '지난 출격 장비' 칸 번호를 옮긴다: 옛 근접 무기 칸(7)은 새 3번(6)으로,
+        /// 옛 보조무기 칸(6)은 목록에서 비어 있는 1·2번 칸으로 (둘 다 쓰였으면 주머니·배낭에 넣을 물건으로). 부착물도 따라간다.
+        /// </summary>
+        static void MigrateKitSlots(List<KitEntry> kit)
+        {
+            bool used0 = kit.Exists(k => k.Slot == (int)EquipSlot.Primary1);
+            bool used1 = kit.Exists(k => k.Slot == (int)EquipSlot.Primary2);
+            int sideTo = !used0 ? (int)EquipSlot.Primary1 : !used1 ? (int)EquipSlot.Primary2 : -1;
+            foreach (var k in kit)
+            {
+                if (k.Slot == OldSidearmSlot) k.Slot = sideTo;
+                else if (k.Slot == OldMeleeSlot) k.Slot = (int)EquipSlot.Melee;
+                if (k.AttachTo == OldSidearmSlot) k.AttachTo = sideTo;
+                else if (k.AttachTo == OldMeleeSlot) k.AttachTo = (int)EquipSlot.Melee;
+            }
         }
     }
 }
