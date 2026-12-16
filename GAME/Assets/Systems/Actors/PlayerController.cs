@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 플레이어 대원. 이동, 조준, 사격, 재장전, 의료품 사용, 상호작용을 맡는다.
+    /// 플레이어 대원. 이동, 조준, 사격, 근접 공격, 재장전, 의료품 사용, 상호작용을 맡는다.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : Actor
@@ -22,8 +22,12 @@ namespace Dollcov.Game
 
         public Loadout Loadout { get; private set; }
         public TopDownCamera Cam;
-        public EquipSlot ActiveSlot { get; private set; } = EquipSlot.Primary;
+        public EquipSlot ActiveSlot { get; private set; } = EquipSlot.Primary1;
         public Gun CurrentGun { get; private set; }
+        /// <summary>손에 든 근접 무기 (총을 들었으면 null).</summary>
+        public ItemInstance CurrentMelee { get; private set; }
+        /// <summary>근접 공격 키로 지금 할 수 있는 공격 (손에 든 근접 무기·총검, 또는 4번 칸의 보조무기 근접 무기). 없으면 null.</summary>
+        public MeleeAttack MeleeReady => MeleeLogic.ForKey(m_GunItem, Loadout?.Get(EquipSlot.Melee));
         public Vector3 AimPoint { get; private set; }
         public bool InputBlocked;
         /// <summary>개발용 (화면 찍기 도구): 살아 있는 동안 마우스 대신 이 상대의 가슴을 겨눈다.</summary>
@@ -139,7 +143,7 @@ namespace Dollcov.Game
             Health = new HealthModel { Metabolism = true };
             m_Cc = GetComponent<CharacterController>();
             Visual = DollVisual.Build(transform, this, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.Wear));
-            ActiveSlot = Loadout.Get(EquipSlot.Primary) != null ? EquipSlot.Primary : EquipSlot.Secondary;
+            ActiveSlot = Loadout.FirstWeaponSlot();
             SyncEquipment();
         }
 
@@ -149,7 +153,8 @@ namespace Dollcov.Game
             var want = Loadout.Get(ActiveSlot);
             if (want == null)
             {
-                var other = ActiveSlot == EquipSlot.Primary ? EquipSlot.Secondary : EquipSlot.Primary;
+                // 든 칸이 비었으면 1·2·3·4번 순서로 차 있는 다른 무기 칸을 든다
+                var other = Loadout.FirstWeaponSlot();
                 if (Loadout.Get(other) != null) { ActiveSlot = other; want = Loadout.Get(other); }
             }
             if (want != m_GunItem)
@@ -157,19 +162,24 @@ namespace Dollcov.Game
                 CurrentGun?.CancelReload();
                 m_GunItem = want;
                 CurrentGun = want != null && want.Def.Weapon != null ? new Gun(want) : null;
-                if (!GrenadeInHand) Visual.SetWeapon(want?.Def, want);
+                CurrentMelee = want != null && want.Def.Melee != null ? want : null;
+                if (!GrenadeInHand) ShowHeld();
                 m_GunLook = want?.AttachVersion ?? 0;
             }
             else if (want != null && want.AttachVersion != m_GunLook)
             {
                 m_GunLook = want.AttachVersion;
-                if (!GrenadeInHand) Visual.SetWeapon(want.Def, want);
+                if (!GrenadeInHand) ShowHeld();
             }
             // 투척물을 든 모습
             int nadeShow = GrenadeInHand ? ThrowKind : -1;
             if (nadeShow != m_NadeShown || GrenadeAiming != m_NadeAimShown)
             {
-                if ((nadeShow >= 0) != (m_NadeShown >= 0)) Visual.SetWeapon(nadeShow >= 0 ? null : m_GunItem?.Def, m_GunItem);
+                if ((nadeShow >= 0) != (m_NadeShown >= 0))
+                {
+                    if (nadeShow >= 0) { Visual.SetWeapon(null, null); Visual.SetMelee(null); }
+                    else ShowHeld();
+                }
                 m_NadeShown = nadeShow;
                 m_NadeAimShown = GrenadeAiming;
                 Visual.SetHeldThrowable(nadeShow >= 0 ? NadeColors[nadeShow] : (Color?)null, GrenadeAiming);
@@ -181,6 +191,13 @@ namespace Dollcov.Game
                 m_BackpackShown = bag;
                 Visual.SetBackpack(bag != null, bag?.Def);
             }
+        }
+
+        /// <summary>손에 든 무기(총 또는 근접 무기)를 겉모습에 맞춘다.</summary>
+        void ShowHeld()
+        {
+            Visual.SetWeapon(m_GunItem?.Def.Weapon != null ? m_GunItem.Def : null, m_GunItem);
+            Visual.SetMelee(m_GunItem?.Def.Melee != null ? m_GunItem.Def : null);
         }
 
         public void SetActiveSlot(EquipSlot slot)
@@ -361,10 +378,13 @@ namespace Dollcov.Game
             var gun = CurrentGun;
             if (!InputBlocked)
             {
-                if (!m_ThrowHolding && GameInput.Slot1) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary); }
-                if (!m_ThrowHolding && GameInput.Slot2) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Secondary); }
+                if (!m_ThrowHolding && GameInput.Slot1) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary1); }
+                if (!m_ThrowHolding && GameInput.Slot2) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary2); }
+                if (!m_ThrowHolding && GameInput.Slot3) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Sidearm); }
+                if (!m_ThrowHolding && GameInput.Slot4) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Melee); }
             }
             UpdateGrenadeHand();
+            UpdateMelee();
             if (gun == null) return;
 
             if (gun.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
@@ -390,7 +410,8 @@ namespace Dollcov.Game
             }
 
             if (m_HoldFireUntilRelease && !GameInput.FireHeld) m_HoldFireUntilRelease = false;
-            bool canShoot = !IsSprinting && UsingItem == null && !GrenadeInHand && !m_HoldFireUntilRelease;
+            // 근접 공격 직후에는 잠깐 쏘지 않는다 (휘두르는 동안)
+            bool canShoot = !IsSprinting && UsingItem == null && !GrenadeInHand && !m_HoldFireUntilRelease && Time.time >= m_MeleeBusyUntil;
             bool fired = gun.Trigger(canShoot && GameInput.FireHeld, canShoot && GameInput.FirePressed, out bool clicked);
             if (clicked)
             {
@@ -422,6 +443,60 @@ namespace Dollcov.Game
                     Sfx.Play(Sfx.Empty, transform.position, 0.9f);
                     Notice.Show("총이 고장 났습니다! " + GameInput.KeyName(GameInput.Key(GameInput.Action.Reload)) + " 키로 손보세요", new Color(1f, 0.6f, 0.4f));
                 }
+            }
+        }
+
+        // ── 근접 공격 ───────────────────────────
+
+        float m_NextMelee, m_MeleeBusyUntil, m_NextMeleeWarn;
+
+        /// <summary>
+        /// 근접 무기를 손에 들었으면 사격 버튼(누르고 있으면 계속)이나 근접 공격 키로 휘두른다.
+        /// 총을 들었으면 근접 공격 키로 총검(달려 있으면)이나 근접 무기 칸(4번)의 보조무기 근접 무기를 바로 휘두른다.
+        /// </summary>
+        void UpdateMelee()
+        {
+            if (m_HoldFireUntilRelease && !GameInput.FireHeld) m_HoldFireUntilRelease = false;
+            if (InputBlocked || UsingItem != null || GrenadeInHand || m_ThrowHolding) return;
+            bool key = GameInput.MeleeAttack;
+            bool click = CurrentMelee != null && GameInput.FireHeld && !m_HoldFireUntilRelease;
+            if (!key && !click) return;
+            var atk = key ? MeleeLogic.ForKey(m_GunItem, Loadout.Get(EquipSlot.Melee)) : MeleeLogic.ForHeld(m_GunItem);
+            if (atk == null)
+            {
+                if (key && Time.time >= m_NextMeleeWarn)
+                {
+                    m_NextMeleeWarn = Time.time + 1.5f;
+                    var slot4 = Loadout.Get(EquipSlot.Melee);
+                    Notice.Show(slot4 != null ? slot4.Def.Name + ": 주무기 근접 무기는 손에 들어야 휘두릅니다 (" + GameInput.KeyName(GameInput.Key(GameInput.Action.Slot4)) + " 키로 들기)"
+                        : "근접 공격할 무기가 없습니다", new Color(1f, 0.8f, 0.5f));
+                }
+                return;
+            }
+            if (Time.time < m_NextMelee) return;
+            if (Exhausted) return;
+            DoMelee(atk);
+        }
+
+        void DoMelee(MeleeAttack atk)
+        {
+            var st = atk.Stats;
+            m_NextMelee = Time.time + st.AttackInterval;
+            m_MeleeBusyUntil = Time.time + Mathf.Min(0.35f, st.AttackInterval * 0.8f);
+            CurrentGun?.CancelReload();
+            Stamina = Mathf.Max(0f, Stamina - st.StaminaCost * m_StaminaMul);
+            if (Stamina <= 0f) Exhausted = true;
+            if (atk.Quick) Visual.FlashMelee(atk.Weapon.Def, Mathf.Clamp(st.AttackInterval * 0.8f, 0.25f, 0.45f));
+            else Visual.Swing();
+            Bloom = Mathf.Min(0.9f, Bloom + 0.2f);
+            SkillGain[(int)SkillType.Strength] += 0.4f;
+            Vector3 fwd = AimPoint - transform.position;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.01f) fwd = transform.forward;
+            if (MeleeStrike.Swing(this, fwd, atk, 1f, null, out var hit))
+            {
+                if (Cam != null) Cam.Shake(0.18f);
+                ShotLanded?.Invoke(hit);
             }
         }
 

@@ -18,6 +18,8 @@ namespace Dollcov.Core.Items
         Furniture,
         /// <summary>신발 방어구 (발 자리)</summary>
         Boots,
+        /// <summary>근접 무기 (칼·둔기·대검·주먹)</summary>
+        Melee,
     }
 
     /// <summary>은신처 방에 놓는 가구의 성질.</summary>
@@ -29,11 +31,119 @@ namespace Dollcov.Core.Items
         public string Theme;
     }
 
+    /// <summary>총의 부착물 자리. 저장 파일과 부착물 배열이 순서 번호를 쓰므로 새 자리는 맨 뒤에 더한다.</summary>
     public enum AttachmentSlot
     {
         Muzzle,
         Optic,
         Magazine,
+        /// <summary>총검: 총검으로 쓸 수 있는 근접 무기(MeleeStats.Bayonet) 물건 자체를 끼운다</summary>
+        Bayonet,
+    }
+
+    public static class AttachmentSlots
+    {
+        /// <summary>부착물 자리 수.</summary>
+        public const int Count = 4;
+
+        public static string Name(AttachmentSlot s)
+        {
+            switch (s)
+            {
+                case AttachmentSlot.Muzzle: return "총구";
+                case AttachmentSlot.Optic: return "조준기";
+                case AttachmentSlot.Magazine: return "탄창";
+                case AttachmentSlot.Bayonet: return "총검";
+                default: return s.ToString();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 무기의 성격: 주무기인지 보조무기인지. 총과 근접 무기 모두 하나씩 가진다.
+    /// 보조무기는 주무기 칸(1·2번)에도 낄 수 있고, 주무기는 보조무기 칸(3번)에 낄 수 없다.
+    /// </summary>
+    public enum WeaponRole
+    {
+        /// <summary>주무기</summary>
+        Primary,
+        /// <summary>보조무기</summary>
+        Secondary,
+    }
+
+    public static class WeaponRoles
+    {
+        public static string Name(WeaponRole r) => r == WeaponRole.Secondary ? "보조무기" : "주무기";
+
+        /// <summary>글자를 성격으로 읽는다. "주무기"/"보조무기", "primary"/"secondary", "1"/"2" 모두 된다.</summary>
+        public static bool TryParse(string s, out WeaponRole role)
+        {
+            role = WeaponRole.Primary;
+            if (s == null) return false;
+            switch (s.Trim().ToLowerInvariant())
+            {
+                case "주무기": case "주": case "primary": case "main": case "1": case "0":
+                    role = WeaponRole.Primary; return true;
+                case "보조무기": case "보조": case "secondary": case "sidearm": case "side": case "2":
+                    role = WeaponRole.Secondary; return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>근접 무기의 성격 (휘두르는 모양·효과·겉모습이 다르다).</summary>
+    public enum MeleeKind
+    {
+        /// <summary>칼: 출혈을 잘 일으킨다</summary>
+        Blade,
+        /// <summary>둔기: 팔다리를 잘 부러뜨린다</summary>
+        Blunt,
+        /// <summary>대검: 느리지만 길고 무겁다. 출혈과 골절을 함께 일으킨다</summary>
+        Greatsword,
+        /// <summary>주먹: 짧고 매우 빠르다</summary>
+        Fist,
+    }
+
+    public static class MeleeKinds
+    {
+        public static string Name(MeleeKind k)
+        {
+            switch (k)
+            {
+                case MeleeKind.Blunt: return "둔기";
+                case MeleeKind.Greatsword: return "대검";
+                case MeleeKind.Fist: return "주먹";
+                default: return "칼";
+            }
+        }
+    }
+
+    /// <summary>근접 무기 성능.</summary>
+    public sealed class MeleeStats
+    {
+        /// <summary>주무기 / 보조무기.</summary>
+        public WeaponRole Role = WeaponRole.Secondary;
+        public MeleeKind Kind = MeleeKind.Blade;
+        /// <summary>한 번 맞혔을 때 피해.</summary>
+        public float Damage = 25f;
+        /// <summary>공격 간격(초).</summary>
+        public float AttackInterval = 0.6f;
+        /// <summary>닿는 거리(미터, 몸 중심에서).</summary>
+        public float Range = 1.3f;
+        /// <summary>방어구 관통력 0~1.</summary>
+        public float Penetration;
+        /// <summary>맞혔을 때 더해지는 출혈 확률 0~1 (피해로 정해지는 기본 확률 위에 더한다).</summary>
+        public float BleedChance;
+        /// <summary>팔다리를 맞혔을 때 더해지는 골절 확률 0~1.</summary>
+        public float FractureChance;
+        /// <summary>휘두를 때 쓰는 달리기 체력.</summary>
+        public float StaminaCost = 6f;
+        /// <summary>휘두르는 소리가 들리는 거리(미터).</summary>
+        public float NoiseRadius = 6f;
+        /// <summary>총검으로 총에 끼울 수 있는가.</summary>
+        public bool Bayonet;
+        /// <summary>겉모습 길이(미터). 0이면 성격으로 정한다.</summary>
+        public float Length;
     }
 
     /// <summary>
@@ -133,6 +243,18 @@ namespace Dollcov.Core.Items
     {
         /// <summary>총기 분류.</summary>
         public WeaponClass Class;
+        /// <summary>
+        /// 주무기 / 보조무기. 분류가 아니라 총마다 정한다 (null 이면 분류로 정한 기본값, WeaponRules.DefaultRole).
+        /// </summary>
+        public WeaponRole? Role;
+        /// <summary>
+        /// 총검 자리가 있는가. 총마다 정한다 (null 이면 기본: 주무기 총에는 있고 보조무기 총에는 없다).
+        /// </summary>
+        public bool? BayonetMount;
+        /// <summary>실제 성격 (Role 이 비면 분류 기본값).</summary>
+        public WeaponRole RoleOf => Role ?? WeaponRules.DefaultRole(Class);
+        /// <summary>실제 총검 자리 (BayonetMount 가 비면 주무기 총에만 있다).</summary>
+        public bool HasBayonetMount => BayonetMount ?? RoleOf == WeaponRole.Primary;
         public float Damage;
         /// <summary>발사 간격(초).</summary>
         public float FireInterval;
@@ -284,6 +406,15 @@ namespace Dollcov.Core.Items
         public ThrowableStats Throwable;
         public AttachmentStats Attachment;
         public AmmoStats Ammo;
+        /// <summary>근접 무기라면 그 성능. 근접 무기가 아니면 null.</summary>
+        public MeleeStats Melee;
+        /// <summary>총이나 근접 무기인가 (무기 칸에 끼울 수 있는 물건).</summary>
+        public bool IsWeapon => Weapon != null || Melee != null;
+        /// <summary>무기라면 주무기·보조무기 성격. 무기가 아니면 null.</summary>
+        public WeaponRole? RoleOf => Weapon != null ? Weapon.RoleOf : Melee != null ? Melee.Role : (WeaponRole?)null;
+        /// <summary>총에 끼우면 들어가는 부착물 자리 (부착물 또는 총검이 되는 근접 무기). 끼울 수 없으면 null.</summary>
+        public AttachmentSlot? AttachSlotOf => Attachment != null ? Attachment.Slot
+            : Melee != null && Melee.Bayonet ? AttachmentSlot.Bayonet : (AttachmentSlot?)null;
         /// <summary>방어구라면 끼워지는 자리. 방어구가 아니면 null.</summary>
         public ArmorSlot? ArmorSlotOf => Armor?.Slot;
 

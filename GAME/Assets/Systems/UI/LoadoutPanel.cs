@@ -10,8 +10,10 @@ namespace Dollcov.Game
         {
             switch (s)
             {
-                case EquipSlot.Primary: return "주무기";
-                case EquipSlot.Secondary: return "보조무기";
+                case EquipSlot.Primary1: return "1번 주무기";
+                case EquipSlot.Primary2: return "2번 주무기";
+                case EquipSlot.Sidearm: return "3번 보조무기";
+                case EquipSlot.Melee: return "4번 근접 무기";
                 case EquipSlot.Armor: return "몸통 방어구";
                 case EquipSlot.Helmet: return "머리 방어구";
                 case EquipSlot.Boots: return "신발";
@@ -22,8 +24,12 @@ namespace Dollcov.Game
         /// <summary>그린 영역의 아래쪽 y를 돌려준다.</summary>
         public static float Draw(InventoryUI inv, Loadout lo, float x, float y, bool showKeys)
         {
-            inv.DrawSlot(EquipSlot.Primary, new Rect(x, y, 250, 100), showKeys ? "주무기 (1)" : "주무기");
-            inv.DrawSlot(EquipSlot.Secondary, new Rect(x + 270, y, 250, 100), showKeys ? "보조무기 (2)" : "보조무기");
+            // 무기 칸 넷: 1·2번 주무기 칸(보조무기도 들어감), 3번 보조무기 칸, 4번 근접 무기 칸
+            string K(GameInput.Action a) => showKeys ? " (" + GameInput.KeyName(GameInput.Key(a)) + ")" : "";
+            inv.DrawSlot(EquipSlot.Primary1, new Rect(x, y, 148, 100), "1 주무기" + K(GameInput.Action.Slot1));
+            inv.DrawSlot(EquipSlot.Primary2, new Rect(x + 152, y, 148, 100), "2 주무기" + K(GameInput.Action.Slot2));
+            inv.DrawSlot(EquipSlot.Sidearm, new Rect(x + 304, y, 116, 100), "3 보조" + K(GameInput.Action.Slot3));
+            inv.DrawSlot(EquipSlot.Melee, new Rect(x + 424, y, 96, 100), "4 근접" + K(GameInput.Action.Slot4));
             y += 110;
             // 방어구 자리 셋 (머리·몸통·신발)과 배낭. 방어구는 성능만 맡고 겉모습은 의상이 정한다
             inv.DrawSlot(EquipSlot.Helmet, new Rect(x, y, 110, 120), "머리");

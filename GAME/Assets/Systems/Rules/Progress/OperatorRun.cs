@@ -58,12 +58,13 @@ namespace Dollcov.Core.Progress
             var gun = ItemDatabase.Create(guns[rng.Next(guns.Length)]);
             var w = gun.Def.Weapon;
             gun.LoadedAmmo = w.MagazineSize;
-            lo.Equip(EquipSlot.Primary, gun);
+            // 권총은 3번 보조무기 칸에, 그 밖의 총은 1번 주무기 칸에 (보조무기인 기관단총도 주무기 칸에 낄 수 있다)
+            lo.Equip(w.Class == WeaponClass.HG ? EquipSlot.Sidearm : EquipSlot.Primary1, gun);
             if (w.Class != WeaponClass.HG && rng.NextDouble() < 0.35)
             {
                 var side = ItemDatabase.Create("wpn_hg_t1");
                 side.LoadedAmmo = side.Def.Weapon.MagazineSize;
-                lo.Equip(EquipSlot.Secondary, side);
+                lo.Equip(EquipSlot.Sidearm, side);
             }
             if (rng.NextDouble() < 0.4) lo.Equip(EquipSlot.Armor, Worn(ItemDatabase.Create("arm_body_t1"), rng));
             if (rng.NextDouble() < 0.25) lo.Equip(EquipSlot.Helmet, Worn(ItemDatabase.Create("arm_head_t1"), rng));
@@ -75,6 +76,8 @@ namespace Dollcov.Core.Progress
             if (rng.NextDouble() < 0.5) lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "med_kit" : "med_tourniquet"));
             if (rng.NextDouble() < 0.2) lo.TryAddCarried(ItemDatabase.Create("thr_frag"));
             lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "drink_water" : "drink_soda"));
+            // 임시 대원도 절반은 식칼을 4번 근접 무기 칸에 찬다 (앞의 난수 순서를 바꾸지 않게 맨 뒤에서 뽑는다)
+            if (rng.NextDouble() < 0.5) lo.Equip(EquipSlot.Melee, ItemDatabase.Create("mel_kitchen"));
         }
 
         static ItemInstance Worn(ItemInstance it, Random rng)

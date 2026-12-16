@@ -289,6 +289,30 @@ namespace Dollcov.Core
             s = s ?? "";
             var inv = CultureInfo.InvariantCulture;
             if (t == typeof(string)) return s;
+            // 비워 둘 수 있는 칸 (예: Weapon.Role, Weapon.BayonetMount): "기본"·"null"·빈 글자는 기본값으로 되돌린다
+            var under = Nullable.GetUnderlyingType(t);
+            if (under != null)
+            {
+                string x = s.Trim().ToLowerInvariant();
+                if (x.Length == 0 || x == "null" || x == "기본" || x == "default") return null;
+                return Convert(s, under, out error);
+            }
+            if (t == typeof(WeaponRole))
+            {
+                if (WeaponRoles.TryParse(s, out var role)) return role;
+                error = $"'{s}' 는 무기 성격 값이 아님 (주무기·보조무기 또는 Primary·Secondary)";
+                return null;
+            }
+            if (t == typeof(MeleeKind))
+            {
+                switch (s.Trim())
+                {
+                    case "칼": return MeleeKind.Blade;
+                    case "둔기": return MeleeKind.Blunt;
+                    case "대검": return MeleeKind.Greatsword;
+                    case "주먹": return MeleeKind.Fist;
+                }
+            }
             if (t == typeof(ItemTier))
             {
                 if (ItemTiers.TryParse(s, out var tier)) return tier;

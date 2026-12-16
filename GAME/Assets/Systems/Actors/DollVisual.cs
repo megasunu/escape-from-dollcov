@@ -400,6 +400,7 @@ namespace Dollcov.Game
                 return;
             }
             UpdateLife();
+            TickMeleeFlash();
             m_Recoil = Mathf.MoveTowards(m_Recoil, 0f, Time.deltaTime * (5f + 8f * m_Recoil));
             m_Flinch = Mathf.MoveTowards(m_Flinch, 0f, Time.deltaTime * 6f);
             Model.localRotation = Quaternion.AngleAxis(m_Flinch * 14f, m_FlinchAxis);

@@ -19,7 +19,10 @@ namespace Dollcov.Core.Profile
         public int x;
         public int y;
         public bool rot;
-        /// <summary>"stash", "pockets", "secure", "slot:번호" (EquipSlot 순서), "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물), "room:방"</summary>
+        /// <summary>
+        /// "stash", "pockets", "secure", "slot:번호" (EquipSlot 순서: 예전 0·1번 주무기·보조무기 칸은 1·2번 주무기 칸으로 읽는다),
+        /// "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물·총검), "room:방"
+        /// </summary>
         public string where;
     }
 
@@ -333,7 +336,7 @@ namespace Dollcov.Core.Profile
                 else if (e.where != null && e.where.StartsWith("att:"))
                 {
                     if (int.TryParse(e.where.Substring(4), out int gunUid) && byUid.TryGetValue(gunUid, out var gun)
-                        && gun.Def.Weapon != null && it.Def.Attachment != null)
+                        && gun.CanAttach(it) && gun.GetAttachment(it.Def.AttachSlotOf.Value) == null)
                     {
                         int ammo = gun.LoadedAmmo;
                         gun.Attach(it);

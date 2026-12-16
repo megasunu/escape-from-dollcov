@@ -39,6 +39,15 @@ namespace Dollcov.Game
                 case ItemCategory.Valuable: return "valuable";
                 case ItemCategory.Throwable: return "grenade";
                 case ItemCategory.Key: return "key";
+                case ItemCategory.Melee:
+                    if (def.Melee == null) return "knife";
+                    switch (def.Melee.Kind)
+                    {
+                        case MeleeKind.Blunt: return "bat";
+                        case MeleeKind.Fist: return "knuckle";
+                        case MeleeKind.Greatsword: return "sword";
+                        default: return def.Width >= 4 ? "sword" : "knife";
+                    }
                 case ItemCategory.Attachment:
                     if (def.Attachment == null) return "gear";
                     switch (def.Attachment.Slot)
@@ -232,6 +241,30 @@ namespace Dollcov.Game
                     c.Poly(false, 0.6f, 0.2f, 0.9f, 0.3f, 0.86f, 0.36f, 0.6f, 0.3f); // 안전손잡이
                     c.Ellipse(0.3f, 0.16f, 0.08f, 0.07f);
                     c.Ellipse(0.3f, 0.16f, 0.04f, 0.035f, true);      // 안전핀 고리
+                    break;
+                case "knife": // 손잡이가 왼쪽, 날이 오른쪽
+                    c = new Canvas(128, 48);
+                    c.Rect(0.04f, 0.38f, 0.34f, 0.66f);              // 손잡이
+                    c.Rect(0.34f, 0.24f, 0.38f, 0.8f);               // 코등이
+                    c.Poly(false, 0.38f, 0.3f, 0.86f, 0.3f, 0.98f, 0.46f, 0.86f, 0.62f, 0.38f, 0.62f); // 날
+                    break;
+                case "sword": // 긴 칼
+                    c = new Canvas(208, 48);
+                    c.Rect(0.02f, 0.38f, 0.2f, 0.62f);
+                    c.Rect(0.2f, 0.14f, 0.23f, 0.86f);
+                    c.Poly(false, 0.23f, 0.36f, 0.92f, 0.36f, 1.0f, 0.5f, 0.92f, 0.64f, 0.23f, 0.64f);
+                    break;
+                case "bat": // 끝이 굵은 방망이
+                    c = new Canvas(192, 48);
+                    c.Ellipse(0.04f, 0.5f, 0.03f, 0.2f);
+                    c.Poly(false, 0.04f, 0.4f, 0.4f, 0.4f, 0.96f, 0.26f, 0.96f, 0.74f, 0.4f, 0.6f, 0.04f, 0.6f);
+                    c.Ellipse(0.95f, 0.5f, 0.04f, 0.24f);
+                    break;
+                case "knuckle": // 손가락 구멍 넷
+                    c = new Canvas(80, 64);
+                    c.Rect(0.06f, 0.2f, 0.94f, 0.62f);
+                    for (int i = 0; i < 4; i++) c.Ellipse(0.18f + i * 0.21f, 0.41f, 0.07f, 0.11f, true);
+                    c.Poly(false, 0.2f, 0.62f, 0.8f, 0.62f, 0.7f, 0.9f, 0.3f, 0.9f);
                     break;
                 case "key":
                     c = new Canvas(112, 56);

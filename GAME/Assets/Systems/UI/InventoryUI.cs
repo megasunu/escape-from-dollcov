@@ -206,33 +206,41 @@ namespace Dollcov.Game
         bool CanMergeAt(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
         {
             var under = ItemUnderMouse(g, pos, rowOffset, mouse);
-            if (under != null && under != m_Drag && m_Drag.Def.Attachment != null && under.Def.Weapon != null) return true;
+            if (under != null && under != m_Drag && under.CanAttach(m_Drag)) return true;
             return under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack;
         }
 
-        /// <summary>끌고 있는 부착물을 총에 붙인다. 원래 붙어 있던 부착물과 넘친 탄은 둘 곳을 찾는다.</summary>
+        /// <summary>
+        /// 끌고 있는 부착물(또는 총검이 되는 근접 무기)을 총에 붙인다. 원래 붙어 있던 부착물과 넘친 탄은 둘 곳을 찾는다.
+        /// 근접 무기 칸 등 장비 칸에 끼워져 있던 칼이면 그 칸을 비운다.
+        /// </summary>
         bool AttachDragged(ItemInstance gun)
         {
             var att = m_Drag;
-            if (gun == null || att == null || gun == att || gun.Def.Weapon == null || att.Def.Attachment == null) return false;
+            if (gun == null || att == null || !gun.CanAttach(att)) return false;
             var fromGrid = att.Owner;
+            var fromSlot = Loadout?.SlotOf(att);
             int fx = att.X, fy = att.Y;
             bool frot = att.Rotated;
+            if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
             var old = gun.Attach(att);
             if (old != null)
             {
-                bool placed = fromGrid != null && (fromGrid.TryPlace(old, fx, fy, frot) || fromGrid.TryAdd(old));
+                bool placed = fromSlot.HasValue && Loadout.Accepts(fromSlot.Value, old.Def) && Loadout.Get(fromSlot.Value) == null;
+                if (placed) Loadout.Equip(fromSlot.Value, old);
+                if (!placed) placed = fromGrid != null && (fromGrid.TryPlace(old, fx, fy, frot) || fromGrid.TryAdd(old));
                 if (!placed && PlaceAnywhere != null) placed = PlaceAnywhere(old);
                 if (!placed)
                 {
                     gun.Attach(old);
-                    if (fromGrid != null && !fromGrid.TryPlace(att, fx, fy, frot)) fromGrid.TryAdd(att);
+                    if (fromSlot.HasValue) Loadout.Equip(fromSlot.Value, att);
+                    else if (fromGrid != null && !fromGrid.TryPlace(att, fx, fy, frot)) fromGrid.TryAdd(att);
                     Notice.Show("원래 부착물을 둘 자리가 없습니다", UiStyle.Warn);
                     return true;
                 }
             }
             ReturnOverflowAmmo(gun, PlaceAnywhere);
-            Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + " 장착");
+            Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + (att.Def.Attachment == null ? " 총검" : "") + " 장착");
             Sfx.Play2D(Sfx.Equip);
             return true;
         }
@@ -274,7 +282,7 @@ namespace Dollcov.Game
         void DropOnGrid(GridInventory g, Vector2 pos, int rowOffset, Vector2 mouse)
         {
             var under = ItemUnderMouse(g, pos, rowOffset, mouse);
-            if (under != null && m_Drag.Def.Attachment != null && under.Def.Weapon != null && AttachDragged(under)) return;
+            if (under != null && under.CanAttach(m_Drag) && AttachDragged(under)) return;
             if (under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack)
             {
                 int move = Math.Min(m_Drag.Count, under.Def.MaxStack - under.Count);
@@ -312,7 +320,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(r.x + 1, r.y + 1, r.width - 2, r.height - 2), UiStyle.Cell);
             bool acceptHover = m_Drag != null && r.Contains(mouse);
             if (acceptHover)
-                UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) || (it != null && it.Def.Weapon != null && m_Drag.Def.Attachment != null) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
+                UiStyle.Fill(r, Loadout.Accepts(slot, m_Drag.Def) || (it != null && it.CanAttach(m_Drag)) ? new Color(0.3f, 0.9f, 0.4f, 0.25f) : new Color(1f, 0.3f, 0.3f, 0.25f));
 
             // 칸 이름은 위쪽 띠에 따로 적고, 물건은 그 아래에 그려 글자가 겹치지 않게 한다
             const float LabelH = 20f;
@@ -356,7 +364,7 @@ namespace Dollcov.Game
             if (e.type == EventType.MouseUp && e.button == 0 && m_Drag != null && !m_DropHandled && r.Contains(mouse))
             {
                 m_DropHandled = true;
-                if (it != null && it.Def.Weapon != null && m_Drag.Def.Attachment != null) AttachDragged(it);
+                if (it != null && it.CanAttach(m_Drag)) AttachDragged(it);
                 else if (m_Drag != it && Loadout.Accepts(slot, m_Drag.Def)) EquipDragged(slot);
                 m_Drag = null;
                 e.Use();
@@ -599,7 +607,8 @@ namespace Dollcov.Game
             if (d.Weapon != null)
             {
                 var w = it.Weapon;
-                sb.Append("<color=#aaa>").Append(WeaponClasses.Name(w.Class)).Append("</color>\n");
+                sb.Append("<color=#aaa>").Append(WeaponClasses.Name(w.Class)).Append(" · ").Append(WeaponRoles.Name(w.RoleOf))
+                  .Append(w.HasBayonetMount ? " · 총검 자리 있음" : "").Append("</color>\n");
                 sb.Append("위력 ").Append(Mathf.RoundToInt(w.Damage)).Append(w.Pellets > 1 ? "×" + w.Pellets : "")
                   .Append(" · 분당 ").Append(Mathf.RoundToInt(60f / w.FireInterval)).Append("발")
                   .Append(w.Automatic ? " · 자동" : " · 반자동").Append('\n');
@@ -613,7 +622,27 @@ namespace Dollcov.Game
                   .Append("m · 소리 ").Append(Mathf.RoundToInt(w.NoiseRadius)).Append("m\n");
                 if (it.Attachments != null)
                     foreach (var a in it.Attachments)
-                        if (a != null) sb.Append("<color=#8cf>+ ").Append(a.Def.Name).Append("</color>\n");
+                        if (a != null) sb.Append("<color=#8cf>+ ").Append(a.Def.Name).Append(a.Def.Attachment == null ? " (총검)" : "").Append("</color>\n");
+                var bay = it.GetAttachment(AttachmentSlot.Bayonet)?.Def.Melee;
+                if (bay != null)
+                    sb.Append("<color=#8cf>총검 찌르기 위력 ").Append(Mathf.RoundToInt(bay.Damage)).Append(" · 사거리 ")
+                      .Append((bay.Range + MeleeLogic.BayonetReach).ToString("0.0#")).Append("m</color>\n");
+            }
+            if (d.Melee != null)
+            {
+                var m = d.Melee;
+                sb.Append("<color=#aaa>근접 무기 · ").Append(MeleeKinds.Name(m.Kind)).Append(" · ").Append(WeaponRoles.Name(m.Role)).Append("</color>\n");
+                sb.Append("위력 ").Append(Mathf.RoundToInt(m.Damage)).Append(" · 초당 ").Append((1f / Mathf.Max(0.05f, m.AttackInterval)).ToString("0.0")).Append("번")
+                  .Append(" · 사거리 ").Append(m.Range.ToString("0.0#")).Append("m · 관통 ").Append(Mathf.RoundToInt(m.Penetration * 100)).Append("%\n");
+                if (m.BleedChance > 0f || m.FractureChance > 0f)
+                {
+                    sb.Append("<color=#f99>");
+                    if (m.BleedChance > 0f) sb.Append("출혈 +").Append(Mathf.RoundToInt(m.BleedChance * 100)).Append("%  ");
+                    if (m.FractureChance > 0f) sb.Append("골절 +").Append(Mathf.RoundToInt(m.FractureChance * 100)).Append('%');
+                    sb.Append("</color>\n");
+                }
+                sb.Append("<color=#9aa>").Append(m.Role == WeaponRole.Secondary ? "4번 칸에 끼우면 근접 공격 키로 바로 휘두름" : "손에 들어야 휘두름 (1·2·4번 칸)").Append("</color>\n");
+                if (m.Bayonet) sb.Append("<color=#8cf>총검 자리가 있는 총에 끌어다 놓으면 총검으로 장착 (사거리 +").Append(MeleeLogic.BayonetReach.ToString("0.0#")).Append("m)</color>\n");
             }
             if (d.Ammo != null)
             {

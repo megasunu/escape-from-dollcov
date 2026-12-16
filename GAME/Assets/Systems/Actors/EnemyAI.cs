@@ -37,6 +37,9 @@ namespace Dollcov.Game
         NavMeshAgent m_Agent;
         Gun m_Gun;
         ItemInstance m_Weapon;
+        /// <summary>근접 무기 칸(4번)에 찬 근접 무기 (총검으로 끼웠으면 null, 총에 붙어 있다).</summary>
+        ItemInstance m_MeleeItem;
+        float m_NextMelee;
         // 방어구 세 자리 (성능만, 겉모습은 바꾸지 않는다)
         ItemInstance m_Armor;
         ItemInstance m_Helmet;
@@ -146,6 +149,19 @@ namespace Dollcov.Game
                     m_Weapon.LoadedAmmo = m_Weapon.Weapon.MagazineSize;
                 }
                 m_Gun = new Gun(m_Weapon);
+            }
+
+            // 근접 무기 (지도 배치 난수를 건드리지 않도록 엔진 난수로). 총검이 되는 칼은 총검 자리가 있는 총에 끼우기도 한다
+            if (def.MeleeChance > 0 && Random.Range(0, 100) < def.MeleeChance)
+            {
+                m_MeleeItem = ItemDatabase.Create(def.PickMelee(Random.Range(0, 100)));
+                if (m_MeleeItem != null && m_Weapon != null && m_Weapon.CanAttach(m_MeleeItem)
+                    && m_Weapon.GetAttachment(AttachmentSlot.Bayonet) == null && Random.Range(0, 100) < def.BayonetChance)
+                {
+                    m_Weapon.Attach(m_MeleeItem);
+                    m_Weapon.OverflowAmmo = 0;
+                    m_MeleeItem = null;
+                }
             }
 
             if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
@@ -652,8 +668,28 @@ namespace Dollcov.Game
             if (!IsDead) TakeHit(BodyPartType.Head, 9999f, 1f, this, ChestPosition, Vector3.up);
         }
 
+        /// <summary>
+        /// 가까이 붙은 대상을 근접 공격한다 (총검, 또는 근접 무기 칸의 보조무기 근접 무기). 휘둘렀으면 true.
+        /// 주무기 근접 무기는 손에 들어야 휘두르므로 적은 쓰지 않는다 (쓰러뜨리면 얻는다).
+        /// </summary>
+        bool TryMelee(float dist)
+        {
+            if (m_Target == null || !m_TargetVisible || Time.time < m_ReactAt || Time.time < m_NextMelee) return false;
+            var atk = MeleeLogic.ForKey(m_Weapon, m_MeleeItem);
+            if (atk == null || dist > atk.Range + 0.25f) return false;
+            m_NextMelee = Time.time + atk.Interval * Random.Range(1.3f, 1.8f);
+            m_NextShot = Mathf.Max(m_NextShot, Time.time + 0.35f);
+            m_Gun?.CancelReload();
+            if (atk.Quick) Visual.FlashMelee(atk.Weapon.Def, 0.35f);
+            else Visual.Swing();
+            Vector3 fwd = m_Target.transform.position - transform.position;
+            MeleeStrike.Swing(this, fwd, atk, m_DamageMul, m_Target, out _);
+            return true;
+        }
+
         void TryShoot(float dist)
         {
+            if (TryMelee(dist)) return;
             if (Time.time < m_ReactAt || Time.time < m_NextShot) return;
             if (m_Crouched) return; // 웅크려 숨은 동안은 쏘지 않는다 (일어서서 쏜다)
             if (m_Gun.IsReloading) return;
@@ -740,6 +776,7 @@ namespace Dollcov.Game
             }
             if (Kind == EnemyKind.Rusher) loot.Grid.TryAdd(ItemDatabase.Create("mat_joint", Random.Range(1, 3)));
             if (Kind == EnemyKind.Bomber) loot.Grid.TryAdd(ItemDatabase.Create("mat_powder", Random.Range(1, 3)));
+            if (m_MeleeItem != null) loot.Grid.TryAdd(m_MeleeItem);
             if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
             if (m_Boots != null) loot.Grid.TryAdd(m_Boots);

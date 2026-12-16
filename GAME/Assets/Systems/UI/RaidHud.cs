@@ -202,15 +202,9 @@ namespace Dollcov.Game
             var lo = Profile.Loadout;
             if (m_Looting != null && from == m_Looting.Grid)
             {
-                // 전리품 → 장비 칸이 비어 있으면 장착, 아니면 주머니/배낭
-                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
-                {
-                    if (lo.Get(s) == null && Loadout.Accepts(s, it.Def))
-                    {
-                        lo.Equip(s, it);
-                        return true;
-                    }
-                }
+                // 전리품 → 맞는 장비 칸이 비어 있으면 장착 (무기는 성격에 맞는 1·2·3·4번 칸), 아니면 주머니/배낭
+                var free = lo.FreeSlotFor(it.Def);
+                if (free.HasValue) { lo.Equip(free.Value, it); return true; }
                 return lo.TryAddCarried(it);
             }
             if (m_Looting != null)
@@ -236,12 +230,11 @@ namespace Dollcov.Game
             var slot = lo.SlotOf(it);
             if (!slot.HasValue)
             {
-                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
+                var pref = lo.PreferredSlotFor(it.Def);
+                if (pref.HasValue)
                 {
-                    if (!Loadout.Accepts(s, it.Def)) continue;
-                    var target = s;
-                    list.Add(new MenuEntry(SlotName(s) + "에 장착", () => EquipFromMenu(it, target)));
-                    break;
+                    var target = pref.Value;
+                    list.Add(new MenuEntry(SlotName(target) + "에 장착", () => EquipFromMenu(it, target)));
                 }
             }
             if (it.Def.Weapon != null && it.LoadedAmmo > 0)
@@ -379,7 +372,8 @@ namespace Dollcov.Game
         // 글 기억 (OnGUI 마다 글을 새로 합치지 않게)
         readonly TextCache m_TimeText = new TextCache(), m_KillText = new TextCache(), m_PainText = new TextCache(), m_TotalText = new TextCache(),
             m_UseText = new TextCache(), m_ReserveText = new TextCache(), m_AmmoName = new TextCache(), m_JamText = new TextCache(),
-            m_StanceText = new TextCache(), m_LeftText = new TextCache(), m_PromptText = new TextCache();
+            m_StanceText = new TextCache(), m_LeftText = new TextCache(), m_PromptText = new TextCache(),
+            m_MeleeText = new TextCache(), m_QuickText = new TextCache();
         readonly List<TextCache> m_ExitText = new List<TextCache>();
         readonly TextCache[] m_PartText = { new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache(), new TextCache() };
 
@@ -404,7 +398,9 @@ namespace Dollcov.Game
             "<color=#f88>출혈</color> ", "<color=#f88>출혈</color> <color=#fc6>골절</color>",
             "<color=#f44>심한출혈</color> ", "<color=#f44>심한출혈</color> <color=#fc6>골절</color>",
         };
-        const string SlotPrimaryText = "<color=#99a>1 주무기</color>", SlotSecondaryText = "<color=#99a>2 보조무기</color>";
+        /// <summary>무기 칸 번호 글 (1·2번 주무기 칸, 3번 보조무기 칸, 4번 근접 무기 칸).</summary>
+        static readonly string[] s_SlotText = { "", "<color=#99a>1 주무기 칸</color>", "<color=#99a>2 주무기 칸</color>", "<color=#99a>3 보조무기 칸</color>", "<color=#99a>4 근접 무기 칸</color>" };
+        static string SlotText(EquipSlot s) => s_SlotText[EquipSlots.Number(s)];
         const string FireAutoText = "<color=#99a>방식</color>  자동", FireSemiText = "<color=#99a>방식</color>  반자동";
 
         void DrawHealth(float H)
@@ -541,8 +537,21 @@ namespace Dollcov.Game
         {
             var r = new Rect(W - 380, H - 136, 360, 120);
             var gun = Player.CurrentGun;
+            DrawQuickMelee(r);
             if (gun == null)
             {
+                var mel = Player.CurrentMelee;
+                if (mel != null)
+                {
+                    // 손에 든 근접 무기
+                    var m = mel.Def.Melee;
+                    UiStyle.HudBox(r, mel.Def.Name, SlotText(Player.ActiveSlot));
+                    GUI.Label(new Rect(r.x + 16, r.y + 40, 330, 24),
+                        m_MeleeText.Same(0, mel.Def) ? m_MeleeText.Text : m_MeleeText.Set($"<color=#99a>{MeleeKinds.Name(m.Kind)} · {WeaponRoles.Name(m.Role)}</color>  위력 {Mathf.RoundToInt(m.Damage)} · 사거리 {m.Range:0.0#}m"), UiStyle.Small);
+                    GUI.Label(new Rect(r.x + 16, r.y + 66, 330, 40), $"<color=#aab>좌클릭 또는 {K(GameInput.Action.Melee)} 키로 휘두르기</color>", UiStyle.Small);
+                    DrawStance(W, H);
+                    return;
+                }
                 UiStyle.HudBox(r);
                 GUI.Label(new Rect(r.x + 16, r.y + 14, 300, 30), "맨손", UiStyle.Large);
                 GUI.Label(new Rect(r.x + 16, r.y + 52, 330, 50), "가방(Tab)에서 무기를 장착하세요", UiStyle.Small);
@@ -550,7 +559,7 @@ namespace Dollcov.Game
                 return;
             }
             var def = gun.Item.Def;
-            UiStyle.HudBox(r, def.Name, Player.ActiveSlot == EquipSlot.Primary ? SlotPrimaryText : SlotSecondaryText);
+            UiStyle.HudBox(r, def.Name, SlotText(Player.ActiveSlot));
             string loadedId = AmmoLogic.LoadedId(gun.Item);
             int reserve = Profile.Loadout.CountCarried(loadedId);
             int loaded = gun.Item.LoadedAmmo, mag = gun.Item.Weapon.MagazineSize;
@@ -589,6 +598,21 @@ namespace Dollcov.Game
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        /// <summary>
+        /// 근접 공격 키로 지금 할 수 있는 공격을 무기 칸 왼쪽에 작게 적는다
+        /// (총검을 단 총이면 총검, 아니면 근접 무기 칸의 보조무기 근접 무기). 근접 무기를 손에 들었으면 적지 않는다.
+        /// </summary>
+        void DrawQuickMelee(Rect weaponBox)
+        {
+            if (Player.CurrentMelee != null) return;
+            var atk = Player.MeleeReady;
+            if (atk == null) return;
+            long key = (long)GameInput.Key(GameInput.Action.Melee) * 4 + (atk.Bayonet ? 1 : 0);
+            string text = m_QuickText.Same(key, atk.Weapon.Def) ? m_QuickText.Text
+                : m_QuickText.Set($"<color=#aab><b>{K(GameInput.Action.Melee)}</b> {(atk.Bayonet ? "총검" : "근접")}: {atk.Weapon.Def.Name}</color>");
+            GUI.Label(new Rect(weaponBox.x - 250, weaponBox.yMax - 26, 240, 22), text, UiStyle.TinyRight);
         }
 
         /// <summary>
@@ -927,7 +951,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 16, r.y + 8, r.width - 32, r.height - 12),
                 $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>우클릭</b> 정조준 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
                 $"<b>{K(GameInput.Action.RotateLeft)}/{K(GameInput.Action.RotateRight)}</b> 카메라 회전 · <b>휠</b> 확대(끝까지 당기면 근접) · <b>가운데 버튼 끌기</b> 자유 회전 · <b>{K(GameInput.Action.CenterCamera)}</b> 되돌리기\n" +
-                $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}/{K(GameInput.Action.Slot2)}</b> 무기 교체 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류\n" +
+                $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}~{K(GameInput.Action.Slot4)}</b> 무기 교체 · <b>{K(GameInput.Action.Melee)}</b> 근접 공격 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류\n" +
                 $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 투척물 들기 → <b>좌클릭</b> 던지기, <b>우클릭</b> 누른 채 조준 (누른 채 휠/1·2·3으로 종류 고르기) · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);

@@ -102,7 +102,7 @@ namespace Dollcov.Game
             m_Spine.localRotation = Quaternion.Euler(m_Lean, m_Twist, 0f);
 
             bool nade = m_HeldNade != null && m_HeldNade.activeSelf;
-            bool blade = m_Blade != null && m_Blade.activeSelf;
+            bool blade = (m_Blade != null && m_Blade.activeSelf) || HoldingMelee;
             if (m_Armed && !m_ShowHands && !nade && !blade) PoseGun(s, amount);
             else PoseFreeArms(s, amount, nade, blade);
         }

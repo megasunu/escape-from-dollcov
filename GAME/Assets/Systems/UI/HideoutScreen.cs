@@ -276,13 +276,25 @@ namespace Dollcov.Game
                 m_ShownWeapon = m_ShownBag = null;
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
+                m_Preview.SetMelee(null);
             }
             // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
             bool plain = looks || mate != null;
-            var weapon = plain ? null : lo.Get(EquipSlot.Primary) ?? lo.Get(EquipSlot.Secondary);
+            // 미리 보기 인형이 드는 무기: 1·2·3번 칸의 총을 먼저, 총이 없으면 처음 차 있는 무기 칸 (근접 무기도)
+            ItemInstance weapon = null;
+            if (!plain)
+            {
+                foreach (var ws in EquipSlots.Weapons) if (lo.Get(ws)?.Def.Weapon != null) { weapon = lo.Get(ws); break; }
+                if (weapon == null) weapon = lo.Get(lo.FirstWeaponSlot());
+            }
             int look = (weapon?.AttachVersion ?? 0) + (looks ? 100000 : 0);
-            if (weapon != m_ShownWeapon || look != m_ShownLook) { m_ShownWeapon = weapon; m_ShownLook = look; m_Preview.SetWeapon(weapon?.Def, weapon); }
+            if (weapon != m_ShownWeapon || look != m_ShownLook)
+            {
+                m_ShownWeapon = weapon; m_ShownLook = look;
+                m_Preview.SetWeapon(weapon?.Def.Weapon != null ? weapon.Def : null, weapon);
+                m_Preview.SetMelee(weapon?.Def.Melee != null ? weapon.Def : null);
+            }
             // 방어구는 겉모습이 없다 (겉모습은 의상이 정한다)
             var bag = plain ? null : lo.Get(EquipSlot.Backpack);
             if (bag != m_ShownBag || (bag == null && plain)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
@@ -332,14 +344,9 @@ namespace Dollcov.Game
             var lo = P.Loadout;
             if (from == P.Stash)
             {
-                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
-                {
-                    if (lo.Get(s) == null && Loadout.Accepts(s, it.Def))
-                    {
-                        lo.Equip(s, it);
-                        return true;
-                    }
-                }
+                // 빈 칸에 맞춰 장착 (무기는 성격에 맞는 1·2·3·4번 칸, 근접 무기는 4번 먼저)
+                var free = lo.FreeSlotFor(it.Def);
+                if (free.HasValue) { lo.Equip(free.Value, it); return true; }
                 return lo.TryAddCarried(it);
             }
             var slot = lo.SlotOf(it);
@@ -368,7 +375,7 @@ namespace Dollcov.Game
                 }
             if (!slot.HasValue)
             {
-                foreach (EquipSlot s in System.Enum.GetValues(typeof(EquipSlot)))
+                foreach (var s in EquipSlots.DisplayOrder)
                 {
                     if (!Loadout.Accepts(s, it.Def)) continue;
                     var target = s;
@@ -614,7 +621,7 @@ namespace Dollcov.Game
                     m_ChoosingMap = false;
                     if (m_AsOperator) { Launch(); return; }
                     var lo = P.Loadout;
-                    if (lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null) m_ConfirmNoWeapon = true;
+                    if (!lo.HasAnyGun) m_ConfirmNoWeapon = true;
                     else Launch();
                 }
             }
@@ -1302,7 +1309,7 @@ namespace Dollcov.Game
             LoadoutPanel.Draw(m_Inv, lo, x, y, false);
 
             // 지난 출격 장비 다시 사기 (총이 하나도 없을 때)
-            if (P.LastKit.Count > 0 && lo.Get(EquipSlot.Primary) == null && lo.Get(EquipSlot.Secondary) == null)
+            if (P.LastKit.Count > 0 && !lo.HasAnyGun)
             {
                 if (m_RebuyPlan == null || Time.unscaledTime > m_RebuyPlanAt + 1f)
                 {

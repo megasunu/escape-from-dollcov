@@ -99,6 +99,7 @@ namespace Dollcov.Core.Items
                 case ItemCategory.Attachment: return 0.25f * cells;
                 case ItemCategory.Food: return 0.3f * cells;
                 case ItemCategory.Medical: return 0.15f * cells;
+                case ItemCategory.Melee: return 0.15f + cells * 0.2f;
                 default: return 0.3f * cells;
             }
         }

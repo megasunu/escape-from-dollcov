@@ -7,12 +7,16 @@ namespace Dollcov.Core.Profile
 {
     /// <summary>
     /// 장비 칸. 저장 파일은 순서 번호로 기억하므로 새 칸은 맨 뒤에 더한다.
+    /// 무기 칸 넷: Primary1(1번 주무기), Primary2(2번 주무기), Sidearm(3번 보조무기), Melee(4번 근접 무기).
+    /// 예전 Primary·Secondary(0·1번)는 1·2번 주무기 칸이 그대로 이어 받는다.
     /// 방어구 자리 셋: Helmet(머리), Armor(몸통), Boots(신발).
     /// </summary>
     public enum EquipSlot
     {
-        Primary,
-        Secondary,
+        /// <summary>1번 무기 칸: 주무기 (보조무기도 낄 수 있다). 예전 '주무기' 칸.</summary>
+        Primary1,
+        /// <summary>2번 무기 칸: 주무기 (보조무기도 낄 수 있다). 예전 '보조무기' 칸.</summary>
+        Primary2,
         /// <summary>몸통 방어구 (방탄복)</summary>
         Armor,
         Backpack,
@@ -20,6 +24,41 @@ namespace Dollcov.Core.Profile
         Helmet,
         /// <summary>신발 방어구</summary>
         Boots,
+        /// <summary>3번 무기 칸: 보조무기만 (보조무기 총, 보조무기 근접 무기)</summary>
+        Sidearm,
+        /// <summary>4번 무기 칸: 근접 무기만 (주무기·보조무기 근접 무기 모두)</summary>
+        Melee,
+    }
+
+    public static class EquipSlots
+    {
+        /// <summary>무기 칸 넷 (1·2·3·4번 순서).</summary>
+        public static readonly EquipSlot[] Weapons = { EquipSlot.Primary1, EquipSlot.Primary2, EquipSlot.Sidearm, EquipSlot.Melee };
+        /// <summary>화면·메뉴에 보이는 순서 (무기 1·2·3·4번, 머리·몸통·신발, 배낭).</summary>
+        public static readonly EquipSlot[] DisplayOrder =
+        {
+            EquipSlot.Primary1, EquipSlot.Primary2, EquipSlot.Sidearm, EquipSlot.Melee,
+            EquipSlot.Helmet, EquipSlot.Armor, EquipSlot.Boots, EquipSlot.Backpack,
+        };
+
+        public static bool IsWeapon(EquipSlot s)
+            => s == EquipSlot.Primary1 || s == EquipSlot.Primary2 || s == EquipSlot.Sidearm || s == EquipSlot.Melee;
+
+        /// <summary>무기 칸 번호 (1~4). 무기 칸이 아니면 0.</summary>
+        public static int Number(EquipSlot s)
+        {
+            switch (s)
+            {
+                case EquipSlot.Primary1: return 1;
+                case EquipSlot.Primary2: return 2;
+                case EquipSlot.Sidearm: return 3;
+                case EquipSlot.Melee: return 4;
+                default: return 0;
+            }
+        }
+
+        /// <summary>번호(1~4)로 무기 칸을 찾는다.</summary>
+        public static EquipSlot WeaponByNumber(int n) => Weapons[Math.Max(1, Math.Min(4, n)) - 1];
     }
 
     /// <summary>
@@ -28,7 +67,7 @@ namespace Dollcov.Core.Profile
     public sealed class Loadout
     {
         /// <summary>장비 칸 수 (EquipSlot 값 수).</summary>
-        public const int SlotCount = 6;
+        public const int SlotCount = 8;
         public readonly ItemInstance[] Slots = new ItemInstance[SlotCount];
         public readonly GridInventory Pockets = new GridInventory(4, 1, "주머니");
         /// <summary>보안 상자: 죽어도 잃지 않는 작은 칸.</summary>
@@ -38,18 +77,79 @@ namespace Dollcov.Core.Profile
 
         public GridInventory BackpackGrid => Get(EquipSlot.Backpack)?.Contents;
 
+        /// <summary>
+        /// 이 칸에 이 물건을 낄 수 있는가.
+        /// - 1·2번(주무기 칸): 총이든 근접 무기든 무기면 모두 (주무기·보조무기 모두).
+        /// - 3번(보조무기 칸): 보조무기만 (주무기는 안 된다).
+        /// - 4번(근접 무기 칸): 근접 무기만 (주무기·보조무기 모두).
+        /// </summary>
         public static bool Accepts(EquipSlot slot, ItemDefinition def)
         {
+            if (def == null) return false;
             switch (slot)
             {
-                case EquipSlot.Primary: return def.Weapon != null;
-                case EquipSlot.Secondary: return def.Weapon != null && def.Width <= 2;
+                case EquipSlot.Primary1:
+                case EquipSlot.Primary2: return def.IsWeapon;
+                case EquipSlot.Sidearm: return def.IsWeapon && def.RoleOf == WeaponRole.Secondary;
+                case EquipSlot.Melee: return def.Melee != null;
                 case EquipSlot.Armor: return def.ArmorSlotOf == ArmorSlot.Body;
                 case EquipSlot.Helmet: return def.ArmorSlotOf == ArmorSlot.Head;
                 case EquipSlot.Boots: return def.ArmorSlotOf == ArmorSlot.Feet;
                 case EquipSlot.Backpack: return def.Backpack != null;
                 default: return false;
             }
+        }
+
+        /// <summary>무기 칸 가운데 하나라도 무기가 있는가.</summary>
+        public bool HasAnyWeapon
+        {
+            get { foreach (var s in EquipSlots.Weapons) if (Get(s) != null) return true; return false; }
+        }
+
+        /// <summary>총이 하나라도 있는가 (근접 무기만 있으면 false).</summary>
+        public bool HasAnyGun
+        {
+            get { foreach (var s in EquipSlots.Weapons) if (Get(s)?.Def.Weapon != null) return true; return false; }
+        }
+
+        /// <summary>처음 손에 들 무기 칸: 1·2·3·4번 순서로 처음 차 있는 칸. 모두 비면 1번.</summary>
+        public EquipSlot FirstWeaponSlot()
+        {
+            foreach (var s in EquipSlots.Weapons) if (Get(s) != null) return s;
+            return EquipSlot.Primary1;
+        }
+
+        /// <summary>물건이 들어갈 빈 장비 칸 (무기는 FreeWeaponSlotFor, 나머지는 맞는 칸). 없으면 null.</summary>
+        public EquipSlot? FreeSlotFor(ItemDefinition def)
+        {
+            if (def == null) return null;
+            if (def.IsWeapon) return FreeWeaponSlotFor(def);
+            foreach (var s in EquipSlots.DisplayOrder)
+                if (Get(s) == null && Accepts(s, def)) return s;
+            return null;
+        }
+
+        /// <summary>장착 메뉴에 처음 보일 칸: 빈 칸이 있으면 그 칸, 없으면 보이는 순서로 처음 맞는 칸. 끼울 수 없으면 null.</summary>
+        public EquipSlot? PreferredSlotFor(ItemDefinition def)
+        {
+            var free = FreeSlotFor(def);
+            if (free.HasValue) return free;
+            if (def?.Melee != null) return EquipSlot.Melee;
+            if (def != null && def.RoleOf == WeaponRole.Secondary) return EquipSlot.Sidearm;
+            foreach (var s in EquipSlots.DisplayOrder) if (Accepts(s, def)) return s;
+            return null;
+        }
+
+        /// <summary>물건이 들어갈 수 있는 빈 무기 칸 (1·2·3·4번 가운데 그 물건에 맞는 칸, 근접 무기는 4번 먼저). 없으면 null.</summary>
+        public EquipSlot? FreeWeaponSlotFor(ItemDefinition def)
+        {
+            if (def == null || !def.IsWeapon) return null;
+            if (def.Melee != null && Get(EquipSlot.Melee) == null) return EquipSlot.Melee;
+            // 보조무기는 3번 먼저, 주무기는 1·2번
+            if (def.RoleOf == WeaponRole.Secondary && def.Melee == null && Get(EquipSlot.Sidearm) == null) return EquipSlot.Sidearm;
+            foreach (var s in EquipSlots.Weapons)
+                if (Get(s) == null && Accepts(s, def)) return s;
+            return null;
         }
 
         /// <summary>슬롯에 넣는다. 원래 들어 있던 물건을 돌려준다(없으면 null).</summary>
@@ -297,7 +397,8 @@ namespace Dollcov.Core.Profile
         public static PlayerProfile CreateNew()
         {
             var p = new PlayerProfile { Money = 60000 };
-            p.Loadout.Equip(EquipSlot.Secondary, ItemDatabase.Create("wpn_hg_t1"));
+            p.Loadout.Equip(EquipSlot.Sidearm, ItemDatabase.Create("wpn_hg_t1"));
+            p.Loadout.Equip(EquipSlot.Melee, ItemDatabase.Create("mel_kitchen"));
             p.Loadout.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
             p.Loadout.Pockets.TryAdd(ItemDatabase.Create("ammo_9", 45));
             p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_bandage"));
@@ -322,8 +423,8 @@ namespace Dollcov.Core.Profile
         /// <summary>파산 방지: 무기가 하나도 없고 돈도 부족하면 구호 물자를 준다.</summary>
         public bool GrantReliefIfBroke()
         {
-            bool hasWeapon = Loadout.Get(EquipSlot.Primary) != null || Loadout.Get(EquipSlot.Secondary) != null
-                             || Stash.Find(i => i.Def.Weapon != null) != null;
+            // 근접 무기만으로는 출격하기 어려우므로 총이 있는지 본다
+            bool hasWeapon = Loadout.HasAnyGun || Stash.Find(i => i.Def.Weapon != null) != null;
             if (hasWeapon || Money >= 15000) return false;
             Stash.TryAdd(ItemDatabase.Create("wpn_hg_t1"));
             Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));

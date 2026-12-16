@@ -12,12 +12,13 @@ namespace Dollcov.Data
             {
                 Kind = ContainerKind.Junk, Name = "잡동사니 상자", Width = 5, Height = 4, MinItems = 1, MaxItems = 5,
                 Categories = { ItemCategory.Material, ItemCategory.Valuable, ItemCategory.Ammo, ItemCategory.Food, ItemCategory.Key, ItemCategory.Furniture },
-                ExtraItems = { "med_bandage" },
+                // 잡동사니 속에 굴러다니는 흔한 근접 무기
+                ExtraItems = { "med_bandage", "mel_kitchen", "mel_bat" },
             });
             ContainerDatabase.Register(new ContainerDefinition
             {
                 Kind = ContainerKind.Weapons, Name = "무기 상자", Width = 6, Height = 4, MinItems = 1, MaxItems = 4,
-                Categories = { ItemCategory.Weapon, ItemCategory.Ammo, ItemCategory.Armor, ItemCategory.Helmet, ItemCategory.Boots, ItemCategory.Throwable, ItemCategory.Attachment },
+                Categories = { ItemCategory.Weapon, ItemCategory.Melee, ItemCategory.Ammo, ItemCategory.Armor, ItemCategory.Helmet, ItemCategory.Boots, ItemCategory.Throwable, ItemCategory.Attachment },
             });
             ContainerDatabase.Register(new ContainerDefinition
             {

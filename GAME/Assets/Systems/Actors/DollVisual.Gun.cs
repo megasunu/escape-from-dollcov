@@ -7,7 +7,7 @@ namespace Dollcov.Game
     /// <summary>
     /// 손에 든 총의 모양. 무기 성능(산탄 수·연사·탄창·너비)으로 종류를 나눠
     /// 권총·기관권총·기관단총·카빈·돌격소총·지정사수소총·볼트액션·산탄총·경기관총의 실루엣을 다르게 만든다.
-    /// 부착물(소음기·반동 제어기·점 조준기·배율 조준경·확장 탄창)도 보이게 그린다.
+    /// 부착물(소음기·반동 제어기·점 조준기·배율 조준경·확장 탄창·총검)도 보이게 그린다.
     /// 조각들은 정점 색을 쓰는 그물 하나로 합쳐 총 하나를 한 번에 그린다.
     /// 총의 원점은 오른손이 쥐는 손잡이 윗부분이고 +z 가 총구 쪽이다.
     /// </summary>
@@ -88,7 +88,7 @@ namespace Dollcov.Game
             }
             if (m_GunMesh != null) { Destroy(m_GunMesh); m_GunMesh = null; }
             m_Armed = def != null && def.Weapon != null;
-            m_Gun.SetActive(m_Armed);
+            m_Gun.SetActive(m_Armed && m_FlashUntil <= 0f); // 근접 무기를 잠깐 꺼낸 동안에는 감춘 채로 둔다
             if (!m_Armed)
             {
                 Muzzle.localPosition = new Vector3(0, 0, 0.2f);
@@ -151,6 +151,9 @@ namespace Dollcov.Game
             }
 
             // ── 부착물 ──
+            // 총검: 소음기·제어기보다 먼저, 맨 총구 아래에 단다
+            var bayonet = inst?.GetAttachment(AttachmentSlot.Bayonet);
+            if (bayonet != null) BayonetShape(b, bayonet.Def, muzzleY, muzzleZ);
             if (muzzleAtt != null)
             {
                 if (GunSuppressed)

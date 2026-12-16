@@ -121,7 +121,8 @@ namespace Dollcov.Core.Profile
                 {
                     var att = ItemDatabase.Create(e.Id);
                     var gun = lo.Slots[e.AttachTo];
-                    if (gun != null && gun.Def.Weapon != null && gun.GetAttachment(att.Def.Attachment.Slot) == null) gun.Attach(att);
+                    // 부착물과 총검(근접 무기)을 같은 자리 규칙으로 붙인다
+                    if (gun != null && gun.CanAttach(att) && gun.GetAttachment(att.Def.AttachSlotOf.Value) == null) gun.Attach(att);
                     else p.Stash.TryAdd(att);
                 }
                 else

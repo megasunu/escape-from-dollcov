@@ -24,7 +24,10 @@ namespace Dollcov.Data
             t.CategoryRates[ItemCategory.Food] = 0.6f;
             t.CategoryRates[ItemCategory.Weapon] = 0.45f;
             t.CategoryRates[ItemCategory.Attachment] = 0.45f;
+            t.CategoryRates[ItemCategory.Melee] = 0.45f;
             t.Offer("wpn_hg_t1");
+            t.Offer("mel_kitchen", 1, 1.2f);
+            t.Offer("mel_bat", 1, 1.3f, 2);
             t.Offer("ammo_9", 30);
             t.Offer("food_bar", 1, 1.3f);
             t.Offer("drink_water", 1, 1.3f);
@@ -55,12 +58,12 @@ namespace Dollcov.Data
             return t;
         }
 
-        /// <summary>총포상: 무기, 탄, 부착물, 수류탄.</summary>
+        /// <summary>총포상: 무기, 근접 무기, 탄, 부착물, 수류탄.</summary>
         static Trader Kasha()
         {
             var t = new Trader
             {
-                Id = "kasha", Name = "총포상 카샤", Specialty = "무기 · 탄 · 부착물 · 수류탄",
+                Id = "kasha", Name = "총포상 카샤", Specialty = "무기 · 근접 무기 · 탄 · 부착물 · 수류탄",
                 Greeting = "총은 거짓말을 안 해. 돈만 제대로 내면 나도 안 하지.", BuyRate = 0.4f,
             };
             t.CategoryRates[ItemCategory.Weapon] = 0.62f;
@@ -68,6 +71,7 @@ namespace Dollcov.Data
             t.CategoryRates[ItemCategory.Attachment] = 0.62f;
             t.CategoryRates[ItemCategory.Throwable] = 0.6f;
             t.CategoryRates[ItemCategory.Valuable] = 0.5f;
+            t.CategoryRates[ItemCategory.Melee] = 0.6f;
             t.Offer("wpn_hg_t1", 1, 1.2f);
             t.Offer("wpn_smg_t2");
             t.Offer("wpn_hg_t2", 1, 1.25f, 2);
@@ -93,6 +97,12 @@ namespace Dollcov.Data
             t.Offer("att_suppressor", 1, 1.4f, 4, 2);
             t.Offer("att_mag", 1, 1.35f, 4, 2);
             t.Offer("att_scope", 1, 1.5f, 6, 3);
+            // 근접 무기 (투핸디드소드는 팔지 않는다: 인형사에게서만 얻는다)
+            t.Offer("mel_dagger", 1, 1.3f, 2);
+            t.Offer("mel_knuckle", 1, 1.3f, 2);
+            t.Offer("mel_combat", 1, 1.35f, 3);
+            t.Offer("mel_rose", 1, 1.5f, 6, 3);
+            t.Offer("mel_katana", 1, 1.5f, 7, 3);
             return t;
         }
     }

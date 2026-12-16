@@ -53,7 +53,7 @@ namespace Dollcov.Core.Items
                     var b = Def.Weapon;
                     var w = new WeaponStats
                     {
-                        Class = b.Class, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
+                        Class = b.Class, Role = b.Role, BayonetMount = b.BayonetMount, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
                         Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
                         Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId,
                     };
@@ -85,14 +85,26 @@ namespace Dollcov.Core.Items
             }
         }
 
-        public ItemInstance GetAttachment(AttachmentSlot slot) => Attachments?[(int)slot];
+        public ItemInstance GetAttachment(AttachmentSlot slot)
+        {
+            int i = (int)slot;
+            return Attachments != null && i >= 0 && i < Attachments.Length ? Attachments[i] : null;
+        }
 
-        /// <summary>부착물을 붙인다. 원래 붙어 있던 것을 돌려준다.</summary>
+        /// <summary>이 물건을 이 총에 끼울 수 있는가 (부착물, 또는 총검 자리가 있는 총에 총검이 되는 근접 무기).</summary>
+        public bool CanAttach(ItemInstance att) => att != null && att != this && WeaponRules.CanAttach(Def, att.Def);
+
+        /// <summary>부착물(또는 총검)을 붙인다. 원래 붙어 있던 것을 돌려준다.</summary>
         public ItemInstance Attach(ItemInstance att)
         {
-            if (Def.Weapon == null || att?.Def.Attachment == null) throw new InvalidOperationException("부착할 수 없습니다.");
-            if (Attachments == null) Attachments = new ItemInstance[3];
-            int i = (int)att.Def.Attachment.Slot;
+            if (!CanAttach(att)) throw new InvalidOperationException("부착할 수 없습니다.");
+            if (Attachments == null || Attachments.Length < AttachmentSlots.Count)
+            {
+                var grown = new ItemInstance[AttachmentSlots.Count];
+                if (Attachments != null) Array.Copy(Attachments, grown, Attachments.Length);
+                Attachments = grown;
+            }
+            int i = (int)att.Def.AttachSlotOf.Value;
             var old = Attachments[i];
             att.Owner?.Remove(att);
             Attachments[i] = att;
@@ -104,7 +116,7 @@ namespace Dollcov.Core.Items
 
         public ItemInstance Detach(AttachmentSlot slot)
         {
-            if (Attachments == null) return null;
+            if (Attachments == null || (int)slot >= Attachments.Length) return null;
             var old = Attachments[(int)slot];
             Attachments[(int)slot] = null;
             m_AttachVersion++;
