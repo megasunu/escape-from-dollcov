@@ -300,6 +300,13 @@ for (const t of ['shadow', 'aa', 'lights', 'props', 'actors', 'fx', 'hud', 'worl
   PERFX_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 10000], ['toggle', 'reset'], ['wait', 1500]);
 PERFX_STEPS.push(['toggle', 'shadow=0,aa=0,lights=0'], ['wait', 1500], ['fps', '그림자·다중 표본·조명 끔', 10000], ['toggle', 'reset']);
 
+// 해 그림자 손보기 비용 (perfs): perfx 처럼 출격해 화질 보통에서 해 그림자의 단계 나눔·지도 크기·부드러움·거리를 바꿔 가며 잰다.
+const PERFS_STEPS = [...PERFX_STEPS.slice(0, PERFX_STEPS.findIndex((s) => s[0] === 'fps') + 1), ['toggle', 'casters']];
+for (const [t, n] of [['shadow=0', '해 그림자 끔'], ['cascades=1', '단계 나눔 1'], ['sres=1024', '지도 1024'], ['shard', '딱딱한 그림자'], ['sdist=30', '거리 30m'],
+  ['cascades=1,sres=1024', '단계 1·지도 1024'], ['cascades=1,shard', '단계 1·딱딱'], ['cascades=1,sres=1024,shard', '단계 1·1024·딱딱'], ['cast:소품=0,cast:나무=0', '소품·나무 그림자 끔'], ['cast:actors=0', '인형 그림자 끔']])
+  PERFS_STEPS.push(['toggle', t], ['wait', 1500], ['fps', n, 10000], ['toggle', 'reset'], ['wait', 1500]);
+PERFS_STEPS.push(['fps', '되돌림', 10000]);
+
 // 은신처 항목별 비용 (perfh): 시작 화면과 은신처 창고 탭을 화질 보통에서 재고, 그리기 항목을 하나씩 끈다.
 const PERFH_STEPS = [['gfx', 1], ['wait', 2000], ['fps', '시작 화면', 8000], ['click', 241, 376], ['wait', 4000], ['fps', '은신처 그대로', 8000]];
 for (const t of ['hud', 'room', 'doll', 'pointshadow', 'shadow', 'aa', 'lights'])
@@ -393,7 +400,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });

@@ -291,6 +291,7 @@ namespace Dollcov.Game
                 if (name == "cascades") { QualitySettings.shadowCascades = num; continue; }
                 if (name == "sdist") { QualitySettings.shadowDistance = num; continue; }
                 if (name == "sres") { if (m_Sun != null) m_Sun.shadowCustomResolution = num; continue; }
+                if (name == "shard") { if (m_Sun != null) m_Sun.shadows = LightShadows.Hard; continue; }
                 if (name == "casters")
                 {
                     // 지역 바로 밑 물체마다 그림자를 드리우는 그물 수와 삼각형 수를 기록에 남긴다
