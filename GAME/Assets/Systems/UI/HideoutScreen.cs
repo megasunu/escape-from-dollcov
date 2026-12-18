@@ -1080,6 +1080,17 @@ namespace Dollcov.Game
             }
         }
 
+        static readonly GUIContent s_FlowContent = new GUIContent();
+
+        /// <summary>줄 바꿈 글을 (x, y) 에 너비 w 로 쓰고 다음 줄이 시작할 y 를 돌려준다. bottom 아래로는 쓰지 않는다.</summary>
+        static float FlowLabel(float x, float y, float w, float bottom, string text, GUIStyle style)
+        {
+            s_FlowContent.text = text;
+            float h = Mathf.Min(style.CalcHeight(s_FlowContent, w), Mathf.Max(0f, bottom - y));
+            if (h > 0f) GUI.Label(new Rect(x, y, w, h), text, style);
+            return y + h + 3f;
+        }
+
         /// <summary>동료 인형 탭: 합류, 대화, 선물, 전용 의뢰.</summary>
         void DrawCompanions(float W, float H)
         {
@@ -1113,7 +1124,7 @@ namespace Dollcov.Game
             var r = new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20);
             UiStyle.PanelBox(r, $"동료 인형  {CompanionLogic.JoinedCount(P)} / {CompanionDatabase.All.Count}명  (대화·선물은 출격마다 한 번 · 창고에서 우클릭해 선물 · 지원 최대 {CompanionLogic.SupporterLimit(P)}명)");
             var list = CompanionDatabase.All;
-            float rh = 196;
+            float rh = 224;
             var talks = CompanionLogic.AvailableTalks(P);
             float top = (talks.Count > 0 ? 44 + talks.Count * 46 : 0) + (m_PairShown != null ? 30 + m_PairShown.Length * 26 : 0);
             var view = new Rect(r.x + 10, r.y + 44, r.width - 20, r.height - 54);
@@ -1198,14 +1209,16 @@ namespace Dollcov.Game
                         ? $"<color=#9e9>출격 지원: {support}</color>" : $"<color=#888>신뢰도 {CompanionLogic.SupportLevel}단계부터 출격 지원: {support}</color>";
                     var liked = new List<string>();
                     foreach (var id in c.LikedGifts) { var d = ItemDatabase.Get(id); if (d != null) liked.Add(d.Name); }
-                    GUI.Label(new Rect(row.x + 14, row.y + 114, row.width - 220, 24), supportText + "  <color=#aaa>좋아하는 것: " + string.Join(", ", liked) + "</color>", UiStyle.Tiny);
+                    // 지원·한마디·전용 의뢰 글은 길면 줄을 바꿔 아래로 이어 쓴다 (줄 높이를 재서 다음 줄 자리를 정함)
+                    float tw = row.width - 220, ty = row.y + 112, tEnd = row.yMax - 4;
+                    ty = FlowLabel(row.x + 14, ty, tw, tEnd, supportText + "  <color=#aaa>좋아하는 것: " + string.Join(", ", liked) + "</color>", UiStyle.TinyWrap);
                     if (m_CompanionLine.TryGetValue(c.Id, out var said) && !string.IsNullOrEmpty(said))
-                        GUI.Label(new Rect(row.x + 14, row.y + 138, row.width - 220, 24), $"<color=#f0e0b0>{c.Name}: “{said}”</color>", UiStyle.Small);
+                        ty = FlowLabel(row.x + 14, ty, tw, tEnd, $"<color=#f0e0b0>{c.Name}: “{said}”</color>", UiStyle.Small);
                     if (CompanionLogic.StoryOpen(P, c))
-                        GUI.Label(new Rect(row.x + 14, row.y + 162, row.width - 220, 24),
-                            $"<color=#e8c860>전용 의뢰 「{c.StoryTitle}」</color> <color=#ccc>{c.StoryText}</color> " + CostText(c.StoryItems), UiStyle.Tiny);
+                        FlowLabel(row.x + 14, ty, tw, tEnd,
+                            $"<color=#e8c860>전용 의뢰 「{c.StoryTitle}」</color> <color=#ccc>{c.StoryText}</color> " + CostText(c.StoryItems), UiStyle.TinyWrap);
                     else if (st.StoryDone)
-                        GUI.Label(new Rect(row.x + 14, row.y + 162, row.width - 220, 24), $"<color=#9e9>전용 의뢰 「{c.StoryTitle}」 완료</color>", UiStyle.Tiny);
+                        FlowLabel(row.x + 14, ty, tw, tEnd, $"<color=#9e9>전용 의뢰 「{c.StoryTitle}」 완료</color>", UiStyle.TinyWrap);
 
                     if (CompanionLogic.CanSupport(P, c))
                     {
