@@ -32,6 +32,8 @@ namespace Dollcov.Game
         float m_AimW, m_RunW, m_LegYaw, m_PhaseDir = 1f, m_Stride;
         float m_Lean, m_Twist;
         bool m_LongGun;
+        bool m_Healing;
+        float m_HealW;
         /// <summary>총 기준: 오른손바닥 가운데 자리, 왼손바닥 가운데 자리, 개머리 길이.</summary>
         Vector3 m_GripR, m_GripL;
         float m_StockLen;
@@ -87,7 +89,8 @@ namespace Dollcov.Game
             float amount = Mathf.Clamp01(v / 0.6f);
             m_Crouch = Mathf.MoveTowards(m_Crouch, m_CrouchTarget, dt * 6f);
             m_RunW = Mathf.MoveTowards(m_RunW, Mathf.Clamp01((v - 4.2f) / 1.2f), dt * 4f);
-            bool ready = m_Armed && (m_AimTarget || Time.time < m_ReadyUntil);
+            bool ready = m_Armed && !m_Healing && (m_AimTarget || Time.time < m_ReadyUntil);
+            m_HealW = Mathf.MoveTowards(m_HealW, m_Healing ? 1f : 0f, dt * 5f);
             m_AimW = Mathf.MoveTowards(m_AimW, ready ? 1f : 0f, dt * (ready ? 9f : 6f)); // 쏘면 조금 더 빨리 든다
             // 긴 총을 들면 오른 어깨를 뒤로 뺀다. 서 있을 땐 발도 같은 쪽으로 돌려 허리가 덜 비틀리게
             // 겨눌 때는 더 돌려(옆으로 선 자세) 왼 어깨가 앞으로 나와 앞손잡이에 손이 닿고 오른팔은 덜 접힌다
@@ -235,9 +238,20 @@ namespace Dollcov.Game
                 qL = Quaternion.Slerp(hangRot, qS, on);
             }
             var poleL = Vector3.Lerp(new Vector3(-0.2f, 0f, -1f), new Vector3(-0.6f, -0.8f, 0f), on);
+            if (m_HealW > 0.001f)
+            {
+                // 응급 처치: 총에서 왼손을 떼어 배·가슴 앞에 손바닥을 대고 붕대를 감듯 작은 원을 그린다
+                float t = Time.time * 6.5f;
+                var palm = new Vector3(0.03f + Mathf.Sin(t) * 0.035f, m_ArmBaseL.y - 0.26f + Mathf.Cos(t) * 0.025f, 0.11f * m_Sk.Width);
+                var qHeal = HandBasis(m_Spine.TransformDirection(Vector3.back), m_Spine.TransformDirection(new Vector3(1f, -0.35f, 0f)));
+                var wristHeal = m_Spine.TransformPoint(palm) - qHeal * new Vector3(0, -PalmDrop * m_HandScale * k, 0);
+                tL = Vector3.Lerp(tL, wristHeal, m_HealW);
+                qL = Quaternion.Slerp(qL, qHeal, m_HealW);
+                poleL = Vector3.Lerp(poleL, new Vector3(-0.7f, -0.6f, -0.2f), m_HealW);
+            }
             SolveArm(m_ArmL, m_ElbowL, m_WristL, tL, m_Spine.TransformDirection(poleL));
             m_WristL.rotation = LimitBend(m_ElbowL, qL);
-            SetCurl(1f, on);
+            SetCurl(1f, Mathf.Lerp(on, 0.2f, m_HealW));
         }
 
         /// <summary>손 방향: x 는 (오른손) 손등 / (왼손) 손바닥 쪽, 손가락이 가리키는 쪽이 -y.</summary>

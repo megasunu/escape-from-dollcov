@@ -274,6 +274,9 @@ namespace Dollcov.Game
         /// <summary>웅크리기 자세.</summary>
         public void SetCrouch(bool on) => m_CrouchTarget = on ? 1f : 0f;
 
+        /// <summary>응급 처치 동작: 총을 낮추고 왼손을 배·가슴 앞에 대어 감듯이 움직인다.</summary>
+        public void SetHealing(bool on) => m_Healing = on;
+
         /// <summary>근접 공격 동작.</summary>
         public void Swing() => m_Recoil = 1.6f;
 

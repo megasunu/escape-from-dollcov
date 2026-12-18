@@ -415,6 +415,7 @@ namespace Dollcov.Game
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
             Visual.SetMoveVelocity(m_Agent.velocity);
+            Visual.SetHealing(Current == State.Combat && m_Tactic == Tactic.Heal && m_HealUntil > 0f);
             Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
                 && (m_TargetVisible || m_Hunting || m_Peeking));
 
