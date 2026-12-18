@@ -45,6 +45,7 @@ namespace Dollcov.Game
         }
 
         const float MergeWindow = 0.45f, NumberLife = 0.9f;
+        readonly Dictionary<Actor, float> m_NumberTop = new Dictionary<Actor, float>();
 
         readonly List<DamageNumber> m_Numbers = new List<DamageNumber>();
 
@@ -759,7 +760,7 @@ namespace Dollcov.Game
             m_Numbers.Add(new DamageNumber
             {
                 Victim = h.Victim, World = h.Point, Text = Mathf.CeilToInt(h.Damage).ToString(), Color = col,
-                Born = now, Last = now, Total = h.Damage, Hits = 1, Lane = lane % 4,
+                Born = now, Last = now, Total = h.Damage, Hits = 1, Lane = lane,
             });
             if (m_Numbers.Count > 40) m_Numbers.RemoveAt(0);
         }
@@ -771,16 +772,23 @@ namespace Dollcov.Game
             float now = Time.time;
             for (int i = m_Numbers.Count - 1; i >= 0; i--)
                 if (now - m_Numbers[i].Last > NumberLife) m_Numbers.RemoveAt(i);
-            foreach (var n in m_Numbers)
+            // 새 숫자부터 그리며 같은 적의 더 오래된 숫자는 바로 위 숫자보다 한 줄 위에 두어 겹치지 않게 쌓는다
+            m_NumberTop.Clear();
+            for (int i = m_Numbers.Count - 1; i >= 0; i--)
             {
+                var n = m_Numbers[i];
                 // 떠오르기는 처음 맞은 때부터(최대 0.6초분), 사라지기는 마지막으로 더해진 때부터
                 float rise = Mathf.Min(now - n.Born, 0.6f);
                 float fade = now - n.Last;
                 var sp = cam.WorldToScreenPoint(n.World + Vector3.up * (0.3f + rise * 0.8f));
                 if (sp.z < 0) continue;
                 var p = new Vector2(sp.x, Screen.height - sp.y) / UiStyle.Scale;
-                p.y -= n.Lane * 24f;
-                p.x += (n.Lane & 1) == 1 ? 18f : 0f;
+                if (n.Victim != null)
+                {
+                    if (m_NumberTop.TryGetValue(n.Victim, out float top)) p.y = Mathf.Min(p.y, top - 26f);
+                    m_NumberTop[n.Victim] = p.y;
+                }
+                p.x += (n.Lane & 1) == 1 ? 14f : 0f;
                 var c = n.Color;
                 c.a = Mathf.Clamp01(1f - (fade - 0.3f) / (NumberLife - 0.3f));
                 UiStyle.ShadowLabel(new Rect(p.x - 45, p.y - 15, 90, 30), n.Text, UiStyle.CenterLarge, c);
