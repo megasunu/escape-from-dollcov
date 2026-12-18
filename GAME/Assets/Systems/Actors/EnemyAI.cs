@@ -739,6 +739,9 @@ namespace Dollcov.Game
             if (m_Armor != null) loot.Grid.TryAdd(m_Armor);
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));
+            // 쓰지 못한 응급 처치 도구 (치료하던 중이면 뜯은 하나는 빠진다)
+            int meds = EnemyTactics.CorpseMeds(m_Meds, m_HealUntil > 0f);
+            for (int i = 0; i < meds; i++) loot.Grid.TryAdd(ItemDatabase.Create(EnemyTactics.MedItem));
             if (Kind == EnemyKind.Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
             if (Kind == EnemyKind.Boss)
             {

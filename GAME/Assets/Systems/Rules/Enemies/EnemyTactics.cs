@@ -65,6 +65,18 @@ namespace Dollcov.Core.Enemies
         /// <summary>엄폐 자리 겹침이 이만큼이면 그 자리는 이미 찼다고 본다.</summary>
         public const float MaxCrowd = 0.6f;
 
+        /// <summary>적이 지니고 쓰는 응급 처치 도구의 물건 번호 (쓰러지면 남은 만큼 잔해에 들어간다).</summary>
+        public const string MedItem = "med_kit";
+
+        /// <summary>
+        /// 쓰러진 적의 잔해에 남는 응급 처치 도구 수. 치료하던 중에 쓰러지면 뜯은 도구 하나는 못 쓰게 되어 빠진다.
+        /// </summary>
+        public static int CorpseMeds(int carried, bool healing)
+        {
+            int n = carried - (healing ? 1 : 0);
+            return n > 0 ? n : 0;
+        }
+
         /// <summary>지금 상황에서 할 행동을 고른다.</summary>
         public static Tactic Choose(in TacticInput s)
         {
