@@ -80,6 +80,17 @@ namespace Dollcov.Game
             cam.SnapTo(0f);
         }
 
+        /// <summary>개발용: 지금 층을 다시 만들고(가구를 바꾼 뒤 확인용) room 번째 방 문 안쪽에 선다 (음수면 그대로).</summary>
+        public void TestRebuild(int room)
+        {
+            GoTo(m_Floor, null);
+            if (room < 0 || m_Plan.Rooms.Count == 0) return;
+            var r = m_Plan.Rooms[room % m_Plan.Rooms.Count];
+            m_Walker.Teleport(new Vector3(r.DoorX, 0.05f, r.DoorZ + r.Inward * 1.2f), r.North ? 0f : 180f);
+            var f = m_Cam.FlatForward;
+            m_Cam.SnapTo(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg);
+        }
+
         void OnDestroy()
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
@@ -181,6 +192,8 @@ namespace Dollcov.Game
             var root = m_FloorRoot.transform;
             var ground = new MeshBatch();
             var props = new MeshBatch();
+            // 방 가구는 은신처 방 배경과 같은 겉면 질감 그물로 (작은 조각은 그림자를 드리우지 않음)
+            m_Furniture = new PropKit(root) { SmallCaster = 0.4f };
             float half = HideoutLayout.CorridorWidth * 0.5f;
             var p = m_Plan;
 
@@ -200,7 +213,11 @@ namespace Dollcov.Game
             bool bare = m_Floor == Floor.Basement || m_Floor == Floor.Roof;
             Retexture(ground.Bake(root, "바닥"), bare ? Surf.Concrete : Surf.Wood);
             props.Bake(root, "가구");
+            m_Furniture.Bake(new List<Mesh>());
+            m_Furniture = null;
         }
+
+        PropKit m_Furniture;
 
         /// <summary>구운 묶음의 단색 재질을 같은 색의 질감 재질로 바꾼다 (질감 셰이더가 없으면 그대로).</summary>
         static void Retexture(GameObject root, Surf s)
@@ -496,7 +513,11 @@ namespace Dollcov.Game
                     if (it.Def == null) continue;
                     HideoutLayout.CellCenter(r, it.X, it.Y, it.Width, it.Height, out float fx, out float fz);
                     var frame = HideoutProps.MakeFrame(new Vector3(fx, 0, fz), fwd, it.Width * HideoutLayout.Cell, it.Height * HideoutLayout.Cell);
-                    if (it.Def.Decor != null) HideoutProps.Furniture(props, it.Def, frame);
+                    if (it.Def.Decor != null)
+                    {
+                        m_Furniture.At(frame.Origin);
+                        HideoutProps.Furniture(m_Furniture, props, it.Def, frame);
+                    }
                     else if (it.Def.IsRelic) HideoutProps.Relic(props, it.Def, frame, room.Kind == RoomKind.Display);
                 }
             }
