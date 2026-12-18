@@ -237,6 +237,33 @@ namespace Dollcov.Game
         /// 해 그림자 손보기 재기: "cascades=N"(단계 나눔 수), "sdist=N"(그림자 거리 m), "sres=N"(해 그림자 지도 크기),
         /// "cast:이름=0"(지역 바로 밑 그 이름 물체들이 그림자를 드리우지 않게, 이름 actors 는 인형들).
         /// </summary>
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 1층 방을 모두 되찾은 상태로 하고 모든 가구를 방마다 들어가는 만큼 놓은 뒤,
+        /// 걸어 다니는 은신처 중이면 그 층을 다시 만들고 값 번째 방 문 안쪽에 선다 (가구 모양 확인용, 저장 파일도 바뀐다).
+        /// </summary>
+        public void TestFurnish(string room)
+        {
+            if (!int.TryParse(room, out int roomIndex)) roomIndex = 0;
+            if (Profile == null) return;
+            var decor = new System.Collections.Generic.List<Dollcov.Core.Items.ItemDefinition>();
+            foreach (var d in Dollcov.Core.Items.ItemDatabase.All) if (d.Decor != null) decor.Add(d);
+            int next = 0;
+            foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms)
+            {
+                if (r.Floor != Dollcov.Core.Progress.Floor.Ground) continue;
+                Profile.RestoredRooms.Add(r.Id);
+                var g = Dollcov.Core.Progress.DwellingLogic.GridOf(Profile, r);
+                // 큰 것부터 넣어 방마다 여러 종류가 보이게
+                for (int tries = 0; tries < decor.Count; tries++)
+                {
+                    var d = decor[(next + tries) % decor.Count];
+                    if (g.TryAdd(new Dollcov.Core.Items.ItemInstance(d))) { next = (next + tries + 1) % decor.Count; tries = -1; }
+                    if (g.Items.Count >= 12) break;
+                }
+            }
+            if (m_Walk != null) m_Walk.TestRebuild(roomIndex);
+        }
+
         public void TestToggle(string spec)
         {
             if (string.IsNullOrEmpty(spec)) return;
