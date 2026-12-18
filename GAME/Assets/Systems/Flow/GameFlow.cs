@@ -226,12 +226,16 @@ namespace Dollcov.Game
             new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Renderer>>();
         readonly System.Collections.Generic.List<Light> m_TestLights = new System.Collections.Generic.List<Light>();
         readonly System.Collections.Generic.List<(Light l, LightShadows s)> m_TestShadowed = new System.Collections.Generic.List<(Light, LightShadows)>();
+        readonly System.Collections.Generic.List<(Renderer r, UnityEngine.Rendering.ShadowCastingMode m)> m_TestCasters =
+            new System.Collections.Generic.List<(Renderer, UnityEngine.Rendering.ShadowCastingMode)>();
 
         /// <summary>
         /// 개발용 (화면 찍기 도구의 프레임 점검): 그리기 항목을 잠시 끄고 켜서 어디에 시간이 드는지 잰다.
         /// "이름=0" 은 끄기, "이름=1" 은 다시 켜기, 쉼표로 여럿. 이름: shadow(해 그림자), aa(다중 표본), lights(해 말고 모든 조명),
         /// pointshadow(점 조명 그림자), props(소품), actors(인형들), fx(효과), world(지역 전체), hud(화면 표시판·은신처 화면),
         /// room(은신처 방), doll(은신처 미리보기 인형). "reset" 은 모두 되돌린다.
+        /// 해 그림자 손보기 재기: "cascades=N"(단계 나눔 수), "sdist=N"(그림자 거리 m), "sres=N"(해 그림자 지도 크기),
+        /// "cast:이름=0"(지역 바로 밑 그 이름 물체들이 그림자를 드리우지 않게, 이름 actors 는 인형들).
         /// </summary>
         public void TestToggle(string spec)
         {
@@ -251,7 +255,54 @@ namespace Dollcov.Game
                     if (m_Hideout != null && m_Title == null) m_Hideout.HideUi = false;
                     foreach (var (l, sh) in m_TestShadowed) if (l != null) l.shadows = sh;
                     m_TestShadowed.Clear();
+                    foreach (var (r, m) in m_TestCasters) if (r != null) r.shadowCastingMode = m;
+                    m_TestCasters.Clear();
                     SceneLighting.ApplyQuality();
+                    continue;
+                }
+                int.TryParse(kv.Length > 1 ? kv[1].Trim() : "", out int num);
+                if (name == "cascades") { QualitySettings.shadowCascades = num; continue; }
+                if (name == "sdist") { QualitySettings.shadowDistance = num; continue; }
+                if (name == "sres") { if (m_Sun != null) m_Sun.shadowCustomResolution = num; continue; }
+                if (name == "casters")
+                {
+                    // 지역 바로 밑 물체마다 그림자를 드리우는 그물 수와 삼각형 수를 기록에 남긴다
+                    var sum = new System.Collections.Generic.Dictionary<string, (int n, long tris)>();
+                    void Count(string label, Transform t)
+                    {
+                        sum.TryGetValue(label, out var v);
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                        {
+                            if (!r.enabled || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) continue;
+                            Mesh m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                            if (m == null) continue;
+                            v.n++;
+                            for (int i = 0; i < m.subMeshCount; i++) v.tris += m.GetIndexCount(i) / 3;
+                        }
+                        sum[label] = v;
+                    }
+                    if (RaidWorld.Current != null) foreach (Transform c in RaidWorld.Current.transform) Count(c.name, c);
+                    foreach (var a in Actor.All) if (a != null) Count("인형", a.transform);
+                    var sb = new System.Text.StringBuilder("돌코프 그림자 드리우는 것:");
+                    foreach (var kvp in sum) if (kvp.Value.n > 0) sb.Append($" {kvp.Key} {kvp.Value.n}개 {kvp.Value.tris / 1000}천,");
+                    Debug.Log(sb.ToString());
+                    continue;
+                }
+                if (name.StartsWith("cast:"))
+                {
+                    string target = name.Substring(5);
+                    void Off(Transform t)
+                    {
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On)
+                            {
+                                m_TestCasters.Add((r, r.shadowCastingMode));
+                                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            }
+                    }
+                    if (target == "actors") { foreach (var a in Actor.All) if (a != null) Off(a.transform); }
+                    else if (RaidWorld.Current != null)
+                        foreach (Transform c in RaidWorld.Current.transform) if (c.name == target) Off(c);
                     continue;
                 }
                 switch (name)
