@@ -138,7 +138,7 @@ namespace Dollcov.Game
         {
             var t = transform;
             m_Look = GroundLook.For(Map);
-            m_Kit = new PropKit(t);
+            m_Kit = new PropKit(t) { SmallCaster = 0.4f };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
             var concrete = m_Look.Concrete;
