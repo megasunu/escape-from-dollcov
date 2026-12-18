@@ -264,6 +264,22 @@ namespace Dollcov.Game
             if (m_Walk != null) m_Walk.TestRebuild(roomIndex);
         }
 
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 모든 동료를 합류시키고 신뢰도를 끝까지 올려 전용 의뢰가 열린 상태로 한다
+        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다).
+        /// </summary>
+        public void TestCompanions(string _)
+        {
+            if (Profile == null) return;
+            int max = Dollcov.Core.Progress.CompanionLogic.TrustSteps[Dollcov.Core.Progress.CompanionLogic.MaxTrustLevel];
+            foreach (var c in Dollcov.Core.Progress.CompanionDatabase.All)
+            {
+                var st = Dollcov.Core.Progress.CompanionLogic.StateOf(Profile, c.Id);
+                st.Joined = true;
+                st.Trust = max;
+            }
+        }
+
         public void TestToggle(string spec)
         {
             if (string.IsNullOrEmpty(spec)) return;
