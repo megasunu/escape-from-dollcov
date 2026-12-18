@@ -184,7 +184,8 @@ namespace Dollcov.Game
                 lowPos = new Vector3(0.06f * m_Sk.Width, sh.y - 0.14f - 0.03f * m_RunW + bob, 0.13f);
                 // 견착: 개머리 끝이 오른 어깨 안쪽 가슴 앞면(어깨 오목한 곳)에 닿는다.
                 // 예전엔 어깨 관절보다 뒤(몸속)에 대어 손잡이가 어깨에 너무 가까워 오른 팔꿈치가 많이 접혔다
-                var butt = new Vector3(sh.x * 0.52f, sh.y - 0.06f, sh.z + 0.02f);
+                // 개머리를 조금 바깥·아래(어깨 오목한 곳 바깥쪽)에 대어 손잡이를 어깨에서 더 멀리 둔다 (팔 길이는 그대로)
+                var butt = new Vector3(sh.x * 0.62f, sh.y - 0.07f, sh.z + 0.02f);
                 aimPos = butt + aimRot * new Vector3(0, -0.015f, m_StockLen);
             }
             else
@@ -210,7 +211,8 @@ namespace Dollcov.Game
             // 오른손: 손잡이를 쥔다. 팔꿈치는 아래 바깥으로
             var qR = RightGrip(gRot);
             var tR = gun.TransformPoint(m_GripR) - qR * new Vector3(0, -PalmDrop * m_HandScale * k, 0);
-            m_ArmR.localPosition = m_ArmBaseR + new Vector3(-0.01f, 0, 0.015f) * w;
+            // 긴 총을 겨누면 오른 어깨를 살짝 뒤·위로 젖힌다(견착한 어깨). 손잡이와 어깨 사이가 벌어져 팔꿈치가 덜 접힌다
+            m_ArmR.localPosition = m_ArmBaseR + (m_LongGun ? new Vector3(0f, 0.008f, -0.025f) : new Vector3(-0.01f, 0, 0.015f)) * w;
             var poleR = Vector3.Lerp(m_LongGun ? new Vector3(0.6f, -0.8f, -0.3f) : new Vector3(0.25f, 0f, -1f), m_LongGun ? new Vector3(0.85f, -0.5f, -0.1f) : new Vector3(0.75f, -0.65f, -0.1f), w);
             SolveArm(m_ArmR, m_ElbowR, m_WristR, tR, m_Spine.TransformDirection(poleR));
             m_WristR.rotation = LimitBend(m_ElbowR, qR);
@@ -218,7 +220,7 @@ namespace Dollcov.Game
             // 왼손: 긴 총은 앞손잡이 밑을 받치고, 권총은 겨눌 때만 오른손을 감싼다
             float on = m_LongGun ? 1f : w;
             // 긴 총을 겨누면 왼 어깨를 앞으로 내밀어 앞손잡이까지 팔이 닿게 한다
-            m_ArmL.localPosition = m_ArmBaseL + new Vector3(0.02f, 0, 0.03f) * on + (m_LongGun ? new Vector3(0.01f, -0.01f, 0.03f) * w : Vector3.zero);
+            m_ArmL.localPosition = m_ArmBaseL + new Vector3(0.02f, 0, 0.03f) * on + (m_LongGun ? new Vector3(0.015f, -0.01f, 0.045f) * w : Vector3.zero);
             var qS = m_LongGun ? LeftUnder(gRot) : LeftWrap(gRot);
             var tS = gun.TransformPoint(m_GripL) - qS * new Vector3(0, -PalmDrop * m_HandScale * k, 0);
             Vector3 tL = tS;
