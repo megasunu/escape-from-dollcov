@@ -383,12 +383,24 @@ namespace Dollcov.Game
 
         // ── 매 프레임 ────────────────────────────
 
+        /// <summary>개발용 (화면 찍기 도구): 싸우지 않고 그 자리에 웅크려 응급 처치 동작만 되풀이한다.</summary>
+        public bool TestHealPose;
+
         void Update()
         {
             if (IsDead) return;
             float dt = Time.deltaTime;
             Health.Tick(dt);
             if (Health.IsDead) { CheckDeathFromTick(); return; }
+            if (TestHealPose)
+            {
+                if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
+                Visual.SetMoveVelocity(Vector3.zero);
+                Visual.SetCrouch(true);
+                Visual.SetAiming(false);
+                Visual.SetHealing(true);
+                return;
+            }
 
             if (Time.time >= m_NextThink)
             {

@@ -144,6 +144,10 @@ for (let i = 0; i < 4; i++) FURNISH_STEPS.push(['furnish', i], ['wait', 3500], [
 const MATES_STEPS = [['click', 241, 376], ['wait', 4000], ['mates'], ['click', 719, 29], ['wait', 2500], ['shot', 'mates_1'],
   ['wheelat', 820, 700, 1200], ['wait', 800], ['shot', 'mates_2'], ['wheelat', 820, 700, 1200], ['wait', 800], ['shot', 'mates_3'], ['click', 881, 29], ['wait', 2500], ['shot', 'mates_4_looks']];
 
+// 적 응급 처치 동작 (heal): 출격해 주인공 가까이에 치료 동작만 하는 적(개발용 TestSpawnEnemy 의 "치료")을 세우고 가까이서 찍는다.
+const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
+  ['spawn', 0.56, 0.42, '치료'], ['zoom', 9], ['wait', 2500], ['shot', 'heal_1'], ['wait', 400], ['shot', 'heal_2'], ['wait', 400], ['shot', 'heal_3']];
+
 // 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
 // 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).
 const FIGHT_STEPS = [
@@ -404,7 +408,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
