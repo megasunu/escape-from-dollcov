@@ -12,7 +12,7 @@ namespace Dollcov.Game
         public const float RefHeight = 1080f;
 
         public static readonly Color Accent = new Color(0.98f, 0.62f, 0.75f);
-        public static readonly Color Panel = new Color(0.07f, 0.075f, 0.09f, 0.88f);
+        public static readonly Color Panel = new Color(0.07f, 0.075f, 0.09f, 0.94f);
         public static readonly Color PanelLight = new Color(0.14f, 0.15f, 0.18f, 0.92f);
         public static readonly Color Cell = new Color(0.16f, 0.17f, 0.2f, 0.9f);
         public static readonly Color Good = new Color(0.5f, 0.95f, 0.55f);
