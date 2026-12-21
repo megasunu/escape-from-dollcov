@@ -746,7 +746,7 @@ namespace Dollcov.Game
             aim += Random.insideUnitSphere * errMeters;
 
             Vector3 origin = transform.position + Vector3.up * PlayerController.GunHeight;
-            Ballistics.Fire(this, origin, aim, s, 1f, m_DamageMul, new Color(1f, 0.5f, 0.4f, 0.9f), null);
+            Ballistics.Fire(this, origin, aim, s, m_Gun.HeatSpreadMul, m_DamageMul, new Color(1f, 0.5f, 0.4f, 0.9f), null);
             Fx.FireWeapon(Visual, false);
             Sfx.Gunshot(Visual, Visual.Muzzle.position, false, s.FireInterval);
             Visual.Kick(Visual.GunPower);

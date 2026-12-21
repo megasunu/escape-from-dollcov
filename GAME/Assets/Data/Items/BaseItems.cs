@@ -54,122 +54,122 @@ namespace Dollcov.Data
                 Width = 2, Height = 1, BasePrice = 6000, LootWeight = 16, Color = 0x5A5E64,
                 Description = "값싼 반자동 권총. 위력과 탄창이 작지만 어디서나 구한다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.HG, Damage = 24, FireInterval = 0.18f, MagazineSize = 12, ReloadTime = 1.6f,
-                    Spread = 3, Range = 40, Automatic = false, Penetration = 0.08f, NoiseRadius = 40, AmmoId = "ammo_9" } });
+                    Accuracy = 41, Range = 40, Automatic = false, Penetration = 0.08f, NoiseRadius = 40, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_hg_t2", Name = "2T권총", ShortName = "2T권총", Category = ItemCategory.Weapon,
                 Width = 2, Height = 1, BasePrice = 12000, LootWeight = 9, Color = 0x4A5260, Tier = ItemTier.T2,
                 Description = "손질이 잘 된 반자동 권총. 정확하고 재장전이 빠르다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.HG, Damage = 28, FireInterval = 0.15f, MagazineSize = 15, ReloadTime = 1.45f,
-                    Spread = 2.4f, Range = 47, Automatic = false, Penetration = 0.12f, NoiseRadius = 38, AmmoId = "ammo_9" } });
+                    Accuracy = 46, Range = 47, Automatic = false, Penetration = 0.12f, NoiseRadius = 38, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_hg_t3", Name = "3T권총", ShortName = "3T권총", Category = ItemCategory.Weapon,
                 Width = 2, Height = 1, BasePrice = 20000, LootWeight = 4, Color = 0x3A4458, Tier = ItemTier.T3,
                 Description = "고급 반자동 권총. 권총 가운데 가장 정확하고 관통력도 낫다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.HG, Damage = 33, FireInterval = 0.14f, MagazineSize = 17, ReloadTime = 1.3f,
-                    Spread = 1.9f, Range = 52, Automatic = false, Penetration = 0.18f, NoiseRadius = 36, AmmoId = "ammo_9" } });
+                    Accuracy = 51, Range = 52, Automatic = false, Penetration = 0.18f, NoiseRadius = 36, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_smg_t1", Name = "1T기관단총", ShortName = "1T기관단총", Category = ItemCategory.Weapon,
                 Width = 3, Height = 2, BasePrice = 15000, LootWeight = 10, Color = 0x4C5258,
                 Description = "막 만든 기관단총. 많이 튀지만 가까이서는 쓸 만하다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.SMG, Damage = 20, FireInterval = 0.085f, MagazineSize = 25, ReloadTime = 2.3f,
-                    Spread = 4.8f, Range = 45, Automatic = true, Penetration = 0.12f, NoiseRadius = 50, AmmoId = "ammo_9" } });
+                    Accuracy = 31, Range = 45, Automatic = true, Penetration = 0.12f, NoiseRadius = 50, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_smg_t2", Name = "2T기관단총", ShortName = "2T기관단총", Category = ItemCategory.Weapon,
                 Width = 3, Height = 2, BasePrice = 26000, LootWeight = 6, Color = 0x40485A, Tier = ItemTier.T2,
                 Description = "연사가 빠른 기관단총. 실내 근접전에 강하다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.SMG, Damage = 23, FireInterval = 0.072f, MagazineSize = 30, ReloadTime = 2,
-                    Spread = 4, Range = 52, Automatic = true, Penetration = 0.17f, NoiseRadius = 48, AmmoId = "ammo_9" } });
+                    Accuracy = 35, Range = 52, Automatic = true, Penetration = 0.17f, NoiseRadius = 48, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_smg_t3", Name = "3T기관단총", ShortName = "3T기관단총", Category = ItemCategory.Weapon,
                 Width = 3, Height = 2, BasePrice = 40000, LootWeight = 3, Color = 0x343E58, Tier = ItemTier.T3,
                 Description = "정교한 기관단총. 빠른 연사에도 탄이 잘 모인다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SMG, Damage = 26, FireInterval = 0.065f, MagazineSize = 35, ReloadTime = 1.8f,
-                    Spread = 3.3f, Range = 58, Automatic = true, Penetration = 0.22f, NoiseRadius = 45, AmmoId = "ammo_9" } });
+                    Accuracy = 39, Range = 58, Automatic = true, Penetration = 0.22f, NoiseRadius = 45, AmmoId = "ammo_9" } });
             R(new ItemDefinition { Id = "wpn_mg_t1", Name = "1T기관총", ShortName = "1T기관총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 2, BasePrice = 60000, LootWeight = 3, Color = 0x3A3C36, Weight = 8.5f,
                 Description = "낡은 경기관총. 무겁고 재장전이 매우 느리지만 오래 쏜다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.MG, Damage = 30, FireInterval = 0.095f, MagazineSize = 60, ReloadTime = 6,
-                    Spread = 4, Range = 68, Automatic = true, Penetration = 0.38f, NoiseRadius = 88, AmmoId = "ammo_556" } });
+                    Accuracy = 35, Range = 68, Automatic = true, Penetration = 0.38f, NoiseRadius = 88, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_mg_t2", Name = "2T기관총", ShortName = "2T기관총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 2, BasePrice = 90000, LootWeight = 2, Color = 0x30322C, Tier = ItemTier.T2, Weight = 9f,
                 Description = "믿을 만한 경기관총. 큰 탄통으로 적을 묶어 둔다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.MG, Damage = 34, FireInterval = 0.085f, MagazineSize = 75, ReloadTime = 5.5f,
-                    Spread = 3.4f, Range = 76, Automatic = true, Penetration = 0.45f, NoiseRadius = 86, AmmoId = "ammo_556" } });
+                    Accuracy = 38, Range = 76, Automatic = true, Penetration = 0.45f, NoiseRadius = 86, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_mg_t3", Name = "3T기관총", ShortName = "3T기관총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 2, BasePrice = 130000, LootWeight = 1, Color = 0x26281F, Tier = ItemTier.T3, Weight = 10f,
                 Description = "탄통 100발의 기관총. 쉬지 않고 쏟아붓는다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.MG, Damage = 38, FireInterval = 0.075f, MagazineSize = 100, ReloadTime = 5,
-                    Spread = 2.8f, Range = 85, Automatic = true, Penetration = 0.52f, NoiseRadius = 85, AmmoId = "ammo_556" } });
+                    Accuracy = 43, Range = 85, Automatic = true, Penetration = 0.52f, NoiseRadius = 85, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_ar_t1", Name = "1T돌격소총", ShortName = "1T돌격소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 36000, LootWeight = 6, Color = 0x464A40,
                 Description = "흔한 자동 소총. 거칠지만 방탄복을 어느 정도 뚫는다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.AR, Damage = 32, FireInterval = 0.11f, MagazineSize = 30, ReloadTime = 2.7f,
-                    Spread = 2.8f, Range = 70, Automatic = true, Penetration = 0.38f, NoiseRadius = 72, AmmoId = "ammo_556" } });
+                    Accuracy = 43, Range = 70, Automatic = true, Penetration = 0.38f, NoiseRadius = 72, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_ar_t2", Name = "2T돌격소총", ShortName = "2T돌격소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 54000, LootWeight = 4, Color = 0x3A4036, Tier = ItemTier.T2,
                 Description = "균형 잡힌 돌격소총. 거리와 연사를 고루 갖췄다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.AR, Damage = 36, FireInterval = 0.095f, MagazineSize = 30, ReloadTime = 2.4f,
-                    Spread = 2.1f, Range = 82, Automatic = true, Penetration = 0.46f, NoiseRadius = 70, AmmoId = "ammo_556" } });
+                    Accuracy = 49, Range = 82, Automatic = true, Penetration = 0.46f, NoiseRadius = 70, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_ar_t3", Name = "3T돌격소총", ShortName = "3T돌격소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 80000, LootWeight = 2, Color = 0x2E362C, Tier = ItemTier.T3,
                 Description = "최고급 돌격소총. 정확하고 관통력이 뛰어나다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.AR, Damage = 40, FireInterval = 0.085f, MagazineSize = 35, ReloadTime = 2.2f,
-                    Spread = 1.6f, Range = 92, Automatic = true, Penetration = 0.55f, NoiseRadius = 68, AmmoId = "ammo_556" } });
+                    Accuracy = 55, Range = 92, Automatic = true, Penetration = 0.55f, NoiseRadius = 68, AmmoId = "ammo_556" } });
             R(new ItemDefinition { Id = "wpn_rf_t1", Name = "1T소총", ShortName = "1T소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 42000, LootWeight = 5, Color = 0x5A4A36,
                 Description = "7.62밀리 반자동 소총. 한 발이 돌격소총보다 훨씬 세다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.RF, Damage = 48, FireInterval = 0.2f, MagazineSize = 10, ReloadTime = 2.9f,
-                    Spread = 1.8f, Range = 95, Automatic = false, Penetration = 0.55f, NoiseRadius = 82, AmmoId = "ammo_762" } });
+                    Accuracy = 52, Range = 95, Automatic = false, Penetration = 0.55f, NoiseRadius = 82, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_rf_t2", Name = "2T소총", ShortName = "2T소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 62000, LootWeight = 3, Color = 0x4E4230, Tier = ItemTier.T2,
                 Description = "7.62밀리 자동 소총. 반동이 크지만 연사로도 강하다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.RF, Damage = 52, FireInterval = 0.13f, MagazineSize = 20, ReloadTime = 2.8f,
-                    Spread = 2.6f, Range = 100, Automatic = true, Penetration = 0.6f, NoiseRadius = 82, AmmoId = "ammo_762" } });
+                    Accuracy = 44, Range = 100, Automatic = true, Penetration = 0.6f, NoiseRadius = 82, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_rf_t3", Name = "3T소총", ShortName = "3T소총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 2, BasePrice = 88000, LootWeight = 1, Color = 0x42382A, Tier = ItemTier.T3,
                 Description = "최고급 7.62밀리 전투 소총. 멀리서도 연사로 방탄복을 뚫는다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.RF, Damage = 56, FireInterval = 0.115f, MagazineSize = 25, ReloadTime = 2.6f,
-                    Spread = 2.1f, Range = 108, Automatic = true, Penetration = 0.68f, NoiseRadius = 80, AmmoId = "ammo_762" } });
+                    Accuracy = 49, Range = 108, Automatic = true, Penetration = 0.68f, NoiseRadius = 80, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_sr_t1", Name = "1T저격소총", ShortName = "1T저격소총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 45000, LootWeight = 4, Color = 0x5E4A34,
                 Description = "한 발씩 장전하는 저격소총. 느리지만 한 방이 매우 강하다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SR, Damage = 100, FireInterval = 1.35f, MagazineSize = 5, ReloadTime = 3.6f,
-                    Spread = 0.45f, Range = 120, Automatic = false, Penetration = 0.7f, NoiseRadius = 92, AmmoId = "ammo_762" } });
+                    Accuracy = 82, Range = 120, Automatic = false, Penetration = 0.7f, NoiseRadius = 92, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_sr_t2", Name = "2T저격소총", ShortName = "2T저격소총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 68000, LootWeight = 2, Color = 0x52402E, Tier = ItemTier.T2,
                 Description = "정밀한 저격소총. 먼 적도 한 발로 쓰러뜨린다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SR, Damage = 118, FireInterval = 1.2f, MagazineSize = 5, ReloadTime = 3.3f,
-                    Spread = 0.32f, Range = 135, Automatic = false, Penetration = 0.78f, NoiseRadius = 90, AmmoId = "ammo_762" } });
+                    Accuracy = 89, Range = 135, Automatic = false, Penetration = 0.78f, NoiseRadius = 90, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_sr_t3", Name = "3T저격소총", ShortName = "3T저격소총", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 110000, LootWeight = 1, Color = 0x463626, Tier = ItemTier.T3,
                 Description = "최고급 저격소총. 거의 모든 방어구를 뚫고 가장 멀리 닿는다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SR, Damage = 140, FireInterval = 1.05f, MagazineSize = 7, ReloadTime = 3,
-                    Spread = 0.22f, Range = 150, Automatic = false, Penetration = 0.86f, NoiseRadius = 88, AmmoId = "ammo_762" } });
+                    Accuracy = 98, Range = 150, Automatic = false, Penetration = 0.86f, NoiseRadius = 88, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_dmr_t1", Name = "1T지정사수소총", ShortName = "1T지정사수", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 50000, LootWeight = 4, Color = 0x3C4238,
                 Description = "반자동 지정사수소총. 먼 적을 두세 발로 쓰러뜨린다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.DMR, Damage = 62, FireInterval = 0.42f, MagazineSize = 10, ReloadTime = 3,
-                    Spread = 0.8f, Range = 100, Automatic = false, Penetration = 0.58f, NoiseRadius = 86, AmmoId = "ammo_762" } });
+                    Accuracy = 70, Range = 100, Automatic = false, Penetration = 0.58f, NoiseRadius = 86, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_dmr_t2", Name = "2T지정사수소총", ShortName = "2T지정사수", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 72000, LootWeight = 2, Color = 0x343A30, Tier = ItemTier.T2,
                 Description = "정확한 지정사수소총. 빠른 반자동 사격으로 먼 거리를 다룬다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.DMR, Damage = 70, FireInterval = 0.38f, MagazineSize = 15, ReloadTime = 2.8f,
-                    Spread = 0.6f, Range = 112, Automatic = false, Penetration = 0.65f, NoiseRadius = 85, AmmoId = "ammo_762" } });
+                    Accuracy = 76, Range = 112, Automatic = false, Penetration = 0.65f, NoiseRadius = 85, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_dmr_t3", Name = "3T지정사수소총", ShortName = "3T지정사수", Category = ItemCategory.Weapon,
                 Width = 5, Height = 1, BasePrice = 100000, LootWeight = 1, Color = 0x2A3026, Tier = ItemTier.T3,
                 Description = "최고급 지정사수소총. 저격소총에 가까운 위력을 빠르게 쏜다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.DMR, Damage = 78, FireInterval = 0.33f, MagazineSize = 20, ReloadTime = 2.6f,
-                    Spread = 0.45f, Range = 122, Automatic = false, Penetration = 0.72f, NoiseRadius = 84, AmmoId = "ammo_762" } });
+                    Accuracy = 82, Range = 122, Automatic = false, Penetration = 0.72f, NoiseRadius = 84, AmmoId = "ammo_762" } });
             R(new ItemDefinition { Id = "wpn_sg_t1", Name = "1T산탄총", ShortName = "1T산탄총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 1, BasePrice = 13000, LootWeight = 10, Color = 0x64483A,
                 Description = "총열과 개머리를 짧게 자른 낡은 펌프식 산탄총. 보조무기로 차고 다닌다. 탄이 넓게 퍼지고 장전이 느리다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Secondary, Class = WeaponClass.SG, Damage = 13, FireInterval = 0.95f, MagazineSize = 4, ReloadTime = 3.3f,
-                    Spread = 9.5f, Range = 26, Automatic = false, Pellets = 8, Penetration = 0.04f, NoiseRadius = 62, AmmoId = "ammo_12g" } });
+                    Accuracy = 16, Range = 26, Automatic = false, Pellets = 8, Penetration = 0.04f, NoiseRadius = 62, AmmoId = "ammo_12g" } });
             R(new ItemDefinition { Id = "wpn_sg_t2", Name = "2T산탄총", ShortName = "2T산탄총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 1, BasePrice = 23000, LootWeight = 6, Color = 0x5A4030, Tier = ItemTier.T2,
                 Description = "믿을 만한 펌프식 산탄총. 한 방에 산탄 8발이 퍼진다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SG, Damage = 15, FireInterval = 0.75f, MagazineSize = 6, ReloadTime = 3,
-                    Spread = 8, Range = 32, Automatic = false, Pellets = 8, Penetration = 0.06f, NoiseRadius = 60, AmmoId = "ammo_12g" } });
+                    Accuracy = 20, Range = 32, Automatic = false, Pellets = 8, Penetration = 0.06f, NoiseRadius = 60, AmmoId = "ammo_12g" } });
             R(new ItemDefinition { Id = "wpn_sg_t3", Name = "3T산탄총", ShortName = "3T산탄총", Category = ItemCategory.Weapon,
                 Width = 4, Height = 1, BasePrice = 36000, LootWeight = 3, Color = 0x4E3828, Tier = ItemTier.T3,
                 Description = "반자동 산탄총. 펌프질 없이 빠르게 연달아 쏜다.",
                 Weapon = new WeaponStats { Role = WeaponRole.Primary, Class = WeaponClass.SG, Damage = 16, FireInterval = 0.45f, MagazineSize = 8, ReloadTime = 2.8f,
-                    Spread = 7, Range = 36, Automatic = false, Pellets = 9, Penetration = 0.08f, NoiseRadius = 58, AmmoId = "ammo_12g" } });
+                    Accuracy = 23, Range = 36, Automatic = false, Pellets = 9, Penetration = 0.08f, NoiseRadius = 58, AmmoId = "ammo_12g" } });
 
             // 없앤 옛 무기 9종의 이름표 → 같은 분류의 가까운 등급 (예전 저장 파일을 읽을 때 바꿔 준다)
             ItemDatabase.RegisterRename("wpn_p9", "wpn_hg_t1");
@@ -397,28 +397,28 @@ namespace Dollcov.Data
             // 조준경
             R(new ItemDefinition { Id = "att_dot", Name = "점 조준기", ShortName = "점조준", Category = ItemCategory.Attachment,
                 BasePrice = 9000, LootWeight = 8, Color = 0x283038, Weight = 0.2f,
-                Description = "가볍고 빠른 근거리 조준기. 탄 퍼짐을 조금 줄인다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.RedDot, SpreadMul = 0.85f, AimTimeMul = 0.95f } });
+                Description = "가볍고 빠른 근거리 조준기. 명중률 +1, 명중보정 +5%.",
+                Attachment = new AttachmentStats { AccuracyFlat = 1, AccuracyBonus = 5, Slot = AttachmentSlot.Optic, Kind = AttachmentKind.RedDot, AimTimeMul = 0.95f } });
             R(new ItemDefinition { Id = "att_scope", Name = "배율 조준경", ShortName = "조준경", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 22000, LootWeight = 4, Color = 0x202830, Weight = 0.6f,
-                Description = "멀리 정확하게 쏜다. 대신 정조준이 느리고 허리 사격이 더 퍼진다. 길어서 위(부착물 4) 자리를 가린다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Classes = longGuns(),
-                    SpreadMul = 0.65f, RangeMul = 1.3f, AimTimeMul = 1.35f, HipSpreadMul = 1.2f, BlocksTop = true } });
+                Description = "멀리 정확하게 쏜다 (명중률 +3, 명중보정 +8%). 대신 정조준이 느리고 허리 사격이 더 퍼진다. 길어서 위(부착물 4) 자리를 가린다.",
+                Attachment = new AttachmentStats { AccuracyFlat = 3, AccuracyBonus = 8, Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Classes = longGuns(),
+                    RangeMul = 1.3f, AimTimeMul = 1.35f, HipSpreadMul = 1.2f, BlocksTop = true } });
 
             // 개머리판
             R(new ItemDefinition { Id = "att_stock_fixed", Name = "고정 개머리판", ShortName = "고정개머리", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 7000, LootWeight = 7, Color = 0x3A3630, Weight = 0.7f,
-                Description = "어깨에 단단히 받친다. 반동이 크게 줄지만 무겁고 정조준이 조금 느리다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = notPistol(), RecoilMul = 0.72f, AimTimeMul = 1.08f } });
+                Description = "어깨에 단단히 받친다. 명중보정 +6%, 반동이 크게 줄지만 무겁고 정조준이 조금 느리다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 6, Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = notPistol(), RecoilMul = 0.72f, AimTimeMul = 1.08f } });
             R(new ItemDefinition { Id = "att_stock_fold", Name = "접이식 개머리판", ShortName = "접이개머리", Category = ItemCategory.Attachment,
                 BasePrice = 6500, LootWeight = 7, Color = 0x403C38, Weight = 0.3f,
-                Description = "가볍고 재빨리 겨눈다. 반동은 조금만 줄인다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, RecoilMul = 0.9f, AimTimeMul = 0.85f } });
+                Description = "가볍고 재빨리 겨눈다. 반동은 조금만 줄이고, 흔들려 명중보정 -2%.",
+                Attachment = new AttachmentStats { AccuracyBonus = -2, Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, RecoilMul = 0.9f, AimTimeMul = 0.85f } });
             R(new ItemDefinition { Id = "att_stock_cheek", Name = "뺨받침 개머리판", ShortName = "뺨받침", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 9000, LootWeight = 5, Color = 0x2E2C2A, Weight = 0.9f,
-                Description = "뺨을 대고 오래 겨누는 개머리판. 정조준 사격이 정확해지지만 무겁고 허리 사격은 더 퍼진다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = longGuns(),
-                    SpreadMul = 0.88f, RecoilMul = 0.85f, AimTimeMul = 1.15f, HipSpreadMul = 1.1f } });
+                Description = "뺨을 대고 오래 겨누는 개머리판. 명중보정 +10%, 반동도 줄지만 무겁고 허리 사격은 더 퍼진다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 10, Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = longGuns(),
+                    RecoilMul = 0.85f, AimTimeMul = 1.15f, HipSpreadMul = 1.1f } });
 
             // 탄창
             R(new ItemDefinition { Id = "att_mag", Name = "확장 탄창", ShortName = "확장탄창", Category = ItemCategory.Attachment,
@@ -438,34 +438,34 @@ namespace Dollcov.Data
             // 손잡이
             R(new ItemDefinition { Id = "att_grip_rubber", Name = "고무 손잡이", ShortName = "고무손잡이", Category = ItemCategory.Attachment,
                 BasePrice = 4500, LootWeight = 8, Color = 0x2A2A2A, Weight = 0.12f,
-                Description = "미끄러지지 않게 꽉 쥔다. 반동이 줄지만 겨누는 손이 조금 굼뜨다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, RecoilMul = 0.9f, AimTimeMul = 1.04f } });
+                Description = "미끄러지지 않게 꽉 쥔다. 명중보정 +4%, 반동이 줄지만 겨누는 손이 조금 굼뜨다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 4, Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, RecoilMul = 0.9f, AimTimeMul = 1.04f } });
             R(new ItemDefinition { Id = "att_grip_slim", Name = "얇은 손잡이", ShortName = "얇은손잡이", Category = ItemCategory.Attachment,
                 BasePrice = 4500, LootWeight = 8, Color = 0x383430, Weight = 0.08f,
-                Description = "손에 감기는 얇은 손잡이. 재빨리 겨누지만 반동을 덜 잡는다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, AimTimeMul = 0.9f, RecoilMul = 1.06f } });
+                Description = "손에 감기는 얇은 손잡이. 재빨리 겨누지만 반동을 덜 잡고 명중보정 -3%.",
+                Attachment = new AttachmentStats { AccuracyBonus = -3, Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, AimTimeMul = 0.9f, RecoilMul = 1.06f } });
 
             // 총열
             R(new ItemDefinition { Id = "att_barrel_short", Name = "짧은 총열", ShortName = "짧은총열", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 8000, LootWeight = 6, Color = 0x3C3C40, Weight = 0.35f,
-                Description = "다루기 쉬운 짧은 총열. 정조준이 빠르지만 사거리·위력이 줄고 소리가 커진다. 하부 무기·총검·양각대를 달 수 없다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.ShortBarrel,
-                    RangeMul = 0.8f, DamageMul = 0.95f, NoiseMul = 1.12f, AimTimeMul = 0.85f, SpreadMul = 1.08f } });
+                Description = "다루기 쉬운 짧은 총열. 정조준이 빠르지만 명중률 -4, 사거리·위력이 줄고 소리가 커지며 빨리 달아오른다. 하부 무기·총검·양각대를 달 수 없다.",
+                Attachment = new AttachmentStats { AccuracyFlat = -4, HeatMul = 1.25f, Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.ShortBarrel,
+                    RangeMul = 0.8f, DamageMul = 0.95f, NoiseMul = 1.12f, AimTimeMul = 0.85f } });
             R(new ItemDefinition { Id = "att_barrel_long", Name = "긴 총열", ShortName = "긴총열", Category = ItemCategory.Attachment,
                 Width = 3, Height = 1, BasePrice = 12000, LootWeight = 5, Color = 0x34343A, Weight = 0.9f,
-                Description = "멀리 곧게 나간다. 사거리·위력이 늘지만 무겁고 정조준이 느리다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.LongBarrel, Classes = notPistol(),
-                    RangeMul = 1.25f, DamageMul = 1.05f, SpreadMul = 0.9f, AimTimeMul = 1.15f } });
+                Description = "멀리 곧게 나간다. 명중률 +5, 사거리·위력이 늘고 천천히 달아오르지만 무겁고 정조준이 느리다.",
+                Attachment = new AttachmentStats { AccuracyFlat = 5, HeatMul = 0.85f, Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.LongBarrel, Classes = notPistol(),
+                    RangeMul = 1.25f, DamageMul = 1.05f, AimTimeMul = 1.15f } });
 
             // 총구
             R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Weight = 0.45f,
-                Description = "총소리가 들리는 거리를 크게 줄인다. 위력과 사거리가 약간 줄고, 총검을 끼울 수 없다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Suppressor, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f, AimTimeMul = 1.05f } });
+                Description = "총소리가 들리는 거리를 크게 줄인다. 위력·사거리가 약간 줄고 명중보정 -2%, 총검을 끼울 수 없다.",
+                Attachment = new AttachmentStats { AccuracyBonus = -2, Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Suppressor, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f, AimTimeMul = 1.05f } });
             R(new ItemDefinition { Id = "att_comp", Name = "반동 제어기", ShortName = "제어기", Category = ItemCategory.Attachment,
                 BasePrice = 8000, LootWeight = 8, Color = 0x404048, Weight = 0.15f,
-                Description = "반동과 탄 퍼짐을 줄인다. 총소리는 조금 커진다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Compensator, SpreadMul = 0.92f, RecoilMul = 0.85f, NoiseMul = 1.1f } });
+                Description = "반동을 줄이고 명중보정 +4%. 총소리는 조금 커진다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 4, Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Compensator, RecoilMul = 0.85f, NoiseMul = 1.1f } });
 
             // 총열 덮개: 부착물 자리 수를 정한다 (없으면 아래 자리 하나)
             R(new ItemDefinition { Id = "att_hg_short", Name = "짧은 총열 덮개", ShortName = "짧은덮개", Category = ItemCategory.Attachment,
@@ -478,18 +478,18 @@ namespace Dollcov.Data
                 Attachment = new AttachmentStats { Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 3 } });
             R(new ItemDefinition { Id = "att_hg_long", Name = "긴 총열 덮개", ShortName = "긴덮개", Category = ItemCategory.Attachment,
                 Width = 3, Height = 1, BasePrice = 12000, LootWeight = 4, Color = 0x303430, Weight = 0.7f,
-                Description = "부착물 1~4(아래·왼쪽·오른쪽·위) 자리를 모두 연다. 앞을 길게 잡아 반동이 조금 줄지만 무겁다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 4, RecoilMul = 0.95f, AimTimeMul = 1.05f } });
+                Description = "부착물 1~4(아래·왼쪽·오른쪽·위) 자리를 모두 연다. 앞을 길게 잡아 명중보정 +2%, 반동이 조금 줄지만 무겁다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 2, Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 4, RecoilMul = 0.95f, AimTimeMul = 1.05f } });
 
             // 부착물 1~4
             R(new ItemDefinition { Id = "att_fg_vert", Name = "수직 손잡이", ShortName = "수직손잡이", Category = ItemCategory.Attachment,
                 Width = 1, Height = 2, BasePrice = 6000, LootWeight = 7, Color = 0x2C2C2C, Weight = 0.2f,
-                Description = "총열 아래에 세워 잡는 손잡이. 반동을 크게 줄이지만 정조준이 조금 느리다. 아래 자리.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.8f, AimTimeMul = 1.06f } });
+                Description = "총열 아래에 세워 잡는 손잡이. 명중보정 +5%, 반동을 크게 줄이지만 정조준이 조금 느리다. 아래 자리.",
+                Attachment = new AttachmentStats { AccuracyBonus = 5, Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.8f, AimTimeMul = 1.06f } });
             R(new ItemDefinition { Id = "att_fg_angle", Name = "각진 앞손잡이", ShortName = "각진손잡이", Category = ItemCategory.Attachment,
                 BasePrice = 6000, LootWeight = 7, Color = 0x343030, Weight = 0.12f,
-                Description = "비스듬히 받쳐 잡는다. 재빨리 겨누지만 반동은 조금만 줄인다. 아래 자리.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.93f, AimTimeMul = 0.9f } });
+                Description = "비스듬히 받쳐 잡는다. 재빨리 겨누고 명중보정 +2%, 반동은 조금만 줄인다. 아래 자리.",
+                Attachment = new AttachmentStats { AccuracyBonus = 2, Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.93f, AimTimeMul = 0.9f } });
             R(new ItemDefinition { Id = "att_bipod", Name = "양각대", ShortName = "양각대", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 9000, LootWeight = 5, Color = 0x2A2E2A, Weight = 0.55f,
                 Description = "앉아서 멈춰 있으면 펼쳐져 퍼짐과 반동이 크게 준다. 서 있거나 움직이면 거추장스러워 정조준이 느리다. 아래 자리.",

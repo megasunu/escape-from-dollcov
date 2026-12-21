@@ -634,7 +634,13 @@ namespace Dollcov.Game
                 sb.Append("탄창 ").Append(it.LoadedAmmo).Append('/').Append(w.MagazineSize)
                   .Append(" · 관통 ").Append(Mathf.RoundToInt(w.Penetration * 100)).Append('%')
                   .Append(" · 탄: ").Append(ItemDatabase.Get(w.AmmoId)?.Name).Append('\n');
-                sb.Append("퍼짐 ").Append(w.Spread.ToString("0.0")).Append("° · 사거리 ").Append(Mathf.RoundToInt(w.Range))
+                sb.Append("명중률 ").Append(Mathf.RoundToInt(w.FinalAccuracy)).Append(" <color=#9aa>(").Append(Mathf.RoundToInt(w.AccuracyPoints))
+                  .Append(w.AccuracyBonus != 0f ? " × 명중보정 " + (w.AccuracyBonus > 0 ? "+" : "") + Mathf.RoundToInt(w.AccuracyBonus) + "%" : "").Append(")</color>")
+                  .Append(" · 과열 ").Append(GunHeat.PerShot(w).ToString("0.#")).Append("/발");
+                float heat = GunHeat.Current(it, Time.timeAsDouble);
+                if (heat > 1f) sb.Append(heat >= GunHeat.Warn ? " <color=#f84>" : " <color=#fc8>").Append("지금 ").Append(Mathf.RoundToInt(heat)).Append("</color>");
+                sb.Append('\n');
+                sb.Append("퍼짐 ").Append(w.Spread.ToString("0.0#")).Append("° · 사거리 ").Append(Mathf.RoundToInt(w.Range))
                   .Append("m · 소리 ").Append(Mathf.RoundToInt(w.NoiseRadius)).Append("m\n");
                 sb.Append("<color=#aaa>무게 ").Append(w.TotalWeight.ToString("0.0#")).Append("kg · 정조준 ").Append(w.AimTime.ToString("0.00")).Append("초 · 조준 중 이동 ")
                   .Append(Mathf.RoundToInt(w.AimMoveMul * 100)).Append('%');
@@ -693,6 +699,9 @@ namespace Dollcov.Game
             {
                 var at = d.Attachment;
                 sb.Append("<color=#8cf>");
+                if (at.AccuracyFlat != 0f) sb.Append("명중률 ").Append(at.AccuracyFlat > 0 ? "+" : "").Append(at.AccuracyFlat.ToString("0.#")).Append("  ");
+                if (at.AccuracyBonus != 0f) sb.Append("명중보정 ").Append(at.AccuracyBonus > 0 ? "+" : "").Append(at.AccuracyBonus.ToString("0.#")).Append("%  ");
+                if (at.HeatMul != 1f) sb.Append("과열 빠르기 ").Append(Pct(at.HeatMul)).Append("  ");
                 if (at.SpreadMul != 1f) sb.Append("퍼짐 ").Append(Pct(at.SpreadMul)).Append("  ");
                 if (at.NoiseMul != 1f) sb.Append("소리 ").Append(Pct(at.NoiseMul)).Append("  ");
                 if (at.DamageMul != 1f) sb.Append("위력 ").Append(Pct(at.DamageMul)).Append("  ");

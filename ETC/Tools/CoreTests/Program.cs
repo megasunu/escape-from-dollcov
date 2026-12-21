@@ -67,6 +67,7 @@ static class Program
         MeleeKeyTests();
         BayonetTests();
         AttachmentSlotTests();
+        AccuracyHeatTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1984,11 +1985,23 @@ static class Program
             Check((a.Mounts != RailMount.None) == (a.Slot == AttachmentSlot.Rail1), "부착물 1~4 물건은 위치를 고름: " + d.Id);
             Check(a.Slot != AttachmentSlot.Handguard || (a.RailSlots >= 2 && a.RailSlots <= 4), "총열 덮개는 자리 2~4개: " + d.Id);
             // 장단점: 좋아지는 값과 나빠지는 값이 모두 있다 (무게는 늘 단점)
-            bool good = a.SpreadMul < 1 || a.NoiseMul < 1 || a.DamageMul > 1 || a.RangeMul > 1 || a.MagazineMul > 1 || a.ReloadMul < 1 || a.RecoilMul < 1
+            bool good = a.AccuracyFlat > 0 || a.AccuracyBonus > 0 || a.HeatMul < 1 || a.SpreadMul < 1 || a.NoiseMul < 1 || a.DamageMul > 1 || a.RangeMul > 1 || a.MagazineMul > 1 || a.ReloadMul < 1 || a.RecoilMul < 1
                         || a.AimTimeMul < 1 || a.HipSpreadMul < 1 || a.RailSlots > 0 || a.BipodSpreadMul < 1 || a.Light || a.Under != null;
             Check(good, "부착물에 장점이 있음: " + d.Id);
         }
         Check(count >= 24, "부착물 수 " + count);
+        // 명중률(고정 점수)은 총열이, 명중보정(%)은 손잡이·개머리판 등이, 조준경은 둘 다 조금
+        foreach (var d in ItemDatabase.All)
+        {
+            var a = d.Attachment;
+            if (a == null) continue;
+            Check(a.SpreadMul == 1f, "기본 부착물은 퍼짐 배율 대신 명중을 씀: " + d.Id);
+            if (a.Slot == AttachmentSlot.Barrel) Check(a.AccuracyFlat != 0f && a.AccuracyBonus == 0f, "총열은 명중률만: " + d.Id);
+            else if (a.Slot == AttachmentSlot.Optic) Check(a.AccuracyFlat > 0f && a.AccuracyFlat <= 3f && a.AccuracyBonus > 0f && a.AccuracyBonus <= 10f, "조준경은 명중률·명중보정 둘 다 조금: " + d.Id);
+            else Check(a.AccuracyFlat == 0f, "총열·조준경이 아니면 명중률을 건드리지 않음: " + d.Id);
+        }
+        foreach (var id in new[] { "att_stock_fixed", "att_stock_cheek", "att_grip_rubber", "att_fg_vert", "att_comp" })
+            Check(ItemDatabase.Get(id).Attachment.AccuracyBonus > 0f, "명중보정이 오르는 부착물: " + id);
         foreach (var id in new[] { "att_bipod", "att_ugl", "att_ushotgun", "att_fg_vert", "att_laser", "att_light", "att_hg_short", "att_hg_std", "att_hg_long",
                                    "att_stock_fixed", "att_grip_rubber", "att_barrel_short", "att_barrel_long", "ammo_40" })
             Check(ItemDatabase.Get(id) != null, "새 물건: " + id);
@@ -2120,6 +2133,77 @@ static class Program
         Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "att_mod_ugl", From = "att_ugl" }) == null
               && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_ugl", Field = "Attachment.Classes", Value = "MG" }) == null
               && ItemDatabase.Get("att_ugl").Attachment.Classes.Count == 3, "모드: 복사한 분류 목록을 고쳐도 원본 그대로");
+    }
+
+    static void AccuracyHeatTests()
+    {
+        // 명중률 → 퍼짐: 15점마다 절반, 반대 계산과 맞음
+        Check(Math.Abs(WeaponRules.SpreadOf(0f) - 20f) < 1e-3f && Math.Abs(WeaponRules.SpreadOf(15f) - 10f) < 1e-3f && Math.Abs(WeaponRules.SpreadOf(45f) - 2.5f) < 1e-3f, "명중률 15점마다 퍼짐 절반");
+        Check(Math.Abs(WeaponRules.AccuracyOf(WeaponRules.SpreadOf(37f)) - 37f) < 1e-3f, "퍼짐 ↔ 명중률");
+        Check(Math.Abs(WeaponRules.FinalAccuracy(50f, 20f) - 60f) < 1e-3f && Math.Abs(WeaponRules.FinalAccuracy(50f, -10f) - 45f) < 1e-3f && WeaponRules.FinalAccuracy(-5f, 50f) == 0f,
+              "최종 명중률 = 명중률 × (1 + 명중보정%)");
+        foreach (var d in ItemDatabase.All)
+            if (d.Weapon != null && d.Id.StartsWith("wpn_"))
+                Check(d.Weapon.Accuracy > 0f && d.Weapon.Accuracy <= 100f, "총마다 명중률: " + d.Id);
+        // 총의 퍼짐은 최종 명중률로 정해진다
+        var ar = ItemDatabase.Create("wpn_ar_t2");
+        float baseAcc = ar.Def.Weapon.Accuracy;
+        Check(Math.Abs(ar.Weapon.FinalAccuracy - baseAcc) < 1e-3f && Math.Abs(ar.Weapon.Spread - WeaponRules.SpreadOf(baseAcc)) < 1e-4f, "부착물 없으면 명중률 그대로");
+        ar.Attach(ItemDatabase.Create("att_barrel_long"));
+        Check(Math.Abs(ar.Weapon.AccuracyPoints - (baseAcc + 5f)) < 1e-3f && ar.Weapon.AccuracyBonus == 0f, "긴 총열: 명중률 +5");
+        ar.Attach(ItemDatabase.Create("att_stock_fixed"));
+        ar.Attach(ItemDatabase.Create("att_grip_rubber"));
+        Check(Math.Abs(ar.Weapon.AccuracyBonus - 10f) < 1e-3f && Math.Abs(ar.Weapon.FinalAccuracy - (baseAcc + 5f) * 1.1f) < 1e-3f, "명중보정은 더해서 % 로 곱함");
+        ar.Attach(ItemDatabase.Create("att_scope"));
+        Check(Math.Abs(ar.Weapon.AccuracyPoints - (baseAcc + 8f)) < 1e-3f && Math.Abs(ar.Weapon.AccuracyBonus - 18f) < 1e-3f, "조준경: 명중률 +3, 명중보정 +8%");
+        Check(Math.Abs(ar.Weapon.Spread - WeaponRules.SpreadOf((baseAcc + 8f) * 1.18f)) < 1e-4f, "퍼짐 = 최종 명중률로 계산");
+        var shortB = ItemDatabase.Create("wpn_ar_t2");
+        shortB.Attach(ItemDatabase.Create("att_barrel_short"));
+        Check(shortB.Weapon.FinalAccuracy < baseAcc && shortB.Weapon.Spread > ItemDatabase.Create("wpn_ar_t2").Weapon.Spread, "짧은 총열: 명중률이 떨어져 더 퍼짐");
+        // 탄 종류의 퍼짐 배율(슬러그)은 그대로
+        var sg = ItemDatabase.Create("wpn_sg_t2");
+        float sgSpread = sg.Weapon.Spread;
+        sg.LoadedAmmoId = "ammo_12g_slug";
+        Check(Math.Abs(sg.Weapon.Spread - sgSpread * 0.3f) < 1e-4f, "슬러그는 퍼짐을 줄임");
+        // 예전 모드 총: 명중률 없이 퍼짐만 적으면 그 퍼짐 그대로
+        var legacy = new ItemDefinition { Id = "test_legacy_gun", Name = "옛 총", Category = ItemCategory.Weapon, Width = 4, Height = 1,
+            Weapon = new WeaponStats { Class = WeaponClass.AR, Damage = 30, FireInterval = 0.1f, MagazineSize = 30, ReloadTime = 2, Spread = 2.5f, AmmoId = "ammo_556" } };
+        Check(Math.Abs(new ItemInstance(legacy).Weapon.Spread - 2.5f) < 1e-3f, "명중률 없는 예전 총은 퍼짐 그대로");
+
+        // 과열: 쏠수록 오르고 쉬면 식는다
+        var g = ItemDatabase.Create("wpn_ar_t1");
+        float per = GunHeat.PerShot(g.Weapon);
+        Check(Math.Abs(per - GunHeat.DefaultHeatPerShot(WeaponClass.AR)) < 1e-4f && GunHeat.Current(g, 0) == 0f, "새 총은 식어 있음");
+        double t = 100;
+        for (int i = 0; i < 10; i++) GunHeat.Shot(g, t);
+        Check(Math.Abs(GunHeat.Current(g, t) - per * 10f) < 1e-3f, "열이 쌓임");
+        Check(Math.Abs(GunHeat.Current(g, t + 1) - (per * 10f - GunHeat.CoolPerSecond)) < 1e-3f && GunHeat.Current(g, t + 60) == 0f, "쉬면 식음");
+        for (int i = 0; i < 200; i++) GunHeat.Shot(g, t);
+        Check(GunHeat.Current(g, t) == GunHeat.Max, "열은 100까지");
+        // 연사 속도대로 쏘면: 돌격소총은 몇 초 만에 달아오르고, 저격총은 식는 쪽이 빠르다
+        float Sustain(string id, float seconds)
+        {
+            var x = ItemDatabase.Create(id);
+            double now = 0;
+            while (now < seconds) { GunHeat.Shot(x, now); now += x.Weapon.FireInterval; }
+            return GunHeat.Current(x, now);
+        }
+        Check(Sustain("wpn_ar_t2", 8f) >= 90f && Sustain("wpn_smg_t2", 8f) >= 90f, "자동 소총·기관단총은 8초 연사로 과열");
+        Check(Sustain("wpn_mg_t2", 8f) < Sustain("wpn_ar_t2", 8f), "기관총은 돌격소총보다 천천히 달아오름");
+        Check(Sustain("wpn_sr_t2", 30f) < 15f && Sustain("wpn_sg_t2", 30f) < 15f, "저격총·산탄총은 연사해도 거의 안 달아오름");
+        // 총열이 과열 빠르기를 바꾼다
+        var lb = ItemDatabase.Create("wpn_ar_t2"); lb.Attach(ItemDatabase.Create("att_barrel_long"));
+        var sb = ItemDatabase.Create("wpn_ar_t2"); sb.Attach(ItemDatabase.Create("att_barrel_short"));
+        Check(GunHeat.PerShot(lb.Weapon) < GunHeat.PerShot(ar.Def.Weapon) && GunHeat.PerShot(sb.Weapon) > GunHeat.PerShot(ar.Def.Weapon), "긴 총열은 천천히, 짧은 총열은 빨리 달아오름");
+        // 효과: 명중률 감소와 내구도 소모
+        Check(GunHeat.AccuracyLoss(GunHeat.AccuracyFrom) == 0f && Math.Abs(GunHeat.AccuracyLoss(100f) - 0.35f) < 1e-4f && GunHeat.AccuracyLoss(70f) > 0f, "열 40부터 명중률 감소, 100에서 -35%");
+        Check(GunHeat.SpreadMul(0f, 50f) == 1f && GunHeat.SpreadMul(100f, 50f) > 2f
+              && Math.Abs(GunHeat.SpreadMul(100f, 50f) - WeaponRules.SpreadOf(50f * 0.65f) / WeaponRules.SpreadOf(50f)) < 1e-4f, "과열하면 퍼짐이 넓어짐");
+        Check(GunHeat.WearMul(0f) == 1f && Math.Abs(GunHeat.WearMul(100f) - 4f) < 1e-4f && GunHeat.WearMul(50f) > 1f && GunHeat.WearMul(50f) < 2f, "과열하면 내구도가 빨리 닳음 (최대 4배)");
+        var wg = ItemDatabase.Create("wpn_ar_t2");
+        float d0 = wg.Durability;
+        Repair.Wear(wg, GunHeat.WearMul(100f));
+        Check(Math.Abs((d0 - wg.Durability) - Repair.WearPerShot * 4f) < 1e-4f, "뜨거운 총은 한 발에 4배 닳음");
     }
 
     static void BayonetTests()

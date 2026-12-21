@@ -365,7 +365,16 @@ namespace Dollcov.Core.Items
         public float FireInterval;
         public int MagazineSize;
         public float ReloadTime;
-        /// <summary>탄 퍼짐(도).</summary>
+        /// <summary>
+        /// 명중률: 총 자체의 고정 수치 (대략 0~100, 높을수록 정확). 총열과 조준경이 점수를 더하고 빼며,
+        /// 명중보정(%)이 이 값을 늘리고 줄인다. 퍼짐은 명중률에서 계산한다 (WeaponRules.SpreadOf: 15점마다 퍼짐 절반).
+        /// 0이면 Spread 에 적힌 퍼짐을 명중률로 바꿔 쓴다 (예전 모드 총).
+        /// </summary>
+        public float Accuracy;
+        /// <summary>
+        /// 탄 퍼짐(도). 정의에서는 명중률(Accuracy)이 없을 때만 쓰고, 실제 성능(ItemInstance.Weapon)에서는 최종 명중률로 계산한 값이 들어간다.
+        /// 하부 무기는 이 값을 그대로 쓴다.
+        /// </summary>
         public float Spread;
         public float Range = 80f;
         public bool Automatic;
@@ -397,6 +406,20 @@ namespace Dollcov.Core.Items
         public bool HasBipod;
         public bool HasLight;
         public bool HasLaser;
+
+        // ── 명중 (ItemInstance.Weapon 이 채운다) ──
+        /// <summary>총열·조준경까지 더한 명중률 (명중보정 전).</summary>
+        public float AccuracyPoints;
+        /// <summary>명중보정 합(%). 예) 12 이면 명중률 +12%.</summary>
+        public float AccuracyBonus;
+        /// <summary>최종 명중률 = 명중률 × (1 + 명중보정/100). 과열은 쏠 때 따로 깎는다 (GunHeat).</summary>
+        public float FinalAccuracy;
+
+        // ── 과열 ──
+        /// <summary>한 발에 오르는 열 (0이면 총기 분류로 정한 기본값, GunHeat.DefaultHeatPerShot).</summary>
+        public float HeatPerShot;
+        /// <summary>열이 오르는 빠르기 배율 (총열이 바꾼다).</summary>
+        public float HeatMul = 1f;
     }
 
     /// <summary>방어구가 끼워지는 자리. 방어구는 성능만 맡고 겉모습은 의상(Appearance.Outfit)이 맡는다.</summary>
@@ -487,6 +510,13 @@ namespace Dollcov.Core.Items
         /// <summary>붙일 수 있는 총기 분류. 비어 있으면 모든 총 (모드에서는 쉼표로 나눠 적는다. 예: "AR, DMR").</summary>
         public System.Collections.Generic.List<WeaponClass> Classes;
 
+        /// <summary>명중률(고정 수치)에 더하는 점수. 총열이 맡고, 조준경이 조금 맡는다.</summary>
+        public float AccuracyFlat;
+        /// <summary>명중보정(%): 명중률을 이만큼 늘리고 줄인다. 손잡이·개머리판·조준경·총구 등이 맡는다.</summary>
+        public float AccuracyBonus;
+        /// <summary>열이 오르는 빠르기 배율 (총열).</summary>
+        public float HeatMul = 1f;
+        /// <summary>퍼짐 배율 (예전 모드용. 기본 부착물은 쓰지 않고 명중률·명중보정을 쓴다).</summary>
         public float SpreadMul = 1f;
         public float NoiseMul = 1f;
         public float DamageMul = 1f;

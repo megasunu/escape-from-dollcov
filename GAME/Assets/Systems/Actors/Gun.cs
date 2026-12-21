@@ -15,6 +15,10 @@ namespace Dollcov.Game
         public WeaponStats Stats => m_Fixed ?? Item.Weapon;
         /// <summary>하부 무기(유탄발사기·산탄총)인가.</summary>
         public bool IsUnder => m_Fixed != null;
+        /// <summary>지금 열 0~100 (하부 무기는 0).</summary>
+        public float Heat => IsUnder ? 0f : GunHeat.Current(Item, Time.timeAsDouble);
+        /// <summary>열 때문에 넓어지는 퍼짐 배율.</summary>
+        public float HeatSpreadMul => IsUnder ? 1f : GunHeat.SpreadMul(Heat, Stats.FinalAccuracy);
         public bool IsReloading { get; private set; }
         public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (m_ReloadEnd - Time.time) / Stats.ReloadTime) : 0f;
 
@@ -70,6 +74,7 @@ namespace Dollcov.Game
             }
             Item.LoadedAmmo--;
             m_NextShot = Time.time + Stats.FireInterval;
+            if (!IsUnder) GunHeat.Shot(Item, Time.timeAsDouble); // 쏠수록 달아오른다
             return true;
         }
 

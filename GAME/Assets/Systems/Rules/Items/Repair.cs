@@ -53,10 +53,11 @@ namespace Dollcov.Core.Items
         }
 
         /// <summary>한 발 쏜 만큼 닳게 한다.</summary>
-        public static void Wear(ItemInstance gun)
+        /// <summary>한 발 쏠 때 닳는다. mul 은 과열 배율 (GunHeat.WearMul).</summary>
+        public static void Wear(ItemInstance gun, float mul = 1f)
         {
             if (gun?.Def.Weapon == null) return;
-            gun.Durability = Math.Max(1f, gun.Durability - WearPerShot);
+            gun.Durability = Math.Max(1f, gun.Durability - WearPerShot * Math.Max(0f, mul));
         }
 
         /// <summary>이번 발에서 고장 날 확률.</summary>

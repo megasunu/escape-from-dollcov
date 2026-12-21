@@ -200,6 +200,22 @@ namespace Dollcov.Core.Items
             return null;
         }
 
+        // ── 명중 ──────────────────────────────
+        /// <summary>명중률 0일 때 퍼짐(도).</summary>
+        public const float SpreadAtZero = 20f;
+        /// <summary>명중률이 이만큼 오르면 퍼짐이 절반이 된다.</summary>
+        public const float HalvingPoints = 15f;
+
+        /// <summary>명중률로 퍼짐(도)을 계산한다. 15점마다 퍼짐이 절반 (같은 점수는 어느 총에서나 같은 비율로 듣는다).</summary>
+        public static float SpreadOf(float accuracy) => SpreadAtZero * (float)Math.Pow(0.5, Clamp(accuracy, -30f, 150f) / HalvingPoints);
+
+        /// <summary>퍼짐(도)을 명중률로 바꾼다 (SpreadOf 의 반대).</summary>
+        public static float AccuracyOf(float spreadDeg) => spreadDeg <= 0f ? 150f : HalvingPoints * (float)(Math.Log(SpreadAtZero / spreadDeg) / Math.Log(2));
+
+        /// <summary>최종 명중률 = 명중률 × (1 + 명중보정/100). 명중보정은 더해서 쓴다 (+10% 둘이면 +20%). 0 아래로는 내려가지 않는다.</summary>
+        public static float FinalAccuracy(float points, float bonusPercent)
+            => Math.Max(0f, points) * Math.Max(0f, 1f + bonusPercent / 100f);
+
         // ── 무게 ──────────────────────────────
         /// <summary>무게가 이 값일 때 손맛이 예전 기본값(정조준 0.25초, 조준 중 이동 65%, 움직이며 퍼짐 1.7배)과 같다.</summary>
         public const float ReferenceWeight = 3.5f;

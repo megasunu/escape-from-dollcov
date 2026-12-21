@@ -21,6 +21,10 @@ namespace Dollcov.Core.Items
         /// <summary>보험에 들었는지.</summary>
         public bool Insured;
         string m_EffectiveAmmo;
+        /// <summary>총의 열 (0~100, 과열). 저장하지 않는다. 지금 열은 GunHeat.Current 로 읽는다 (쏘지 않으면 식는다).</summary>
+        public float Heat;
+        /// <summary>Heat 를 마지막으로 잰 시각(초).</summary>
+        public double HeatAt;
         /// <summary>남은 사용 횟수 (횟수 방식 의료품).</summary>
         public int UsesLeft;
 
@@ -58,13 +62,17 @@ namespace Dollcov.Core.Items
                         Class = b.Class, Role = b.Role, BayonetMount = b.BayonetMount, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
                         Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
                         Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId, BaseRails = b.BaseRails,
+                        Accuracy = b.Accuracy, HeatPerShot = b.HeatPerShot, HeatMul = b.HeatMul,
                     };
+                    // 명중률(고정)과 명중보정(%): 총열·조준경은 점수를, 손잡이·개머리판·조준경 등은 %를 더한다
+                    float points = b.Accuracy > 0f ? b.Accuracy : WeaponRules.AccuracyOf(b.Spread);
+                    float bonus = 0f, spreadMul = 1f;
                     if (ammo != null)
                     {
                         w.Damage *= ammo.DamageMul;
                         if (ammo.Penetration >= 0f) w.Penetration = ammo.Penetration;
                         if (ammo.Pellets > 0) w.Pellets = ammo.Pellets;
-                        w.Spread *= ammo.SpreadMul;
+                        spreadMul *= ammo.SpreadMul;
                     }
                     float aimMul = 1f;
                     if (Attachments != null)
@@ -72,7 +80,10 @@ namespace Dollcov.Core.Items
                     {
                         var st = a?.Def.Attachment;
                         if (st == null) continue;
-                        w.Spread *= st.SpreadMul;
+                        points += st.AccuracyFlat;
+                        bonus += st.AccuracyBonus;
+                        spreadMul *= st.SpreadMul;
+                        w.HeatMul *= st.HeatMul;
                         w.NoiseRadius *= st.NoiseMul;
                         w.Damage *= st.DamageMul;
                         w.Range *= st.RangeMul;
@@ -92,6 +103,10 @@ namespace Dollcov.Core.Items
                         if (st.Laser) w.HasLaser = true;
                     }
                     WeaponRules.ApplyWeight(w, Weight, aimMul);
+                    w.AccuracyPoints = points;
+                    w.AccuracyBonus = bonus;
+                    w.FinalAccuracy = WeaponRules.FinalAccuracy(points, bonus);
+                    w.Spread = WeaponRules.SpreadOf(w.FinalAccuracy) * spreadMul;
                     w.AmmoId = ammoId;
                     m_Effective = w;
                     m_EffectiveVersion = m_AttachVersion;

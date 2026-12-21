@@ -491,7 +491,7 @@ namespace Dollcov.Game
                     Cam.Kick(AimPoint - transform.position, 0.035f * power * recoil);
                     Cam.Shake(Mathf.Clamp(0.12f + 0.12f * power, 0.15f, 0.32f));
                 }
-                Repair.Wear(gun.Item);
+                Repair.Wear(gun.Item, GunHeat.WearMul(gun.Heat)); // 달아오를수록 빨리 닳는다
                 if (gun.Item.LoadedAmmo > 0 && UnityEngine.Random.value < Repair.JamChance(gun.Item))
                 {
                     gun.Jammed = true;
@@ -690,8 +690,9 @@ namespace Dollcov.Game
                 float hip = w != null ? w.HipSpreadMul : 1f;
                 float aim = Mathf.Lerp(hip, 0.6f, AimAmount);
                 float bipod = BipodDeployed && w != null ? w.BipodSpreadMul : 1f;
+                float heat = ActiveGun != null ? ActiveGun.HeatSpreadMul : 1f; // 과열하면 명중률이 깎인다
                 return m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, moveMax, moving) * (GameInput.Walk ? 0.75f : 1f)
-                    * (IsCrouching ? 0.7f : 1f) * aim * bipod * (1f + Bloom);
+                    * (IsCrouching ? 0.7f : 1f) * aim * bipod * heat * (1f + Bloom);
             }
         }
 

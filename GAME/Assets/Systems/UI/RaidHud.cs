@@ -600,8 +600,13 @@ namespace Dollcov.Game
             GUI.Label(new Rect(rx, r.y + 78, 60, 22), "<color=#99a>내구도</color>", UiStyle.Tiny);
             UiStyle.Bar(new Rect(rx + 46, r.y + 86, 70, 6), dur, dur < 0.7f ? new Color(1f, 0.65f, 0.35f) : new Color(0.75f, 0.78f, 0.82f), new Color(0, 0, 0, 0.6f));
             GUI.Label(new Rect(rx + 120, r.y + 78, 40, 22), UiText.Num(Mathf.CeilToInt(gun.Item.Durability)), UiStyle.Tiny);
+            // 과열: 쏠수록 차오르고 쉬면 식는다. 40을 넘으면 명중률이 깎이고, 높을수록 내구도가 빨리 닳는다
+            float heat = gun.Heat / GunHeat.Max;
+            var heatCol = gun.Heat >= GunHeat.Warn ? new Color(1f, 0.35f, 0.2f) : gun.Heat > GunHeat.AccuracyFrom ? new Color(1f, 0.7f, 0.3f) : new Color(0.75f, 0.6f, 0.5f);
+            GUI.Label(new Rect(rx, r.y + 91, 60, 22), gun.Heat >= GunHeat.Warn ? "<color=#f64>과열</color>" : "<color=#99a>열</color>", UiStyle.Tiny);
+            UiStyle.Bar(new Rect(rx + 46, r.y + 99, 70, 6), heat, heatCol, new Color(0, 0, 0, 0.6f));
             if (Player.UnderGun != null)
-                GUI.Label(new Rect(r.x + 16, r.y + 98, 330, 20), m_UnderHint.Same((long)GameInput.Key(GameInput.Action.Underbarrel) * 64 + Player.UnderGun.Item.LoadedAmmo, Player.UnderGun.Item.Def)
+                GUI.Label(new Rect(r.x + 16, r.y + 98, 175, 20), m_UnderHint.Same((long)GameInput.Key(GameInput.Action.Underbarrel) * 64 + Player.UnderGun.Item.LoadedAmmo, Player.UnderGun.Item.Def)
                     ? m_UnderHint.Text : m_UnderHint.Set($"<color=#aab>{K(GameInput.Action.Underbarrel)} {Player.UnderGun.Item.Def.ShortName} {Player.UnderGun.Item.LoadedAmmo}/{Player.UnderGun.Stats.MagazineSize}</color>"), UiStyle.Tiny);
             if (gun.Jammed)
                 UiStyle.ShadowLabel(new Rect(r.x, r.y - 64, r.width, 28),
