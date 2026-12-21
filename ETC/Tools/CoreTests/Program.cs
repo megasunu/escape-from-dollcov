@@ -1352,6 +1352,13 @@ static class Program
     }
     static void TacticsTests()
     {
+        // 쓰러진 적의 잔해에 남는 치료 도구: 남은 만큼, 치료하던 중이면 뜯은 하나는 빠진다
+        Check(EnemyTactics.CorpseMeds(0, false) == 0, "치료 도구 없는 적은 잔해에도 없음");
+        Check(EnemyTactics.CorpseMeds(1, false) == 1 && EnemyTactics.CorpseMeds(2, false) == 2, "남은 치료 도구가 잔해에 들어감");
+        Check(EnemyTactics.CorpseMeds(2, true) == 1 && EnemyTactics.CorpseMeds(1, true) == 0, "치료 중에 쓰러지면 뜯은 도구는 빠짐");
+        Check(EnemyTactics.CorpseMeds(-1, false) == 0 && EnemyTactics.CorpseMeds(0, true) == 0, "치료 도구 수는 0 아래로 가지 않음");
+        Check(ItemDatabase.Get(EnemyTactics.MedItem) != null && ItemDatabase.Get(EnemyTactics.MedItem).Medical != null, "적의 치료 도구는 있는 치료 물건");
+
         // 기본: 엄폐물이 있으면 엄폐, 없으면 움직이며 싸운다
         var s = new TacticInput { Health = 1f, Ammo = 1f, CoverNear = true, TargetVisible = true, SinceHurt = 99f };
         Check(EnemyTactics.Choose(s) == Tactic.Cover, "엄폐물이 있으면 엄폐");

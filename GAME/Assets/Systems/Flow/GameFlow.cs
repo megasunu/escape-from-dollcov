@@ -104,13 +104,21 @@ namespace Dollcov.Game
         /// 개발용 (화면 찍기 도구가 브라우저에서 SendMessage 로 부른다): 화면 자리 "가로,세로" (0~1, 왼쪽 위 기준)가
         /// 가리키는 땅에 적 병사를 세운다. 출격 중이 아니면 아무것도 하지 않는다.
         /// </summary>
-        /// <remarks>"가로,세로,교전" 처럼 셋째 값을 주면 주인공이 피해를 받지 않고 이 적을 저절로 겨눈다 (찍는 동안 게임 시간이 흘러도 교전 장면을 얻도록).</remarks>
+        /// <remarks>"가로,세로,교전" 처럼 셋째 값을 주면 주인공이 피해를 받지 않고 이 적을 저절로 겨눈다 (찍는 동안 게임 시간이 흘러도 교전 장면을 얻도록).
+        /// 셋째 값이 "치료" 면 그 적은 그 자리에 웅크려 응급 처치 동작만 한다.</remarks>
         public void TestSpawnEnemy(string at)
         {
             if (!TestGround(at, out var p)) return;
             var e = EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
             var player = RaidWorld.Current.Player;
-            if (e == null || player == null || at.Split(',').Length < 3) return;
+            var parts = at.Split(',');
+            if (e != null && parts.Length >= 3 && parts[2].Trim() == "치료")
+            {
+                // 치료 동작 확인용: 이 적은 싸우지 않고 그 자리에서 응급 처치 동작만 되풀이한다
+                e.TestHealPose = true;
+                return;
+            }
+            if (e == null || player == null || parts.Length < 3) return;
             player.TestInvulnerable = true;
             player.TestAimTarget = e;
         }
@@ -226,13 +234,60 @@ namespace Dollcov.Game
             new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<Renderer>>();
         readonly System.Collections.Generic.List<Light> m_TestLights = new System.Collections.Generic.List<Light>();
         readonly System.Collections.Generic.List<(Light l, LightShadows s)> m_TestShadowed = new System.Collections.Generic.List<(Light, LightShadows)>();
+        readonly System.Collections.Generic.List<(Renderer r, UnityEngine.Rendering.ShadowCastingMode m)> m_TestCasters =
+            new System.Collections.Generic.List<(Renderer, UnityEngine.Rendering.ShadowCastingMode)>();
 
         /// <summary>
         /// 개발용 (화면 찍기 도구의 프레임 점검): 그리기 항목을 잠시 끄고 켜서 어디에 시간이 드는지 잰다.
         /// "이름=0" 은 끄기, "이름=1" 은 다시 켜기, 쉼표로 여럿. 이름: shadow(해 그림자), aa(다중 표본), lights(해 말고 모든 조명),
         /// pointshadow(점 조명 그림자), props(소품), actors(인형들), fx(효과), world(지역 전체), hud(화면 표시판·은신처 화면),
         /// room(은신처 방), doll(은신처 미리보기 인형). "reset" 은 모두 되돌린다.
+        /// 해 그림자 손보기 재기: "cascades=N"(단계 나눔 수), "sdist=N"(그림자 거리 m), "sres=N"(해 그림자 지도 크기),
+        /// "cast:이름=0"(지역 바로 밑 그 이름 물체들이 그림자를 드리우지 않게, 이름 actors 는 인형들).
         /// </summary>
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 1층 방을 모두 되찾은 상태로 하고 모든 가구를 방마다 들어가는 만큼 놓은 뒤,
+        /// 걸어 다니는 은신처 중이면 그 층을 다시 만들고 값 번째 방 문 안쪽에 선다 (가구 모양 확인용, 저장 파일도 바뀐다).
+        /// </summary>
+        public void TestFurnish(string room)
+        {
+            if (!int.TryParse(room, out int roomIndex)) roomIndex = 0;
+            if (Profile == null) return;
+            var decor = new System.Collections.Generic.List<Dollcov.Core.Items.ItemDefinition>();
+            foreach (var d in Dollcov.Core.Items.ItemDatabase.All) if (d.Decor != null) decor.Add(d);
+            int next = 0;
+            foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms)
+            {
+                if (r.Floor != Dollcov.Core.Progress.Floor.Ground) continue;
+                Profile.RestoredRooms.Add(r.Id);
+                var g = Dollcov.Core.Progress.DwellingLogic.GridOf(Profile, r);
+                // 큰 것부터 넣어 방마다 여러 종류가 보이게
+                for (int tries = 0; tries < decor.Count; tries++)
+                {
+                    var d = decor[(next + tries) % decor.Count];
+                    if (g.TryAdd(new Dollcov.Core.Items.ItemInstance(d))) { next = (next + tries + 1) % decor.Count; tries = -1; }
+                    if (g.Items.Count >= 12) break;
+                }
+            }
+            if (m_Walk != null) m_Walk.TestRebuild(roomIndex);
+        }
+
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 모든 동료를 합류시키고 신뢰도를 끝까지 올려 전용 의뢰가 열린 상태로 한다
+        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다).
+        /// </summary>
+        public void TestCompanions(string _)
+        {
+            if (Profile == null) return;
+            int max = Dollcov.Core.Progress.CompanionLogic.TrustSteps[Dollcov.Core.Progress.CompanionLogic.MaxTrustLevel];
+            foreach (var c in Dollcov.Core.Progress.CompanionDatabase.All)
+            {
+                var st = Dollcov.Core.Progress.CompanionLogic.StateOf(Profile, c.Id);
+                st.Joined = true;
+                st.Trust = max;
+            }
+        }
+
         public void TestToggle(string spec)
         {
             if (string.IsNullOrEmpty(spec)) return;
@@ -251,7 +306,55 @@ namespace Dollcov.Game
                     if (m_Hideout != null && m_Title == null) m_Hideout.HideUi = false;
                     foreach (var (l, sh) in m_TestShadowed) if (l != null) l.shadows = sh;
                     m_TestShadowed.Clear();
+                    foreach (var (r, m) in m_TestCasters) if (r != null) r.shadowCastingMode = m;
+                    m_TestCasters.Clear();
                     SceneLighting.ApplyQuality();
+                    continue;
+                }
+                int.TryParse(kv.Length > 1 ? kv[1].Trim() : "", out int num);
+                if (name == "cascades") { QualitySettings.shadowCascades = num; continue; }
+                if (name == "sdist") { QualitySettings.shadowDistance = num; continue; }
+                if (name == "sres") { if (m_Sun != null) m_Sun.shadowCustomResolution = num; continue; }
+                if (name == "shard") { if (m_Sun != null) m_Sun.shadows = LightShadows.Hard; continue; }
+                if (name == "casters")
+                {
+                    // 지역 바로 밑 물체마다 그림자를 드리우는 그물 수와 삼각형 수를 기록에 남긴다
+                    var sum = new System.Collections.Generic.Dictionary<string, (int n, long tris)>();
+                    void Count(string label, Transform t)
+                    {
+                        sum.TryGetValue(label, out var v);
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                        {
+                            if (!r.enabled || r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) continue;
+                            Mesh m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                            if (m == null) continue;
+                            v.n++;
+                            for (int i = 0; i < m.subMeshCount; i++) v.tris += m.GetIndexCount(i) / 3;
+                        }
+                        sum[label] = v;
+                    }
+                    if (RaidWorld.Current != null) foreach (Transform c in RaidWorld.Current.transform) Count(c.name, c);
+                    foreach (var a in Actor.All) if (a != null) Count("인형", a.transform);
+                    var sb = new System.Text.StringBuilder("돌코프 그림자 드리우는 것:");
+                    foreach (var kvp in sum) if (kvp.Value.n > 0) sb.Append($" {kvp.Key} {kvp.Value.n}개 {kvp.Value.tris / 1000}천,");
+                    Debug.Log(sb.ToString());
+                    continue;
+                }
+                if (name.StartsWith("cast:"))
+                {
+                    string target = name.Substring(5);
+                    void Off(Transform t)
+                    {
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.On)
+                            {
+                                m_TestCasters.Add((r, r.shadowCastingMode));
+                                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            }
+                    }
+                    if (target == "actors") { foreach (var a in Actor.All) if (a != null) Off(a.transform); }
+                    else if (RaidWorld.Current != null)
+                        foreach (Transform c in RaidWorld.Current.transform) if (c.name == target) Off(c);
                     continue;
                 }
                 switch (name)

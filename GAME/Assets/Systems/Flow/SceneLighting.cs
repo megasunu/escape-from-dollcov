@@ -54,7 +54,7 @@ namespace Dollcov.Game
                     QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
                     break;
                 case 1:
-                    // 보통: 부드러운 그림자, 두 단계 나눔, 다중 표본 2배
+                    // 보통: 딱딱한 해 그림자(ApplySunResolution), 두 단계 나눔, 다중 표본 2배
                     QualitySettings.shadows = ShadowQuality.All;
                     QualitySettings.shadowResolution = ShadowResolution.High;
                     QualitySettings.shadowCascades = 2;
@@ -82,7 +82,11 @@ namespace Dollcov.Game
         static void ApplySunResolution()
         {
             if (s_Sun == null) return;
-            s_Sun.shadows = GameSettings.Graphics >= s_SunShadowFrom ? LightShadows.Soft : LightShadows.None;
+            // 보통은 딱딱한 그림자: 브라우저판(소프트웨어 그리기)에서 부드러운 그림자의 화면 전체 여러 번 표본 뜨기가
+            // 프레임의 절반 가까이를 썼다. 딱딱하게 하면 해 그림자 비용이 약 3분의 1로 줄고, 단계 나눔·지도 크기·거리는 거의 영향이 없었다
+            // (perfs 순서로 잰 값). 그림자 모양·자리는 같고 가장자리만 또렷해진다. 높음은 부드러운 그림자 그대로.
+            s_Sun.shadows = GameSettings.Graphics < s_SunShadowFrom ? LightShadows.None
+                : GameSettings.Graphics >= 2 ? LightShadows.Soft : LightShadows.Hard;
             // 화면 크기와 상관없이 단계별로 정한 크기의 그림자 지도를 쓴다 (브라우저판에서도 같은 결과)
             s_Sun.shadowCustomResolution = GameSettings.Graphics == 0 ? 1024 : GameSettings.Graphics == 1 ? 2048 : 4096;
         }

@@ -309,6 +309,7 @@ namespace Dollcov.Game
 
         /// <summary>고른 항목은 탭과 같이 분홍으로 찬 모양, 나머지는 보통 단추.</summary>
         static GUIStyle Pick(bool selected) => selected ? UiStyle.TabOn : UiStyle.Button;
+        static GUIStyle s_SlotButton;
 
         float DrawShapeButtons(BodyRegion rg, Rect r, float y, string current, System.Action<string> pick)
         {
@@ -645,14 +646,17 @@ namespace Dollcov.Game
                 bool has = !string.IsNullOrEmpty(P.BodySlots[i]);
                 UiStyle.Fill(new Rect(sx, y, sw, 70), new Color(1, 1, 1, 0.05f));
                 GUI.Label(new Rect(sx + 6, y + 2, sw, 22), "<size=13>" + (i + 1) + "번 " + (has ? "<color=#9c9>저장됨</color>" : "<color=#777>비어 있음</color>") + "</size>", UiStyle.Small);
-                if (Sfx.Button(new Rect(sx + 4, y + 30, sw / 2 - 6, 34), "<size=14>저장</size>", UiStyle.Button))
+                // 칸이 좁아 '불러오기' 글이 잘리지 않게: 저장 단추는 좁게, 불러오기는 넓게, 단추 안쪽 여백은 줄임
+                if (s_SlotButton == null) s_SlotButton = new GUIStyle(UiStyle.Button) { padding = new RectOffset(1, 1, 2, 2), clipping = TextClipping.Overflow };
+                float saveW = Mathf.Round((sw - 10) * 0.4f), loadW = sw - 10 - saveW;
+                if (Sfx.Button(new Rect(sx + 4, y + 30, saveW, 34), "<size=14>저장</size>", s_SlotButton))
                 {
                     P.BodySlots[i] = B.ToText();
                     m_DirtyAt = Time.unscaledTime;
                     Notice.Show((i + 1) + "번 칸에 저장했습니다", UiStyle.Good);
                 }
                 GUI.enabled = has;
-                if (Sfx.Button(new Rect(sx + sw / 2 + 2, y + 30, sw / 2 - 6, 34), "<size=14>불러오기</size>", UiStyle.Button))
+                if (Sfx.Button(new Rect(sx + 6 + saveW, y + 30, loadW, 34), "<size=14>불러오기</size>", s_SlotButton))
                 {
                     PushUndo();
                     P.Body = BodyPreset.Parse(P.BodySlots[i]);

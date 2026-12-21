@@ -30,13 +30,22 @@ namespace Dollcov.Game
         /// <summary>맞은 방향 표시: 쏜 쪽 위치와 시각.</summary>
         readonly List<KeyValuePair<Vector3, float>> m_HitFrom = new List<KeyValuePair<Vector3, float>>();
 
-        struct DamageNumber
+        /// <summary>
+        /// 떠오르는 피해 숫자. 같은 적을 짧은 사이(MergeWindow)에 연달아 맞히면 한 숫자에 합치고,
+        /// 그 뒤에 또 맞히면 아직 떠 있는 숫자 위로 한 칸씩 쌓아 겹치지 않게 한다.
+        /// </summary>
+        class DamageNumber
         {
+            public Actor Victim;
             public Vector3 World;
             public string Text;
             public Color Color;
-            public float Born;
+            public float Born, Last, Total;
+            public int Hits, Lane;
         }
+
+        const float MergeWindow = 0.45f, NumberLife = 0.9f;
+        readonly Dictionary<Actor, float> m_NumberTop = new Dictionary<Actor, float>();
 
         readonly List<DamageNumber> m_Numbers = new List<DamageNumber>();
 
@@ -65,9 +74,7 @@ namespace Dollcov.Game
                     if (h.Killed) Notice.Show(h.Headshot ? "머리 명중! 처치" : "처치", UiStyle.Accent, 1.5f);
                     if (GameSettings.ShowDamageNumbers)
                     {
-                        var col = h.Headshot ? new Color(1f, 0.85f, 0.3f) : h.Armored ? new Color(0.6f, 0.75f, 1f) : Color.white;
-                        m_Numbers.Add(new DamageNumber { World = h.Point, Text = Mathf.CeilToInt(h.Damage).ToString(), Color = col, Born = Time.time });
-                        if (m_Numbers.Count > 40) m_Numbers.RemoveAt(0);
+                        AddDamageNumber(h);
                     }
                 };
                 Player.OnHurt += (a, r) =>
@@ -746,20 +753,69 @@ namespace Dollcov.Game
             }
         }
 
+        static readonly Color HeadNumber = new Color(1f, 0.85f, 0.3f), ArmorNumber = new Color(0.6f, 0.75f, 1f);
+
+        void AddDamageNumber(ShotHit h)
+        {
+            float now = Time.time;
+            var col = h.Headshot ? HeadNumber : h.Armored ? ArmorNumber : Color.white;
+            DamageNumber merge = null;
+            int lane = 0;
+            if (h.Victim != null)
+            {
+                foreach (var n in m_Numbers)
+                {
+                    if (n.Victim != h.Victim || now - n.Last > NumberLife) continue;
+                    if (now - n.Last <= MergeWindow) merge = n;
+                    lane = Mathf.Max(lane, n.Lane + 1);
+                }
+            }
+            if (merge != null)
+            {
+                // 연사·산탄은 합친 값 하나로: 머리 명중이 한 번이라도 있으면 노란색
+                merge.Total += h.Damage;
+                merge.Hits++;
+                merge.Last = now;
+                if (h.Headshot) merge.Color = HeadNumber;
+                else if (merge.Color != HeadNumber && h.Armored) merge.Color = ArmorNumber;
+                merge.Text = Mathf.CeilToInt(merge.Total).ToString();
+                return;
+            }
+            m_Numbers.Add(new DamageNumber
+            {
+                Victim = h.Victim, World = h.Point, Text = Mathf.CeilToInt(h.Damage).ToString(), Color = col,
+                Born = now, Last = now, Total = h.Damage, Hits = 1, Lane = lane,
+            });
+            if (m_Numbers.Count > 40) m_Numbers.RemoveAt(0);
+        }
+
         void DrawDamageNumbers()
         {
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
             if (cam == null) return;
-            m_Numbers.RemoveAll(n => Time.time - n.Born > 0.9f);
-            foreach (var n in m_Numbers)
+            float now = Time.time;
+            for (int i = m_Numbers.Count - 1; i >= 0; i--)
+                if (now - m_Numbers[i].Last > NumberLife) m_Numbers.RemoveAt(i);
+            // 새 숫자부터 그리며 같은 적의 더 오래된 숫자는 바로 위 숫자보다 한 줄 위에 두어 겹치지 않게 쌓는다
+            m_NumberTop.Clear();
+            for (int i = m_Numbers.Count - 1; i >= 0; i--)
             {
-                float age = Time.time - n.Born;
-                var sp = cam.WorldToScreenPoint(n.World + Vector3.up * (0.3f + age * 0.8f));
+                var n = m_Numbers[i];
+                // 떠오르기는 처음 맞은 때부터(최대 0.6초분), 사라지기는 마지막으로 더해진 때부터
+                float rise = Mathf.Min(now - n.Born, 0.6f);
+                float fade = now - n.Last;
+                var sp = cam.WorldToScreenPoint(n.World + Vector3.up * (0.3f + rise * 0.8f));
                 if (sp.z < 0) continue;
                 var p = new Vector2(sp.x, Screen.height - sp.y) / UiStyle.Scale;
+                if (n.Victim != null)
+                {
+                    if (m_NumberTop.TryGetValue(n.Victim, out float top)) p.y = Mathf.Min(p.y, top - 26f);
+                    m_NumberTop[n.Victim] = p.y;
+                }
+                p.x += (n.Lane & 1) == 1 ? 14f : 0f;
                 var c = n.Color;
-                c.a = 1f - age / 0.9f;
-                UiStyle.ShadowLabel(new Rect(p.x - 40, p.y - 14, 80, 28), n.Text, UiStyle.CenterLarge, c);
+                c.a = Mathf.Clamp01(1f - (fade - 0.3f) / (NumberLife - 0.3f));
+                UiStyle.ShadowLabel(new Rect(p.x - 45, p.y - 15, 90, 30), n.Text, UiStyle.CenterLarge, c);
             }
         }
 

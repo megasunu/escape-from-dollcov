@@ -41,9 +41,17 @@ namespace Dollcov.Game
             m_Cell = cx * Cells + cz;
         }
 
-        SurfMesh Part(Surf s)
+        /// <summary>
+        /// 이보다 작은 조각(가장 긴 변, m)은 그림자를 드리우지 않는다. 잔해·병·벽돌·등 머리 같은 작은 조각의 그림자는
+        /// 거의 보이지 않지만 해 그림자 지도에 매번 다시 그려져 브라우저판 프레임을 잡아먹는다.
+        /// 출격 지역은 0.4m, 은신처 방(가까이서 보는 등불 그림자)은 0 으로 모두 그림자를 드리운다.
+        /// </summary>
+        public float SmallCaster;
+
+        SurfMesh Part(Surf s, float extent = float.MaxValue)
         {
-            int key = (m_Cell * 32 + (int)s) * 2 + (Shadow ? 1 : 0);
+            bool shadow = Shadow && extent >= SmallCaster;
+            int key = (m_Cell * 32 + (int)s) * 2 + (shadow ? 1 : 0);
             if (!m_Parts.TryGetValue(key, out var m)) m_Parts[key] = m = new SurfMesh();
             return m;
         }
@@ -51,19 +59,19 @@ namespace Dollcov.Game
         public void Box(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex = 1f)
         {
             if (m_Fallback != null) m_Fallback.Box(c, size, r, col);
-            else Part(s).Box(c, size, r, col, tex);
+            else Part(s, Mathf.Max(size.x, Mathf.Max(size.y, size.z))).Box(c, size, r, col, tex);
         }
 
         public void Cyl(Vector3 c, Quaternion r, float h, float r0, float r1, int sides, Color col, Surf s, float tex = 1f, Color? top = null, bool bottom = false)
         {
             if (m_Fallback != null) m_Fallback.Cyl(c, new Vector3(r0 + r1, h, r0 + r1), r, col);
-            else Part(s).Cyl(c, r, h, r0, r1, sides, col, tex, top, bottom);
+            else Part(s, Mathf.Max(h, 2f * Mathf.Max(r0, r1))).Cyl(c, r, h, r0, r1, sides, col, tex, top, bottom);
         }
 
         public void Blob(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex, int seed, float jitter, bool flat, Color? under = null)
         {
             if (m_Fallback != null) m_Fallback.Ball(c, size, col);
-            else Part(s).Blob(c, size, r, col, tex, seed, jitter, flat, under);
+            else Part(s, Mathf.Max(size.x, Mathf.Max(size.y, size.z))).Blob(c, size, r, col, tex, seed, jitter, flat, under);
         }
 
         public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color rootCol, Color tipCol, Surf s, float tex)

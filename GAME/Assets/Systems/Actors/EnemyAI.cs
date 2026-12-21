@@ -401,12 +401,24 @@ namespace Dollcov.Game
 
         // ── 매 프레임 ────────────────────────────
 
+        /// <summary>개발용 (화면 찍기 도구): 싸우지 않고 그 자리에 웅크려 응급 처치 동작만 되풀이한다.</summary>
+        public bool TestHealPose;
+
         void Update()
         {
             if (IsDead) return;
             float dt = Time.deltaTime;
             Health.Tick(dt);
             if (Health.IsDead) { CheckDeathFromTick(); return; }
+            if (TestHealPose)
+            {
+                if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
+                Visual.SetMoveVelocity(Vector3.zero);
+                Visual.SetCrouch(true);
+                Visual.SetAiming(false);
+                Visual.SetHealing(true);
+                return;
+            }
 
             if (Time.time >= m_NextThink)
             {
@@ -433,6 +445,7 @@ namespace Dollcov.Game
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
             Visual.SetMoveVelocity(m_Agent.velocity);
+            Visual.SetHealing(Current == State.Combat && m_Tactic == Tactic.Heal && m_HealUntil > 0f);
             Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
                 && (m_TargetVisible || m_Hunting || m_Peeking));
 
@@ -781,6 +794,9 @@ namespace Dollcov.Game
             if (m_Helmet != null) loot.Grid.TryAdd(m_Helmet);
             if (m_Boots != null) loot.Grid.TryAdd(m_Boots);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));
+            // 쓰지 못한 응급 처치 도구 (치료하던 중이면 뜯은 하나는 빠진다)
+            int meds = EnemyTactics.CorpseMeds(m_Meds, m_HealUntil > 0f);
+            for (int i = 0; i < meds; i++) loot.Grid.TryAdd(ItemDatabase.Create(EnemyTactics.MedItem));
             if (Kind == EnemyKind.Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
             if (Kind == EnemyKind.Boss)
             {

@@ -168,6 +168,9 @@ namespace Dollcov.Game
         /// <summary>그리지 않는 충돌체만.</summary>
         public void Solid(Vector3 center, Vector3 size) => m_Colliders.Add((center, size, Quaternion.identity));
 
+        /// <summary>그리지 않는 돌린 충돌체만.</summary>
+        public void Solid(Vector3 center, Vector3 size, Quaternion rot) => m_Colliders.Add((center, size, rot));
+
         /// <summary>모은 도형을 색별 그물로 굽는다. 돌려주는 물체 아래에 그물과 충돌체가 달린다.</summary>
         public GameObject Bake(Transform parent, string name, bool shadows = true)
         {
