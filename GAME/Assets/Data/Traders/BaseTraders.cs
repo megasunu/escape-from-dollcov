@@ -89,6 +89,18 @@ namespace Dollcov.Data
             t.Offer("ammo_9_ap", 30, 1.35f, 3, 2);
             t.Offer("ammo_556_ap", 30, 1.4f, 5, 3);
             t.Offer("ammo_762_ap", 10, 1.5f, 7, 3);
+            // 고철탄은 싸게 많이, 특수탄(관통·예광·작열·냉각)은 일반탄과 철갑탄 사이에 연다
+            t.Offer("ammo_9_scrap", 30, 1.1f);
+            t.Offer("ammo_556_scrap", 30, 1.1f, 2);
+            t.Offer("ammo_762_scrap", 10, 1.15f, 3);
+            foreach (var (cal, lv, ll) in new[] { ("9", 2, 1), ("556", 4, 2), ("762", 5, 2) })
+            {
+                int cnt = cal == "762" ? 10 : 30;
+                t.Offer("ammo_" + cal + "_tracer", cnt, 1.3f, lv, ll);
+                t.Offer("ammo_" + cal + "_pierce", cnt, 1.35f, lv + 1, ll);
+                t.Offer("ammo_" + cal + "_cold", cnt, 1.35f, lv + 1, ll + 1);
+                t.Offer("ammo_" + cal + "_hot", cnt, 1.4f, lv + 2, ll + 1);
+            }
             t.Offer("thr_frag", 1, 1.3f, 2);
             t.Offer("thr_smoke", 1, 1.3f, 2);
             t.Offer("thr_flash", 1, 1.3f, 3);

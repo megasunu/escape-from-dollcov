@@ -186,8 +186,27 @@ namespace Dollcov.Game
         // ── 총 ─────────────────────────────
 
         /// <summary>총알 궤적: 잠깐 보이는 옅은 줄과 날아가는 밝은 짧은 줄.</summary>
-        public static void Shot(Vector3 from, Vector3 to, Color color)
+        public static void Shot(Vector3 from, Vector3 to, Color color, bool bright = false)
         {
+            if (bright)
+            {
+                // 예광탄: 굵고 길게, 조금 느리게 날아가며 오래 남는다
+                float d2 = Vector3.Distance(from, to);
+                if (d2 < 0.05f) return;
+                ref var ta = ref Spawn(Mode.Beam, CellSpark, from, 0.12f);
+                ta.Axis = to;
+                ta.Size0 = 0.035f; ta.Size1 = 0.014f;
+                ta.C0 = A(color, 0.55f); ta.C1 = A(color, 0f);
+                ta.Add = true;
+                ref var tb = ref Spawn(Mode.Beam, CellSpark, from, Mathf.Min(0.6f, d2 / 180f + 0.06f));
+                tb.Axis = to;
+                tb.Travel = 180f;
+                tb.Len = Mathf.Min(4f, d2);
+                tb.Size0 = tb.Size1 = 0.09f;
+                tb.C0 = A(Color.Lerp(color, Color.white, 0.25f), 1f); tb.C1 = A(color, 0.85f);
+                tb.Add = true;
+                return;
+            }
             float dist = Vector3.Distance(from, to);
             if (dist < 0.05f) return;
             ref var a = ref Spawn(Mode.Beam, CellSpark, from, 0.05f);

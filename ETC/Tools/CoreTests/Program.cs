@@ -68,6 +68,7 @@ static class Program
         BayonetTests();
         AttachmentSlotTests();
         AccuracyHeatTests();
+        AmmoKindTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -2133,6 +2134,36 @@ static class Program
         Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "att_mod_ugl", From = "att_ugl" }) == null
               && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_ugl", Field = "Attachment.Classes", Value = "MG" }) == null
               && ItemDatabase.Get("att_ugl").Attachment.Classes.Count == 3, "모드: 복사한 분류 목록을 고쳐도 원본 그대로");
+    }
+
+    static void AmmoKindTests()
+    {
+        foreach (var cal in new[] { "9", "556", "762" })
+        {
+            ItemDefinition D(string suf) => ItemDatabase.Get("ammo_" + cal + suf);
+            var scrap = D("_scrap"); var std = D(""); var ap = D("_ap"); var pierce = D("_pierce"); var tr = D("_tracer"); var hot = D("_hot"); var cold = D("_cold");
+            Check(scrap != null && std != null && ap != null && pierce != null && tr != null && hot != null && cold != null, "구경마다 탄 일곱 종류: " + cal);
+            if (scrap == null || std == null || ap == null || pierce == null || tr == null || hot == null || cold == null) continue;
+            Check((int)scrap.Tier == 1 && (int)std.Tier == 2 && (int)ap.Tier == 3, "고철 1, 일반 2, 철갑 3등급: " + cal);
+            Check(scrap.Ammo.Kind == AmmoKind.Scrap && std.Ammo.Kind == AmmoKind.Standard && ap.Ammo.Kind == AmmoKind.ArmorPiercing && pierce.Ammo.Kind == AmmoKind.Piercing
+                  && tr.Ammo.Kind == AmmoKind.Tracer && hot.Ammo.Kind == AmmoKind.Incendiary && cold.Ammo.Kind == AmmoKind.Cooling, "탄 종류 표시: " + cal);
+            Check(scrap.Ammo.DamageMul < 1f && scrap.Ammo.AccuracyFlat < 0f, "고철탄은 약하고 덜 맞음: " + cal);
+            Check(pierce.Ammo.PenetrationAdd > 0f, "관통탄은 관통력 증가: " + cal);
+            Check(tr.Ammo.Tracer && tr.Ammo.AccuracyFlat > 0f && Math.Abs(tr.Ammo.DamageMul - ap.Ammo.DamageMul) < 1e-4f, "예광탄은 명중률 증가, 위력은 철갑탄과 같음: " + cal);
+            Check(!ap.Ammo.Tracer && !std.Ammo.Tracer, "예광탄만 자리를 드러냄: " + cal);
+            Check(hot.Ammo.DamageMul > 1f && hot.Ammo.HeatMul > 1f, "작열탄은 위력과 과열이 큼: " + cal);
+            Check(cold.Ammo.DamageMul < 1f && cold.Ammo.HeatMul < 1f, "냉각탄은 위력과 과열이 작음: " + cal);
+        }
+        // 실제 총에 넣으면 효과가 반영된다
+        var g = ItemDatabase.Create("wpn_ar_t2");
+        string cal5 = g.Def.Weapon.AmmoId;
+        g.LoadedAmmoId = cal5; float baseHeat = g.Weapon.HeatMul, baseAcc = g.Weapon.AccuracyPoints, basePen = g.Weapon.Penetration;
+        g.LoadedAmmoId = cal5 + "_hot";
+        Check(Math.Abs(g.Weapon.HeatMul - baseHeat * 1.8f) < 1e-3f, "작열탄을 넣으면 과열 1.8배");
+        g.LoadedAmmoId = cal5 + "_tracer";
+        Check(g.Weapon.Tracer && g.Weapon.AccuracyPoints > baseAcc, "예광탄을 넣으면 명중률이 오르고 궤적이 남음");
+        g.LoadedAmmoId = cal5 + "_pierce";
+        Check(g.Weapon.Penetration > basePen && !g.Weapon.Tracer, "관통탄을 넣으면 관통력이 오름");
     }
 
     static void AccuracyHeatTests()

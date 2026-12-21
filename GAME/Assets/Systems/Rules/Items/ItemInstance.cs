@@ -55,7 +55,8 @@ namespace Dollcov.Core.Items
                 string ammoId = LoadedAmmoId ?? Def.Weapon.AmmoId;
                 if (m_EffectiveVersion != m_AttachVersion || m_Effective == null || m_EffectiveAmmo != ammoId)
                 {
-                    var ammo = ammoId == Def.Weapon.AmmoId ? null : ItemDatabase.Get(ammoId)?.Ammo;
+                    // 기본 탄도 성능 배율을 가질 수 있으므로 늘 반영한다
+                    var ammo = ItemDatabase.Get(ammoId)?.Ammo;
                     var b = Def.Weapon;
                     var w = new WeaponStats
                     {
@@ -71,6 +72,10 @@ namespace Dollcov.Core.Items
                     {
                         w.Damage *= ammo.DamageMul;
                         if (ammo.Penetration >= 0f) w.Penetration = ammo.Penetration;
+                        w.Penetration = Math.Max(0f, Math.Min(1f, w.Penetration + ammo.PenetrationAdd));
+                        points += ammo.AccuracyFlat;
+                        w.HeatMul *= ammo.HeatMul;
+                        w.Tracer = ammo.Tracer;
                         if (ammo.Pellets > 0) w.Pellets = ammo.Pellets;
                         spreadMul *= ammo.SpreadMul;
                     }

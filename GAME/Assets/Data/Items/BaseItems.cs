@@ -14,38 +14,109 @@ namespace Dollcov.Data
         public static void Register()
         {
             // ── 탄약 ──────────────────────────────
-            R(new ItemDefinition { Id = "ammo_9", Name = "9밀리 권총탄", ShortName = "9밀리", Category = ItemCategory.Ammo,
-                MaxStack = 60, BasePrice = 60, LootWeight = 40, Color = 0xC8A040,
-                Description = "권총과 기관단총에 쓰는 흔한 탄.", Ammo = new AmmoStats { Caliber = "9" } });
+            // 구경마다 고철탄(1등급) · 일반탄(2등급) · 철갑탄(3등급), 그리고 특수탄 넷(2등급): 관통탄 · 예광탄 · 작열탄 · 냉각탄.
+            // 특수탄은 철갑탄보다 기본 성능이 낮지만 특수한 효과가 있다. 12구경은 산탄·슬러그탄, 40밀리는 유탄.
+            // 일반탄 이름표(ammo_9 등)는 총의 기본 탄이라 그대로 둔다.
+            // 9밀리 (권총·기관단총)
+            R(new ItemDefinition { Id = "ammo_9_scrap", Name = "9밀리 고철탄", ShortName = "9고철", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 33, LootWeight = 56, Color = 0x8A7058,
+                Description = "주워 모은 탄피에 다시 채운 싸구려 탄. 위력 85%, 관통력 -0.05, 명중률 -3.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Scrap, DamageMul = 0.85f, PenetrationAdd = -0.05f, AccuracyFlat = -3 } });
+            R(new ItemDefinition { Id = "ammo_9", Name = "9밀리 일반탄", ShortName = "9일반", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 60, LootWeight = 40, Color = 0xC8A040, Tier = ItemTier.T2,
+                Description = "권총·기관단총에 쓰는 보통 탄. 총의 성능 그대로.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Standard } });
             R(new ItemDefinition { Id = "ammo_9_ap", Name = "9밀리 철갑탄", ShortName = "9철갑", Category = ItemCategory.Ammo,
-                MaxStack = 60, BasePrice = 160, LootWeight = 10, Color = 0x6080A0, Tier = ItemTier.T2,
-                Description = "방탄복을 잘 뚫는 9밀리 탄. 위력은 조금 낮다.",
-                Ammo = new AmmoStats { Caliber = "9", DamageMul = 0.88f, Penetration = 0.42f } });
-            R(new ItemDefinition { Id = "ammo_556", Name = "5.56밀리 소총탄", ShortName = "5.56", Category = ItemCategory.Ammo,
-                MaxStack = 60, BasePrice = 140, LootWeight = 25, Color = 0xB09030, Tier = ItemTier.T2,
-                Description = "돌격 소총용 탄. 방탄복을 어느 정도 뚫는다.", Ammo = new AmmoStats { Caliber = "556" } });
+                MaxStack = 60, BasePrice = 156, LootWeight = 10, Color = 0x5070A0, Tier = ItemTier.T3,
+                Description = "방탄복을 잘 뚫는 탄. 위력 88%, 관통력 42%.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.ArmorPiercing, DamageMul = 0.88f, Penetration = 0.42f } });
+            R(new ItemDefinition { Id = "ammo_9_pierce", Name = "9밀리 관통탄", ShortName = "9관통", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 108, LootWeight = 10, Color = 0x6A8070, Tier = ItemTier.T2,
+                Description = "끝이 단단한 탄. 위력 90%, 총의 관통력 +0.25.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Piercing, DamageMul = 0.9f, PenetrationAdd = 0.25f } });
+            R(new ItemDefinition { Id = "ammo_9_tracer", Name = "9밀리 예광탄", ShortName = "9예광", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 90, LootWeight = 13, Color = 0xD06040, Tier = ItemTier.T2,
+                Description = "꽁무니가 타며 날아가 궤적이 밝게 보인다. 명중률 +5, 위력은 철갑탄과 같은 88%. 대신 빛나는 궤적 때문에 쏘면 적이 내 자리를 정확히 안다 (70m).",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Tracer, DamageMul = 0.88f, AccuracyFlat = 5, Tracer = true } });
+            R(new ItemDefinition { Id = "ammo_9_hot", Name = "9밀리 작열탄", ShortName = "9작열", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 120, LootWeight = 8, Color = 0xE07020, Tier = ItemTier.T2,
+                Description = "화약을 잔뜩 넣은 뜨거운 탄. 위력 125%, 총이 1.8배 빨리 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Incendiary, DamageMul = 1.25f, HeatMul = 1.8f } });
+            R(new ItemDefinition { Id = "ammo_9_cold", Name = "9밀리 냉각탄", ShortName = "9냉각", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 102, LootWeight = 8, Color = 0x60A8E0, Tier = ItemTier.T2,
+                Description = "화약을 줄이고 냉각제를 바른 탄. 위력 80%, 총이 0.4배로 천천히 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "9", Kind = AmmoKind.Cooling, DamageMul = 0.8f, HeatMul = 0.4f } });
+            // 5.56밀리 (돌격소총·소총·기관총)
+            R(new ItemDefinition { Id = "ammo_556_scrap", Name = "5.56밀리 고철탄", ShortName = "5.56고철", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 77, LootWeight = 35, Color = 0x8A7058,
+                Description = "주워 모은 탄피에 다시 채운 싸구려 탄. 위력 85%, 관통력 -0.05, 명중률 -3.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Scrap, DamageMul = 0.85f, PenetrationAdd = -0.05f, AccuracyFlat = -3 } });
+            R(new ItemDefinition { Id = "ammo_556", Name = "5.56밀리 일반탄", ShortName = "5.56일반", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 140, LootWeight = 25, Color = 0xC8A040, Tier = ItemTier.T2,
+                Description = "돌격소총·소총·기관총에 쓰는 보통 탄. 총의 성능 그대로.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Standard } });
             R(new ItemDefinition { Id = "ammo_556_ap", Name = "5.56밀리 철갑탄", ShortName = "5.56철갑", Category = ItemCategory.Ammo,
-                MaxStack = 60, BasePrice = 380, LootWeight = 6, Color = 0x5070A0, Tier = ItemTier.T3,
-                Description = "정예 인형의 방탄복도 뚫는 소총 철갑탄.",
-                Ammo = new AmmoStats { Caliber = "556", DamageMul = 0.92f, Penetration = 0.78f } });
-            R(new ItemDefinition { Id = "ammo_762", Name = "7.62밀리 저격탄", ShortName = "7.62", Category = ItemCategory.Ammo,
-                MaxStack = 40, BasePrice = 260, LootWeight = 12, Color = 0xA07820, Tier = ItemTier.T2,
-                Description = "지정사수 소총용 고위력 탄.", Ammo = new AmmoStats { Caliber = "762" } });
+                MaxStack = 60, BasePrice = 364, LootWeight = 6, Color = 0x5070A0, Tier = ItemTier.T3,
+                Description = "방탄복을 잘 뚫는 탄. 위력 92%, 관통력 78%.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.ArmorPiercing, DamageMul = 0.92f, Penetration = 0.78f } });
+            R(new ItemDefinition { Id = "ammo_556_pierce", Name = "5.56밀리 관통탄", ShortName = "5.56관통", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 252, LootWeight = 6, Color = 0x6A8070, Tier = ItemTier.T2,
+                Description = "끝이 단단한 탄. 위력 90%, 총의 관통력 +0.25.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Piercing, DamageMul = 0.9f, PenetrationAdd = 0.25f } });
+            R(new ItemDefinition { Id = "ammo_556_tracer", Name = "5.56밀리 예광탄", ShortName = "5.56예광", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 210, LootWeight = 8, Color = 0xD06040, Tier = ItemTier.T2,
+                Description = "꽁무니가 타며 날아가 궤적이 밝게 보인다. 명중률 +5, 위력은 철갑탄과 같은 92%. 대신 빛나는 궤적 때문에 쏘면 적이 내 자리를 정확히 안다 (70m).",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Tracer, DamageMul = 0.92f, AccuracyFlat = 5, Tracer = true } });
+            R(new ItemDefinition { Id = "ammo_556_hot", Name = "5.56밀리 작열탄", ShortName = "5.56작열", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 280, LootWeight = 5, Color = 0xE07020, Tier = ItemTier.T2,
+                Description = "화약을 잔뜩 넣은 뜨거운 탄. 위력 125%, 총이 1.8배 빨리 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Incendiary, DamageMul = 1.25f, HeatMul = 1.8f } });
+            R(new ItemDefinition { Id = "ammo_556_cold", Name = "5.56밀리 냉각탄", ShortName = "5.56냉각", Category = ItemCategory.Ammo,
+                MaxStack = 60, BasePrice = 238, LootWeight = 5, Color = 0x60A8E0, Tier = ItemTier.T2,
+                Description = "화약을 줄이고 냉각제를 바른 탄. 위력 80%, 총이 0.4배로 천천히 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "556", Kind = AmmoKind.Cooling, DamageMul = 0.8f, HeatMul = 0.4f } });
+            // 7.62밀리 (지정사수·저격소총)
+            R(new ItemDefinition { Id = "ammo_762_scrap", Name = "7.62밀리 고철탄", ShortName = "7.62고철", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 143, LootWeight = 16, Color = 0x8A7058,
+                Description = "주워 모은 탄피에 다시 채운 싸구려 탄. 위력 85%, 관통력 -0.05, 명중률 -3.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Scrap, DamageMul = 0.85f, PenetrationAdd = -0.05f, AccuracyFlat = -3 } });
+            R(new ItemDefinition { Id = "ammo_762", Name = "7.62밀리 일반탄", ShortName = "7.62일반", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 260, LootWeight = 12, Color = 0xC8A040, Tier = ItemTier.T2,
+                Description = "지정사수·저격소총에 쓰는 보통 탄. 총의 성능 그대로.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Standard } });
             R(new ItemDefinition { Id = "ammo_762_ap", Name = "7.62밀리 철갑탄", ShortName = "7.62철갑", Category = ItemCategory.Ammo,
-                MaxStack = 40, BasePrice = 650, LootWeight = 3, Color = 0x405890, Tier = ItemTier.T3,
-                Description = "거의 모든 방어구를 뚫는다.",
-                Ammo = new AmmoStats { Caliber = "762", DamageMul = 0.95f, Penetration = 0.92f } });
+                MaxStack = 40, BasePrice = 676, LootWeight = 3, Color = 0x5070A0, Tier = ItemTier.T3,
+                Description = "방탄복을 잘 뚫는 탄. 위력 95%, 관통력 92%.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.ArmorPiercing, DamageMul = 0.95f, Penetration = 0.92f } });
+            R(new ItemDefinition { Id = "ammo_762_pierce", Name = "7.62밀리 관통탄", ShortName = "7.62관통", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 468, LootWeight = 3, Color = 0x6A8070, Tier = ItemTier.T2,
+                Description = "끝이 단단한 탄. 위력 90%, 총의 관통력 +0.25.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Piercing, DamageMul = 0.9f, PenetrationAdd = 0.25f } });
+            R(new ItemDefinition { Id = "ammo_762_tracer", Name = "7.62밀리 예광탄", ShortName = "7.62예광", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 390, LootWeight = 4, Color = 0xD06040, Tier = ItemTier.T2,
+                Description = "꽁무니가 타며 날아가 궤적이 밝게 보인다. 명중률 +5, 위력은 철갑탄과 같은 95%. 대신 빛나는 궤적 때문에 쏘면 적이 내 자리를 정확히 안다 (70m).",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Tracer, DamageMul = 0.95f, AccuracyFlat = 5, Tracer = true } });
+            R(new ItemDefinition { Id = "ammo_762_hot", Name = "7.62밀리 작열탄", ShortName = "7.62작열", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 520, LootWeight = 2, Color = 0xE07020, Tier = ItemTier.T2,
+                Description = "화약을 잔뜩 넣은 뜨거운 탄. 위력 125%, 총이 1.8배 빨리 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Incendiary, DamageMul = 1.25f, HeatMul = 1.8f } });
+            R(new ItemDefinition { Id = "ammo_762_cold", Name = "7.62밀리 냉각탄", ShortName = "7.62냉각", Category = ItemCategory.Ammo,
+                MaxStack = 40, BasePrice = 442, LootWeight = 2, Color = 0x60A8E0, Tier = ItemTier.T2,
+                Description = "화약을 줄이고 냉각제를 바른 탄. 위력 80%, 총이 0.4배로 천천히 달아오른다.",
+                Ammo = new AmmoStats { Caliber = "762", Kind = AmmoKind.Cooling, DamageMul = 0.8f, HeatMul = 0.4f } });
+            // 12구경 (산탄총·하부 산탄총)
             R(new ItemDefinition { Id = "ammo_12g", Name = "12구경 산탄", ShortName = "12구경", Category = ItemCategory.Ammo,
                 MaxStack = 20, BasePrice = 90, LootWeight = 25, Color = 0xB03030,
-                Description = "가까운 거리에서 위력적인 산탄.", Ammo = new AmmoStats { Caliber = "12g" } });
-            R(new ItemDefinition { Id = "ammo_12g_slug", Name = "12구경 슬러그", ShortName = "슬러그", Category = ItemCategory.Ammo,
+                Description = "가까운 거리에서 위력적인 산탄.",
+                Ammo = new AmmoStats { Caliber = "12g", Kind = AmmoKind.Buckshot } });
+            R(new ItemDefinition { Id = "ammo_12g_slug", Name = "12구경 슬러그탄", ShortName = "슬러그", Category = ItemCategory.Ammo,
                 MaxStack = 20, BasePrice = 220, LootWeight = 8, Color = 0x30A030, Tier = ItemTier.T2,
                 Description = "산탄 대신 큰 탄 한 발. 멀리까지 정확하고 강하다.",
-                Ammo = new AmmoStats { Caliber = "12g", Pellets = 1, DamageMul = 5.2f, SpreadMul = 0.3f, Penetration = 0.35f } });
-
+                Ammo = new AmmoStats { Caliber = "12g", Kind = AmmoKind.Slug, Pellets = 1, DamageMul = 5.2f, SpreadMul = 0.3f, Penetration = 0.35f } });
+            // 40밀리 (하부 유탄발사기)
             R(new ItemDefinition { Id = "ammo_40", Name = "40밀리 유탄", ShortName = "40유탄", Category = ItemCategory.Ammo,
                 MaxStack = 6, BasePrice = 1800, LootWeight = 3, Color = 0x6A7040, Tier = ItemTier.T2, Weight = 0.23f,
-                Description = "하부 유탄발사기에 넣는 유탄. 맞은 곳에서 터진다.", Ammo = new AmmoStats { Caliber = "40" } });
+                Description = "하부 유탄발사기에 넣는 유탄. 맞은 곳에서 터진다.", Ammo = new AmmoStats { Caliber = "40", Kind = AmmoKind.Grenade } });
 
             // ── 무기 (분류·등급별, 이름은 임시) ──────
             // 주무기·보조무기(Role)와 총검 자리(BayonetMount)는 분류가 아니라 총마다 정한다.

@@ -418,8 +418,10 @@ namespace Dollcov.Core.Items
         // ── 과열 ──
         /// <summary>한 발에 오르는 열 (0이면 총기 분류로 정한 기본값, GunHeat.DefaultHeatPerShot).</summary>
         public float HeatPerShot;
-        /// <summary>열이 오르는 빠르기 배율 (총열이 바꾼다).</summary>
+        /// <summary>열이 오르는 빠르기 배율 (총열과 탄이 바꾼다).</summary>
         public float HeatMul = 1f;
+        /// <summary>넣은 탄이 예광탄이라 빛나는 궤적을 남긴다.</summary>
+        public bool Tracer;
     }
 
     /// <summary>방어구가 끼워지는 자리. 방어구는 성능만 맡고 겉모습은 의상(Appearance.Outfit)이 맡는다.</summary>
@@ -483,13 +485,70 @@ namespace Dollcov.Core.Items
         public float SmokeDuration = 25f;
     }
 
+    /// <summary>탄 종류. 화면 설명과 탄 고르기에 쓴다.</summary>
+    public enum AmmoKind
+    {
+        /// <summary>일반탄 (2등급, 총의 성능 그대로)</summary>
+        Standard,
+        /// <summary>고철탄 (1등급, 저성능)</summary>
+        Scrap,
+        /// <summary>철갑탄 (3등급)</summary>
+        ArmorPiercing,
+        /// <summary>관통탄: 관통력이 크게 오른다</summary>
+        Piercing,
+        /// <summary>예광탄: 명중률이 오르고 빛나는 궤적을 남긴다</summary>
+        Tracer,
+        /// <summary>작열탄: 큰 피해, 총기 과열이 빠르다</summary>
+        Incendiary,
+        /// <summary>냉각탄: 적은 피해, 총기 과열이 느리다</summary>
+        Cooling,
+        /// <summary>산탄 (12구경)</summary>
+        Buckshot,
+        /// <summary>슬러그탄 (12구경 한 알)</summary>
+        Slug,
+        /// <summary>유탄 (40밀리)</summary>
+        Grenade,
+    }
+
+    public static class AmmoKinds
+    {
+        public static string Name(AmmoKind k)
+        {
+            switch (k)
+            {
+                case AmmoKind.Scrap: return "고철탄";
+                case AmmoKind.ArmorPiercing: return "철갑탄";
+                case AmmoKind.Piercing: return "관통탄";
+                case AmmoKind.Tracer: return "예광탄";
+                case AmmoKind.Incendiary: return "작열탄";
+                case AmmoKind.Cooling: return "냉각탄";
+                case AmmoKind.Buckshot: return "산탄";
+                case AmmoKind.Slug: return "슬러그탄";
+                case AmmoKind.Grenade: return "유탄";
+                default: return "일반탄";
+            }
+        }
+
+        /// <summary>특수 효과가 있는 탄인가 (관통탄·예광탄·작열탄·냉각탄).</summary>
+        public static bool IsSpecial(AmmoKind k) => k == AmmoKind.Piercing || k == AmmoKind.Tracer || k == AmmoKind.Incendiary || k == AmmoKind.Cooling;
+    }
+
     /// <summary>탄 종류별 성능. 같은 구경이면 같은 총에 들어간다.</summary>
     public sealed class AmmoStats
     {
         public string Caliber;
+        public AmmoKind Kind;
         public float DamageMul = 1f;
         /// <summary>0 이상이면 총의 관통력 대신 쓴다.</summary>
         public float Penetration = -1f;
+        /// <summary>총의 관통력에 더한다 (관통탄 +, 고철탄 -). 0~1 안으로 자른다.</summary>
+        public float PenetrationAdd;
+        /// <summary>명중률(고정 수치)에 더한다 (예광탄 +, 고철탄 -).</summary>
+        public float AccuracyFlat;
+        /// <summary>총기 과열 빠르기 배율 (작열탄 +, 냉각탄 -).</summary>
+        public float HeatMul = 1f;
+        /// <summary>빛나는 궤적을 남긴다 (예광탄). 쏘면 둘레의 적이 쏜 자리를 정확히 안다.</summary>
+        public bool Tracer;
         /// <summary>0보다 크면 산탄 수를 바꾼다 (예: 슬러그 1발).</summary>
         public int Pellets;
         public float SpreadMul = 1f;

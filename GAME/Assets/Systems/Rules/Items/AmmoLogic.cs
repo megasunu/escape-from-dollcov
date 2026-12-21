@@ -28,10 +28,13 @@ namespace Dollcov.Core.Items
             return list;
         }
 
-        static float Rank(ItemDefinition d) => d.Ammo.Penetration < 0 ? 0f : d.Ammo.Penetration;
+        /// <summary>저절로 고를 때의 순위: 등급이 높은 것, 같으면 특수탄보다 일반탄·산탄, 그다음 관통력.</summary>
+        static float Rank(ItemDefinition d)
+            => (int)d.Tier * 10f + (AmmoKinds.IsSpecial(d.Ammo.Kind) ? 0f : 5f) + (d.Ammo.Penetration < 0 ? 0f : d.Ammo.Penetration) + d.Ammo.PenetrationAdd;
 
         /// <summary>
-        /// 재장전할 탄을 고른다. 들어 있는 종류가 남아 있으면 그것을, 아니면 관통력이 가장 좋은 것을 고른다.
+        /// 재장전할 탄을 고른다. 들어 있는 종류가 남아 있으면 그것을, 아니면 등급이 가장 높은 것(같으면 일반탄)을 고른다.
+        /// 특수탄은 탄 바꾸기 키로 직접 골라 넣는다.
         /// prefer를 주면 그 종류를 먼저 고른다. 맞는 탄이 하나도 없으면 null.
         /// </summary>
         public static string ChooseReload(ItemInstance gun, Func<string, int> count, string prefer = null)

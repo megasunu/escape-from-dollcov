@@ -129,6 +129,8 @@ namespace Dollcov.Game
         public static void Fire(Actor shooter, Vector3 origin, Vector3 aimPoint, WeaponStats s, float spreadMul,
             float damageMul, Color tracer, Action<ShotHit> onHit)
         {
+            // 예광탄: 빛나는 궤적이 쏜 자리를 드러낸다
+            if (s.Tracer && shooter != null) Noise.Expose(shooter.transform.position, Noise.TracerExposeRadius, shooter);
             Vector3 baseDir = aimPoint - origin;
             if (baseDir.sqrMagnitude < 0.0001f) baseDir = shooter.transform.forward;
             baseDir.Normalize();
@@ -167,7 +169,8 @@ namespace Dollcov.Game
                     Sfx.Impact(h.point, h.normal, h.collider);
                     break;
                 }
-                Fx.Shot(origin, end, tracer);
+                if (s.Tracer) Fx.Shot(origin, end, new Color(1f, 0.45f, 0.2f, 1f), true); // 예광탄: 밝고 긴 궤적
+                else Fx.Shot(origin, end, tracer);
                 if (p == 0) Sfx.NearMiss(shooter, origin, end);
             }
         }
@@ -198,6 +201,14 @@ namespace Dollcov.Game
 
         public static void Emit(Vector3 pos, float radius, Actor source) => Emitted?.Invoke(pos, radius, source);
 
-        public static void ClearListeners() => Emitted = null;
+        /// <summary>쏜 자리가 정확히 드러났다 (예광탄의 빛나는 궤적). 소리와 달리 자리 오차가 없다.</summary>
+        public static event Action<Vector3, float, Actor> Exposed;
+
+        /// <summary>예광탄 궤적이 보이는 거리.</summary>
+        public const float TracerExposeRadius = 70f;
+
+        public static void Expose(Vector3 pos, float radius, Actor source) => Exposed?.Invoke(pos, radius, source);
+
+        public static void ClearListeners() { Emitted = null; Exposed = null; }
     }
 }

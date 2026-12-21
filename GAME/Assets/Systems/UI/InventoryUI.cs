@@ -685,11 +685,15 @@ namespace Dollcov.Game
             if (d.Ammo != null)
             {
                 var am = d.Ammo;
-                sb.Append("<color=#cca>");
+                sb.Append("<color=#cca>").Append(AmmoKinds.Name(am.Kind)).Append("  ");
                 if (am.Penetration >= 0) sb.Append("관통 ").Append(Mathf.RoundToInt(am.Penetration * 100)).Append("%  ");
                 if (am.DamageMul != 1f) sb.Append("위력 ").Append(Pct(am.DamageMul)).Append("  ");
+                if (am.PenetrationAdd != 0f) sb.Append("관통 ").Append(am.PenetrationAdd > 0 ? "+" : "").Append(Mathf.RoundToInt(am.PenetrationAdd * 100)).Append("%  ");
+                if (am.AccuracyFlat != 0f) sb.Append("명중률 ").Append(am.AccuracyFlat > 0 ? "+" : "").Append(am.AccuracyFlat.ToString("0.#")).Append("  ");
+                if (am.HeatMul != 1f) sb.Append("과열 빠르기 ").Append(Pct(am.HeatMul)).Append("  ");
                 if (am.Pellets > 0) sb.Append("한 발짜리  ");
                 sb.Append("</color>");
+                if (am.Tracer) sb.Append("<color=#f96>빛나는 궤적: 쏘면 ").Append(Mathf.RoundToInt(Noise.TracerExposeRadius)).Append("m 안의 적이 내 자리를 안다</color>  ");
                 var guns = new List<string>();
                 foreach (var g in ItemDatabase.All) if (AmmoLogic.Fits(g, d)) guns.Add(g.ShortName);
                 if (guns.Count > 0) sb.Append("<color=#9aa>맞는 총: ").Append(string.Join(", ", guns)).Append("</color>");

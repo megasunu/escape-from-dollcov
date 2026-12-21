@@ -164,6 +164,11 @@ Mods/
 
 | 칸 | 뜻 |
 |---|---|
+| `Ammo.Kind` | 탄 종류 (`Standard` `Scrap` `ArmorPiercing` `Piercing` `Tracer` `Incendiary` `Cooling` `Buckshot` `Slug` `Grenade`). 이름 표시와 재장전 순서에 씀 |
+| `Ammo.PenetrationAdd` | 총의 관통력에 더하는 값 (-1~1) |
+| `Ammo.AccuracyFlat` | 명중률에 더하는 점수 |
+| `Ammo.HeatMul` | 과열 빠르기 배율 |
+| `Ammo.Tracer` | `true` 면 빛나는 궤적을 남기고, 쏘면 70m 안의 적이 쏜 자리를 안다 |
 | `Attachment.Kind` | 종류 (`Suppressor` `Compensator` `RedDot` `Scope` `Magazine` `Stock` `PistolGrip` `ShortBarrel` `LongBarrel` `Handguard` `Foregrip` `Bipod` `Laser` `Flashlight` `GrenadeLauncher` `UnderShotgun`). 충돌 규칙과 같은 종류 겹치기 금지에 씀 |
 | `Attachment.Mounts` | 부착물 1~4에 붙는 위치. `Under`(아래) `Left`(왼쪽) `Right`(오른쪽) `Top`(위), 여럿은 쉼표로 (`"Left, Right"`), `Any` 는 모두. 이 칸을 채우면 자리는 부착물 1~4가 됨 |
 | `Attachment.Classes` | 붙일 수 있는 총기 분류, 쉼표로 (`"AR, DMR"`). 비우면 모든 총 |

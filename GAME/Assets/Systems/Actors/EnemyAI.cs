@@ -208,13 +208,27 @@ namespace Dollcov.Game
                 : kind == EnemyKind.Soldier && Random.value < 0.4f ? 1 : 0;
 
             Noise.Emitted += OnNoise;
+            Noise.Exposed += OnExposed;
             m_NextThink = Time.time + (float)rng.NextDouble() * 0.3f;
             EnterPatrol();
             if (kind == EnemyKind.Sniper) m_PatrolRadius = 5f;
             if (kind == EnemyKind.Boss) m_PatrolRadius = 7f;
         }
 
-        void OnDestroy() => Noise.Emitted -= OnNoise;
+        void OnDestroy() { Noise.Emitted -= OnNoise; Noise.Exposed -= OnExposed; }
+
+        /// <summary>예광탄 궤적을 봤다: 쏜 자리를 오차 없이 알고, 교전 중이 아니면 서둘러 그리로 간다.</summary>
+        void OnExposed(Vector3 pos, float radius, Actor source)
+        {
+            if (IsDead || source == null || source.Team == Team || Blind) return;
+            if (Vector3.Distance(pos, transform.position) > radius) return;
+            if (Current == State.Combat)
+            {
+                if (!m_TargetVisible && source == m_Target) { m_LastKnown = pos; m_LastHeard = Time.time; }
+                return;
+            }
+            Hear(pos, Mathf.Max(radius, 20f));
+        }
 
         // ── 감각 ────────────────────────────────
 
