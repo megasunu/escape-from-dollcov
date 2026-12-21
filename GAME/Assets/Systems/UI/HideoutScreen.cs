@@ -1150,7 +1150,7 @@ namespace Dollcov.Game
                     UiStyle.Fill(row, new Color(1, 1, 1, 0.04f));
                     int heard = CompanionLogic.PairHeard(P, x.Id);
                     string friends = heard >= CompanionLogic.FriendTalks ? "  <color=#9cf>친한 사이</color>" : $"  <color=#888>친해지기까지 {CompanionLogic.FriendTalks - heard}번</color>";
-                    GUI.Label(new Rect(14, y + 8, content.width - 200, 26), $"{a?.Name} · {b?.Name}  <color=#aaa>{x.Relation}</color>" + friends, UiStyle.Small);
+                    GUI.Label(new Rect(14, y + 8, content.width - 150, 26), $"{a?.Name} · {b?.Name}  <color=#aaa>{x.Relation}</color>" + friends, UiStyle.Small);
                     if (Sfx.Button(new Rect(content.width - 130, y + 2, 120, 36), "듣기", UiStyle.Button))
                     {
                         m_PairShown = CompanionLogic.NextTalk(P, x);
@@ -1168,8 +1168,9 @@ namespace Dollcov.Game
                 UiStyle.Fill(row, joined ? new Color(0.4f, 0.6f, 1f, 0.08f) : new Color(1, 1, 1, 0.04f));
                 string station = HideoutDatabase.Get(c.Station)?.Name ?? "";
                 string kind = c.Join == CompanionJoin.Rescue ? "구조" : "합류";
-                GUI.Label(new Rect(row.x + 14, row.y + 6, row.width - 28, 28),
-                    $"<b>{c.Name}</b>  <color=#9cf>{c.Role}</color>  <color=#aaa>{c.Origin} · 맡는 시설: {station} · {kind}</color>", UiStyle.Label);
+                // 합류한 동료는 오른쪽 위에 대화 단추가 있어 제목 줄을 그 앞에서 끊고, 뒷부분은 작은 글씨로
+                GUI.Label(new Rect(row.x + 14, row.y + 6, joined ? row.width - 200 : row.width - 28, 28),
+                    $"<b>{c.Name}</b>  <color=#9cf>{c.Role}</color>  <size=14><color=#aaa>{c.Origin} · 맡는 시설: {station} · {kind}</color></size>", UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 220, 40), c.Description, UiStyle.Small);
                 float bx = row.xMax - 170;
                 if (!joined)
@@ -1223,7 +1224,8 @@ namespace Dollcov.Game
                     if (CompanionLogic.CanSupport(P, c))
                     {
                         bool picked = P.SupportPicks.Contains(c.Id);
-                        if (Sfx.Button(new Rect(bx - 170, row.y + 8, 160, 40), picked ? "지원 동료 ✔" : "지원 동료로", picked ? UiStyle.TabOn : UiStyle.Button))
+                        // 오른쪽 단추 줄 맨 아래에 둔다 (예전엔 이름·소개 글 위를 덮었다)
+                        if (Sfx.Button(new Rect(bx, row.y + 186, 160, 28), picked ? "<size=15>지원 동료 ✔</size>" : "<size=15>지원 동료로</size>", picked ? UiStyle.TabOn : UiStyle.Button))
                         {
                             CompanionLogic.TogglePick(P, c);
                             Flow.SaveNow();
