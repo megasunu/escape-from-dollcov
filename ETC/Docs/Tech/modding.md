@@ -159,8 +159,30 @@ Mods/
 
 예) `{ "op": "copy", "table": "items", "from": "mel_combat", "id": "mel_machete" }`, `{ "op": "set", "table": "items", "id": "mel_machete", "field": "Melee.Damage", "value": "42" }`
 
+### 부착물
+부착물에는 등급이 없습니다 (`Tier` 를 바꿔도 화면에 등급이 나오지 않습니다). 자리(`Attachment.Slot`)는 `Optic`(조준경), `Stock`(개머리판), `Magazine`(탄창), `Grip`(손잡이), `Barrel`(총열), `Muzzle`(총구), `Handguard`(총열 덮개), `Rail1`(부착물 1~4) 입니다.
+
+| 칸 | 뜻 |
+|---|---|
+| `Attachment.Kind` | 종류 (`Suppressor` `Compensator` `RedDot` `Scope` `Magazine` `Stock` `PistolGrip` `ShortBarrel` `LongBarrel` `Handguard` `Foregrip` `Bipod` `Laser` `Flashlight` `GrenadeLauncher` `UnderShotgun`). 충돌 규칙과 같은 종류 겹치기 금지에 씀 |
+| `Attachment.Mounts` | 부착물 1~4에 붙는 위치. `Under`(아래) `Left`(왼쪽) `Right`(오른쪽) `Top`(위), 여럿은 쉼표로 (`"Left, Right"`), `Any` 는 모두. 이 칸을 채우면 자리는 부착물 1~4가 됨 |
+| `Attachment.Classes` | 붙일 수 있는 총기 분류, 쉼표로 (`"AR, DMR"`). 비우면 모든 총 |
+| `Attachment.SpreadMul` `NoiseMul` `DamageMul` `RangeMul` `MagazineMul` `ReloadMul` | 퍼짐·소리·위력·사거리·탄창·재장전 시간 배율 |
+| `Attachment.RecoilMul` `AimTimeMul` `HipSpreadMul` `VisibilityMul` | 반동·정조준 시간·허리 사격 퍼짐·적 눈에 띄는 정도 배율 |
+| `Attachment.RailSlots` | 총열 덮개가 여는 부착물 1~4 자리 수 (1~4) |
+| `Attachment.BlocksTop` | `true` 면 위(부착물 4) 자리를 가림 (긴 조준경) |
+| `Attachment.BipodSpreadMul` `BipodRecoilMul` | 양각대를 펼쳤을 때 퍼짐·반동 배율 |
+| `Attachment.Light` `Attachment.Laser` | 전술 손전등·레이저 |
+| `Attachment.Under.*` | 하부 무기의 성능 (총의 `Weapon.*` 와 같은 칸). `Attachment.Launcher` 가 `true` 면 유탄 (`BlastRadius` 폭발 반경, `ArmDistance` 터지지 않는 가까운 거리) |
+| `Weapon.BaseRails` | 총열 덮개 없이 열린 부착물 1~4 자리 수 (비우면 1: 아래만) |
+
+`Weight`(무게)도 중요합니다. 총 무게(총 + 부착물)가 정조준 시간·정조준 중 걸음·움직이며 쏠 때 퍼짐을 바꿉니다.
+함께 달 수 없는 종류(소음기↔총검, 짧은 총열↔하부 무기·총검·양각대)는 규칙 파일에 적혀 있어 모드로는 바꾸지 않습니다.
+
+예) 옆에만 붙는 레이저: `{ "op": "copy", "table": "items", "from": "att_laser", "id": "att_side_laser" }`, `{ "op": "set", "table": "items", "id": "att_side_laser", "field": "Attachment.Mounts", "value": "Left, Right" }`
+
 ### 총검
-부착물 자리에 `Bayonet`(총검) 자리가 있습니다. `Melee.Bayonet` 이 `true` 인 근접 무기(기본은 식칼·군용대검·장미칼) 물건 자체를 총에 끌어다 놓으면 총검으로 끼워집니다. 총검을 단 총을 들고 근접 공격 키를 누르면 그 근접 무기의 피해로 찌르고, 사거리만 0.55미터 더 깁니다. 총의 사격 성능은 바뀌지 않습니다.
+`Melee.Bayonet` 이 `true` 인 근접 무기(기본은 식칼·군용대검·장미칼) 물건 자체를 총에 끌어다 놓으면 부착물 1(아래) 자리에 총검으로 끼워집니다. 총검을 단 총을 들고 근접 공격 키를 누르면 그 근접 무기의 피해로 찌르고, 사거리만 0.55미터 더 깁니다. 총의 사격 성능은 바뀌지 않습니다.
 - 총검 자리가 있는지는 `Weapon.BayonetMount` 칸으로 **총마다** 정합니다. 비워 두면 주무기 총에는 있고 보조무기 총에는 없습니다. 예외 총은 `"true"`/`"false"` 로 따로 켜고 끕니다.
 
 예) 총검 자리가 있는 의장용 권총: `{ "op": "set", "table": "items", "id": "wpn_hg_gold", "field": "Weapon.BayonetMount", "value": "true" }`
