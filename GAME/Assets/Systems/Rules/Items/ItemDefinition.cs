@@ -31,32 +31,136 @@ namespace Dollcov.Core.Items
         public string Theme;
     }
 
-    /// <summary>총의 부착물 자리. 저장 파일과 부착물 배열이 순서 번호를 쓰므로 새 자리는 맨 뒤에 더한다.</summary>
+    /// <summary>
+    /// 총의 부착물 자리 열한 개. 저장 파일에는 자리 번호(ItemSave.slot)가 적히므로 새 자리는 맨 뒤에 더한다.
+    /// 부착물 1~4(Rail1~Rail4)는 총열 아래·왼쪽·오른쪽·위에 있고, 몇 개가 열리는지는 총열 덮개가 정한다 (AttachmentSlots.RailCount).
+    /// 총열 덮개는 부착물 1~4보다 먼저 와야 한다 (저장을 읽을 때 자리 순서대로 다시 붙인다).
+    /// </summary>
     public enum AttachmentSlot
     {
-        Muzzle,
+        /// <summary>조준경</summary>
         Optic,
+        /// <summary>개머리판</summary>
+        Stock,
+        /// <summary>탄창</summary>
         Magazine,
-        /// <summary>총검: 총검으로 쓸 수 있는 근접 무기(MeleeStats.Bayonet) 물건 자체를 끼운다</summary>
+        /// <summary>손잡이 (권총 손잡이)</summary>
+        Grip,
+        /// <summary>총열</summary>
+        Barrel,
+        /// <summary>총구</summary>
+        Muzzle,
+        /// <summary>총열 덮개: 부착물 1~4 가운데 몇 개가 열리는지 정한다</summary>
+        Handguard,
+        /// <summary>부착물 1: 총열 아래</summary>
+        Rail1,
+        /// <summary>부착물 2: 총열 왼쪽</summary>
+        Rail2,
+        /// <summary>부착물 3: 총열 오른쪽</summary>
+        Rail3,
+        /// <summary>부착물 4: 총열 위</summary>
+        Rail4,
+    }
+
+    /// <summary>부착물 1~4가 붙는 위치. 부착물마다 붙을 수 있는 위치를 여럿 고른다.</summary>
+    [System.Flags]
+    public enum RailMount
+    {
+        None = 0,
+        /// <summary>아래 (부착물 1)</summary>
+        Under = 1,
+        /// <summary>왼쪽 (부착물 2)</summary>
+        Left = 2,
+        /// <summary>오른쪽 (부착물 3)</summary>
+        Right = 4,
+        /// <summary>위 (부착물 4)</summary>
+        Top = 8,
+        /// <summary>옆 둘과 위</summary>
+        SidesTop = Left | Right | Top,
+        /// <summary>어디든</summary>
+        Any = Under | Left | Right | Top,
+    }
+
+    /// <summary>부착물의 종류. 충돌 규칙과 같은 종류 겹치기 금지에 쓴다.</summary>
+    public enum AttachmentKind
+    {
+        None,
+        Suppressor,
+        Compensator,
+        RedDot,
+        Scope,
+        Magazine,
+        Stock,
+        PistolGrip,
+        ShortBarrel,
+        LongBarrel,
+        Handguard,
+        Foregrip,
+        Bipod,
+        Laser,
+        Flashlight,
+        GrenadeLauncher,
+        UnderShotgun,
+        /// <summary>총검 (부착물이 아니라 근접 무기를 끼운 것)</summary>
         Bayonet,
     }
 
     public static class AttachmentSlots
     {
         /// <summary>부착물 자리 수.</summary>
-        public const int Count = 4;
+        public const int Count = 11;
+        /// <summary>부착물 1~4 자리 수.</summary>
+        public const int RailMax = 4;
 
         public static string Name(AttachmentSlot s)
         {
             switch (s)
             {
-                case AttachmentSlot.Muzzle: return "총구";
-                case AttachmentSlot.Optic: return "조준기";
+                case AttachmentSlot.Optic: return "조준경";
+                case AttachmentSlot.Stock: return "개머리판";
                 case AttachmentSlot.Magazine: return "탄창";
-                case AttachmentSlot.Bayonet: return "총검";
+                case AttachmentSlot.Grip: return "손잡이";
+                case AttachmentSlot.Barrel: return "총열";
+                case AttachmentSlot.Muzzle: return "총구";
+                case AttachmentSlot.Handguard: return "총열 덮개";
+                case AttachmentSlot.Rail1: return "부착물 1 (아래)";
+                case AttachmentSlot.Rail2: return "부착물 2 (왼쪽)";
+                case AttachmentSlot.Rail3: return "부착물 3 (오른쪽)";
+                case AttachmentSlot.Rail4: return "부착물 4 (위)";
                 default: return s.ToString();
             }
         }
+
+        public static bool IsRail(AttachmentSlot s) => s >= AttachmentSlot.Rail1 && s <= AttachmentSlot.Rail4;
+
+        /// <summary>부착물 자리의 위치 (부착물 1~4가 아니면 None).</summary>
+        public static RailMount MountOf(AttachmentSlot s)
+        {
+            switch (s)
+            {
+                case AttachmentSlot.Rail1: return RailMount.Under;
+                case AttachmentSlot.Rail2: return RailMount.Left;
+                case AttachmentSlot.Rail3: return RailMount.Right;
+                case AttachmentSlot.Rail4: return RailMount.Top;
+                default: return RailMount.None;
+            }
+        }
+
+        /// <summary>위치 이름. 예) "아래·왼쪽"</summary>
+        public static string MountNames(RailMount m)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if ((m & RailMount.Under) != 0) parts.Add("아래");
+            if ((m & RailMount.Left) != 0) parts.Add("왼쪽");
+            if ((m & RailMount.Right) != 0) parts.Add("오른쪽");
+            if ((m & RailMount.Top) != 0) parts.Add("위");
+            return string.Join("·", parts);
+        }
+
+        /// <summary>
+        /// 부착물 1~4로 쓸 수 있는 근접 무기(총검)는 아래 자리에만 붙는다.
+        /// </summary>
+        public const RailMount BayonetMounts = RailMount.Under;
     }
 
     /// <summary>
@@ -271,6 +375,28 @@ namespace Dollcov.Core.Items
         /// <summary>총소리가 들리는 거리(미터).</summary>
         public float NoiseRadius = 55f;
         public string AmmoId;
+        /// <summary>
+        /// 총열 덮개 없이 열린 부착물 1~4 자리 수 (null 이면 1: 아래 자리만).
+        /// </summary>
+        public int? BaseRails;
+
+        // ── 손맛: 부착물과 무게를 반영한 값 (ItemInstance.Weapon 이 채운다. 정의에 적힌 총은 기본값) ──
+        /// <summary>총과 부착물을 합친 무게(킬로그램).</summary>
+        public float TotalWeight;
+        /// <summary>정조준에 들어가는 시간(초).</summary>
+        public float AimTime = 0.25f;
+        /// <summary>정조준 중 이동 속도 배율.</summary>
+        public float AimMoveMul = 0.65f;
+        /// <summary>가장 빨리 움직일 때 퍼짐 배율.</summary>
+        public float MoveSpreadMax = 1.7f;
+        public float RecoilMul = 1f;
+        public float HipSpreadMul = 1f;
+        public float VisibilityMul = 1f;
+        public float BipodSpreadMul = 1f;
+        public float BipodRecoilMul = 1f;
+        public bool HasBipod;
+        public bool HasLight;
+        public bool HasLaser;
     }
 
     /// <summary>방어구가 끼워지는 자리. 방어구는 성능만 맡고 겉모습은 의상(Appearance.Outfit)이 맡는다.</summary>
@@ -346,15 +472,59 @@ namespace Dollcov.Core.Items
         public float SpreadMul = 1f;
     }
 
+    /// <summary>
+    /// 부착물 성능. 부착물에는 등급이 없고 장점과 단점으로 서로 다르다. 배율은 1이면 그대로다.
+    /// 무게(ItemDefinition.Weight)는 총 무게에 더해져 조준 속도·조준 중 이동 속도·움직이며 쏠 때의 퍼짐을 바꾼다 (WeaponRules.ApplyWeight).
+    /// </summary>
     public sealed class AttachmentStats
     {
+        /// <summary>끼워지는 자리. 부착물 1~4에 붙는 것은 Rail1 로 두고 붙는 위치를 Mounts 로 고른다.</summary>
         public AttachmentSlot Slot;
+        /// <summary>종류 (충돌 규칙과 같은 종류 겹치기 금지에 쓴다).</summary>
+        public AttachmentKind Kind;
+        /// <summary>부착물 1~4에 붙을 때 붙을 수 있는 위치.</summary>
+        public RailMount Mounts;
+        /// <summary>붙일 수 있는 총기 분류. 비어 있으면 모든 총 (모드에서는 쉼표로 나눠 적는다. 예: "AR, DMR").</summary>
+        public System.Collections.Generic.List<WeaponClass> Classes;
+
         public float SpreadMul = 1f;
         public float NoiseMul = 1f;
         public float DamageMul = 1f;
         public float RangeMul = 1f;
         public float MagazineMul = 1f;
         public float ReloadMul = 1f;
+        /// <summary>반동 (연사로 벌어지는 조준과 화면 흔들림).</summary>
+        public float RecoilMul = 1f;
+        /// <summary>정조준에 들어가는 시간.</summary>
+        public float AimTimeMul = 1f;
+        /// <summary>정조준하지 않고 쏠 때의 퍼짐.</summary>
+        public float HipSpreadMul = 1f;
+        /// <summary>적에게 보이는 정도 (레이저 빛, 켠 손전등).</summary>
+        public float VisibilityMul = 1f;
+
+        /// <summary>총열 덮개: 열리는 부착물 1~4 자리 수 (1~4).</summary>
+        public int RailSlots;
+        /// <summary>위(부착물 4) 자리를 가린다 (긴 배율 조준경).</summary>
+        public bool BlocksTop;
+
+        /// <summary>양각대: 앉아서 멈춰 있으면 펼쳐져 퍼짐과 반동을 크게 줄인다.</summary>
+        public float BipodSpreadMul = 1f;
+        public float BipodRecoilMul = 1f;
+
+        /// <summary>전술 손전등: 손전등 키로 켜면 멀리 비추고 가까운 적의 눈을 부시게 한다.</summary>
+        public bool Light;
+        /// <summary>레이저: 총구에서 조준점까지 빛줄기를 비춘다.</summary>
+        public bool Laser;
+
+        /// <summary>
+        /// 하부 무기(유탄발사기·산탄총): 부착 무기 키로 바꿔 쏘는 둘째 총. 탄은 부착물 물건(ItemInstance.LoadedAmmo)에 들어간다.
+        /// </summary>
+        public WeaponStats Under;
+        /// <summary>하부 무기가 맞은 곳에서 터지는 유탄을 쏜다 (Under.Damage 는 폭발 피해, BlastRadius 는 반경).</summary>
+        public bool Launcher;
+        public float BlastRadius = 5f;
+        /// <summary>유탄이 이 거리(미터)보다 가까이에서 맞으면 터지지 않는다.</summary>
+        public float ArmDistance = 6f;
     }
 
     public sealed class BackpackStats
@@ -414,8 +584,17 @@ namespace Dollcov.Core.Items
         /// <summary>무기라면 주무기·보조무기 성격. 무기가 아니면 null.</summary>
         public WeaponRole? RoleOf => Weapon != null ? Weapon.RoleOf : Melee != null ? Melee.Role : (WeaponRole?)null;
         /// <summary>총에 끼우면 들어가는 부착물 자리 (부착물 또는 총검이 되는 근접 무기). 끼울 수 없으면 null.</summary>
-        public AttachmentSlot? AttachSlotOf => Attachment != null ? Attachment.Slot
-            : Melee != null && Melee.Bayonet ? AttachmentSlot.Bayonet : (AttachmentSlot?)null;
+        /// <summary>부착물 1~4에 붙는 물건이면 Rail1 이다 (실제 자리는 위치에 따라 고른다).</summary>
+        public AttachmentSlot? AttachSlotOf => Attachment != null ? (Attachment.Mounts != RailMount.None ? AttachmentSlot.Rail1 : Attachment.Slot)
+            : Melee != null && Melee.Bayonet ? AttachmentSlot.Rail1 : (AttachmentSlot?)null;
+        /// <summary>부착물 1~4에 붙는 위치 (총검은 아래). 부착물 1~4에 붙지 않으면 None.</summary>
+        public RailMount RailMountsOf => Attachment != null ? Attachment.Mounts
+            : Melee != null && Melee.Bayonet ? AttachmentSlots.BayonetMounts : RailMount.None;
+        /// <summary>부착물 종류 (총검이 되는 근접 무기는 Bayonet).</summary>
+        public AttachmentKind AttachKindOf => Attachment != null ? Attachment.Kind
+            : Melee != null && Melee.Bayonet ? AttachmentKind.Bayonet : AttachmentKind.None;
+        /// <summary>등급을 보이는 물건인가 (부착물은 등급이 없다).</summary>
+        public bool HasTier => Category != ItemCategory.Attachment;
         /// <summary>방어구라면 끼워지는 자리. 방어구가 아니면 null.</summary>
         public ArmorSlot? ArmorSlotOf => Armor?.Slot;
 

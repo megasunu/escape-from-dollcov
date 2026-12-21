@@ -39,23 +39,25 @@ namespace Dollcov.Core.Items
         /// <summary>부착물이 바뀔 때마다 늘어난다 (겉모습 갱신용).</summary>
         public int AttachVersion => m_AttachVersion;
 
-        /// <summary>부착물을 반영한 실제 무기 성능. 무기가 아니면 null.</summary>
+        /// <summary>
+        /// 부착물·탄·무게를 반영한 실제 무기 성능. 무기가 아니면 null.
+        /// 부착물을 붙이고 떼거나 탄 종류를 바꾸면 다시 계산한다.
+        /// </summary>
         public WeaponStats Weapon
         {
             get
             {
                 if (Def.Weapon == null) return null;
                 string ammoId = LoadedAmmoId ?? Def.Weapon.AmmoId;
-                var ammo = ammoId == Def.Weapon.AmmoId ? null : ItemDatabase.Get(ammoId)?.Ammo;
-                if (Attachments == null && ammo == null) return Def.Weapon;
                 if (m_EffectiveVersion != m_AttachVersion || m_Effective == null || m_EffectiveAmmo != ammoId)
                 {
+                    var ammo = ammoId == Def.Weapon.AmmoId ? null : ItemDatabase.Get(ammoId)?.Ammo;
                     var b = Def.Weapon;
                     var w = new WeaponStats
                     {
                         Class = b.Class, Role = b.Role, BayonetMount = b.BayonetMount, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
                         Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
-                        Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId,
+                        Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId, BaseRails = b.BaseRails,
                     };
                     if (ammo != null)
                     {
@@ -64,6 +66,7 @@ namespace Dollcov.Core.Items
                         if (ammo.Pellets > 0) w.Pellets = ammo.Pellets;
                         w.Spread *= ammo.SpreadMul;
                     }
+                    float aimMul = 1f;
                     if (Attachments != null)
                     foreach (var a in Attachments)
                     {
@@ -73,9 +76,22 @@ namespace Dollcov.Core.Items
                         w.NoiseRadius *= st.NoiseMul;
                         w.Damage *= st.DamageMul;
                         w.Range *= st.RangeMul;
-                        w.MagazineSize = (int)Math.Round(w.MagazineSize * st.MagazineMul);
+                        w.MagazineSize = Math.Max(1, (int)Math.Round(w.MagazineSize * st.MagazineMul));
                         w.ReloadTime *= st.ReloadMul;
+                        w.RecoilMul *= st.RecoilMul;
+                        w.HipSpreadMul *= st.HipSpreadMul;
+                        w.VisibilityMul *= st.VisibilityMul;
+                        aimMul *= st.AimTimeMul;
+                        if (st.Kind == AttachmentKind.Bipod)
+                        {
+                            w.HasBipod = true;
+                            w.BipodSpreadMul *= st.BipodSpreadMul;
+                            w.BipodRecoilMul *= st.BipodRecoilMul;
+                        }
+                        if (st.Light) w.HasLight = true;
+                        if (st.Laser) w.HasLaser = true;
                     }
+                    WeaponRules.ApplyWeight(w, Weight, aimMul);
                     w.AmmoId = ammoId;
                     m_Effective = w;
                     m_EffectiveVersion = m_AttachVersion;
@@ -91,20 +107,52 @@ namespace Dollcov.Core.Items
             return Attachments != null && i >= 0 && i < Attachments.Length ? Attachments[i] : null;
         }
 
-        /// <summary>이 물건을 이 총에 끼울 수 있는가 (부착물, 또는 총검 자리가 있는 총에 총검이 되는 근접 무기).</summary>
-        public bool CanAttach(ItemInstance att) => att != null && att != this && WeaponRules.CanAttach(Def, att.Def);
+        /// <summary>이 부착물이 달린 자리. 달려 있지 않으면 null.</summary>
+        public AttachmentSlot? SlotOfAttachment(ItemInstance att)
+        {
+            if (Attachments == null || att == null) return null;
+            for (int i = 0; i < Attachments.Length; i++) if (Attachments[i] == att) return (AttachmentSlot)i;
+            return null;
+        }
 
-        /// <summary>부착물(또는 총검)을 붙인다. 원래 붙어 있던 것을 돌려준다.</summary>
+        /// <summary>
+        /// 이 물건을 이 총에 끼울 수 있는가 (부착물, 또는 총검 자리가 있는 총에 총검이 되는 근접 무기).
+        /// 자리·위치·충돌 규칙을 모두 본다 (WeaponRules.FindSlot).
+        /// </summary>
+        public bool CanAttach(ItemInstance att) => att != null && att != this && WeaponRules.FindSlot(this, att, out _) != null;
+
+        /// <summary>끼울 수 없는 까닭 (끼울 수 있으면 null).</summary>
+        public string AttachProblem(ItemInstance att)
+        {
+            WeaponRules.FindSlot(this, att, out string why);
+            return why;
+        }
+
+        /// <summary>부착물(또는 총검)을 알맞은 자리에 붙인다. 원래 그 자리에 붙어 있던 것을 돌려준다.</summary>
         public ItemInstance Attach(ItemInstance att)
         {
-            if (!CanAttach(att)) throw new InvalidOperationException("부착할 수 없습니다.");
+            var slot = WeaponRules.FindSlot(this, att, out string why);
+            if (!slot.HasValue) throw new InvalidOperationException("부착할 수 없습니다: " + why);
+            return Put(att, slot.Value);
+        }
+
+        /// <summary>부착물을 정한 자리에 붙인다. 원래 붙어 있던 것을 돌려준다.</summary>
+        public ItemInstance AttachAt(ItemInstance att, AttachmentSlot slot)
+        {
+            string why = WeaponRules.CheckAt(this, att, slot);
+            if (why != null) throw new InvalidOperationException("부착할 수 없습니다: " + why);
+            return Put(att, slot);
+        }
+
+        ItemInstance Put(ItemInstance att, AttachmentSlot slot)
+        {
             if (Attachments == null || Attachments.Length < AttachmentSlots.Count)
             {
                 var grown = new ItemInstance[AttachmentSlots.Count];
                 if (Attachments != null) Array.Copy(Attachments, grown, Attachments.Length);
                 Attachments = grown;
             }
-            int i = (int)att.Def.AttachSlotOf.Value;
+            int i = (int)slot;
             var old = Attachments[i];
             att.Owner?.Remove(att);
             Attachments[i] = att;
@@ -114,9 +162,13 @@ namespace Dollcov.Core.Items
             return old;
         }
 
+        /// <summary>
+        /// 부착물을 뗀다. 총열 덮개를 떼면 닫히는 자리에 부착물이 남아 있으면 떼지 않고 null (WeaponRules.CheckDetach).
+        /// </summary>
         public ItemInstance Detach(AttachmentSlot slot)
         {
             if (Attachments == null || (int)slot >= Attachments.Length) return null;
+            if (WeaponRules.CheckDetach(this, slot) != null) return null;
             var old = Attachments[(int)slot];
             Attachments[(int)slot] = null;
             m_AttachVersion++;

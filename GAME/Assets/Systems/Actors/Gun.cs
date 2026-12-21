@@ -10,7 +10,11 @@ namespace Dollcov.Game
     public sealed class Gun
     {
         public readonly ItemInstance Item;
-        public WeaponStats Stats => Item.Weapon;
+        readonly WeaponStats m_Fixed;
+        /// <summary>쏘는 성능. 하부 무기면 부착물에 적힌 둘째 총의 성능 (탄은 부착물 물건에 들어간다).</summary>
+        public WeaponStats Stats => m_Fixed ?? Item.Weapon;
+        /// <summary>하부 무기(유탄발사기·산탄총)인가.</summary>
+        public bool IsUnder => m_Fixed != null;
         public bool IsReloading { get; private set; }
         public float ReloadProgress => IsReloading ? Mathf.Clamp01(1f - (m_ReloadEnd - Time.time) / Stats.ReloadTime) : 0f;
 
@@ -22,6 +26,13 @@ namespace Dollcov.Game
         public Gun(ItemInstance item)
         {
             Item = item;
+        }
+
+        /// <summary>하부 무기: 부착물 물건(탄이 들어가는 곳)과 그 부착물의 둘째 총 성능.</summary>
+        public Gun(ItemInstance attachment, WeaponStats under)
+        {
+            Item = attachment;
+            m_Fixed = under;
         }
 
         public bool CanFire => !IsReloading && Time.time >= m_NextShot && Item.LoadedAmmo > 0;

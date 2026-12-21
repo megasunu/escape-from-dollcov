@@ -22,9 +22,11 @@ namespace Dollcov.Core.Profile
         /// <summary>
         /// "stash", "pockets", "secure", "slot:번호" (EquipSlot 순서: 예전 0·1번 주무기·보조무기 칸은 1·2번 주무기 칸으로 읽는다.
         /// 판 1 저장의 6번 보조무기 칸은 빈 1·2번 칸이나 창고로, 7번 근접 무기 칸은 지금의 6번으로 옮긴다),
-        /// "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물·총검), "room:방"
+        /// "in:고유번호" (배낭 안), "att:고유번호" (총의 부착물·총검, 자리는 aslot), "room:방"
         /// </summary>
         public string where;
+        /// <summary>부착물이면 달린 자리 번호 + 1 (AttachmentSlot). 0이면 정하지 않음 (예전 저장): 알맞은 자리를 다시 고른다.</summary>
+        public int aslot;
     }
 
     [Serializable]
@@ -32,6 +34,8 @@ namespace Dollcov.Core.Profile
     {
         public int slot;
         public int att;
+        /// <summary>부착물 자리 번호 + 1 (0이면 알맞은 자리를 고른다).</summary>
+        public int aslot;
         public string id;
         public int count;
     }
@@ -172,7 +176,7 @@ namespace Dollcov.Core.Profile
                 });
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
-            foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, id = k.Id, count = k.Count });
+            foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, aslot = k.AttachSlot + 1, id = k.Id, count = k.Count });
             foreach (var kv in p.TraderSpent) { s.traderIds.Add(kv.Key); s.traderSpent.Add(kv.Value); }
             foreach (var kv in p.StockBought) { s.stockKeys.Add(kv.Key); s.stockCounts.Add(kv.Value); }
             foreach (var it in p.Loadout.Pockets.Items) Write(s.items, it, "pockets");
@@ -192,8 +196,21 @@ namespace Dollcov.Core.Profile
             if (it.Contents != null)
                 foreach (var inner in it.Contents.Items) Write(list, inner, "in:" + it.Uid);
             if (it.Attachments != null)
-                foreach (var a in it.Attachments)
-                    if (a != null) Write(list, a, "att:" + it.Uid);
+                for (int i = 0; i < it.Attachments.Length; i++)
+                    if (it.Attachments[i] != null)
+                    {
+                        Write(list, it.Attachments[i], "att:" + it.Uid);
+                        list[list.Count - 1 - CountNested(it.Attachments[i])].aslot = i + 1;
+                    }
+        }
+
+        /// <summary>Write 가 이 물건 뒤에 더 적는 물건 수 (내용물·부착물).</summary>
+        static int CountNested(ItemInstance it)
+        {
+            int n = 0;
+            if (it.Contents != null) foreach (var x in it.Contents.Items) n += 1 + CountNested(x);
+            if (it.Attachments != null) foreach (var a in it.Attachments) if (a != null) n += 1 + CountNested(a);
+            return n;
         }
 
         /// <remarks>
@@ -254,7 +271,7 @@ namespace Dollcov.Core.Profile
                 {
                     if (k == null) continue;
                     string kid = ItemDatabase.Resolve(k.id);
-                    if (ItemDatabase.Get(kid) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, Id = kid, Count = Math.Max(1, k.count) });
+                    if (ItemDatabase.Get(kid) != null) p.LastKit.Add(new KitEntry { Slot = k.slot, AttachTo = k.att, AttachSlot = k.aslot - 1, Id = kid, Count = Math.Max(1, k.count) });
                 }
             if (s.version < 2) MigrateKitSlots(p.LastKit);
             if (s.skills != null)
@@ -297,6 +314,7 @@ namespace Dollcov.Core.Profile
             var byUid = new Dictionary<int, ItemInstance>();
             var oldSidearm = new List<ItemInstance>();
             var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
+            var atts = new List<KeyValuePair<ItemSave, ItemInstance>>();
             if (s.items != null)
                 foreach (var e in s.items)
                 {
@@ -350,16 +368,8 @@ namespace Dollcov.Core.Profile
                 }
                 else if (e.where != null && e.where.StartsWith("att:"))
                 {
-                    if (int.TryParse(e.where.Substring(4), out int gunUid) && byUid.TryGetValue(gunUid, out var gun)
-                        && gun.CanAttach(it) && gun.GetAttachment(it.Def.AttachSlotOf.Value) == null)
-                    {
-                        int ammo = gun.LoadedAmmo;
-                        gun.Attach(it);
-                        gun.LoadedAmmo = ammo; // 저장된 탄 수 그대로
-                        gun.OverflowAmmo = 0;
-                        continue;
-                    }
-                    target = p.Stash;
+                    atts.Add(kv); // 총열 덮개가 부착물 1~4보다 먼저 붙도록 다 읽은 뒤 자리 순서대로 붙인다
+                    continue;
                 }
                 else if (e.where != null && e.where.StartsWith("room:"))
                 {
@@ -374,6 +384,34 @@ namespace Dollcov.Core.Profile
                 if (target == null) target = p.Stash;
                 if (!target.TryPlace(it, e.x, e.y, e.rot) && !target.TryAdd(it))
                     p.Stash.TryAdd(it);
+            }
+            // 부착물: 자리 번호 순서대로 (총열 덮개 → 부착물 1~4). 자리를 모르는 예전 저장은 알맞은 빈 자리를 고른다
+            atts.Sort((a, b) => (a.Key.aslot > 0 ? a.Key.aslot : 99).CompareTo(b.Key.aslot > 0 ? b.Key.aslot : 99));
+            foreach (var kv in atts)
+            {
+                var e = kv.Key;
+                var it = kv.Value;
+                if (int.TryParse(e.where.Substring(4), out int gunUid) && byUid.TryGetValue(gunUid, out var gun))
+                {
+                    AttachmentSlot? slot = null;
+                    if (e.aslot > 0 && e.aslot <= AttachmentSlots.Count && gun.GetAttachment((AttachmentSlot)(e.aslot - 1)) == null
+                        && WeaponRules.CheckAt(gun, it, (AttachmentSlot)(e.aslot - 1)) == null)
+                        slot = (AttachmentSlot)(e.aslot - 1);
+                    else
+                    {
+                        var found = WeaponRules.FindSlot(gun, it, out _);
+                        if (found.HasValue && gun.GetAttachment(found.Value) == null) slot = found;
+                    }
+                    if (slot.HasValue)
+                    {
+                        int ammo = gun.LoadedAmmo;
+                        gun.AttachAt(it, slot.Value);
+                        gun.LoadedAmmo = ammo; // 저장된 탄 수 그대로
+                        gun.OverflowAmmo = 0;
+                        continue;
+                    }
+                }
+                if (!p.Stash.TryAdd(it)) p.Loadout.TryAddCarried(it);
             }
             // 옛 3번 보조무기 칸에 있던 것: 1·2번 칸이 비어 있으면 그리로, 아니면 창고, 창고가 차면 주머니·배낭
             foreach (var it in oldSidearm)

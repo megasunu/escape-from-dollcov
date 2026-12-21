@@ -15,15 +15,209 @@ namespace Dollcov.Core.Items
         public static WeaponRole DefaultRole(WeaponClass c)
             => c == WeaponClass.HG || c == WeaponClass.SMG ? WeaponRole.Secondary : WeaponRole.Primary;
 
-        /// <summary>이 물건을 이 총에 끼울 수 있는가 (부착물이면 그 자리, 총검이면 총검 자리가 있는 총만).</summary>
-        public static bool CanAttach(ItemDefinition gun, ItemDefinition att)
+        /// <summary>
+        /// 이 물건이 이 총에 맞는 부착물인가 (다른 부착물과의 충돌은 보지 않는다): 자리·총기 분류·총검 자리.
+        /// </summary>
+        public static bool CanAttach(ItemDefinition gun, ItemDefinition att) => Fits(gun, att) == null;
+
+        /// <summary>CanAttach 와 같고, 맞지 않으면 그 까닭을 돌려준다 (맞으면 null).</summary>
+        public static string Fits(ItemDefinition gun, ItemDefinition att)
         {
-            if (gun?.Weapon == null || att == null || att == gun) return false;
+            if (gun?.Weapon == null || att == null || att == gun) return "총이 아닙니다";
             var slot = att.AttachSlotOf;
-            if (!slot.HasValue) return false;
-            if (slot.Value == AttachmentSlot.Bayonet) return gun.Weapon.HasBayonetMount;
-            return true;
+            if (!slot.HasValue) return "부착물이 아닙니다";
+            var st = att.Attachment;
+            if (st?.Classes != null && st.Classes.Count > 0 && !st.Classes.Contains(gun.Weapon.Class))
+                return WeaponClasses.Name(gun.Weapon.Class) + "에는 달 수 없습니다";
+            if (att.AttachKindOf == AttachmentKind.Bayonet && !gun.Weapon.HasBayonetMount) return "총검 자리가 없는 총입니다";
+            return null;
         }
+
+        /// <summary>총열 덮개 없이 열린 부착물 1~4 자리 수.</summary>
+        public static int BaseRails(ItemDefinition gun) => Math.Max(0, Math.Min(AttachmentSlots.RailMax, gun?.Weapon?.BaseRails ?? 1));
+
+        /// <summary>총열 덮개(handguard, null 이면 없음)를 끼웠을 때 열리는 부착물 1~4 자리 수.</summary>
+        public static int RailCount(ItemDefinition gun, ItemDefinition handguard)
+        {
+            int n = BaseRails(gun);
+            var hs = handguard?.Attachment;
+            if (hs != null && hs.RailSlots > 0) n = Math.Max(n, Math.Min(AttachmentSlots.RailMax, hs.RailSlots));
+            return n;
+        }
+
+        /// <summary>지금 열린 부착물 1~4 자리 수.</summary>
+        public static int RailCount(ItemInstance gun) => RailCount(gun?.Def, gun?.GetAttachment(AttachmentSlot.Handguard)?.Def);
+
+        /// <summary>부착물 1~4 자리가 지금 열려 있는가.</summary>
+        public static bool RailOpen(ItemInstance gun, AttachmentSlot s)
+            => AttachmentSlots.IsRail(s) && (int)s - (int)AttachmentSlot.Rail1 < RailCount(gun);
+
+        /// <summary>
+        /// 서로 함께 달 수 없는 부착물 종류. 같은 자리에 들어가 저절로 갈리는 것(아래 자리의 손잡이·양각대·하부 무기·총검)은 적지 않는다.
+        /// </summary>
+        static readonly (AttachmentKind a, AttachmentKind b, string why)[] s_Conflicts =
+        {
+            (AttachmentKind.Suppressor, AttachmentKind.Bayonet, "소음기가 총검 끼울 자리를 막습니다"),
+            (AttachmentKind.ShortBarrel, AttachmentKind.GrenadeLauncher, "총열이 짧아 하부 유탄발사기를 달 수 없습니다"),
+            (AttachmentKind.ShortBarrel, AttachmentKind.UnderShotgun, "총열이 짧아 하부 산탄총을 달 수 없습니다"),
+            (AttachmentKind.ShortBarrel, AttachmentKind.Bayonet, "총열이 짧아 총검을 달 수 없습니다"),
+            (AttachmentKind.ShortBarrel, AttachmentKind.Bipod, "총열이 짧아 양각대를 달 수 없습니다"),
+        };
+
+        /// <summary>두 종류가 함께 달릴 수 없으면 그 까닭 (되면 null).</summary>
+        public static string ConflictOf(AttachmentKind a, AttachmentKind b)
+        {
+            if (a == AttachmentKind.None || b == AttachmentKind.None) return null;
+            foreach (var c in s_Conflicts)
+                if ((c.a == a && c.b == b) || (c.a == b && c.b == a)) return c.why;
+            return null;
+        }
+
+        /// <summary>
+        /// 부착물을 총의 이 자리에 붙일 수 있는지 본다. 그 자리에 있던 것은 바뀐다고 보고 셈에서 뺀다.
+        /// 되면 null, 안 되면 까닭.
+        /// </summary>
+        public static string CheckAt(ItemInstance gun, ItemInstance att, AttachmentSlot slot)
+        {
+            if (gun == null || att == null || att == gun) return "총이 아닙니다";
+            string why = Fits(gun.Def, att.Def);
+            if (why != null) return why;
+            var want = att.Def.AttachSlotOf.Value;
+            var kind = att.Def.AttachKindOf;
+            var st = att.Def.Attachment;
+            if (want == AttachmentSlot.Rail1)
+            {
+                if (!AttachmentSlots.IsRail(slot)) return "부착물 1~4 자리에 다는 물건입니다";
+                if ((att.Def.RailMountsOf & AttachmentSlots.MountOf(slot)) == 0)
+                    return AttachmentSlots.MountNames(att.Def.RailMountsOf) + " 자리에만 달 수 있습니다";
+                if (!RailOpen(gun, slot)) return AttachmentSlots.Name(slot) + " 자리가 닫혀 있습니다 (총열 덮개로 엽니다)";
+            }
+            else if (slot != want) return AttachmentSlots.Name(want) + " 자리에 다는 물건입니다";
+
+            // 총열 덮개를 바꾸면 닫히는 자리에 달린 부착물이 없어야 한다
+            if (slot == AttachmentSlot.Handguard)
+            {
+                int open = RailCount(gun.Def, att.Def);
+                for (int i = open; i < AttachmentSlots.RailMax; i++)
+                {
+                    var r = gun.GetAttachment(AttachmentSlot.Rail1 + i);
+                    if (r != null) return "이 총열 덮개는 부착물 자리가 " + open + "개라 " + AttachmentSlots.Name(AttachmentSlot.Rail1 + i) + "의 " + r.Def.ShortName + "을(를) 먼저 떼야 합니다";
+                }
+            }
+
+            bool blocksTop = st != null && st.BlocksTop;
+            for (int i = 0; i < AttachmentSlots.Count; i++)
+            {
+                var s = (AttachmentSlot)i;
+                if (s == slot) continue;
+                var other = gun.GetAttachment(s);
+                if (other == null || other == att) continue;
+                var ok = other.Def.AttachKindOf;
+                if (AttachmentSlots.IsRail(slot) && AttachmentSlots.IsRail(s) && ok == kind && kind != AttachmentKind.None)
+                    return "같은 종류 부착물(" + other.Def.ShortName + ")이 이미 달려 있습니다";
+                string c = ConflictOf(kind, ok);
+                if (c != null) return c + " (" + other.Def.ShortName + ")";
+                var os = other.Def.Attachment;
+                if (os != null && os.BlocksTop && slot == AttachmentSlot.Rail4) return other.Def.ShortName + "이(가) 위 자리를 가립니다";
+                if (blocksTop && s == AttachmentSlot.Rail4) return "위 자리의 " + other.Def.ShortName + "을(를) 먼저 떼야 합니다 (" + att.Def.ShortName + "이(가) 위 자리를 가림)";
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 부착물을 붙일 자리를 고른다. 정해진 자리가 있는 부착물은 그 자리, 부착물 1~4에 붙는 것은
+        /// 빈 자리 → 같은 종류가 있는 자리 → 바꿀 수 있는 첫 자리 순으로 고른다. 붙일 곳이 없으면 null 과 까닭.
+        /// </summary>
+        public static AttachmentSlot? FindSlot(ItemInstance gun, ItemInstance att, out string why)
+        {
+            why = gun == null || att == null ? "총이 아닙니다" : Fits(gun.Def, att.Def);
+            if (why != null) return null;
+            var want = att.Def.AttachSlotOf.Value;
+            if (want != AttachmentSlot.Rail1)
+            {
+                why = CheckAt(gun, att, want);
+                return why == null ? want : (AttachmentSlot?)null;
+            }
+            string first = null;
+            AttachmentSlot? same = null, any = null;
+            for (int i = 0; i < AttachmentSlots.RailMax; i++)
+            {
+                var s = AttachmentSlot.Rail1 + i;
+                string w = CheckAt(gun, att, s);
+                if (w != null) { first = first ?? w; continue; }
+                var cur = gun.GetAttachment(s);
+                if (cur == null) { why = null; return s; }
+                if (same == null && cur.Def.AttachKindOf == att.Def.AttachKindOf) same = s;
+                if (any == null) any = s;
+            }
+            if (same.HasValue || any.HasValue) { why = null; return same ?? any; }
+            why = first ?? "달 자리가 없습니다";
+            return null;
+        }
+
+        /// <summary>바꾸지 않고 빈 자리에 붙일 수 있으면 그 자리 (없으면 null).</summary>
+        public static AttachmentSlot? FreeSlot(ItemInstance gun, ItemInstance att)
+        {
+            var s = FindSlot(gun, att, out _);
+            return s.HasValue && gun.GetAttachment(s.Value) == null ? s : null;
+        }
+
+        /// <summary>이 자리의 부착물을 뗄 수 있는가 (총열 덮개를 떼면 닫히는 자리에 부착물이 있으면 안 된다). 되면 null.</summary>
+        public static string CheckDetach(ItemInstance gun, AttachmentSlot slot)
+        {
+            if (gun?.GetAttachment(slot) == null) return "달린 부착물이 없습니다";
+            if (slot != AttachmentSlot.Handguard) return null;
+            int open = RailCount(gun.Def, null);
+            for (int i = open; i < AttachmentSlots.RailMax; i++)
+            {
+                var r = gun.GetAttachment(AttachmentSlot.Rail1 + i);
+                if (r != null) return AttachmentSlots.Name(AttachmentSlot.Rail1 + i) + "의 " + r.Def.ShortName + "을(를) 먼저 떼야 합니다";
+            }
+            return null;
+        }
+
+        /// <summary>총에 달린 총검 (부착물 1~4 가운데 근접 무기). 없으면 null.</summary>
+        public static ItemInstance BayonetOf(ItemInstance gun)
+        {
+            if (gun?.Attachments == null) return null;
+            for (int i = 0; i < AttachmentSlots.RailMax; i++)
+            {
+                var r = gun.GetAttachment(AttachmentSlot.Rail1 + i);
+                if (r?.Def.Melee != null) return r;
+            }
+            return null;
+        }
+
+        /// <summary>총에 달린 하부 무기(유탄발사기·산탄총). 없으면 null.</summary>
+        public static ItemInstance UnderOf(ItemInstance gun)
+        {
+            if (gun?.Attachments == null) return null;
+            for (int i = 0; i < AttachmentSlots.RailMax; i++)
+            {
+                var r = gun.GetAttachment(AttachmentSlot.Rail1 + i);
+                if (r?.Def.Attachment?.Under != null) return r;
+            }
+            return null;
+        }
+
+        // ── 무게 ──────────────────────────────
+        /// <summary>무게가 이 값일 때 손맛이 예전 기본값(정조준 0.25초, 조준 중 이동 65%, 움직이며 퍼짐 1.7배)과 같다.</summary>
+        public const float ReferenceWeight = 3.5f;
+
+        /// <summary>
+        /// 총과 부착물을 합친 무게로 손맛을 정한다. 무거울수록 정조준이 느리고, 정조준 중 느리게 걷고, 움직이며 쏘면 더 퍼진다.
+        /// aimTimeMul 은 부착물들의 정조준 시간 배율을 곱한 값.
+        /// </summary>
+        public static void ApplyWeight(WeaponStats w, float totalWeight, float aimTimeMul)
+        {
+            w.TotalWeight = totalWeight;
+            float d = totalWeight - ReferenceWeight;
+            w.AimTime = Clamp((0.25f + 0.045f * d) * aimTimeMul, 0.08f, 1.2f);
+            w.AimMoveMul = Clamp(0.65f - 0.03f * d, 0.35f, 0.85f);
+            w.MoveSpreadMax = Clamp(1.7f + 0.07f * d, 1.3f, 2.6f);
+        }
+
+        static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;
     }
 
     /// <summary>한 번의 근접 공격: 무엇으로, 얼마나 세게, 어디까지 닿는지.</summary>
@@ -66,7 +260,7 @@ namespace Dollcov.Core.Items
             if (m != null) return new MeleeAttack { Weapon = held, Stats = m, Range = m.Range };
             if (held.Def.Weapon != null)
             {
-                var b = held.GetAttachment(AttachmentSlot.Bayonet);
+                var b = WeaponRules.BayonetOf(held);
                 var bm = b?.Def.Melee;
                 if (bm != null) return new MeleeAttack { Weapon = b, Stats = bm, Range = bm.Range + BayonetReach, Bayonet = true };
             }

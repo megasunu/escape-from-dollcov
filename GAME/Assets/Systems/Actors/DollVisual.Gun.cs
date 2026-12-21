@@ -7,7 +7,7 @@ namespace Dollcov.Game
     /// <summary>
     /// 손에 든 총의 모양. 무기 성능(산탄 수·연사·탄창·너비)으로 종류를 나눠
     /// 권총·기관권총·기관단총·카빈·돌격소총·지정사수소총·볼트액션·산탄총·경기관총의 실루엣을 다르게 만든다.
-    /// 부착물(소음기·반동 제어기·점 조준기·배율 조준경·확장 탄창·총검)도 보이게 그린다.
+    /// 부착물(조준경·개머리판·탄창·손잡이·총열·총구·총열 덮개·부착물 1~4·총검)도 보이게 그린다.
     /// 조각들은 정점 색을 쓰는 그물 하나로 합쳐 총 하나를 한 번에 그린다.
     /// 총의 원점은 오른손이 쥐는 손잡이 윗부분이고 +z 가 총구 쪽이다.
     /// </summary>
@@ -106,6 +106,7 @@ namespace Dollcov.Game
             m_GripR = new Vector3(0.03f, -0.032f, -0.014f);
             m_LongGun = Kind != GunKind.Pistol && Kind != GunKind.MachinePistol;
 
+            m_LaserLocal = Vector3.zero;
             var muzzleAtt = inst?.GetAttachment(AttachmentSlot.Muzzle);
             var opticAtt = inst?.GetAttachment(AttachmentSlot.Optic);
             bool bigMag = inst?.GetAttachment(AttachmentSlot.Magazine) != null;
@@ -151,8 +152,21 @@ namespace Dollcov.Game
             }
 
             // ── 부착물 ──
+            // 총열: 긴 총열은 총구 앞으로 더 뻗고, 짧은 총열은 총구 끝에 짧은 띠만 보인다
+            var barrelAtt = inst?.GetAttachment(AttachmentSlot.Barrel)?.Def.Attachment;
+            if (barrelAtt != null)
+            {
+                if (barrelAtt.Kind == AttachmentKind.LongBarrel)
+                {
+                    float ext = m_LongGun ? 0.11f : 0.05f;
+                    b.Tube(new Vector3(0, muzzleY, muzzleZ + ext * 0.5f), m_LongGun ? 0.024f : 0.018f, ext, black);
+                    muzzleZ += ext;
+                }
+                else b.Tube(new Vector3(0, muzzleY, muzzleZ - 0.01f), m_LongGun ? 0.03f : 0.022f, 0.02f, Mats.Hex(0x4A4A50), 0.4f);
+            }
+            AttachmentShapes(b, inst, black, dark, muzzleY, muzzleZ, opticY);
             // 총검: 소음기·제어기보다 먼저, 맨 총구 아래에 단다
-            var bayonet = inst?.GetAttachment(AttachmentSlot.Bayonet);
+            var bayonet = WeaponRules.BayonetOf(inst);
             if (bayonet != null) BayonetShape(b, bayonet.Def, muzzleY, muzzleZ);
             if (muzzleAtt != null)
             {
@@ -204,8 +218,94 @@ namespace Dollcov.Game
 
             Muzzle.localPosition = new Vector3(0, muzzleY, muzzleZ);
             Muzzle.localRotation = Quaternion.identity;
+            if (!(inst != null && inst.Weapon.HasLaser)) m_LaserLocal = Muzzle.localPosition;
             Pose(0f);
         }
+
+        /// <summary>
+        /// 개머리판·손잡이·총열 덮개·부착물 1~4(아래·왼쪽·오른쪽·위)를 그린다. 총검은 따로 (BayonetShape).
+        /// 왼손 자리(m_GripL)를 총열 아래의 기준으로 삼는다.
+        /// </summary>
+        void AttachmentShapes(GunBuilder b, ItemInstance inst, Color black, Color dark, float muzzleY, float muzzleZ, float opticY)
+        {
+            if (inst?.Attachments == null) return;
+            float frontZ = m_LongGun ? Mathf.Max(0.12f, m_GripL.z) : 0.09f;
+            float underY = m_LongGun ? Mathf.Min(m_GripL.y + 0.01f, muzzleY - 0.035f) : -0.006f;
+            var stock = inst.GetAttachment(AttachmentSlot.Stock)?.Def.Attachment;
+            if (stock != null)
+            {
+                bool heavy = stock.RecoilMul < 0.8f || stock.SpreadMul < 1f;
+                float z0 = m_LongGun ? -Mathf.Max(0.12f, m_StockLen) : -0.05f;
+                if (heavy) b.Box(new Vector3(0, 0.0f, z0 - 0.06f), new Vector3(0.036f, 0.075f, 0.16f), dark, 1f, -3f);
+                else
+                {
+                    b.Box(new Vector3(0, 0.03f, z0 - 0.06f), new Vector3(0.01f, 0.01f, 0.16f), black, 0.5f);
+                    b.Box(new Vector3(0, -0.01f, z0 - 0.06f), new Vector3(0.01f, 0.01f, 0.16f), black, 0.5f);
+                }
+                b.Box(new Vector3(0, 0.0f, z0 - 0.145f), new Vector3(0.038f, 0.085f, 0.014f), black, 0.6f);
+                if (stock.SpreadMul < 1f) b.Box(new Vector3(0, 0.045f, z0 - 0.07f), new Vector3(0.03f, 0.016f, 0.08f), black, 0.5f); // 뺨받침
+            }
+            if (inst.GetAttachment(AttachmentSlot.Grip) != null)
+                b.Box(new Vector3(0, -0.04f, -0.016f), new Vector3(0.038f, 0.07f, 0.044f), black, 0.8f, 15f);
+            var hg = inst.GetAttachment(AttachmentSlot.Handguard)?.Def.Attachment;
+            if (hg != null && m_LongGun)
+            {
+                float len = 0.1f + 0.045f * hg.RailSlots;
+                b.Box(new Vector3(0, muzzleY - 0.005f, frontZ + 0.01f), new Vector3(0.05f, 0.05f, len), dark);
+                b.Box(new Vector3(0, muzzleY + 0.022f, frontZ + 0.01f), new Vector3(0.022f, 0.006f, len), black, 0.4f); // 위 홈
+            }
+            for (int i = 0; i < AttachmentSlots.RailMax; i++)
+            {
+                var slot = AttachmentSlot.Rail1 + i;
+                var it = inst.GetAttachment(slot);
+                var st = it?.Def.Attachment;
+                if (st == null) continue; // 총검은 BayonetShape
+                var col = Mats.Hex(it.Def.Color);
+                Vector3 c;
+                switch (slot)
+                {
+                    case AttachmentSlot.Rail1: c = new Vector3(0, underY, frontZ); break;
+                    case AttachmentSlot.Rail2: c = new Vector3(-0.034f, muzzleY, frontZ + 0.04f); break;
+                    case AttachmentSlot.Rail3: c = new Vector3(0.034f, muzzleY, frontZ + 0.04f); break;
+                    default: c = new Vector3(0, Mathf.Max(muzzleY + 0.035f, opticY - 0.01f), frontZ + 0.06f); break;
+                }
+                switch (st.Kind)
+                {
+                    case AttachmentKind.Foregrip:
+                        b.Box(c + new Vector3(0, -0.035f, 0), new Vector3(0.024f, st.AimTimeMul < 1f ? 0.03f : 0.07f, 0.026f), col, 0.8f, st.AimTimeMul < 1f ? -35f : 0f);
+                        break;
+                    case AttachmentKind.Bipod:
+                        b.Box(c + new Vector3(0, -0.006f, 0.02f), new Vector3(0.03f, 0.012f, 0.03f), col, 0.6f);
+                        b.Box(c + new Vector3(-0.012f, -0.01f, 0.1f), new Vector3(0.008f, 0.008f, 0.16f), col, 0.4f);
+                        b.Box(c + new Vector3(0.012f, -0.01f, 0.1f), new Vector3(0.008f, 0.008f, 0.16f), col, 0.4f);
+                        break;
+                    case AttachmentKind.GrenadeLauncher:
+                        b.Tube(c + new Vector3(0, -0.03f, 0.04f), 0.05f, 0.2f, col);
+                        b.Box(c + new Vector3(0, -0.07f, -0.03f), new Vector3(0.02f, 0.05f, 0.022f), black, 0.6f, 10f);
+                        break;
+                    case AttachmentKind.UnderShotgun:
+                        b.Tube(c + new Vector3(0, -0.025f, 0.06f), 0.034f, 0.24f, col);
+                        b.Box(c + new Vector3(0, -0.025f, -0.05f), new Vector3(0.036f, 0.04f, 0.06f), black);
+                        break;
+                    case AttachmentKind.Flashlight:
+                        b.Tube(c + new Vector3(0, 0, 0.02f), 0.028f, 0.07f, col);
+                        b.Tube(c + new Vector3(0, 0, 0.056f), 0.024f, 0.004f, new Color(1f, 0.97f, 0.8f), 0f);
+                        break;
+                    case AttachmentKind.Laser:
+                        b.Box(c + new Vector3(0, 0, 0.01f), new Vector3(0.022f, 0.022f, 0.045f), col, 0.6f);
+                        b.Box(c + new Vector3(0, 0, 0.034f), new Vector3(0.008f, 0.008f, 0.003f), new Color(1f, 0.2f, 0.2f), 0f);
+                        break;
+                    default:
+                        b.Box(c, new Vector3(0.02f, 0.02f, 0.04f), col, 0.6f);
+                        break;
+                }
+                if (st.Laser) m_LaserLocal = c + new Vector3(0, 0, 0.04f);
+            }
+        }
+
+        /// <summary>레이저가 나오는 자리 (총 기준). 레이저가 없으면 총구.</summary>
+        Vector3 m_LaserLocal;
+        public Vector3 LaserOrigin => m_Gun.transform.TransformPoint(m_LaserLocal);
 
         static void TriggerGuard(GunBuilder b, Color c, float z, float y)
         {

@@ -11,6 +11,8 @@ namespace Dollcov.Core.Profile
         public int Slot = -1;
         /// <summary>부착물이면 붙일 무기의 칸 번호, 아니면 -1.</summary>
         public int AttachTo = -1;
+        /// <summary>부착물이면 달려 있던 자리 (AttachmentSlot 번호). -1이면 알맞은 자리를 고른다.</summary>
+        public int AttachSlot = -1;
         public string Id;
         public int Count = 1;
     }
@@ -30,8 +32,8 @@ namespace Dollcov.Core.Profile
                 if (it == null) continue;
                 kit.Add(new KitEntry { Slot = i, Id = it.Def.Id });
                 if (it.Attachments != null)
-                    foreach (var a in it.Attachments)
-                        if (a != null) kit.Add(new KitEntry { AttachTo = i, Id = a.Def.Id });
+                    for (int j = 0; j < it.Attachments.Length; j++)
+                        if (it.Attachments[j] != null) kit.Add(new KitEntry { AttachTo = i, AttachSlot = j, Id = it.Attachments[j].Def.Id });
             }
             void Carried(GridInventory g)
             {
@@ -121,8 +123,16 @@ namespace Dollcov.Core.Profile
                 {
                     var att = ItemDatabase.Create(e.Id);
                     var gun = lo.Slots[e.AttachTo];
-                    // 부착물과 총검(근접 무기)을 같은 자리 규칙으로 붙인다
-                    if (gun != null && gun.CanAttach(att) && gun.GetAttachment(att.Def.AttachSlotOf.Value) == null) gun.Attach(att);
+                    // 부착물과 총검(근접 무기)을 같은 자리 규칙으로 붙인다 (기억한 자리 먼저, 안 되면 빈 알맞은 자리)
+                    AttachmentSlot? slot = null;
+                    if (gun != null && e.AttachSlot >= 0 && e.AttachSlot < AttachmentSlots.Count && gun.GetAttachment((AttachmentSlot)e.AttachSlot) == null
+                        && WeaponRules.CheckAt(gun, att, (AttachmentSlot)e.AttachSlot) == null) slot = (AttachmentSlot)e.AttachSlot;
+                    else if (gun != null)
+                    {
+                        var f = WeaponRules.FindSlot(gun, att, out _);
+                        if (f.HasValue && gun.GetAttachment(f.Value) == null) slot = f;
+                    }
+                    if (slot.HasValue) gun.AttachAt(att, slot.Value);
                     else p.Stash.TryAdd(att);
                 }
                 else
@@ -141,6 +151,7 @@ namespace Dollcov.Core.Profile
             return true;
         }
 
-        static int Rank(KitEntry e) => e.Slot >= 0 ? 0 : e.AttachTo >= 0 ? 1 : 2;
+        /// <summary>장비 칸 → 부착물(자리 순서: 총열 덮개가 부착물 1~4보다 먼저) → 주머니·배낭.</summary>
+        static int Rank(KitEntry e) => e.Slot >= 0 ? 0 : e.AttachTo >= 0 ? 100 + (e.AttachSlot >= 0 ? e.AttachSlot : 50) : 1000;
     }
 }

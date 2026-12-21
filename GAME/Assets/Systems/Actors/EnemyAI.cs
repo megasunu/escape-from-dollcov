@@ -123,21 +123,37 @@ namespace Dollcov.Game
             {
                 m_Weapon = ItemDatabase.Create(weaponId);
                 if (m_Weapon != null) m_Weapon.Durability = Repair.GunMax * Random.Range(0.4f, 0.92f);
-                // 정예와 저격수는 부착물을 단 총을 든다 (쓰러뜨리면 그대로 얻는다)
-                if (kind == EnemyKind.Sniper) m_Weapon.Attach(ItemDatabase.Create("att_scope"));
+                // 정예와 저격수는 부착물을 단 총을 든다 (쓰러뜨리면 그대로 얻는다). 맞지 않는 부착물은 건너뛴다
+                void Try(string id)
+                {
+                    var a = ItemDatabase.Create(id);
+                    var at = a != null ? WeaponRules.FreeSlot(m_Weapon, a) : null;
+                    if (at.HasValue) m_Weapon.AttachAt(a, at.Value);
+                }
+                if (kind == EnemyKind.Sniper) { Try("att_scope"); if (Random.value < 0.5f) Try("att_stock_cheek"); if (Random.value < 0.4f) Try("att_bipod"); }
                 if (kind == EnemyKind.Elite)
                 {
-                    m_Weapon.Attach(ItemDatabase.Create(Random.value < 0.5f ? "att_suppressor" : "att_comp"));
-                    m_Weapon.Attach(ItemDatabase.Create("att_dot"));
+                    Try(Random.value < 0.5f ? "att_suppressor" : "att_comp");
+                    Try("att_dot");
+                    if (Random.value < 0.5f) Try(Random.value < 0.5f ? "att_stock_fixed" : "att_stock_fold");
+                    if (Random.value < 0.4f)
+                    {
+                        Try(Random.value < 0.5f ? "att_hg_short" : "att_hg_std");
+                        Try(Random.value < 0.5f ? "att_fg_vert" : "att_fg_angle");
+                        Try(RaidWorld.Current != null && RaidWorld.Current.IsNight ? "att_light" : "att_laser");
+                    }
                 }
                 else if (kind == EnemyKind.Boss)
                 {
-                    m_Weapon.Attach(ItemDatabase.Create("att_comp"));
-                    m_Weapon.Attach(ItemDatabase.Create("att_dot"));
-                    m_Weapon.Attach(ItemDatabase.Create("att_mag"));
+                    Try("att_comp");
+                    Try("att_dot");
+                    Try("att_mag");
+                    Try("att_hg_long");
+                    Try("att_fg_vert");
+                    Try("att_light");
                 }
                 else if (kind == EnemyKind.Soldier && Random.value < 0.12f)
-                    m_Weapon.Attach(ItemDatabase.Create("att_comp"));
+                    Try("att_comp");
                 m_Weapon.OverflowAmmo = 0;
                 // 정예와 우두머리는 철갑탄을 쓴다
                 if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
@@ -155,10 +171,10 @@ namespace Dollcov.Game
             if (def.MeleeChance > 0 && Random.Range(0, 100) < def.MeleeChance)
             {
                 m_MeleeItem = ItemDatabase.Create(def.PickMelee(Random.Range(0, 100)));
-                if (m_MeleeItem != null && m_Weapon != null && m_Weapon.CanAttach(m_MeleeItem)
-                    && m_Weapon.GetAttachment(AttachmentSlot.Bayonet) == null && Random.Range(0, 100) < def.BayonetChance)
+                var bslot = m_MeleeItem != null && m_Weapon != null ? WeaponRules.FreeSlot(m_Weapon, m_MeleeItem) : null;
+                if (bslot.HasValue && Random.Range(0, 100) < def.BayonetChance)
                 {
-                    m_Weapon.Attach(m_MeleeItem);
+                    m_Weapon.AttachAt(m_MeleeItem, bslot.Value);
                     m_Weapon.OverflowAmmo = 0;
                     m_MeleeItem = null;
                 }
@@ -725,6 +741,7 @@ namespace Dollcov.Game
                 if (pc.IsCrouching) errDeg *= 1.15f;
             }
             if (RaidWorld.Current != null && RaidWorld.Current.IsNight) errDeg *= 1.3f;
+            if (Dazzled) errDeg *= 2.2f; // 전술 손전등에 눈이 부심
             float errMeters = Mathf.Tan(errDeg * Mathf.Deg2Rad) * dist;
             aim += Random.insideUnitSphere * errMeters;
 

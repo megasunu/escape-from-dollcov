@@ -66,6 +66,7 @@ static class Program
         WeaponSlotTests();
         MeleeKeyTests();
         BayonetTests();
+        AttachmentSlotTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1703,7 +1704,7 @@ static class Program
             Check(d.BasePrice > 0 && d.LootWeight > 0 && d.Weight > 0 && !string.IsNullOrEmpty(d.Description) && d.Width >= 1 && d.Height >= 1,
                   "근접 무기 값·전리품·무게·설명: " + m.name);
             Check(ms.Bayonet == (m.id == "mel_kitchen" || m.id == "mel_combat" || m.id == "mel_rose"), "총검이 되는 것은 식칼·군용대검·장미칼뿐: " + m.name);
-            Check(d.AttachSlotOf == (ms.Bayonet ? AttachmentSlot.Bayonet : (AttachmentSlot?)null), "총검 자리 표시: " + m.name);
+            Check(d.AttachSlotOf == (ms.Bayonet ? AttachmentSlot.Rail1 : (AttachmentSlot?)null), "총검 자리 표시: " + m.name);
         }
         // 성격: 칼은 출혈, 둔기는 골절, 주먹은 가장 빠르고 짧다, 대검은 가장 길고 세다
         var knuckle = ItemDatabase.Get("mel_knuckle").Melee;
@@ -1962,10 +1963,169 @@ static class Program
         Check(seen.Count == 7 && MeleeLogic.PickPart(0.3f) == BodyPartType.Chest, "근접 공격은 모든 부위를 맞히고 몸통을 가장 많이");
     }
 
+    static void AttachmentSlotTests()
+    {
+        // 자리 열한 개: 조준경, 개머리판, 탄창, 손잡이, 총열, 총구, 총열 덮개, 부착물 1~4
+        string[] names = { "조준경", "개머리판", "탄창", "손잡이", "총열", "총구", "총열 덮개" };
+        for (int i = 0; i < names.Length; i++) Check(AttachmentSlots.Name((AttachmentSlot)i) == names[i], "자리 이름: " + names[i]);
+        Check(AttachmentSlots.Count == 11 && AttachmentSlot.Handguard < AttachmentSlot.Rail1, "자리 열한 개, 총열 덮개가 부착물 1~4보다 먼저");
+        Check(AttachmentSlots.MountOf(AttachmentSlot.Rail1) == RailMount.Under && AttachmentSlots.MountOf(AttachmentSlot.Rail2) == RailMount.Left
+              && AttachmentSlots.MountOf(AttachmentSlot.Rail3) == RailMount.Right && AttachmentSlots.MountOf(AttachmentSlot.Rail4) == RailMount.Top, "부착물 1~4 = 아래·왼쪽·오른쪽·위");
+
+        // 모든 부착물: 등급 없음(1등급 그대로), 무게, 설명, 종류, 자리 규칙
+        int count = 0;
+        foreach (var d in ItemDatabase.All)
+        {
+            if (d.Attachment == null) continue;
+            count++;
+            var a = d.Attachment;
+            Check(d.Category == ItemCategory.Attachment && d.Tier == ItemTier.T1 && !d.HasTier, "부착물은 등급 없음: " + d.Id);
+            Check(d.Weight > 0f && !string.IsNullOrEmpty(d.Description) && a.Kind != AttachmentKind.None, "부착물 무게·설명·종류: " + d.Id);
+            Check((a.Mounts != RailMount.None) == (a.Slot == AttachmentSlot.Rail1), "부착물 1~4 물건은 위치를 고름: " + d.Id);
+            Check(a.Slot != AttachmentSlot.Handguard || (a.RailSlots >= 2 && a.RailSlots <= 4), "총열 덮개는 자리 2~4개: " + d.Id);
+            // 장단점: 좋아지는 값과 나빠지는 값이 모두 있다 (무게는 늘 단점)
+            bool good = a.SpreadMul < 1 || a.NoiseMul < 1 || a.DamageMul > 1 || a.RangeMul > 1 || a.MagazineMul > 1 || a.ReloadMul < 1 || a.RecoilMul < 1
+                        || a.AimTimeMul < 1 || a.HipSpreadMul < 1 || a.RailSlots > 0 || a.BipodSpreadMul < 1 || a.Light || a.Under != null;
+            Check(good, "부착물에 장점이 있음: " + d.Id);
+        }
+        Check(count >= 24, "부착물 수 " + count);
+        foreach (var id in new[] { "att_bipod", "att_ugl", "att_ushotgun", "att_fg_vert", "att_laser", "att_light", "att_hg_short", "att_hg_std", "att_hg_long",
+                                   "att_stock_fixed", "att_grip_rubber", "att_barrel_short", "att_barrel_long", "ammo_40" })
+            Check(ItemDatabase.Get(id) != null, "새 물건: " + id);
+
+        // 총열 덮개가 부착물 자리 수를 정한다 (없으면 아래 하나)
+        var ar = ItemDatabase.Create("wpn_ar_t2");
+        Check(WeaponRules.RailCount(ar) == 1 && WeaponRules.RailOpen(ar, AttachmentSlot.Rail1) && !WeaponRules.RailOpen(ar, AttachmentSlot.Rail2), "덮개 없으면 아래 자리만");
+        var laser = ItemDatabase.Create("att_laser");
+        var light = ItemDatabase.Create("att_light");
+        var fg = ItemDatabase.Create("att_fg_vert");
+        Check(ar.Attach(fg) == null && ar.GetAttachment(AttachmentSlot.Rail1) == fg, "앞손잡이는 아래 자리");
+        Check(WeaponRules.FindSlot(ar, laser, out _) == AttachmentSlot.Rail1 && WeaponRules.CheckAt(ar, laser, AttachmentSlot.Rail2) != null, "자리가 하나뿐이면 레이저는 아래 자리를 바꿈 (왼쪽은 닫힘)");
+        var hgShort = ItemDatabase.Create("att_hg_short");
+        ar.Attach(hgShort);
+        Check(WeaponRules.RailCount(ar) == 2, "짧은 덮개: 자리 둘");
+        Check(ar.Attach(laser) == null && ar.GetAttachment(AttachmentSlot.Rail2) == laser, "레이저는 빈 왼쪽 자리로");
+        Check(ar.CanAttach(light) && ar.SlotOfAttachment(laser) == AttachmentSlot.Rail2, "손전등은 다른 부착물을 바꿔야만");
+        // 닫히는 자리에 부착물이 있으면 덮개를 떼거나 작은 덮개로 바꿀 수 없다
+        Check(WeaponRules.CheckDetach(ar, AttachmentSlot.Handguard) != null && ar.Detach(AttachmentSlot.Handguard) == null, "왼쪽 자리에 레이저가 있으면 덮개를 못 뗌");
+        var hgLong = ItemDatabase.Create("att_hg_long");
+        Check(ar.Attach(hgLong) == hgShort && WeaponRules.RailCount(ar) == 4, "긴 덮개로 바꾸면 자리 넷");
+        Check(ar.AttachAt(light, AttachmentSlot.Rail4) == null, "손전등을 위 자리에");
+        var hgShort2 = ItemDatabase.Create("att_hg_short");
+        Check(!ar.CanAttach(hgShort2) && ar.AttachProblem(hgShort2).Contains("먼저 떼야"), "작은 덮개로 바꾸려면 위 자리를 먼저 비워야");
+        // 같은 종류 두 개는 안 된다
+        var laser2 = ItemDatabase.Create("att_laser");
+        Check(WeaponRules.CheckAt(ar, laser2, AttachmentSlot.Rail3) != null, "레이저 두 개는 안 됨");
+        Check(WeaponRules.FindSlot(ar, laser2, out _) == AttachmentSlot.Rail2, "같은 종류는 그 자리를 바꿈");
+        // 위치: 앞손잡이·양각대·하부 무기·총검은 아래만
+        var bipod = ItemDatabase.Create("att_bipod");
+        Check(WeaponRules.CheckAt(ar, bipod, AttachmentSlot.Rail3) != null && WeaponRules.FindSlot(ar, bipod, out _) == AttachmentSlot.Rail1, "양각대는 아래 자리만 (앞손잡이를 바꿈)");
+        // 배율 조준경은 위 자리를 가린다
+        var scope = ItemDatabase.Create("att_scope");
+        Check(!ar.CanAttach(scope) && ar.AttachProblem(scope).Contains("위"), "위 자리에 부착물이 있으면 배율 조준경을 못 닮");
+        ar.Detach(AttachmentSlot.Rail4);
+        Check(ar.Attach(scope) == null && WeaponRules.CheckAt(ar, light, AttachmentSlot.Rail4) != null && ar.CanAttach(light), "배율 조준경이 있으면 위 자리 못 씀 (옆으로는 됨)");
+        // 충돌: 소음기 ↔ 총검, 짧은 총열 ↔ 하부 무기·총검·양각대
+        var g = ItemDatabase.Create("wpn_ar_t1");
+        var knife = ItemDatabase.Create("mel_kitchen");
+        g.Attach(ItemDatabase.Create("att_suppressor"));
+        Check(!g.CanAttach(knife) && g.AttachProblem(knife).Contains("소음기"), "소음기와 총검은 함께 못 닮");
+        g.Detach(AttachmentSlot.Muzzle);
+        Check(g.CanAttach(knife), "소음기를 떼면 총검 가능");
+        g.Attach(ItemDatabase.Create("att_barrel_short"));
+        Check(!g.CanAttach(knife) && !g.CanAttach(ItemDatabase.Create("att_ugl")) && !g.CanAttach(ItemDatabase.Create("att_ushotgun")) && !g.CanAttach(ItemDatabase.Create("att_bipod")),
+              "짧은 총열이면 총검·하부 무기·양각대 불가");
+        Check(WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.Suppressor) != null && WeaponRules.ConflictOf(AttachmentKind.Laser, AttachmentKind.Flashlight) == null, "충돌표는 양쪽으로");
+        // 총기 분류 제한
+        var pistol = ItemDatabase.Create("wpn_hg_t1");
+        Check(!pistol.CanAttach(ItemDatabase.Create("att_hg_std")) && !pistol.CanAttach(ItemDatabase.Create("att_fg_vert")) && pistol.CanAttach(ItemDatabase.Create("att_light")),
+              "권총: 덮개·앞손잡이 불가, 손전등은 아래 자리에");
+        Check(!ItemDatabase.Create("wpn_smg_t1").CanAttach(ItemDatabase.Create("att_ugl")) && ItemDatabase.Create("wpn_dmr_t1").CanAttach(ItemDatabase.Create("att_ugl")), "하부 유탄발사기는 돌격·소총·지정사수만");
+
+        // 무게 합산: 부착물을 달수록 무거워지고 정조준이 느려지고 조준 중 걸음이 느려진다
+        var bare = ItemDatabase.Create("wpn_ar_t2");
+        var heavy = ItemDatabase.Create("wpn_ar_t2");
+        heavy.Attach(ItemDatabase.Create("att_hg_std"));
+        heavy.Attach(ItemDatabase.Create("att_ugl"));
+        heavy.Attach(ItemDatabase.Create("att_mag_drum"));
+        heavy.Attach(ItemDatabase.Create("att_stock_fixed"));
+        float sum = bare.Def.Weight;
+        foreach (var a in heavy.Attachments) if (a != null) sum += a.Def.Weight;
+        Check(Math.Abs(heavy.Weapon.TotalWeight - sum) < 1e-3f && Math.Abs(heavy.Weight - sum) < 1e-3f, "총 무게 = 총 + 부착물 무게");
+        Check(heavy.Weapon.AimTime > bare.Weapon.AimTime * 1.3f && heavy.Weapon.AimMoveMul < bare.Weapon.AimMoveMul && heavy.Weapon.MoveSpreadMax > bare.Weapon.MoveSpreadMax,
+              "무거운 총: 정조준 느림, 조준 중 걸음 느림, 움직이며 쏘면 더 퍼짐");
+        var w = new WeaponStats();
+        WeaponRules.ApplyWeight(w, WeaponRules.ReferenceWeight, 1f);
+        Check(Math.Abs(w.AimTime - 0.25f) < 1e-4f && Math.Abs(w.AimMoveMul - 0.65f) < 1e-4f && Math.Abs(w.MoveSpreadMax - 1.7f) < 1e-4f, "기준 무게에서 예전 손맛과 같음");
+        var light2 = ItemDatabase.Create("wpn_ar_t2");
+        light2.Attach(ItemDatabase.Create("att_stock_fold"));
+        light2.Attach(ItemDatabase.Create("att_fg_angle"));
+        Check(light2.Weapon.AimTime < bare.Weapon.AimTime, "가벼운 부착물은 정조준을 빠르게");
+        Check(heavy.Weapon.RecoilMul < 1f && Math.Abs(heavy.Weapon.MagazineSize - Math.Round(bare.Weapon.MagazineSize * 2.2)) < 1, "반동·탄창 반영");
+        // 양각대·손전등·레이저 표시
+        var dmr = ItemDatabase.Create("wpn_dmr_t1");
+        dmr.Attach(ItemDatabase.Create("att_hg_std"));
+        dmr.Attach(ItemDatabase.Create("att_bipod"));
+        dmr.Attach(ItemDatabase.Create("att_light"));
+        dmr.Attach(ItemDatabase.Create("att_laser"));
+        Check(dmr.Weapon.HasBipod && dmr.Weapon.BipodSpreadMul < 0.7f && dmr.Weapon.HasLight && dmr.Weapon.HasLaser && dmr.Weapon.VisibilityMul > 1f && dmr.Weapon.HipSpreadMul < 1f,
+              "양각대·손전등·레이저 효과 표시");
+        Check(WeaponRules.UnderOf(heavy)?.Def.Id == "att_ugl" && WeaponRules.UnderOf(dmr) == null, "하부 무기 찾기");
+
+        // 저장: 자리 그대로 돌아온다 (총열 덮개를 먼저 붙인 뒤 부착물 1~4)
+        var p = PlayerProfile.CreateNew();
+        p.Loadout.Equip(EquipSlot.Primary2, dmr);
+        var under = WeaponRules.UnderOf(heavy);
+        under.LoadedAmmo = 1;
+        p.Stash.TryAdd(heavy);
+        var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
+        var rd = r.Loadout.Get(EquipSlot.Primary2);
+        Check(rd != null && rd.GetAttachment(AttachmentSlot.Handguard)?.Def.Id == "att_hg_std" && rd.GetAttachment(AttachmentSlot.Rail1)?.Def.Id == "att_bipod"
+              && rd.GetAttachment(AttachmentSlot.Rail2)?.Def.Id == "att_light" && rd.GetAttachment(AttachmentSlot.Rail3)?.Def.Id == "att_laser", "부착물 자리 저장");
+        var rh = System.Linq.Enumerable.FirstOrDefault(r.Stash.Items, x => x.Def.Id == "wpn_ar_t2");
+        Check(rh != null && WeaponRules.UnderOf(rh)?.LoadedAmmo == 1 && r.Stash.CountOf("att_ugl") == 0, "하부 유탄발사기와 넣은 유탄 저장");
+        // 자리를 옮겨 둔 것도 그대로
+        var sw = ItemDatabase.Create("wpn_ar_t3");
+        sw.Attach(ItemDatabase.Create("att_hg_long"));
+        sw.AttachAt(ItemDatabase.Create("att_light"), AttachmentSlot.Rail4);
+        var p2 = PlayerProfile.CreateNew();
+        p2.Loadout.Equip(EquipSlot.Primary1, sw);
+        var r2 = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p2));
+        Check(r2.Loadout.Get(EquipSlot.Primary1)?.GetAttachment(AttachmentSlot.Rail4)?.Def.Id == "att_light", "고른 자리(위) 저장");
+        // 다시 사기도 자리 그대로
+        Rebuy.Remember(p2);
+        Check(p2.LastKit.Exists(k => k.Id == "att_light" && k.AttachSlot == (int)AttachmentSlot.Rail4), "다시 사기 목록에 자리");
+        var save2 = ProfileSerializer.ToSave(p2);
+        var r3 = ProfileSerializer.FromSave(save2);
+        Check(r3.LastKit.Exists(k => k.Id == "att_light" && k.AttachSlot == (int)AttachmentSlot.Rail4), "다시 사기 자리 저장");
+        // 자리를 적지 않은 예전 저장도 알맞은 자리를 찾는다
+        var old = new ProfileSave { name = "옛", money = 1 };
+        old.items.Add(new ItemSave { uid = 8101, id = "wpn_ar_t1", count = 1, durability = 90f, where = "stash" });
+        old.items.Add(new ItemSave { uid = 8102, id = "att_dot", count = 1, where = "att:8101" });
+        old.items.Add(new ItemSave { uid = 8103, id = "mel_kitchen", count = 1, where = "att:8101" });
+        old.items.Add(new ItemSave { uid = 8104, id = "att_comp", count = 1, where = "att:8101" });
+        var ro = ProfileSerializer.FromSave(old);
+        var og = System.Linq.Enumerable.FirstOrDefault(ro.Stash.Items, x => x.Def.Id == "wpn_ar_t1");
+        Check(og != null && og.GetAttachment(AttachmentSlot.Optic)?.Def.Id == "att_dot" && og.GetAttachment(AttachmentSlot.Rail1)?.Def.Id == "mel_kitchen"
+              && og.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_comp", "예전 저장의 부착물·총검 자리 찾기");
+
+        // 모드: 위치(여럿은 쉼표), 맞는 총기 분류(쉼표), 종류를 글자로 고친다. 복사한 물건의 목록을 고쳐도 원본은 그대로
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "att_mod_light", From = "att_light" }) == null
+              && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_light", Field = "Attachment.Mounts", Value = "Left, Right" }) == null
+              && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_light", Field = "Attachment.Classes", Value = "AR, DMR" }) == null
+              && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_light", Field = "Attachment.Kind", Value = "Laser" }) == null, "모드: 부착물 칸 고치기");
+        var md = ItemDatabase.Get("att_mod_light").Attachment;
+        Check(md.Mounts == (RailMount.Left | RailMount.Right) && md.Classes.Count == 2 && md.Classes.Contains(WeaponClass.DMR) && md.Kind == AttachmentKind.Laser, "모드: 부착물 값");
+        Check(ItemDatabase.Get("att_light").Attachment.Mounts == RailMount.Any && ItemDatabase.Get("att_light").Attachment.Classes == null, "모드: 원본 손전등은 그대로");
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", Id = "att_mod_ugl", From = "att_ugl" }) == null
+              && DataPatcher.Apply(new ModPatch { Table = "items", Id = "att_mod_ugl", Field = "Attachment.Classes", Value = "MG" }) == null
+              && ItemDatabase.Get("att_ugl").Attachment.Classes.Count == 3, "모드: 복사한 분류 목록을 고쳐도 원본 그대로");
+    }
+
     static void BayonetTests()
     {
-        Check((int)AttachmentSlot.Bayonet == 3 && AttachmentSlots.Count == Enum.GetValues(typeof(AttachmentSlot)).Length && AttachmentSlots.Name(AttachmentSlot.Bayonet) == "총검",
-              "총검 자리는 부착물 자리 맨 뒤");
+        Check(AttachmentSlots.Count == Enum.GetValues(typeof(AttachmentSlot)).Length && ItemDatabase.Get("mel_kitchen").RailMountsOf == RailMount.Under,
+              "총검은 부착물 1(아래) 자리에 단다");
         var ar = ItemDatabase.Create("wpn_ar_t2");
         var pistol = ItemDatabase.Create("wpn_hg_t1");
         var knife = ItemDatabase.Create("mel_kitchen");
@@ -1976,14 +2136,14 @@ static class Program
         Check(pistol.CanAttach(ItemDatabase.Create("att_comp")) && ar.CanAttach(ItemDatabase.Create("att_dot")), "다른 부착물은 그대로");
         bool threw = false;
         try { pistol.Attach(knife); } catch (InvalidOperationException) { threw = true; }
-        Check(threw && pistol.GetAttachment(AttachmentSlot.Bayonet) == null, "총검 자리가 없는 총에 끼우면 거부");
+        Check(threw && pistol.GetAttachment(AttachmentSlot.Rail1) == null, "총검 자리가 없는 총에 끼우면 거부");
 
         var grid = new GridInventory(6, 4);
         grid.TryAdd(ar);
         grid.TryAdd(knife);
         float w0 = ar.Weight; int v0 = ar.Value;
         var baseDamage = ar.Weapon.Damage;
-        Check(ar.Attach(knife) == null && knife.Owner == null && grid.Items.Count == 1 && ar.GetAttachment(AttachmentSlot.Bayonet) == knife, "식칼을 총검으로 끼움");
+        Check(ar.Attach(knife) == null && knife.Owner == null && grid.Items.Count == 1 && ar.GetAttachment(AttachmentSlot.Rail1) == knife, "식칼을 총검으로 끼움");
         Check(ar.Weapon.Damage == baseDamage && ar.Weapon.MagazineSize == ar.Def.Weapon.MagazineSize, "총검은 사격 성능을 바꾸지 않음");
         Check(ar.Weight > w0 && ar.Value > v0, "총검 무게·가치 포함");
         // 총검을 단 총을 들고 근접 공격: 피해는 그 근접 무기와 같고 사거리만 조금 더 길다
@@ -2004,8 +2164,8 @@ static class Program
         }
         // 다른 총검으로 바꾸면 원래 것을 돌려받고, 떼면 근접 무기로 돌아온다
         var combat = ItemDatabase.Create("mel_combat");
-        Check(ar.Attach(combat) == knife && ar.GetAttachment(AttachmentSlot.Bayonet) == combat, "총검 바꾸기");
-        Check(ar.Detach(AttachmentSlot.Bayonet) == combat && MeleeLogic.ForHeld(ar) == null, "총검 떼기");
+        Check(ar.Attach(combat) == knife && ar.GetAttachment(AttachmentSlot.Rail1) == combat, "총검 바꾸기");
+        Check(ar.Detach(AttachmentSlot.Rail1) == combat && MeleeLogic.ForHeld(ar) == null, "총검 떼기");
         ar.Attach(knife);
         // 저장·불러오기와 다시 사기
         var p = PlayerProfile.CreateNew();
@@ -2013,7 +2173,7 @@ static class Program
         p.Loadout.Equip(EquipSlot.Primary1, ar);
         var r = ProfileSerializer.FromSave(ProfileSerializer.ToSave(p));
         var rg = r.Loadout.Get(EquipSlot.Primary1);
-        Check(rg != null && rg.GetAttachment(AttachmentSlot.Bayonet)?.Def.Id == "mel_kitchen" && r.Stash.CountOf("mel_kitchen") == 0, "총검 저장");
+        Check(rg != null && rg.GetAttachment(AttachmentSlot.Rail1)?.Def.Id == "mel_kitchen" && r.Stash.CountOf("mel_kitchen") == 0, "총검 저장");
         Rebuy.Remember(p);
         Check(p.LastKit.Exists(k => k.AttachTo == (int)EquipSlot.Primary1 && k.Id == "mel_kitchen"), "다시 사기 목록에 총검");
         p.Loadout.LoseOnDeath();
@@ -2022,7 +2182,7 @@ static class Program
         p.TraderSpent["kasha"] = 10_000_000;
         p.TraderSpent["mira"] = 10_000_000;
         var plan = Rebuy.Plan(p, Trader.CreateAll());
-        Check(Rebuy.Execute(p, plan) && p.Loadout.Get(EquipSlot.Primary1)?.GetAttachment(AttachmentSlot.Bayonet)?.Def.Id == "mel_kitchen"
+        Check(Rebuy.Execute(p, plan) && p.Loadout.Get(EquipSlot.Primary1)?.GetAttachment(AttachmentSlot.Rail1)?.Def.Id == "mel_kitchen"
               && p.Loadout.Get(EquipSlot.Melee)?.Def.Id == "mel_kitchen", "다시 사면 총검과 3번 칸 식칼 복구");
         // 총검 자리가 없는 총에 적힌 총검(망가진 저장)은 창고로
         var bad = new ProfileSave { name = "총검", money = 1 };

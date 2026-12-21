@@ -565,6 +565,7 @@ namespace Dollcov.Game
                 DrawStance(W, H);
                 return;
             }
+            if (Player.UnderActive && Player.UnderGun != null) { DrawUnder(r, Player.UnderGun); DrawStance(W, H); return; }
             var def = gun.Item.Def;
             UiStyle.HudBox(r, def.Name, SlotText(Player.ActiveSlot));
             string loadedId = AmmoLogic.LoadedId(gun.Item);
@@ -599,12 +600,34 @@ namespace Dollcov.Game
             GUI.Label(new Rect(rx, r.y + 78, 60, 22), "<color=#99a>내구도</color>", UiStyle.Tiny);
             UiStyle.Bar(new Rect(rx + 46, r.y + 86, 70, 6), dur, dur < 0.7f ? new Color(1f, 0.65f, 0.35f) : new Color(0.75f, 0.78f, 0.82f), new Color(0, 0, 0, 0.6f));
             GUI.Label(new Rect(rx + 120, r.y + 78, 40, 22), UiText.Num(Mathf.CeilToInt(gun.Item.Durability)), UiStyle.Tiny);
+            if (Player.UnderGun != null)
+                GUI.Label(new Rect(r.x + 16, r.y + 98, 330, 20), m_UnderHint.Same((long)GameInput.Key(GameInput.Action.Underbarrel) * 64 + Player.UnderGun.Item.LoadedAmmo, Player.UnderGun.Item.Def)
+                    ? m_UnderHint.Text : m_UnderHint.Set($"<color=#aab>{K(GameInput.Action.Underbarrel)} {Player.UnderGun.Item.Def.ShortName} {Player.UnderGun.Item.LoadedAmmo}/{Player.UnderGun.Stats.MagazineSize}</color>"), UiStyle.Tiny);
             if (gun.Jammed)
                 UiStyle.ShadowLabel(new Rect(r.x, r.y - 64, r.width, 28),
                     m_JamText.Same((long)GameInput.Key(GameInput.Action.Reload)) ? m_JamText.Text : m_JamText.Set($"고장! {K(GameInput.Action.Reload)} 키로 손보기"), UiStyle.Center, UiStyle.Bad);
             DrawStance(W, H);
             if (gun.IsReloading)
                 UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), gun.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
+        }
+
+        readonly TextCache m_UnderHint = new TextCache(), m_UnderText = new TextCache();
+
+        /// <summary>하부 무기(유탄발사기·산탄총)로 바꿨을 때의 무기 칸: 넣은 탄과 가진 탄.</summary>
+        void DrawUnder(Rect r, Gun ug)
+        {
+            var att = ug.Item;
+            UiStyle.HudBox(r, att.Def.Name, "부착 무기");
+            int loaded = att.LoadedAmmo, mag = ug.Stats.MagazineSize;
+            int reserve = Profile.Loadout.CountCarried(ug.Stats.AmmoId);
+            if (s_AmmoBig == null || s_AmmoBig.font != UiStyle.Title.font) s_AmmoBig = new GUIStyle(UiStyle.Title) { fontSize = 40, alignment = TextAnchor.MiddleLeft };
+            UiStyle.ShadowLabel(new Rect(r.x + 16, r.y + 36, 150, 48), UiText.Num(loaded), s_AmmoBig, loaded == 0 ? UiStyle.Bad : Color.white);
+            long key = ((long)reserve * 64 + loaded) * 512 + (long)GameInput.Key(GameInput.Action.Underbarrel);
+            GUI.Label(new Rect(r.x + 70, r.y + 52, 280, 26), m_UnderText.Same(key, att.Def) ? m_UnderText.Text
+                : m_UnderText.Set($"<color=#99a>/ {reserve}  {ItemDatabase.Get(ug.Stats.AmmoId)?.ShortName} · {mag}발들이</color>"), UiStyle.Label);
+            GUI.Label(new Rect(r.x + 16, r.y + 88, 330, 22), $"<color=#aab>{K(GameInput.Action.Underbarrel)} 키로 {Player.CurrentGun.Item.Def.ShortName} 되돌리기</color>", UiStyle.Tiny);
+            if (ug.IsReloading)
+                UiStyle.Bar(new Rect(r.x + 16, r.yMax - 12, r.width - 32, 6), ug.ReloadProgress, UiStyle.Accent, new Color(0, 0, 0, 0.5f));
         }
 
         /// <summary>
@@ -825,10 +848,11 @@ namespace Dollcov.Game
             int smokes = Profile.Loadout.CountCarried("thr_smoke");
             int flashes = Profile.Loadout.CountCarried("thr_flash");
             int load = Player.Overloaded ? 2 : Player.CarriedWeight > Player.LightLimit ? 1 : 0;
-            long sk = ((((((long)load * 2 + (Player.IsCrouching ? 1 : 0)) * 2 + (Player.FlashlightOn ? 1 : 0)) * 4 + Player.ThrowKind) * 1024 + nades) * 1024 + smokes) * 1024 + flashes;
+            long sk = (((((((long)load * 2 + (Player.IsCrouching ? 1 : 0)) * 2 + (Player.FlashlightOn ? 1 : 0)) * 2 + (Player.BipodDeployed ? 1 : 0)) * 4 + Player.ThrowKind) * 1024 + nades) * 1024 + smokes) * 1024 + flashes;
             string text = m_StanceText.Same(sk) ? m_StanceText.Text : m_StanceText.Set(
                 (load == 2 ? "<color=#f66>과적</color>   " : load == 1 ? "<color=#fc6>무거움</color>   " : "") +
                 (Player.IsCrouching ? "<color=#9cf>웅크림</color>   " : "") +
+                (Player.BipodDeployed ? "<color=#9fc>양각대</color>   " : "") +
                 (Player.FlashlightOn ? "<color=#ff9>손전등</color>   " : "") +
                 ThrowText(0, nades) + " · " + ThrowText(1, smokes) + " · " + ThrowText(2, flashes));
             // 밝은 바닥 위에서도 읽히도록 반투명 띠를 깐다
@@ -933,7 +957,7 @@ namespace Dollcov.Game
         void DrawCrosshair()
         {
             var m = UiStyle.MouseRef;
-            var gun = Player.CurrentGun;
+            var gun = Player.ActiveGun;
             float want = 8f;
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
             if (gun != null && cam != null)
@@ -1008,7 +1032,7 @@ namespace Dollcov.Game
                 $"<b>WASD</b> 이동 · <b>{K(GameInput.Action.Sprint)}</b> 달리기 · <b>{K(GameInput.Action.Walk)}</b> 조용히 걷기 · <b>마우스</b> 조준 · <b>좌클릭</b> 사격 · <b>우클릭</b> 정조준 · <b>{K(GameInput.Action.Reload)}</b> 재장전\n" +
                 $"<b>{K(GameInput.Action.RotateLeft)}/{K(GameInput.Action.RotateRight)}</b> 카메라 회전 · <b>휠</b> 확대(끝까지 당기면 근접) · <b>가운데 버튼 끌기</b> 자유 회전 · <b>{K(GameInput.Action.CenterCamera)}</b> 되돌리기\n" +
                 $"<b>{K(GameInput.Action.Interact)}</b> 상자 뒤지기 · <b>{K(GameInput.Action.Inventory)}</b> 가방 · <b>{K(GameInput.Action.Slot1)}~{K(GameInput.Action.Slot3)}</b> 무기 교체 · <b>{K(GameInput.Action.Melee)}</b> 근접 공격 · <b>{K(GameInput.Action.UseBleed)}</b> 지혈 <b>{K(GameInput.Action.UseSplint)}</b> 부목 <b>{K(GameInput.Action.UseMedkit)}</b> 구급상자 <b>{K(GameInput.Action.UsePainkiller)}</b> 진통제 <b>{K(GameInput.Action.UseSurgery)}</b> 수술 <b>{K(GameInput.Action.UseFood)}</b> 먹고 마시기 · <b>{K(GameInput.Action.CycleAmmo)}</b> 탄 종류\n" +
-                $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 투척물 들기 → <b>좌클릭</b> 던지기, <b>우클릭</b> 누른 채 조준 (누른 채 휠/1·2·3으로 종류 고르기) · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
+                $"<b>{K(GameInput.Action.Crouch)}</b> 웅크리기 · <b>{K(GameInput.Action.Throw)}</b> 투척물 들기 → <b>좌클릭</b> 던지기, <b>우클릭</b> 누른 채 조준 (누른 채 휠/1·2·3으로 종류 고르기) · <b>{K(GameInput.Action.Flashlight)}</b> 손전등 · <b>{K(GameInput.Action.Underbarrel)}</b> 부착 무기 · <b>{K(GameInput.Action.Map)}</b> 지도 · <b>Esc</b> 일시 정지(설정에서 키 변경)\n" +
                 "녹색 깃발의 탈출 지점에 7초 머물면 탈출합니다. 죽으면 가져온 장비를 모두 잃습니다.",
                 UiStyle.Small);
         }

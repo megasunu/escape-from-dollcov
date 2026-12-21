@@ -77,6 +77,7 @@ namespace Dollcov.Game
         public static bool ThrowHeld => Held(Action.Throw);
         public static bool ThrowReleased => Input.GetKeyUp(Keys[(int)Action.Throw]);
         public static bool Flashlight => Down(Action.Flashlight);
+        public static bool Underbarrel => Down(Action.Underbarrel);
         public static bool Map => Down(Action.Map);
 
         // ── 키 재설정 ────────────────────────────
@@ -85,7 +86,7 @@ namespace Dollcov.Game
         {
             Reload, CycleAmmo, Interact, Inventory, Sprint, Walk, RotateLeft, RotateRight,
             Slot1, Slot2, Slot3, Melee, UseBleed, UseSplint, UseMedkit, UsePainkiller, UseSurgery, UseFood,
-            CenterCamera, Crouch, Throw, Flashlight, Map,
+            CenterCamera, Crouch, Throw, Flashlight, Map, Underbarrel,
         }
 
         public static readonly string[] ActionNames =
@@ -94,6 +95,7 @@ namespace Dollcov.Game
             "1번 무기 (주무기 칸)", "2번 무기 (주무기 칸)", "3번 무기 (근접 무기 칸)",
             "근접 공격 (근접 무기·총검, 또는 3번 칸의 보조무기 근접 무기로 바로)", "지혈", "부목", "구급상자", "진통제", "수술 도구", "먹기 / 마시기",
             "카메라 가운데로", "앉기", "투척물 들기 (누른 채 휠 또는 1·2·3으로 종류 고르기)", "손전등", "지도",
+            "부착 무기 바꾸기 (하부 유탄발사기·산탄총)",
         };
 
         static readonly KeyCode[] s_Defaults =
@@ -101,7 +103,7 @@ namespace Dollcov.Game
             KeyCode.R, KeyCode.T, KeyCode.F, KeyCode.I, KeyCode.LeftShift, KeyCode.LeftControl, KeyCode.Q, KeyCode.E,
             KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.V,
             KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9,
-            KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.L, KeyCode.M,
+            KeyCode.Space, KeyCode.C, KeyCode.G, KeyCode.L, KeyCode.M, KeyCode.B,
         };
 
         static KeyCode[] s_Keys;

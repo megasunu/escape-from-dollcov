@@ -54,7 +54,9 @@ namespace Dollcov.Game
                     {
                         case AttachmentSlot.Optic: return "optic";
                         case AttachmentSlot.Magazine: return "mag";
-                        default: return "muzzle";
+                        case AttachmentSlot.Muzzle:
+                        case AttachmentSlot.Barrel: return "muzzle";
+                        default: return "gear";
                     }
                 default: return "gear";
             }

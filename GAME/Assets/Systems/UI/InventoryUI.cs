@@ -240,8 +240,20 @@ namespace Dollcov.Game
                 }
             }
             ReturnOverflowAmmo(gun, PlaceAnywhere);
-            Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + (att.Def.Attachment == null ? " 총검" : "") + " 장착");
+            var at = gun.SlotOfAttachment(att);
+            Notice.Show(gun.Def.ShortName + "에 " + att.Def.Name + (att.Def.Attachment == null ? " 총검" : "") + " 장착"
+                + (at.HasValue ? " (" + AttachmentSlots.Name(at.Value) + ")" : ""));
             Sfx.Play2D(Sfx.Equip);
+            return true;
+        }
+
+        /// <summary>부착물을 총에 끌어다 놓았는데 붙일 수 없으면 까닭을 알린다. 알렸으면 true.</summary>
+        static bool ExplainRefusal(ItemInstance gun, ItemInstance att)
+        {
+            if (gun?.Def.Weapon == null || att == null || gun == att || !att.Def.AttachSlotOf.HasValue) return false;
+            string why = gun.AttachProblem(att);
+            if (why == null) return false;
+            Notice.Show(att.Def.ShortName + ": " + why, UiStyle.Warn);
             return true;
         }
 
@@ -254,7 +266,7 @@ namespace Dollcov.Game
             if (place == null || !place(ammo)) Notice.Show("빠진 탄을 둘 자리가 없어 버렸습니다", UiStyle.Warn);
         }
 
-        /// <summary>우클릭 메뉴에 "부착물 떼기" 항목을 더한다.</summary>
+        /// <summary>우클릭 메뉴에 "부착물 떼기" 항목을 더한다. 자리 이름도 함께 적는다.</summary>
         public static void AddDetachEntries(List<MenuEntry> list, ItemInstance gun, Func<ItemInstance, bool> place)
         {
             if (gun.Attachments == null) return;
@@ -263,13 +275,15 @@ namespace Dollcov.Game
                 var a = gun.GetAttachment(slot);
                 if (a == null) continue;
                 var s = slot;
-                list.Add(new MenuEntry(a.Def.ShortName + " 떼기", () =>
+                list.Add(new MenuEntry(a.Def.ShortName + " 떼기 (" + AttachmentSlots.Name(slot) + ")", () =>
                 {
+                    string why = WeaponRules.CheckDetach(gun, s);
+                    if (why != null) { Notice.Show(why, UiStyle.Warn); return; }
                     var off = gun.Detach(s);
                     if (off == null) return;
                     if (place == null || !place(off))
                     {
-                        gun.Attach(off);
+                        gun.AttachAt(off, s);
                         Notice.Show("둘 자리가 없습니다", UiStyle.Warn);
                         return;
                     }
@@ -283,6 +297,7 @@ namespace Dollcov.Game
         {
             var under = ItemUnderMouse(g, pos, rowOffset, mouse);
             if (under != null && under.CanAttach(m_Drag) && AttachDragged(under)) return;
+            if (under != null && ExplainRefusal(under, m_Drag)) return;
             if (under != null && under != m_Drag && under.Def == m_Drag.Def && under.Def.IsStackable && under.Count < under.Def.MaxStack)
             {
                 int move = Math.Min(m_Drag.Count, under.Def.MaxStack - under.Count);
@@ -366,6 +381,7 @@ namespace Dollcov.Game
                 m_DropHandled = true;
                 if (it != null && it.CanAttach(m_Drag)) AttachDragged(it);
                 else if (m_Drag != it && Loadout.Accepts(slot, m_Drag.Def)) EquipDragged(slot);
+                else ExplainRefusal(it, m_Drag);
                 m_Drag = null;
                 e.Use();
             }
@@ -601,7 +617,7 @@ namespace Dollcov.Game
             var sb = new StringBuilder();
             var rc = UiStyle.TierColor(d.Tier);
             sb.Append("<b><color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(d.Name).Append("</color></b>");
-            sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(ItemTiers.Name(d.Tier)).Append("</color>");
+            if (d.HasTier) sb.Append("  <color=#").Append(ColorUtility.ToHtmlStringRGB(rc)).Append(">").Append(ItemTiers.Name(d.Tier)).Append("</color>");
             sb.Append("  <color=#9aa>").Append(it.Def.Width).Append("×").Append(it.Def.Height).Append("</color>\n");
             if (!string.IsNullOrEmpty(d.Description)) sb.Append(d.Description).Append('\n');
             if (d.Weapon != null)
@@ -620,10 +636,26 @@ namespace Dollcov.Game
                   .Append(" · 탄: ").Append(ItemDatabase.Get(w.AmmoId)?.Name).Append('\n');
                 sb.Append("퍼짐 ").Append(w.Spread.ToString("0.0")).Append("° · 사거리 ").Append(Mathf.RoundToInt(w.Range))
                   .Append("m · 소리 ").Append(Mathf.RoundToInt(w.NoiseRadius)).Append("m\n");
+                sb.Append("<color=#aaa>무게 ").Append(w.TotalWeight.ToString("0.0#")).Append("kg · 정조준 ").Append(w.AimTime.ToString("0.00")).Append("초 · 조준 중 이동 ")
+                  .Append(Mathf.RoundToInt(w.AimMoveMul * 100)).Append('%');
+                if (w.RecoilMul != 1f) sb.Append(" · 반동 ").Append(Pct(w.RecoilMul));
+                sb.Append("</color>\n");
+                int rails = WeaponRules.RailCount(it);
+                sb.Append("<color=#9aa>부착물 자리 ").Append(rails).Append("개 열림");
+                if (rails > 0) sb.Append(" (").Append(AttachmentSlots.MountNames((RailMount)((1 << rails) - 1))).Append(')');
+                sb.Append("</color>\n");
                 if (it.Attachments != null)
-                    foreach (var a in it.Attachments)
-                        if (a != null) sb.Append("<color=#8cf>+ ").Append(a.Def.Name).Append(a.Def.Attachment == null ? " (총검)" : "").Append("</color>\n");
-                var bay = it.GetAttachment(AttachmentSlot.Bayonet)?.Def.Melee;
+                    for (int ai = 0; ai < it.Attachments.Length; ai++)
+                    {
+                        var a = it.Attachments[ai];
+                        if (a == null) continue;
+                        sb.Append("<color=#8cf>+ ").Append(AttachmentSlots.Name((AttachmentSlot)ai)).Append(": ").Append(a.Def.Name)
+                          .Append(a.Def.Attachment == null ? " (총검)" : "");
+                        var un = a.Def.Attachment?.Under;
+                        if (un != null) sb.Append(" ").Append(a.LoadedAmmo).Append('/').Append(un.MagazineSize).Append("발");
+                        sb.Append("</color>\n");
+                    }
+                var bay = WeaponRules.BayonetOf(it)?.Def.Melee;
                 if (bay != null)
                     sb.Append("<color=#8cf>총검 찌르기 위력 ").Append(Mathf.RoundToInt(bay.Damage)).Append(" · 사거리 ")
                       .Append((bay.Range + MeleeLogic.BayonetReach).ToString("0.0#")).Append("m</color>\n");
@@ -642,7 +674,7 @@ namespace Dollcov.Game
                     sb.Append("</color>\n");
                 }
                 sb.Append("<color=#9aa>").Append(m.Role == WeaponRole.Secondary ? "3번 칸에 끼우면 근접 공격 키로 바로 휘두름" : "손에 들어야 휘두름").Append("</color>\n");
-                if (m.Bayonet) sb.Append("<color=#8cf>총검 자리가 있는 총에 끌어다 놓으면 총검으로 장착 (사거리 +").Append(MeleeLogic.BayonetReach.ToString("0.0#")).Append("m)</color>\n");
+                if (m.Bayonet) sb.Append("<color=#8cf>총검 자리가 있는 총의 부착물 1(아래) 자리에 끌어다 놓으면 총검으로 장착 (사거리 +").Append(MeleeLogic.BayonetReach.ToString("0.0#")).Append("m)</color>\n");
             }
             if (d.Ammo != null)
             {
@@ -666,7 +698,23 @@ namespace Dollcov.Game
                 if (at.DamageMul != 1f) sb.Append("위력 ").Append(Pct(at.DamageMul)).Append("  ");
                 if (at.RangeMul != 1f) sb.Append("사거리 ").Append(Pct(at.RangeMul)).Append("  ");
                 if (at.MagazineMul != 1f) sb.Append("탄창 ").Append(Pct(at.MagazineMul)).Append("  ");
-                if (at.ReloadMul != 1f) sb.Append("재장전 시간 ").Append(Pct(at.ReloadMul));
+                if (at.ReloadMul != 1f) sb.Append("재장전 시간 ").Append(Pct(at.ReloadMul)).Append("  ");
+                if (at.RecoilMul != 1f) sb.Append("반동 ").Append(Pct(at.RecoilMul)).Append("  ");
+                if (at.AimTimeMul != 1f) sb.Append("정조준 시간 ").Append(Pct(at.AimTimeMul)).Append("  ");
+                if (at.HipSpreadMul != 1f) sb.Append("허리 사격 퍼짐 ").Append(Pct(at.HipSpreadMul)).Append("  ");
+                if (at.VisibilityMul != 1f) sb.Append("눈에 띔 ").Append(Pct(at.VisibilityMul)).Append("  ");
+                if (at.RailSlots > 0) sb.Append("부착물 자리 ").Append(at.RailSlots).Append("개  ");
+                if (at.Kind == AttachmentKind.Bipod) sb.Append("펼치면 퍼짐 ").Append(Pct(at.BipodSpreadMul)).Append(" 반동 ").Append(Pct(at.BipodRecoilMul));
+                sb.Append("</color>\n");
+                if (at.Under != null)
+                    sb.Append("<color=#cca>").Append(at.Launcher ? "폭발 피해 " : "위력 ").Append(Mathf.RoundToInt(at.Under.Damage)).Append(at.Under.Pellets > 1 ? "×" + at.Under.Pellets : "")
+                      .Append(" · ").Append(at.Under.MagazineSize).Append("발 · 탄: ").Append(ItemDatabase.Get(at.Under.AmmoId)?.Name).Append("</color>\n");
+                sb.Append("<color=#9aa>자리: ").Append(at.Mounts != RailMount.None ? "부착물 1~4 (" + AttachmentSlots.MountNames(at.Mounts) + ")" : AttachmentSlots.Name(at.Slot));
+                if (at.Classes != null && at.Classes.Count > 0)
+                {
+                    sb.Append(" · 맞는 총: ");
+                    for (int ci = 0; ci < at.Classes.Count; ci++) sb.Append(ci > 0 ? ", " : "").Append(WeaponClasses.Name(at.Classes[ci]));
+                }
                 sb.Append("</color>\n");
             }
             if (d.Armor != null)

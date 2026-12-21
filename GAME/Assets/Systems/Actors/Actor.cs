@@ -28,6 +28,9 @@ namespace Dollcov.Game
         /// <summary>개발용 (화면 찍기 도구): 맞아도 피해를 받지 않는다 (효과는 그대로 보인다).</summary>
         public bool TestInvulnerable;
         public bool Blind => Time.time < BlindUntil;
+        /// <summary>전술 손전등 빛에 눈이 부신 시각까지 (잘 맞히지 못한다).</summary>
+        public float DazzleUntil;
+        public bool Dazzled => Time.time < DazzleUntil;
 
         /// <summary>시야 판정에 쓰는 눈 높이 위치.</summary>
         public virtual Vector3 EyePosition => transform.position + Vector3.up * 1.47f;

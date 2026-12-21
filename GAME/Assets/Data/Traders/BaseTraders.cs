@@ -97,6 +97,27 @@ namespace Dollcov.Data
             t.Offer("att_suppressor", 1, 1.4f, 4, 2);
             t.Offer("att_mag", 1, 1.35f, 4, 2);
             t.Offer("att_scope", 1, 1.5f, 6, 3);
+            // 부착물에는 등급이 없어 값과 해금 단계는 쓰임새로만 나눈다
+            t.Offer("att_stock_fold", 1, 1.3f, 2);
+            t.Offer("att_stock_fixed", 1, 1.3f, 2);
+            t.Offer("att_stock_cheek", 1, 1.35f, 4, 2);
+            t.Offer("att_mag_quick", 1, 1.3f, 3);
+            t.Offer("att_mag_drum", 1, 1.45f, 6, 3);
+            t.Offer("att_grip_rubber", 1, 1.25f);
+            t.Offer("att_grip_slim", 1, 1.25f);
+            t.Offer("att_barrel_short", 1, 1.3f, 3);
+            t.Offer("att_barrel_long", 1, 1.35f, 4, 2);
+            t.Offer("att_hg_short", 1, 1.25f, 2);
+            t.Offer("att_hg_std", 1, 1.3f, 3);
+            t.Offer("att_hg_long", 1, 1.35f, 4, 2);
+            t.Offer("att_fg_vert", 1, 1.3f, 2);
+            t.Offer("att_fg_angle", 1, 1.3f, 2);
+            t.Offer("att_laser", 1, 1.3f, 3);
+            t.Offer("att_light", 1, 1.3f, 2);
+            t.Offer("att_bipod", 1, 1.35f, 4, 2);
+            t.Offer("att_ushotgun", 1, 1.45f, 6, 3);
+            t.Offer("att_ugl", 1, 1.5f, 8, 3);
+            t.Offer("ammo_40", 2, 1.5f, 8, 3);
             // 근접 무기 (투핸디드소드는 팔지 않는다: 인형사에게서만 얻는다)
             t.Offer("mel_dagger", 1, 1.3f, 2);
             t.Offer("mel_knuckle", 1, 1.3f, 2);

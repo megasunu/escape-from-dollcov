@@ -24,6 +24,16 @@ namespace Dollcov.Game
         public TopDownCamera Cam;
         public EquipSlot ActiveSlot { get; private set; } = EquipSlot.Primary1;
         public Gun CurrentGun { get; private set; }
+        /// <summary>든 총에 달린 하부 무기(유탄발사기·산탄총). 없으면 null.</summary>
+        public Gun UnderGun { get; private set; }
+        /// <summary>부착 무기 키로 하부 무기로 바꿔 쏘는 중.</summary>
+        public bool UnderActive { get; private set; }
+        /// <summary>지금 방아쇠를 당기면 쏘는 총 (하부 무기로 바꿨으면 하부 무기).</summary>
+        public Gun ActiveGun => UnderActive && UnderGun != null ? UnderGun : CurrentGun;
+        /// <summary>정조준에 들어간 정도 0~1 (총 무게와 부착물이 정한 시간에 걸쳐 오른다).</summary>
+        public float AimAmount { get; private set; }
+        /// <summary>양각대를 펼쳤다 (앉아서 멈춰 있음).</summary>
+        public bool BipodDeployed { get; private set; }
         /// <summary>손에 든 근접 무기 (총을 들었으면 null).</summary>
         public ItemInstance CurrentMelee { get; private set; }
         /// <summary>근접 공격 키로 지금 할 수 있는 공격 (손에 든 근접 무기·총검, 또는 3번 칸의 보조무기 근접 무기). 없으면 null.</summary>
@@ -94,7 +104,14 @@ namespace Dollcov.Game
             {
                 float v = IsCrouching ? 0.7f : 1f;
                 if (RaidWorld.Current != null && RaidWorld.Current.IsNight) v *= FlashlightOn ? 0.95f : 0.55f;
-                return v;
+                // 레이저 빛, 켠 전술 손전등은 눈에 더 띈다
+                var w = CurrentGun?.Stats;
+                if (w != null)
+                {
+                    v *= w.VisibilityMul;
+                    if (w.HasLight && FlashlightOn) v *= 1.2f;
+                }
+                return Mathf.Min(v, 1.4f);
             }
         }
 
@@ -165,11 +182,14 @@ namespace Dollcov.Game
                 CurrentMelee = want != null && want.Def.Melee != null ? want : null;
                 if (!GrenadeInHand) ShowHeld();
                 m_GunLook = want?.AttachVersion ?? 0;
+                RefreshUnder();
+                AimAmount = 0f;
             }
             else if (want != null && want.AttachVersion != m_GunLook)
             {
                 m_GunLook = want.AttachVersion;
                 if (!GrenadeInHand) ShowHeld();
+                RefreshUnder();
             }
             // 투척물을 든 모습
             int nadeShow = GrenadeInHand ? ThrowKind : -1;
@@ -198,6 +218,17 @@ namespace Dollcov.Game
         {
             Visual.SetWeapon(m_GunItem?.Def.Weapon != null ? m_GunItem.Def : null, m_GunItem);
             Visual.SetMelee(m_GunItem?.Def.Melee != null ? m_GunItem.Def : null);
+        }
+
+        /// <summary>든 총의 하부 무기를 다시 찾는다 (총이나 부착물이 바뀌었을 때).</summary>
+        void RefreshUnder()
+        {
+            var att = WeaponRules.UnderOf(CurrentGun?.Item);
+            if (att == null) { UnderGun?.CancelReload(); UnderGun = null; UnderActive = false; return; }
+            if (UnderGun != null && UnderGun.Item == att) return;
+            UnderGun?.CancelReload();
+            UnderGun = new Gun(att, att.Def.Attachment.Under);
+            UnderActive = false;
         }
 
         public void SetActiveSlot(EquipSlot slot)
@@ -269,13 +300,14 @@ namespace Dollcov.Game
             IsSprinting = wantSprint;
             bool slow = !InputBlocked && GameInput.Walk;
             float speed = wantSprint ? SprintSpeed : (IsCrouching ? 1.9f : slow ? SlowSpeed : WalkSpeed);
-            if (IsAiming && !wantSprint) speed *= 0.65f;
+            // 정조준 중 걸음: 총이 무거울수록 느리다 (총과 부착물 무게 합)
+            if (IsAiming && !wantSprint) speed *= CurrentGun?.Stats.AimMoveMul ?? 0.65f;
             speed *= Health.MovementMultiplier;
             speed *= Loadout.WeightSpeedFactor(m_Weight - m_CarryBonus);
             speed *= Loadout.MoveSpeedMul; // 신발
             if (m_Weight > LightLimit && input.sqrMagnitude > 0.01f) SkillGain[(int)SkillType.Strength] += dt * 0.6f;
             if (UsingItem != null) speed *= 0.5f;
-            if (CurrentGun != null && CurrentGun.IsReloading) speed *= 0.85f;
+            if (ActiveGun != null && ActiveGun.IsReloading) speed *= 0.85f;
 
             Vector3 target = dir * speed;
             m_Velocity = Vector3.MoveTowards(m_Velocity, target, dt * 30f);
@@ -321,6 +353,14 @@ namespace Dollcov.Game
             if (!InputBlocked)
                 AimPoint = TestAimTarget != null && !TestAimTarget.IsDead ? TestAimTarget.ChestPosition
                     : ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
+
+            // 정조준은 총 무게와 부착물이 정한 시간에 걸쳐 들어간다 (풀 때는 빠르게)
+            float aimTime = CurrentGun != null ? Mathf.Max(0.05f, CurrentGun.Stats.AimTime) : 0.25f;
+            AimAmount = Mathf.MoveTowards(AimAmount, IsAiming ? 1f : 0f, dt / (IsAiming ? aimTime : 0.12f));
+            // 양각대: 앉아서 거의 멈춰 있으면 펼친다
+            BipodDeployed = CurrentGun != null && CurrentGun.Stats.HasBipod && !UnderActive && IsCrouching && m_Velocity.magnitude < 0.3f && UsingItem == null;
+            UpdateGunLight(dt);
+            UpdateLaser();
 
             // 카메라를 조준 방향으로 조금 밀어 앞을 더 보이게 한다 (정조준 중엔 더 멀리)
             Vector3 ahead = AimPoint - transform.position;
@@ -386,8 +426,22 @@ namespace Dollcov.Game
             UpdateMelee();
             if (gun == null) return;
 
-            if (gun.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
+            if (!InputBlocked && GameInput.Underbarrel)
+            {
+                if (UnderGun == null) Notice.Show("하부 무기가 달려 있지 않습니다", new Color(1f, 0.8f, 0.5f));
+                else
+                {
+                    UnderActive = !UnderActive;
+                    gun.CancelReload();
+                    UnderGun.CancelReload();
+                    Sfx.Play(Sfx.Switch, transform.position, 0.6f);
+                    Notice.Show(UnderActive ? UnderGun.Item.Def.Name + "로 바꿈" : gun.Item.Def.ShortName + "로 되돌림");
+                }
+            }
             Bloom *= Mathf.Exp(-Time.deltaTime * (GameInput.FireHeld ? 2.5f : 5f));
+            if (UnderActive && UnderGun != null) { UpdateUnder(UnderGun); return; }
+
+            if (gun.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
 
             if (InputBlocked) { gun.Trigger(false, false, out _); return; }
 
@@ -427,12 +481,14 @@ namespace Dollcov.Game
                 Sfx.Gunshot(Visual, muzzle, true, s.FireInterval);
                 Noise.Emit(transform.position, s.NoiseRadius, this);
                 float power = Visual.GunPower;
-                Visual.Kick(power);
+                // 반동: 개머리판·손잡이·제어기가 줄이고, 펼친 양각대가 크게 줄인다
+                float recoil = s.RecoilMul * (BipodDeployed ? s.BipodRecoilMul : 1f);
+                Visual.Kick(power * Mathf.Lerp(0.5f, 1f, recoil));
                 // 연사하면 조준이 조금씩 벌어진다 (쏘지 않으면 금방 돌아온다)
-                Bloom = Mathf.Min(0.9f, Bloom + 0.1f * power * (s.Automatic ? 1f : 1.6f));
+                Bloom = Mathf.Min(0.9f, Bloom + 0.1f * power * recoil * (s.Automatic ? 1f : 1.6f));
                 if (Cam != null)
                 {
-                    Cam.Kick(AimPoint - transform.position, 0.035f * power);
+                    Cam.Kick(AimPoint - transform.position, 0.035f * power * recoil);
                     Cam.Shake(Mathf.Clamp(0.12f + 0.12f * power, 0.15f, 0.32f));
                 }
                 Repair.Wear(gun.Item);
@@ -443,6 +499,126 @@ namespace Dollcov.Game
                     Notice.Show("총이 고장 났습니다! " + GameInput.KeyName(GameInput.Key(GameInput.Action.Reload)) + " 키로 손보세요", new Color(1f, 0.6f, 0.4f));
                 }
             }
+        }
+
+        // ── 하부 무기·전술 손전등·레이저 ──────────────
+
+        /// <summary>하부 유탄발사기·산탄총: 방아쇠, 재장전. 탄은 부착물 물건에 들어간다. 고장과 닳음은 없다.</summary>
+        void UpdateUnder(Gun ug)
+        {
+            if (ug.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
+            if (InputBlocked) { ug.Trigger(false, false, out _); return; }
+            if (GameInput.Reload) TryReloadUnder(ug);
+            if (m_HoldFireUntilRelease && !GameInput.FireHeld) m_HoldFireUntilRelease = false;
+            bool canShoot = !IsSprinting && UsingItem == null && !GrenadeInHand && !m_HoldFireUntilRelease && Time.time >= m_MeleeBusyUntil;
+            bool fired = ug.Trigger(canShoot && GameInput.FireHeld, canShoot && GameInput.FirePressed, out bool clicked);
+            if (clicked)
+            {
+                Sfx.Play(Sfx.Empty, transform.position, 0.6f);
+                if (!TryReloadUnder(ug)) Notice.Show(ug.Item.Def.ShortName + "에 넣을 탄이 없습니다 (" + ItemDatabase.Get(ug.Stats.AmmoId)?.Name + ")", new Color(1f, 0.6f, 0.4f));
+            }
+            if (!fired) return;
+            var s = ug.Stats;
+            var st = ug.Item.Def.Attachment;
+            var muzzle = Visual.Muzzle.position;
+            if (st.Launcher)
+                LauncherShell.Fire(this, FireOrigin, AimPoint, 38f, s.Damage, st.BlastRadius, st.ArmDistance, s.Spread * CurrentSpreadMul);
+            else
+                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
+            Fx.FireWeapon(Visual, true);
+            Sfx.Gunshot(Visual, muzzle, true, 0.6f);
+            Noise.Emit(transform.position, s.NoiseRadius, this);
+            Visual.Kick(1.3f);
+            Bloom = Mathf.Min(0.9f, Bloom + 0.3f);
+            if (Cam != null)
+            {
+                Cam.Kick(AimPoint - transform.position, 0.05f);
+                Cam.Shake(0.3f);
+            }
+        }
+
+        bool TryReloadUnder(Gun ug)
+        {
+            if (ug == null || UsingItem != null || ug.IsReloading || ug.Item.LoadedAmmo >= ug.Stats.MagazineSize) return false;
+            string ammo = ug.Stats.AmmoId;
+            int available = Loadout.CountCarried(ammo);
+            if (available <= 0) return false;
+            if (ug.StartReload(n => Loadout.ConsumeCarried(ammo, n), available))
+            {
+                Sfx.Reload(ug, Visual, transform, true);
+                return true;
+            }
+            return false;
+        }
+
+        float m_NextDazzle;
+        bool m_LightTuned;
+
+        /// <summary>
+        /// 전술 손전등을 단 총을 들면 손전등이 총 방향으로 멀리·좁게 비추고, 14미터 안에서 빛을 받는 적은 눈이 부신다.
+        /// </summary>
+        void UpdateGunLight(float dt)
+        {
+            bool tactical = CurrentGun != null && CurrentGun.Stats.HasLight;
+            if (m_Flashlight != null && tactical != m_LightTuned)
+            {
+                m_LightTuned = tactical;
+                m_Flashlight.range = tactical ? 36f : 24f;
+                m_Flashlight.spotAngle = tactical ? 34f : 55f;
+                m_Flashlight.intensity = tactical ? 3.6f : 2.6f;
+            }
+            if (!tactical || !FlashlightOn || Time.time < m_NextDazzle) return;
+            m_NextDazzle = Time.time + 0.2f;
+            Vector3 eye = EyePosition;
+            Vector3 fwd = AimPoint - transform.position;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.01f) fwd = transform.forward;
+            foreach (var a in Actor.All)
+            {
+                if (a == null || a == this || a.IsDead || a.Team == Team) continue;
+                Vector3 to = a.EyePosition - eye;
+                if (to.sqrMagnitude > 14f * 14f) continue;
+                Vector3 flat = new Vector3(to.x, 0f, to.z);
+                if (Vector3.Angle(fwd, flat) > 17f) continue;
+                if (!Ballistics.ClearLine(eye, a.EyePosition) || SmokeCloud.Blocks(eye, a.EyePosition)) continue;
+                a.DazzleUntil = Mathf.Max(a.DazzleUntil, Time.time + 0.5f);
+            }
+        }
+
+        LineRenderer m_Laser;
+
+        /// <summary>레이저 조준기를 단 총을 들고 있으면 총에서 조준점까지 붉은 빛줄기를 그린다.</summary>
+        void UpdateLaser()
+        {
+            bool on = CurrentGun != null && CurrentGun.Stats.HasLaser && !GrenadeInHand && !IsSprinting && !UnderActive;
+            if (!on)
+            {
+                if (m_Laser != null && m_Laser.enabled) m_Laser.enabled = false;
+                return;
+            }
+            if (m_Laser == null)
+            {
+                var go = new GameObject("레이저");
+                go.transform.SetParent(transform, false);
+                m_Laser = go.AddComponent<LineRenderer>();
+                m_Laser.positionCount = 2;
+                m_Laser.useWorldSpace = true;
+                m_Laser.startWidth = 0.012f;
+                m_Laser.endWidth = 0.008f;
+                m_Laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                m_Laser.receiveShadows = false;
+                m_Laser.sharedMaterial = Mats.Unlit;
+                m_Laser.startColor = new Color(1f, 0.12f, 0.1f, 0.85f);
+                m_Laser.endColor = new Color(1f, 0.12f, 0.1f, 0.5f);
+            }
+            m_Laser.enabled = true;
+            Vector3 from = Visual.LaserOrigin;
+            Vector3 to = AimPoint;
+            Vector3 dir = to - from;
+            if (dir.sqrMagnitude > 0.01f && Physics.Raycast(from, dir.normalized, out var h, dir.magnitude, Layers.ShotMask, QueryTriggerInteraction.Ignore))
+                to = h.point;
+            m_Laser.SetPosition(0, from);
+            m_Laser.SetPosition(1, to);
         }
 
         // ── 근접 공격 ───────────────────────────
@@ -508,8 +684,14 @@ namespace Dollcov.Game
             get
             {
                 float moving = Mathf.Clamp01(m_Velocity.magnitude / WalkSpeed);
-                return m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, 1.7f, moving) * (GameInput.Walk ? 0.75f : 1f)
-                    * (IsCrouching ? 0.7f : 1f) * (IsAiming ? 0.6f : 1f) * (1f + Bloom);
+                var w = ActiveGun?.Stats;
+                // 움직이며 쏠 때의 퍼짐은 총이 무거울수록 크다. 정조준은 들어간 만큼 줄이고, 허리 사격 퍼짐은 레이저·배율 조준경이 바꾼다
+                float moveMax = w != null ? w.MoveSpreadMax : 1.7f;
+                float hip = w != null ? w.HipSpreadMul : 1f;
+                float aim = Mathf.Lerp(hip, 0.6f, AimAmount);
+                float bipod = BipodDeployed && w != null ? w.BipodSpreadMul : 1f;
+                return m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, moveMax, moving) * (GameInput.Walk ? 0.75f : 1f)
+                    * (IsCrouching ? 0.7f : 1f) * aim * bipod * (1f + Bloom);
             }
         }
 
@@ -728,6 +910,7 @@ namespace Dollcov.Game
 
         public bool TryReload(string prefer = null)
         {
+            if (UnderActive && UnderGun != null) return TryReloadUnder(UnderGun);
             var gun = CurrentGun;
             if (gun == null || UsingItem != null || gun.IsReloading) return false;
             string ammo = AmmoLogic.ChooseReload(gun.Item, Loadout.CountCarried, prefer);

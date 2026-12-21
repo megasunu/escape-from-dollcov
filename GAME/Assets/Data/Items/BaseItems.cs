@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Dollcov.Core.Items;
 
 namespace Dollcov.Data
@@ -41,6 +42,10 @@ namespace Dollcov.Data
                 MaxStack = 20, BasePrice = 220, LootWeight = 8, Color = 0x30A030, Tier = ItemTier.T2,
                 Description = "산탄 대신 큰 탄 한 발. 멀리까지 정확하고 강하다.",
                 Ammo = new AmmoStats { Caliber = "12g", Pellets = 1, DamageMul = 5.2f, SpreadMul = 0.3f, Penetration = 0.35f } });
+
+            R(new ItemDefinition { Id = "ammo_40", Name = "40밀리 유탄", ShortName = "40유탄", Category = ItemCategory.Ammo,
+                MaxStack = 6, BasePrice = 1800, LootWeight = 3, Color = 0x6A7040, Tier = ItemTier.T2, Weight = 0.23f,
+                Description = "하부 유탄발사기에 넣는 유탄. 맞은 곳에서 터진다.", Ammo = new AmmoStats { Caliber = "40" } });
 
             // ── 무기 (분류·등급별, 이름은 임시) ──────
             // 주무기·보조무기(Role)와 총검 자리(BayonetMount)는 분류가 아니라 총마다 정한다.
@@ -381,26 +386,137 @@ namespace Dollcov.Data
                 Medical = new MedicalStats { HealPool = 500, HealPerSecond = 45, StopsLightBleeding = true, StopsHeavyBleeding = true, FixesFracture = true, UseTime = 6f } });
 
             // ── 부착물 ────────────────────────────
-            R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
-                Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Tier = ItemTier.T2,
-                Description = "총소리가 들리는 거리를 크게 줄인다. 위력 약간 감소. 총에 끌어다 놓으면 장착.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f } });
-            R(new ItemDefinition { Id = "att_comp", Name = "반동 제어기", ShortName = "제어기", Category = ItemCategory.Attachment,
-                BasePrice = 8000, LootWeight = 8, Color = 0x404048,
-                Description = "탄 퍼짐을 줄인다. 총구 부착물.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, SpreadMul = 0.85f, NoiseMul = 1.1f } });
+            // 부착물에는 등급이 없다. 장점과 단점으로 서로 다르다. 무게는 총 무게에 더해져 정조준 시간·조준 중 이동·움직이며 쏠 때 퍼짐을 바꾼다.
+            // 자리: 조준경, 개머리판, 탄창, 손잡이, 총열, 총구, 총열 덮개, 부착물 1~4 (아래·왼쪽·오른쪽·위; 총열 덮개가 몇 개 열지 정한다).
+            // 붙일 수 있는 총기 분류 (물건마다 새 목록: 모드가 한 물건의 목록을 고쳐도 다른 물건은 그대로)
+            List<WeaponClass> longGuns() => new List<WeaponClass> { WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR, WeaponClass.SG };
+            List<WeaponClass> notPistol() => new List<WeaponClass> { WeaponClass.SMG, WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR, WeaponClass.SG };
+            List<WeaponClass> bipodGuns() => new List<WeaponClass> { WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR };
+            List<WeaponClass> underGuns() => new List<WeaponClass> { WeaponClass.AR, WeaponClass.RF, WeaponClass.DMR };
+
+            // 조준경
             R(new ItemDefinition { Id = "att_dot", Name = "점 조준기", ShortName = "점조준", Category = ItemCategory.Attachment,
-                BasePrice = 9000, LootWeight = 8, Color = 0x283038,
-                Description = "탄 퍼짐을 줄인다. 조준기.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, SpreadMul = 0.82f } });
+                BasePrice = 9000, LootWeight = 8, Color = 0x283038, Weight = 0.2f,
+                Description = "가볍고 빠른 근거리 조준기. 탄 퍼짐을 조금 줄인다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.RedDot, SpreadMul = 0.85f, AimTimeMul = 0.95f } });
             R(new ItemDefinition { Id = "att_scope", Name = "배율 조준경", ShortName = "조준경", Category = ItemCategory.Attachment,
-                Width = 2, Height = 1, BasePrice = 22000, LootWeight = 4, Color = 0x202830, Tier = ItemTier.T3,
-                Description = "멀리 정확하게 쏜다. 조준기.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, SpreadMul = 0.65f, RangeMul = 1.3f } });
+                Width = 2, Height = 1, BasePrice = 22000, LootWeight = 4, Color = 0x202830, Weight = 0.6f,
+                Description = "멀리 정확하게 쏜다. 대신 정조준이 느리고 허리 사격이 더 퍼진다. 길어서 위(부착물 4) 자리를 가린다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Classes = longGuns(),
+                    SpreadMul = 0.65f, RangeMul = 1.3f, AimTimeMul = 1.35f, HipSpreadMul = 1.2f, BlocksTop = true } });
+
+            // 개머리판
+            R(new ItemDefinition { Id = "att_stock_fixed", Name = "고정 개머리판", ShortName = "고정개머리", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 7000, LootWeight = 7, Color = 0x3A3630, Weight = 0.7f,
+                Description = "어깨에 단단히 받친다. 반동이 크게 줄지만 무겁고 정조준이 조금 느리다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = notPistol(), RecoilMul = 0.72f, AimTimeMul = 1.08f } });
+            R(new ItemDefinition { Id = "att_stock_fold", Name = "접이식 개머리판", ShortName = "접이개머리", Category = ItemCategory.Attachment,
+                BasePrice = 6500, LootWeight = 7, Color = 0x403C38, Weight = 0.3f,
+                Description = "가볍고 재빨리 겨눈다. 반동은 조금만 줄인다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, RecoilMul = 0.9f, AimTimeMul = 0.85f } });
+            R(new ItemDefinition { Id = "att_stock_cheek", Name = "뺨받침 개머리판", ShortName = "뺨받침", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 9000, LootWeight = 5, Color = 0x2E2C2A, Weight = 0.9f,
+                Description = "뺨을 대고 오래 겨누는 개머리판. 정조준 사격이 정확해지지만 무겁고 허리 사격은 더 퍼진다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Stock, Kind = AttachmentKind.Stock, Classes = longGuns(),
+                    SpreadMul = 0.88f, RecoilMul = 0.85f, AimTimeMul = 1.15f, HipSpreadMul = 1.1f } });
+
+            // 탄창
             R(new ItemDefinition { Id = "att_mag", Name = "확장 탄창", ShortName = "확장탄창", Category = ItemCategory.Attachment,
-                Width = 1, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x3A3A30, Tier = ItemTier.T2,
+                Width = 1, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x3A3A30, Weight = 0.4f,
                 Description = "탄창이 1.5배 커지지만 재장전이 느려진다.",
-                Attachment = new AttachmentStats { Slot = AttachmentSlot.Magazine, MagazineMul = 1.5f, ReloadMul = 1.15f } });
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Magazine, Kind = AttachmentKind.Magazine, MagazineMul = 1.5f, ReloadMul = 1.15f } });
+            R(new ItemDefinition { Id = "att_mag_quick", Name = "빠른 탄창", ShortName = "빠른탄창", Category = ItemCategory.Attachment,
+                BasePrice = 9000, LootWeight = 6, Color = 0x40403A, Weight = 0.15f,
+                Description = "손잡이 끈이 달린 짧은 탄창. 재장전이 빠르지만 탄이 조금 덜 들어간다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Magazine, Kind = AttachmentKind.Magazine, MagazineMul = 0.8f, ReloadMul = 0.72f } });
+            R(new ItemDefinition { Id = "att_mag_drum", Name = "원통 탄창", ShortName = "원통탄창", Category = ItemCategory.Attachment,
+                Width = 2, Height = 2, BasePrice = 18000, LootWeight = 3, Color = 0x34342C, Weight = 1.2f,
+                Description = "탄이 두 배 넘게 들어간다. 매우 무겁고 재장전이 한참 걸린다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Magazine, Kind = AttachmentKind.Magazine, Classes = notPistol(),
+                    MagazineMul = 2.2f, ReloadMul = 1.5f, AimTimeMul = 1.1f } });
+
+            // 손잡이
+            R(new ItemDefinition { Id = "att_grip_rubber", Name = "고무 손잡이", ShortName = "고무손잡이", Category = ItemCategory.Attachment,
+                BasePrice = 4500, LootWeight = 8, Color = 0x2A2A2A, Weight = 0.12f,
+                Description = "미끄러지지 않게 꽉 쥔다. 반동이 줄지만 겨누는 손이 조금 굼뜨다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, RecoilMul = 0.9f, AimTimeMul = 1.04f } });
+            R(new ItemDefinition { Id = "att_grip_slim", Name = "얇은 손잡이", ShortName = "얇은손잡이", Category = ItemCategory.Attachment,
+                BasePrice = 4500, LootWeight = 8, Color = 0x383430, Weight = 0.08f,
+                Description = "손에 감기는 얇은 손잡이. 재빨리 겨누지만 반동을 덜 잡는다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Grip, Kind = AttachmentKind.PistolGrip, AimTimeMul = 0.9f, RecoilMul = 1.06f } });
+
+            // 총열
+            R(new ItemDefinition { Id = "att_barrel_short", Name = "짧은 총열", ShortName = "짧은총열", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 8000, LootWeight = 6, Color = 0x3C3C40, Weight = 0.35f,
+                Description = "다루기 쉬운 짧은 총열. 정조준이 빠르지만 사거리·위력이 줄고 소리가 커진다. 하부 무기·총검·양각대를 달 수 없다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.ShortBarrel,
+                    RangeMul = 0.8f, DamageMul = 0.95f, NoiseMul = 1.12f, AimTimeMul = 0.85f, SpreadMul = 1.08f } });
+            R(new ItemDefinition { Id = "att_barrel_long", Name = "긴 총열", ShortName = "긴총열", Category = ItemCategory.Attachment,
+                Width = 3, Height = 1, BasePrice = 12000, LootWeight = 5, Color = 0x34343A, Weight = 0.9f,
+                Description = "멀리 곧게 나간다. 사거리·위력이 늘지만 무겁고 정조준이 느리다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Barrel, Kind = AttachmentKind.LongBarrel, Classes = notPistol(),
+                    RangeMul = 1.25f, DamageMul = 1.05f, SpreadMul = 0.9f, AimTimeMul = 1.15f } });
+
+            // 총구
+            R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Weight = 0.45f,
+                Description = "총소리가 들리는 거리를 크게 줄인다. 위력과 사거리가 약간 줄고, 총검을 끼울 수 없다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Suppressor, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f, AimTimeMul = 1.05f } });
+            R(new ItemDefinition { Id = "att_comp", Name = "반동 제어기", ShortName = "제어기", Category = ItemCategory.Attachment,
+                BasePrice = 8000, LootWeight = 8, Color = 0x404048, Weight = 0.15f,
+                Description = "반동과 탄 퍼짐을 줄인다. 총소리는 조금 커진다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Compensator, SpreadMul = 0.92f, RecoilMul = 0.85f, NoiseMul = 1.1f } });
+
+            // 총열 덮개: 부착물 자리 수를 정한다 (없으면 아래 자리 하나)
+            R(new ItemDefinition { Id = "att_hg_short", Name = "짧은 총열 덮개", ShortName = "짧은덮개", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 6000, LootWeight = 7, Color = 0x383C38, Weight = 0.25f,
+                Description = "부착물 1·2(아래·왼쪽) 자리를 연다. 가벼워 정조준이 조금 빠르다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 2, AimTimeMul = 0.96f } });
+            R(new ItemDefinition { Id = "att_hg_std", Name = "총열 덮개", ShortName = "덮개", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 8500, LootWeight = 6, Color = 0x343834, Weight = 0.45f,
+                Description = "부착물 1~3(아래·왼쪽·오른쪽) 자리를 연다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 3 } });
+            R(new ItemDefinition { Id = "att_hg_long", Name = "긴 총열 덮개", ShortName = "긴덮개", Category = ItemCategory.Attachment,
+                Width = 3, Height = 1, BasePrice = 12000, LootWeight = 4, Color = 0x303430, Weight = 0.7f,
+                Description = "부착물 1~4(아래·왼쪽·오른쪽·위) 자리를 모두 연다. 앞을 길게 잡아 반동이 조금 줄지만 무겁다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Handguard, Kind = AttachmentKind.Handguard, Classes = notPistol(), RailSlots = 4, RecoilMul = 0.95f, AimTimeMul = 1.05f } });
+
+            // 부착물 1~4
+            R(new ItemDefinition { Id = "att_fg_vert", Name = "수직 손잡이", ShortName = "수직손잡이", Category = ItemCategory.Attachment,
+                Width = 1, Height = 2, BasePrice = 6000, LootWeight = 7, Color = 0x2C2C2C, Weight = 0.2f,
+                Description = "총열 아래에 세워 잡는 손잡이. 반동을 크게 줄이지만 정조준이 조금 느리다. 아래 자리.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.8f, AimTimeMul = 1.06f } });
+            R(new ItemDefinition { Id = "att_fg_angle", Name = "각진 앞손잡이", ShortName = "각진손잡이", Category = ItemCategory.Attachment,
+                BasePrice = 6000, LootWeight = 7, Color = 0x343030, Weight = 0.12f,
+                Description = "비스듬히 받쳐 잡는다. 재빨리 겨누지만 반동은 조금만 줄인다. 아래 자리.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Foregrip, Classes = notPistol(), RecoilMul = 0.93f, AimTimeMul = 0.9f } });
+            R(new ItemDefinition { Id = "att_bipod", Name = "양각대", ShortName = "양각대", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 9000, LootWeight = 5, Color = 0x2A2E2A, Weight = 0.55f,
+                Description = "앉아서 멈춰 있으면 펼쳐져 퍼짐과 반동이 크게 준다. 서 있거나 움직이면 거추장스러워 정조준이 느리다. 아래 자리.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.Bipod, Classes = bipodGuns(),
+                    AimTimeMul = 1.12f, BipodSpreadMul = 0.55f, BipodRecoilMul = 0.35f } });
+            R(new ItemDefinition { Id = "att_laser", Name = "레이저 조준기", ShortName = "레이저", Category = ItemCategory.Attachment,
+                BasePrice = 7500, LootWeight = 6, Color = 0x502828, Weight = 0.1f,
+                Description = "붉은 빛줄기로 겨눈 곳을 보여 준다. 허리 사격이 덜 퍼지지만 빛 때문에 적 눈에 조금 더 잘 띈다. 어느 자리에나.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Any, Kind = AttachmentKind.Laser, HipSpreadMul = 0.75f, VisibilityMul = 1.12f, Laser = true } });
+            R(new ItemDefinition { Id = "att_light", Name = "전술 손전등", ShortName = "전술등", Category = ItemCategory.Attachment,
+                BasePrice = 6500, LootWeight = 6, Color = 0x3A3A44, Weight = 0.15f,
+                Description = "손전등 키로 켠다. 멀리 좁게 비추고, 가까이(14m) 빛을 받은 적은 눈이 부셔 잘 맞히지 못한다. 켜 두면 적 눈에 잘 띈다. 어느 자리에나.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Any, Kind = AttachmentKind.Flashlight, Light = true } });
+            R(new ItemDefinition { Id = "att_ugl", Name = "하부 유탄발사기", ShortName = "유탄발사기", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 30000, LootWeight = 2, Color = 0x3A4030, Weight = 1.4f,
+                Description = "부착 무기 키로 바꿔 40밀리 유탄을 한 발씩 쏜다. 맞은 곳에서 터지지만 6m 안에서는 터지지 않는다. 매우 무겁다. 아래 자리.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.GrenadeLauncher, Classes = underGuns(),
+                    AimTimeMul = 1.1f, Launcher = true, BlastRadius = 5f, ArmDistance = 6f,
+                    Under = new WeaponStats { Class = WeaponClass.SG, Damage = 140, FireInterval = 0.6f, MagazineSize = 1, ReloadTime = 2.6f, Spread = 1.2f, Range = 60,
+                        Automatic = false, Penetration = 0.2f, NoiseRadius = 50, AmmoId = "ammo_40" } } });
+            R(new ItemDefinition { Id = "att_ushotgun", Name = "하부 산탄총", ShortName = "하부산탄", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 22000, LootWeight = 3, Color = 0x403830, Weight = 1.1f,
+                Description = "부착 무기 키로 바꿔 12구경 산탄을 쏜다. 세 발 들어가고, 가까이에서 강하다. 무겁다. 아래 자리.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Rail1, Mounts = RailMount.Under, Kind = AttachmentKind.UnderShotgun, Classes = underGuns(),
+                    AimTimeMul = 1.08f,
+                    Under = new WeaponStats { Class = WeaponClass.SG, Damage = 15, FireInterval = 0.7f, MagazineSize = 3, ReloadTime = 2.8f, Spread = 6f, Range = 28,
+                        Automatic = false, Pellets = 8, Penetration = 0.05f, NoiseRadius = 55, AmmoId = "ammo_12g" } } });
 
             // ── 투척 ──────────────────────────────
             R(new ItemDefinition { Id = "thr_frag", Name = "파편 수류탄", ShortName = "수류탄", Category = ItemCategory.Throwable, MaxStack = 3,
