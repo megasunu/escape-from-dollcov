@@ -2145,6 +2145,7 @@ static class Program
             Check(scrap != null && std != null && ap != null && pierce != null && tr != null && hot != null && cold != null, "구경마다 탄 일곱 종류: " + cal);
             if (scrap == null || std == null || ap == null || pierce == null || tr == null || hot == null || cold == null) continue;
             Check((int)scrap.Tier == 1 && (int)std.Tier == 2 && (int)ap.Tier == 3, "고철 1, 일반 2, 철갑 3등급: " + cal);
+            Check((int)pierce.Tier == 3 && (int)tr.Tier == 3 && (int)hot.Tier == 3 && (int)cold.Tier == 3, "관통·예광·작열·냉각탄은 3등급: " + cal);
             Check(scrap.Ammo.Kind == AmmoKind.Scrap && std.Ammo.Kind == AmmoKind.Standard && ap.Ammo.Kind == AmmoKind.ArmorPiercing && pierce.Ammo.Kind == AmmoKind.Piercing
                   && tr.Ammo.Kind == AmmoKind.Tracer && hot.Ammo.Kind == AmmoKind.Incendiary && cold.Ammo.Kind == AmmoKind.Cooling, "탄 종류 표시: " + cal);
             Check(scrap.Ammo.DamageMul < 1f && scrap.Ammo.AccuracyFlat < 0f, "고철탄은 약하고 덜 맞음: " + cal);
