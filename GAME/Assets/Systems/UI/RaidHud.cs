@@ -967,7 +967,7 @@ namespace Dollcov.Game
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
             if (gun != null && cam != null)
             {
-                float deg = gun.Stats.Spread * Player.CurrentSpreadMul;
+                float deg = gun.Stats.Spread * gun.Stats.PelletSpreadH * Player.CurrentSpreadMul;
                 Vector3 origin = Player.transform.position + Vector3.up * PlayerController.GunHeight;
                 float dist = Mathf.Clamp(Vector3.Distance(origin, Player.AimPoint), 2f, 80f);
                 float r = Mathf.Tan(Mathf.Min(deg, 30f) * Mathf.Deg2Rad) * dist;

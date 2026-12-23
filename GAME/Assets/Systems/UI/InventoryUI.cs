@@ -642,6 +642,8 @@ namespace Dollcov.Game
                 sb.Append('\n');
                 sb.Append("퍼짐 ").Append(w.Spread.ToString("0.0#")).Append("° · 사거리 ").Append(Mathf.RoundToInt(w.Range))
                   .Append("m · 소리 ").Append(Mathf.RoundToInt(w.NoiseRadius)).Append("m\n");
+                if (w.PelletSpreadH != 1f || w.PelletSpreadV != 1f)
+                    sb.Append("산탄 퍼짐 좌우 ").Append(Pct(w.PelletSpreadH)).Append(" · 위아래 ").Append(Pct(w.PelletSpreadV)).Append('\n');
                 sb.Append("<color=#aaa>무게 ").Append(w.TotalWeight.ToString("0.0#")).Append("kg · 정조준 ").Append(w.AimTime.ToString("0.00")).Append("초 · 조준 중 이동 ")
                   .Append(Mathf.RoundToInt(w.AimMoveMul * 100)).Append('%');
                 if (w.RecoilMul != 1f) sb.Append(" · 반동 ").Append(Pct(w.RecoilMul));
@@ -716,6 +718,9 @@ namespace Dollcov.Game
                 if (at.AimTimeMul != 1f) sb.Append("정조준 시간 ").Append(Pct(at.AimTimeMul)).Append("  ");
                 if (at.HipSpreadMul != 1f) sb.Append("허리 사격 퍼짐 ").Append(Pct(at.HipSpreadMul)).Append("  ");
                 if (at.VisibilityMul != 1f) sb.Append("눈에 띔 ").Append(Pct(at.VisibilityMul)).Append("  ");
+                if (at.FlashMul != 1f) sb.Append("총구 불꽃 ").Append(Pct(at.FlashMul)).Append("  ");
+                if (at.PelletSpreadH != 1f) sb.Append("산탄 좌우 퍼짐 ").Append(Pct(at.PelletSpreadH)).Append("  ");
+                if (at.PelletSpreadV != 1f) sb.Append("산탄 위아래 퍼짐 ").Append(Pct(at.PelletSpreadV)).Append("  ");
                 if (at.RailSlots > 0) sb.Append("부착물 자리 ").Append(at.RailSlots).Append("개  ");
                 if (at.Kind == AttachmentKind.Bipod) sb.Append("펼치면 퍼짐 ").Append(Pct(at.BipodSpreadMul)).Append(" 반동 ").Append(Pct(at.BipodRecoilMul));
                 sb.Append("</color>\n");

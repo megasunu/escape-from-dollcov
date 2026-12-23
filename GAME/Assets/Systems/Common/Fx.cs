@@ -230,12 +230,13 @@ namespace Dollcov.Game
         /// <summary>
         /// 총구 불꽃: 짧은 빛, 별 모양 불꽃, 앞으로 뿜는 불길, 옅은 연기.
         /// power 는 총의 세기(권총 0.7, 소총 1, 산탄총 1.4), suppressed 면 불꽃이 작고 연기가 남는다.
-        /// 불빛은 남는 것이 있을 때만 켜고, forceLight 면 가장 오래된 불빛을 빼앗아서라도 켠다.
+        /// flash 는 불꽃·불빛 크기 배율 (소염기). 불빛은 남는 것이 있을 때만 켜고, forceLight 면 가장 오래된 불빛을 빼앗아서라도 켠다.
         /// </summary>
-        public static void MuzzleFlash(Vector3 pos, Vector3 dir, float power, bool suppressed, bool forceLight)
+        public static void MuzzleFlash(Vector3 pos, Vector3 dir, float power, bool suppressed, bool forceLight, float flash = 1f)
         {
             dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
-            float k = suppressed ? 0.35f : 1f;
+            float k = (suppressed ? 0.35f : 1f) * flash;
+            bool small = suppressed || flash < 0.6f;
             var hot = new Color(1f, 0.93f, 0.65f);
             var warm = new Color(1f, 0.6f, 0.2f);
 
@@ -253,7 +254,7 @@ namespace Dollcov.Game
             flame.Add = true;
 
             // 옆으로 터지는 작은 불길 두 개 (총구 앞 십자 모양)
-            if (!suppressed)
+            if (!small)
             {
                 var side = Vector3.Cross(dir, Vector3.up);
                 if (side.sqrMagnitude < 1e-4f) side = Vector3.right;
@@ -268,7 +269,7 @@ namespace Dollcov.Game
                 }
             }
 
-            int sparks = power > 1.25f ? 6 : suppressed ? 0 : 2;
+            int sparks = flash < 0.6f ? 0 : power > 1.25f ? 6 : suppressed ? 0 : 2;
             for (int i = 0; i < sparks; i++)
             {
                 ref var sp = ref Spawn(Mode.Stretch, CellSpark, pos, Random.Range(0.08f, 0.16f));
@@ -293,7 +294,7 @@ namespace Dollcov.Game
                 sm.FadeIn = 0.06f;
             }
 
-            Flash(pos + dir * 0.1f, new Color(1f, 0.78f, 0.42f), suppressed ? 3.5f : 7f, suppressed ? 1.2f : 2.6f * Mathf.Min(1.3f, power), 0.06f, forceLight);
+            Flash(pos + dir * 0.1f, new Color(1f, 0.78f, 0.42f), (suppressed ? 3.5f : 7f) * Mathf.Sqrt(flash), (suppressed ? 1.2f : 2.6f * Mathf.Min(1.3f, power)) * flash, 0.06f, forceLight);
         }
 
         /// <summary>탄피가 오른쪽 위로 튀어 바닥에 굴러 떨어진다. kind 0: 권총탄, 1: 소총탄, 2: 산탄(붉은 통).</summary>
@@ -598,7 +599,7 @@ namespace Dollcov.Game
             if (v == null || v.Muzzle == null) return;
             v.SnapReady();
             var m = v.Muzzle;
-            MuzzleFlash(m.position, m.forward, v.GunPower, v.GunSuppressed, forceLight);
+            MuzzleFlash(m.position, m.forward, v.GunPower, v.GunSuppressed, forceLight, v.GunFlash);
             if (v.GunCasing >= 0)
             {
                 v.EjectPort(out var port, out var right);

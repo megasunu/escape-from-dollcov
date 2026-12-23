@@ -479,7 +479,7 @@ namespace Dollcov.Game
                 var muzzle = Visual.Muzzle.position;
                 Fx.FireWeapon(Visual, true);
                 Sfx.Gunshot(Visual, muzzle, true, s.FireInterval);
-                Noise.Emit(transform.position, s.NoiseRadius, this);
+                Noise.Emit(transform.position, s.NoiseRadius, this, EnemyTactics.FlashGuessMul(s.FlashMul));
                 float power = Visual.GunPower;
                 // 반동: 개머리판·손잡이·제어기가 줄이고, 펼친 양각대가 크게 줄인다
                 float recoil = s.RecoilMul * (BipodDeployed ? s.BipodRecoilMul : 1f);

@@ -21,6 +21,8 @@ namespace Dollcov.Game
         public float GunPower { get; private set; } = 1f;
         /// <summary>소음기를 달았는가.</summary>
         public bool GunSuppressed { get; private set; }
+        /// <summary>총구 불꽃 크기 배율 (소염기).</summary>
+        public float GunFlash { get; private set; } = 1f;
         /// <summary>탄피 종류 (0: 권총탄, 1: 소총탄, 2: 산탄). -1 이면 튀지 않음.</summary>
         public int GunCasing { get; private set; }
 
@@ -111,6 +113,7 @@ namespace Dollcov.Game
             var opticAtt = inst?.GetAttachment(AttachmentSlot.Optic);
             bool bigMag = inst?.GetAttachment(AttachmentSlot.Magazine) != null;
             GunSuppressed = muzzleAtt != null && muzzleAtt.Def.Attachment != null && muzzleAtt.Def.Attachment.NoiseMul < 0.6f;
+            GunFlash = Mathf.Clamp01(inst?.Weapon?.FlashMul ?? 1f);
 
             float muzzleZ, muzzleY, opticY, opticZ;
             GunCasing = 1;
@@ -176,6 +179,30 @@ namespace Dollcov.Game
                     b.Tube(new Vector3(0, muzzleY, muzzleZ + len * 0.5f), dia, len, black);
                     b.Tube(new Vector3(0, muzzleY, muzzleZ + len - 0.006f), dia * 0.75f, 0.014f, Mats.Hex(0x3A3A40), 0.4f);
                     muzzleZ += len;
+                }
+                else if (muzzleAtt.Def.AttachKindOf == AttachmentKind.FlashHider)
+                {
+                    // 소염기: 가는 목과 앞으로 갈라진 네 갈래 살
+                    b.Tube(new Vector3(0, muzzleY, muzzleZ + 0.012f), 0.026f, 0.024f, black);
+                    for (int i = 0; i < 4; i++)
+                        b.Box(new Vector3(i < 2 ? (i * 2 - 1) * 0.01f : 0f, muzzleY + (i < 2 ? 0f : (i * 2 - 5) * 0.01f), muzzleZ + 0.045f), new Vector3(0.006f, 0.006f, 0.045f), black, 0.4f);
+                    muzzleZ += 0.067f;
+                }
+                else if (muzzleAtt.Def.AttachKindOf == AttachmentKind.Choke)
+                {
+                    // 초크: 총열 끝을 감싼 매끈한 통과 홈 난 테
+                    b.Tube(new Vector3(0, muzzleY, muzzleZ + 0.022f), 0.036f, 0.044f, black);
+                    b.Tube(new Vector3(0, muzzleY, muzzleZ + 0.048f), 0.03f, 0.01f, Mats.Hex(0x6A6A70), 0.4f);
+                    muzzleZ += 0.053f;
+                }
+                else if (muzzleAtt.Def.AttachKindOf == AttachmentKind.Duckbill)
+                {
+                    // 덕빌: 옆으로 넓어지는 납작한 부리
+                    b.Tube(new Vector3(0, muzzleY, muzzleZ + 0.012f), 0.036f, 0.024f, black);
+                    b.Box(new Vector3(0, muzzleY, muzzleZ + 0.036f), new Vector3(0.05f, 0.026f, 0.03f), black, 0.6f);
+                    b.Box(new Vector3(0, muzzleY, muzzleZ + 0.062f), new Vector3(0.07f, 0.02f, 0.03f), black, 0.6f);
+                    b.Box(new Vector3(0, muzzleY, muzzleZ + 0.0775f), new Vector3(0.058f, 0.009f, 0.002f), new Color(0.05f, 0.05f, 0.05f), 0f);
+                    muzzleZ += 0.079f;
                 }
                 else
                 {

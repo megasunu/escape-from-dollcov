@@ -97,6 +97,8 @@ namespace Dollcov.Core.Items
                         w.RecoilMul *= st.RecoilMul;
                         w.HipSpreadMul *= st.HipSpreadMul;
                         w.VisibilityMul *= st.VisibilityMul;
+                        w.FlashMul *= st.FlashMul;
+                        if (w.Pellets > 1) { w.PelletSpreadH *= st.PelletSpreadH; w.PelletSpreadV *= st.PelletSpreadV; }
                         aimMul *= st.AimTimeMul;
                         if (st.Kind == AttachmentKind.Bipod)
                         {

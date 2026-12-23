@@ -133,7 +133,8 @@ namespace Dollcov.Game
                 if (kind == EnemyKind.Sniper) { Try("att_scope"); if (Random.value < 0.5f) Try("att_stock_cheek"); if (Random.value < 0.4f) Try("att_bipod"); }
                 if (kind == EnemyKind.Elite)
                 {
-                    Try(Random.value < 0.5f ? "att_suppressor" : "att_comp");
+                    if (m_Weapon.Def.Weapon.Class == WeaponClass.SG) Try(Random.value < 0.5f ? "att_choke" : "att_duckbill");
+                    else { float mz = Random.value; Try(mz < 0.4f ? "att_suppressor" : mz < 0.8f ? "att_comp" : "att_flash"); }
                     Try("att_dot");
                     if (Random.value < 0.5f) Try(Random.value < 0.5f ? "att_stock_fixed" : "att_stock_fold");
                     if (Random.value < 0.4f)
@@ -153,7 +154,7 @@ namespace Dollcov.Game
                     Try("att_light");
                 }
                 else if (kind == EnemyKind.Soldier && Random.value < 0.12f)
-                    Try("att_comp");
+                    Try(m_Weapon.Def.Weapon.Class == WeaponClass.SG ? "att_choke" : Random.value < 0.6f ? "att_comp" : "att_flash");
                 m_Weapon.OverflowAmmo = 0;
                 // 정예와 우두머리는 철갑탄을 쓴다
                 if (kind == EnemyKind.Elite || kind == EnemyKind.Boss)
@@ -232,13 +233,13 @@ namespace Dollcov.Game
 
         // ── 감각 ────────────────────────────────
 
-        void OnNoise(Vector3 pos, float radius, Actor source)
+        void OnNoise(Vector3 pos, float radius, Actor source, float guessErrorMul)
         {
             if (IsDead || source == null || source.Team == Team) return;
             float d = Vector3.Distance(pos, transform.position);
             if (d > radius) return;
-            // 들은 자리는 멀고 작은 소리일수록 부정확하다
-            var off = Random.insideUnitCircle * EnemyTactics.HearingError(d, radius);
+            // 들은 자리는 멀고 작은 소리일수록 부정확하다 (소염기로 불꽃을 줄인 총은 더)
+            var off = Random.insideUnitCircle * EnemyTactics.HearingError(d, radius) * guessErrorMul;
             Vector3 guess = pos + new Vector3(off.x, 0f, off.y);
             if (Current == State.Combat)
             {

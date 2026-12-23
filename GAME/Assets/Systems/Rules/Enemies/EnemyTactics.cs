@@ -177,6 +177,9 @@ namespace Dollcov.Core.Enemies
             return 1f + far * 5f;
         }
 
+        /// <summary>총구 불꽃이 작으면(소염기) 소리로 짐작한 자리가 더 빗나간다. 불꽃 40%면 오차 1.6배.</summary>
+        public static float FlashGuessMul(float flashMul) => 1f + (1f - Clamp01(flashMul));
+
         static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
         static float Lerp(float a, float b, float t) => a + (b - a) * t;
     }

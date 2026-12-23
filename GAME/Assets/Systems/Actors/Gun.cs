@@ -138,8 +138,8 @@ namespace Dollcov.Game
             for (int p = 0; p < s.Pellets; p++)
             {
                 float spread = s.Spread * spreadMul;
-                var dir = Quaternion.AngleAxis(UnityEngine.Random.Range(-spread, spread), Vector3.up)
-                          * Quaternion.AngleAxis(UnityEngine.Random.Range(-spread, spread) * 0.35f, Vector3.Cross(baseDir, Vector3.up))
+                var dir = Quaternion.AngleAxis(UnityEngine.Random.Range(-spread, spread) * s.PelletSpreadH, Vector3.up)
+                          * Quaternion.AngleAxis(UnityEngine.Random.Range(-spread, spread) * 0.35f * s.PelletSpreadV, Vector3.Cross(baseDir, Vector3.up))
                           * baseDir;
 
                 int n = Physics.RaycastNonAlloc(origin, dir, s_Hits, s.Range, Layers.ShotMask, QueryTriggerInteraction.Collide);
@@ -197,9 +197,10 @@ namespace Dollcov.Game
     /// <summary>총소리 같은 소음을 적에게 알린다.</summary>
     public static class Noise
     {
-        public static event Action<Vector3, float, Actor> Emitted;
+        /// <summary>자리, 들리는 거리, 낸 사람, 자리를 잘못 짐작하는 정도의 배율.</summary>
+        public static event Action<Vector3, float, Actor, float> Emitted;
 
-        public static void Emit(Vector3 pos, float radius, Actor source) => Emitted?.Invoke(pos, radius, source);
+        public static void Emit(Vector3 pos, float radius, Actor source, float guessErrorMul = 1f) => Emitted?.Invoke(pos, radius, source, guessErrorMul);
 
         /// <summary>쏜 자리가 정확히 드러났다 (예광탄의 빛나는 궤적). 소리와 달리 자리 오차가 없다.</summary>
         public static event Action<Vector3, float, Actor> Exposed;

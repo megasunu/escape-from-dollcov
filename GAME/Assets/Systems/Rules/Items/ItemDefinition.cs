@@ -103,6 +103,12 @@ namespace Dollcov.Core.Items
         UnderShotgun,
         /// <summary>총검 (부착물이 아니라 근접 무기를 끼운 것)</summary>
         Bayonet,
+        /// <summary>소염기: 총구 불꽃을 줄인다</summary>
+        FlashHider,
+        /// <summary>초크: 산탄을 좁게 모은다 (산탄총 전용)</summary>
+        Choke,
+        /// <summary>덕빌: 산탄을 좌우로 넓고 위아래로 좁게 퍼뜨린다 (산탄총 전용)</summary>
+        Duckbill,
     }
 
     public static class AttachmentSlots
@@ -401,6 +407,10 @@ namespace Dollcov.Core.Items
         public float RecoilMul = 1f;
         public float HipSpreadMul = 1f;
         public float VisibilityMul = 1f;
+        /// <summary>총구 불꽃 크기. 작을수록 소리를 들은 적이 쏜 자리를 잘못 짐작한다 (EnemyTactics.FlashGuessMul).</summary>
+        public float FlashMul = 1f;
+        /// <summary>산탄의 좌우·위아래 퍼짐 배율. 한 발짜리 탄(슬러그)이면 늘 1.</summary>
+        public float PelletSpreadH = 1f, PelletSpreadV = 1f;
         public float BipodSpreadMul = 1f;
         public float BipodRecoilMul = 1f;
         public bool HasBipod;
@@ -590,6 +600,12 @@ namespace Dollcov.Core.Items
         public float HipSpreadMul = 1f;
         /// <summary>적에게 보이는 정도 (레이저 빛, 켠 손전등).</summary>
         public float VisibilityMul = 1f;
+        /// <summary>총구 불꽃 크기 (소염기). 작을수록 소리를 들은 적이 쏜 자리를 잘못 짐작한다.</summary>
+        public float FlashMul = 1f;
+        /// <summary>산탄의 좌우 퍼짐 배율 (초크·덕빌). 한 발짜리 탄(슬러그)에는 듣지 않는다.</summary>
+        public float PelletSpreadH = 1f;
+        /// <summary>산탄의 위아래 퍼짐 배율.</summary>
+        public float PelletSpreadV = 1f;
 
         /// <summary>총열 덮개: 열리는 부착물 1~4 자리 수 (1~4).</summary>
         public int RailSlots;

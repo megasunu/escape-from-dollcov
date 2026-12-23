@@ -462,6 +462,8 @@ namespace Dollcov.Data
             // 붙일 수 있는 총기 분류 (물건마다 새 목록: 모드가 한 물건의 목록을 고쳐도 다른 물건은 그대로)
             List<WeaponClass> longGuns() => new List<WeaponClass> { WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR, WeaponClass.SG };
             List<WeaponClass> notPistol() => new List<WeaponClass> { WeaponClass.SMG, WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR, WeaponClass.SG };
+            List<WeaponClass> flashGuns() => new List<WeaponClass> { WeaponClass.SMG, WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR };
+            List<WeaponClass> shotguns() => new List<WeaponClass> { WeaponClass.SG };
             List<WeaponClass> bipodGuns() => new List<WeaponClass> { WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR };
             List<WeaponClass> underGuns() => new List<WeaponClass> { WeaponClass.AR, WeaponClass.RF, WeaponClass.DMR };
 
@@ -537,6 +539,18 @@ namespace Dollcov.Data
                 BasePrice = 8000, LootWeight = 8, Color = 0x404048, Weight = 0.15f,
                 Description = "반동을 줄이고 명중보정 +4%. 총소리는 조금 커진다.",
                 Attachment = new AttachmentStats { AccuracyBonus = 4, Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Compensator, RecoilMul = 0.85f, NoiseMul = 1.1f } });
+            R(new ItemDefinition { Id = "att_flash", Name = "소염기", ShortName = "소염기", Category = ItemCategory.Attachment,
+                BasePrice = 7000, LootWeight = 8, Color = 0x38383C, Weight = 0.1f,
+                Description = "총구 불꽃을 크게 줄여, 총소리를 들은 적이 쏜 자리를 더 잘못 짐작한다. 명중보정 +2%. 소리는 그대로이고 반동도 줄지 않는다.",
+                Attachment = new AttachmentStats { AccuracyBonus = 2, Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.FlashHider, Classes = flashGuns(), FlashMul = 0.4f } });
+            R(new ItemDefinition { Id = "att_choke", Name = "초크", ShortName = "초크", Category = ItemCategory.Attachment,
+                BasePrice = 7000, LootWeight = 6, Color = 0x44444A, Weight = 0.12f,
+                Description = "산탄을 좁게 모아 조금 먼 적도 여러 발 맞힌다. 가까이에서는 빗맞기 쉽고 정조준이 조금 느리다. 슬러그탄에는 듣지 않는다. 산탄총 전용.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Choke, Classes = shotguns(), PelletSpreadH = 0.7f, PelletSpreadV = 0.7f, AimTimeMul = 1.05f } });
+            R(new ItemDefinition { Id = "att_duckbill", Name = "덕빌", ShortName = "덕빌", Category = ItemCategory.Attachment,
+                BasePrice = 8000, LootWeight = 5, Color = 0x3E3E44, Weight = 0.18f,
+                Description = "납작한 총구가 산탄을 좌우로 넓게, 위아래로 좁게 퍼뜨린다. 옆으로 뛰거나 나란히 선 적에게 좋지만 먼 적 하나에게는 덜 맞는다. 슬러그탄에는 듣지 않는다. 산탄총 전용.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Duckbill, Classes = shotguns(), PelletSpreadH = 1.5f, PelletSpreadV = 0.4f } });
 
             // 총열 덮개: 부착물 자리 수를 정한다 (없으면 아래 자리 하나)
             R(new ItemDefinition { Id = "att_hg_short", Name = "짧은 총열 덮개", ShortName = "짧은덮개", Category = ItemCategory.Attachment,

@@ -1987,7 +1987,8 @@ static class Program
             Check(a.Slot != AttachmentSlot.Handguard || (a.RailSlots >= 2 && a.RailSlots <= 4), "총열 덮개는 자리 2~4개: " + d.Id);
             // 장단점: 좋아지는 값과 나빠지는 값이 모두 있다 (무게는 늘 단점)
             bool good = a.AccuracyFlat > 0 || a.AccuracyBonus > 0 || a.HeatMul < 1 || a.SpreadMul < 1 || a.NoiseMul < 1 || a.DamageMul > 1 || a.RangeMul > 1 || a.MagazineMul > 1 || a.ReloadMul < 1 || a.RecoilMul < 1
-                        || a.AimTimeMul < 1 || a.HipSpreadMul < 1 || a.RailSlots > 0 || a.BipodSpreadMul < 1 || a.Light || a.Under != null;
+                        || a.AimTimeMul < 1 || a.HipSpreadMul < 1 || a.RailSlots > 0 || a.BipodSpreadMul < 1 || a.Light || a.Under != null
+                        || a.FlashMul < 1 || a.PelletSpreadH < 1 || a.PelletSpreadV < 1;
             Check(good, "부착물에 장점이 있음: " + d.Id);
         }
         Check(count >= 24, "부착물 수 " + count);
@@ -2053,6 +2054,27 @@ static class Program
               "짧은 총열이면 총검·하부 무기·양각대 불가");
         Check(WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.ShortBarrel) != null && WeaponRules.ConflictOf(AttachmentKind.ShortBarrel, AttachmentKind.Bayonet) != null
               && WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.Suppressor) == null && WeaponRules.ConflictOf(AttachmentKind.Laser, AttachmentKind.Flashlight) == null, "충돌표는 양쪽으로");
+        // 총구: 소염기(권총·산탄총 빼고), 초크·덕빌(산탄총만)
+        foreach (var d in ItemDatabase.All)
+        {
+            if (d.Weapon == null) continue;
+            bool sgun = d.Weapon.Class == WeaponClass.SG;
+            Check(WeaponRules.CanAttach(d, ItemDatabase.Get("att_choke")) == sgun && WeaponRules.CanAttach(d, ItemDatabase.Get("att_duckbill")) == sgun, "초크·덕빌은 산탄총에만: " + d.Id);
+            Check(WeaponRules.CanAttach(d, ItemDatabase.Get("att_flash")) == (!sgun && d.Weapon.Class != WeaponClass.HG), "소염기 맞는 총: " + d.Id);
+        }
+        var flashGun = ItemDatabase.Create("wpn_ar_t1");
+        float fNoise = flashGun.Weapon.NoiseRadius;
+        flashGun.Attach(ItemDatabase.Create("att_flash"));
+        Check(flashGun.Weapon.FlashMul == 0.4f && flashGun.Weapon.NoiseRadius == fNoise && flashGun.CanAttach(knife), "소염기: 불꽃만 줄고 소리는 그대로, 총검과 함께 됨");
+        Check(EnemyTactics.FlashGuessMul(1f) == 1f && Math.Abs(EnemyTactics.FlashGuessMul(0.4f) - 1.6f) < 1e-4f, "불꽃이 작으면 자리 짐작 오차 1.6배");
+        var shot = ItemDatabase.Create("wpn_sg_t2");
+        float shotSpread = shot.Weapon.Spread;
+        var choke = ItemDatabase.Create("att_choke");
+        shot.Attach(choke);
+        Check(shot.Weapon.PelletSpreadH == 0.7f && shot.Weapon.PelletSpreadV == 0.7f && shot.Weapon.Spread == shotSpread, "초크: 산탄이 모임");
+        Check(shot.Attach(ItemDatabase.Create("att_duckbill")) == choke && shot.Weapon.PelletSpreadH > 1f && shot.Weapon.PelletSpreadV < 1f, "덕빌: 초크와 같은 자리, 좌우로 넓고 위아래로 좁음");
+        AmmoLogic.SwapOut(shot, "ammo_12g_slug");
+        Check(shot.Weapon.PelletSpreadH == 1f && shot.Weapon.PelletSpreadV == 1f, "슬러그탄에는 덕빌이 듣지 않음");
         // 총기 분류 제한
         var pistol = ItemDatabase.Create("wpn_hg_t1");
         Check(!pistol.CanAttach(ItemDatabase.Create("att_hg_std")) && !pistol.CanAttach(ItemDatabase.Create("att_fg_vert")) && pistol.CanAttach(ItemDatabase.Create("att_light")),
