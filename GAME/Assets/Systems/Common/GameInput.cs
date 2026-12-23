@@ -24,7 +24,42 @@ namespace Dollcov.Game
             }
         }
 
-        public static Vector3 MousePosition => Input.mousePosition;
+        // ── 마우스 묶기 (1인칭 정조준) ──
+        static bool s_Locked;
+        static Vector3 s_SavedMouse, s_MouseOffset, s_OffsetMouse;
+        static int s_RestoreFrame = -1, s_OffsetFrame = -1;
+
+        /// <summary>
+        /// 마우스 자리. 묶인 동안에는 묶기 전 자리를 돌려준다. 실행판은 풀릴 때 마우스가 화면 가운데로 옮겨지므로
+        /// 묶기 전 자리와의 차이를 더해 주고, 마우스를 움직이는 대로 차이를 없앤다 (브라우저는 제자리로 돌아와 차이가 없다).
+        /// </summary>
+        public static Vector3 MousePosition
+        {
+            get
+            {
+                if (s_Locked || Time.frameCount <= s_RestoreFrame) return s_SavedMouse;
+                var m = Input.mousePosition;
+                if (s_RestoreFrame >= 0) { s_RestoreFrame = -1; s_MouseOffset = s_SavedMouse - m; s_OffsetMouse = m; }
+                if (Cursor.visible) s_MouseOffset = Vector3.zero; // 가방·일시 정지에서는 진짜 마우스가 보인다
+                if (s_MouseOffset != Vector3.zero && s_OffsetFrame != Time.frameCount)
+                {
+                    s_OffsetFrame = Time.frameCount;
+                    s_MouseOffset = Vector3.MoveTowards(s_MouseOffset, Vector3.zero, (m - s_OffsetMouse).magnitude * 0.35f);
+                    s_OffsetMouse = m;
+                }
+                return m + s_MouseOffset;
+            }
+        }
+
+        public static void LockMouse(bool on)
+        {
+            if (on == s_Locked) return;
+            if (on) { s_SavedMouse = MousePosition; s_Locked = true; Cursor.lockState = CursorLockMode.Locked; }
+            else { s_Locked = false; Cursor.lockState = CursorLockMode.None; s_RestoreFrame = Time.frameCount + 2; }
+        }
+
+        /// <summary>시선 돌리기용 마우스 이동량 (묶여 있어도 들어온다). 한 프레임에 너무 큰 값은 자른다.</summary>
+        public static Vector2 LookDelta => Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")), 40f);
 
         /// <summary>프레임당 마우스 이동량(화면 좌표).</summary>
         public static Vector2 MouseDelta

@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -227,6 +227,17 @@ const AIM_STEPS = [
   ['move', 800, 1150], ['wait', 1500], ['shot', 'aim_5_front_rest'],
 ];
 
+// 조준경 (scopes): 총과 조준경을 바꿔 가며 정조준 1인칭 화면을 찍는다. 마우스를 묶은 채 돌리기·반동·원래 시점으로 돌아오기도 본다.
+const SCOPES_STEPS = [
+  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
+  ['spawn', 1050, 330, '교전'], ['wait', 1500], ['shot', 'scopes_00_before'],
+];
+for (const [n, g] of [['01_none', 'wpn_ar_t2'], ['02_iron', 'wpn_ar_t2,att_iron'], ['03_dot', 'wpn_ar_t2,att_dot'], ['04_holo', 'wpn_smg_t2,att_holo'], ['05_x2', 'wpn_smg_t2,att_scope2'],
+  ['06_x4', 'wpn_ar_t2,att_scope'], ['07_x8', 'wpn_sr_t2,att_scope8'], ['08_x16', 'wpn_sr_t2,att_scope16'], ['09_pistol', 'wpn_hg_t2'], ['10_shotgun', 'wpn_sg_t2,att_dot']])
+  SCOPES_STEPS.push(['equip', g], ['wait', 700], ['rdown'], ['wait', 3500], ['shot', 'scopes_' + n], ['rup'], ['wait', 1200]);
+SCOPES_STEPS.push(['equip', 'wpn_ar_t2,att_dot'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 3, 250, 'scopes_11_fire'], ['wait', 500], ['shot', 'scopes_12_after_fire'],
+  ['move', 1000, 640], ['move', 1300, 640], ['wait', 800], ['shot', 'scopes_13_turn'], ['rup'], ['wait', 1500], ['shot', 'scopes_14_back']);
+
 // 폭발 (boom): 아주 느린 화면에서 폭발을 일으켜 불덩이가 커지고 연기로 바뀌는 모습을 여러 장 찍는다.
 const BOOM_STEPS = [
   ['click', 241, 376], ['wait', 4000],
@@ -408,7 +419,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
@@ -469,6 +480,7 @@ PERF_CARDS.forEach(([c], i) => {
     else if (st[0] === 'squad') await page.evaluate(([x, y, n, f]) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestSquad', x + ',' + y + ',' + n + (f ? ',' + f : '')), [st[1], st[2], st[3], st[4] || '']);
     else if (st[0] === 'furnish') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestFurnish', String(a)), st[1]);   // 걷는 은신처 방에 가구 놓기
     else if (st[0] === 'mates') await page.evaluate(() => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestCompanions', ''));   // 모든 동료 합류
+    else if (st[0] === 'equip') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestEquip', a), st[1]);   // 1번 칸에 "총,부착물…"
     else if (st[0] === 'hurt') await page.evaluate(() => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHurt', ''));
     else if (st[0] === 'tp') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTeleport', a), st[1]);   // 주인공을 "x,z" 로
     else if (st[0] === 'gfx') await page.evaluate((g) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestGraphics', String(g)), st[1]);   // 화질 0·1·2

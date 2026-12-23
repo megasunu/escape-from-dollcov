@@ -9,7 +9,7 @@ namespace Dollcov.Game
     /// <summary>
     /// 전투 중 화면: 체력, 탄약, 시간, 탈출 지점, 조준점, 가방·전리품 창, 일시 정지.
     /// </summary>
-    public class RaidHud : MonoBehaviour
+    public partial class RaidHud : MonoBehaviour
     {
         public RaidWorld World;
         public PlayerProfile Profile;
@@ -308,6 +308,7 @@ namespace Dollcov.Game
             float W = UiStyle.Width, H = UiStyle.Height;
             GUI.depth = 0;
 
+            DrawScope(W, H);
             if (m_HurtFlash > 0.01f)
             {
                 UiStyle.Fill(new Rect(0, 0, W, H), new Color(0.8f, 0f, 0f, m_HurtFlash * 0.35f));
@@ -671,6 +672,13 @@ namespace Dollcov.Game
                 var ag = new Vector2(a.x * W / Screen.width, (Screen.height - a.y) * H / Screen.height);
                 if (a.z < 0f) ag = center - (ag - center);
                 Vector2 dir = ag - center;
+                if (Player.InFirstPerson)
+                {
+                    // 1인칭: 화면 가운데 둘레에, 앞은 위 · 뒤는 아래로
+                    center = new Vector2(W * 0.5f, H * 0.5f);
+                    Vector3 to = h.Key - Player.transform.position;
+                    dir = new Vector2(Vector3.Dot(to, Player.Cam.FlatRight), -Vector3.Dot(to, Player.Cam.FlatForward));
+                }
                 if (dir.sqrMagnitude < 1f) continue;
                 dir.Normalize();
                 float alpha = 1f - (Time.time - h.Value) / 1.6f;
@@ -961,7 +969,10 @@ namespace Dollcov.Game
         /// </summary>
         void DrawCrosshair()
         {
-            var m = UiStyle.MouseRef;
+            var eyeCam = Player.Cam;
+            bool eye = Player.InFirstPerson;
+            if (!eye && eyeCam != null && eyeCam.AimMoving) return; // 시점이 바뀌는 중
+            var m = eye ? new Vector2(UiStyle.Width * 0.5f, UiStyle.Height * 0.5f) : UiStyle.MouseRef;
             var gun = Player.ActiveGun;
             float want = 8f;
             var cam = Player.Cam != null ? Player.Cam.Camera : null;
@@ -984,11 +995,14 @@ namespace Dollcov.Game
             var c = Player.IsAiming ? new Color(1f, 0.9f, 0.6f, 0.95f) : new Color(1f, 1f, 1f, 0.9f);
             var sh = new Color(0f, 0f, 0f, 0.45f);
             const float L = 8f;
+            if (eye) DrawReticle(m, gap);
+            else {
             Tick(new Rect(m.x - 1, m.y - gap - L, 2, L), c, sh);
             Tick(new Rect(m.x - 1, m.y + gap, 2, L), c, sh);
             Tick(new Rect(m.x - gap - L, m.y - 1, L, 2), c, sh);
             Tick(new Rect(m.x + gap, m.y - 1, L, 2), c, sh);
             UiStyle.Fill(new Rect(m.x - 1.5f, m.y - 1.5f, 3, 3), UiStyle.Accent);
+            }
 
             if (Time.time < m_HitMarkerUntil)
             {

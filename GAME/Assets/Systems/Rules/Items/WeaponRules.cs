@@ -215,6 +215,22 @@ namespace Dollcov.Core.Items
         public static float FinalAccuracy(float points, float bonusPercent)
             => Math.Max(0f, points) * Math.Max(0f, 1f + bonusPercent / 100f);
 
+        // ── 정조준 (1인칭) ─────────────────────
+        /// <summary>부착물의 조준 배율. 배율을 적지 않은 배율 조준경(예전 모드)은 4배.</summary>
+        public static float ZoomOf(AttachmentStats st)
+            => st == null ? 1f : st.Zoom > 1f ? Math.Min(st.Zoom, 32f) : st.Kind == AttachmentKind.Scope ? 4f : 1f;
+
+        /// <summary>
+        /// 다 겨눴을 때 퍼짐 배율. 1인칭에서는 조준점에 맞아야 하므로 크게 줄고, 배율이 높을수록 더 준다 (1배 0.3, 4배 약 0.21, 16배 0.15).
+        /// 산탄은 흩어지는 것이 성질이라 0.6.
+        /// </summary>
+        public static float AimSpreadMul(WeaponStats w)
+            => w == null || w.Pellets > 1 ? 0.6f : 0.3f / (float)Math.Pow(Math.Max(1f, w.Zoom), 0.25);
+
+        /// <summary>1배율일 때 세로 시야각이 baseFov(도)이면 zoom 배로 확대했을 때의 시야각.</summary>
+        public static float ZoomedFov(float baseFov, float zoom)
+            => (float)(2.0 * Math.Atan(Math.Tan(baseFov * Math.PI / 360.0) / Math.Max(1f, zoom)) * 180.0 / Math.PI);
+
         // ── 무게 ──────────────────────────────
         /// <summary>무게가 이 값일 때 손맛이 예전 기본값(정조준 0.25초, 조준 중 이동 65%, 움직이며 퍼짐 1.7배)과 같다.</summary>
         public const float ReferenceWeight = 3.5f;

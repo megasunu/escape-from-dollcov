@@ -108,10 +108,15 @@ namespace Dollcov.Data
             t.Offer("att_flash", 1, 1.3f, 2);
             t.Offer("att_choke", 1, 1.3f, 2);
             t.Offer("att_duckbill", 1, 1.3f, 3);
-            t.Offer("att_dot", 1, 1.3f, 3);
+            t.Offer("att_iron", 1, 1.25f);
+            t.Offer("att_dot", 1, 1.3f, 2);
+            t.Offer("att_holo", 1, 1.3f, 3);
+            t.Offer("att_scope2", 1, 1.35f, 4, 2);
             t.Offer("att_suppressor", 1, 1.4f, 4, 2);
             t.Offer("att_mag", 1, 1.35f, 4, 2);
-            t.Offer("att_scope", 1, 1.5f, 6, 3);
+            t.Offer("att_scope", 1, 1.4f, 5, 2);
+            t.Offer("att_scope8", 1, 1.5f, 7, 3);
+            t.Offer("att_scope16", 1, 1.6f, 9, 3);
             // 부착물에는 등급이 없어 값과 해금 단계는 쓰임새로만 나눈다
             t.Offer("att_stock_fold", 1, 1.3f, 2);
             t.Offer("att_stock_fixed", 1, 1.3f, 2);

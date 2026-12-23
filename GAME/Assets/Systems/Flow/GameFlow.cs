@@ -183,6 +183,27 @@ namespace Dollcov.Game
             wall.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 1번 칸에 새 총을 들리고 부착물을 달아 탄을 채운다.</summary>
+        public void TestEquip(string ids)
+        {
+            // "총,부착물,부착물…": 1번 칸에 새 총을 들리고 부착물을 달아 탄을 채운다
+            var pl = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
+            if (pl == null) return;
+            var parts = ids.Split(',');
+            var gun = Dollcov.Core.Items.ItemDatabase.Create(parts[0].Trim());
+            if (gun?.Def.Weapon == null) return;
+            for (int i = 1; i < parts.Length; i++)
+            {
+                var a = Dollcov.Core.Items.ItemDatabase.Create(parts[i].Trim());
+                if (a != null && gun.CanAttach(a)) gun.Attach(a);
+                else Debug.LogError("돌코프 TestEquip: 달 수 없음 " + parts[i]);
+            }
+            gun.LoadedAmmo = gun.Weapon.MagazineSize;
+            pl.Loadout.Unequip(Dollcov.Core.Profile.EquipSlot.Primary1);
+            pl.Loadout.Equip(Dollcov.Core.Profile.EquipSlot.Primary1, gun);
+            pl.SetActiveSlot(Dollcov.Core.Profile.EquipSlot.Primary1);
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용).</summary>
         public void TestHurt(string _)
         {

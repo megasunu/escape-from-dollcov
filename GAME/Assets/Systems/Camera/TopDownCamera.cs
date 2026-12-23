@@ -8,7 +8,7 @@ namespace Dollcov.Game
     /// Q/E: 45도씩 회전, 마우스 가운데 버튼 끌기: 자유 회전, 휠: 확대·축소, Space: 처음 각도·거리로.
     /// 최대로 당기면 캐릭터 어깨 너머 근접 시점이 된다.
     /// </summary>
-    public class TopDownCamera : MonoBehaviour
+    public partial class TopDownCamera : MonoBehaviour
     {
         public Transform Target;
         public bool InputEnabled = true;
@@ -45,12 +45,12 @@ namespace Dollcov.Game
 
         public Vector3 FlatForward
         {
-            get { var f = Quaternion.Euler(0, m_Yaw, 0) * Vector3.forward; return f; }
+            get { var f = Quaternion.Euler(0, m_AimOn ? m_AimYaw : m_Yaw, 0) * Vector3.forward; return f; }
         }
 
         public Vector3 FlatRight
         {
-            get { var r = Quaternion.Euler(0, m_Yaw, 0) * Vector3.right; return r; }
+            get { var r = Quaternion.Euler(0, m_AimOn ? m_AimYaw : m_Yaw, 0) * Vector3.right; return r; }
         }
 
         void Awake()
@@ -64,6 +64,9 @@ namespace Dollcov.Game
         void OnDisable()
         {
             if (Active == this) Active = null;
+            if (m_AimOn) { m_AimOn = false; GameInput.LockMouse(false); }
+            m_AimBlend = m_ScopeBlend = 0f;
+            RestoreLens();
         }
 
         public void SnapTo(float yaw)
@@ -105,7 +108,7 @@ namespace Dollcov.Game
             if (Target == null) return;
             float dt = Time.unscaledDeltaTime;
 
-            if (InputEnabled && Time.timeScale > 0f)
+            if (InputEnabled && Time.timeScale > 0f && !m_AimOn)
             {
                 if (GameInput.RotateLeft) m_TargetYaw += 45f;
                 if (GameInput.RotateRight) m_TargetYaw -= 45f;
@@ -144,14 +147,18 @@ namespace Dollcov.Game
             if (m_Zoom < 0.3f && Physics.SphereCast(focus, 0.2f, pos - focus, out var hit, dist, Layers.ShotMask, QueryTriggerInteraction.Ignore))
                 pos = focus + (pos - focus).normalized * Mathf.Max(0.5f, hit.distance - 0.1f);
 
+            BlendAim(ref pos, ref rot);
+
             // 흔들림: 부드러운 잡음으로 위치와 기울기를 흔든다 (세기의 제곱이라 약한 흔들림은 아주 작다)
             var shakeRot = rot;
             if (Time.timeScale > 0f && (m_Shake > 0f || m_Kick.sqrMagnitude > 1e-6f))
             {
-                float tr = m_Shake * m_Shake;
+                // 1인칭에서는 조준점이 크게 벗어나지 않게 흔들림을 줄이고, 확대한 만큼 더 줄인다
+                float calm = Mathf.Lerp(1f, 0.2f / Magnification, m_AimBlend);
+                float tr = m_Shake * m_Shake * calm;
                 float tt = Time.time * 22f;
                 var n = new Vector3(Mathf.PerlinNoise(m_ShakeSeed, tt) - 0.5f, Mathf.PerlinNoise(m_ShakeSeed + 7.1f, tt) - 0.5f, Mathf.PerlinNoise(m_ShakeSeed + 13.7f, tt) - 0.5f) * 2f;
-                pos += (rot * new Vector3(n.x, n.y, 0f)) * tr * 0.5f + m_Kick;
+                pos += (rot * new Vector3(n.x, n.y, 0f)) * tr * 0.5f + m_Kick * calm;
                 shakeRot = rot * Quaternion.Euler(n.y * tr * 1.5f, n.x * tr * 1.5f, n.z * tr * 3f);
                 m_Shake = Mathf.MoveTowards(m_Shake, 0f, dt * 1.6f);
                 m_Kick = Vector3.Lerp(m_Kick, Vector3.zero, 1f - Mathf.Exp(-dt * 14f));
@@ -167,7 +174,9 @@ namespace Dollcov.Game
             Vector3 head = Target.position + Vector3.up * 1.3f;
             Vector3 dir = head - camPos;
             float len = dir.magnitude;
-            if (m_Zoom >= 0.3f)
+            // 1인칭에서는 벽과 지붕을 감추지 않는다
+            bool eye = m_AimBlend > 0.6f;
+            if (m_Zoom >= 0.3f && !eye)
             {
                 int n = Physics.SphereCastNonAlloc(camPos, 0.6f, dir / len, s_Hits, len - 0.4f, Layers.ShotMask, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < n; i++)
@@ -179,8 +188,8 @@ namespace Dollcov.Game
 
             foreach (var roof in Roof.All)
             {
-                bool hide = roof.Contains(Target.position);
-                if (!hide && m_Zoom >= 0.3f)
+                bool hide = !eye && roof.Contains(Target.position);
+                if (!hide && !eye && m_Zoom >= 0.3f)
                 {
                     var ray = new Ray(camPos, dir / len);
                     if (roof.Area.IntersectRay(ray, out float d) && d < len) hide = true;

@@ -327,6 +327,19 @@ namespace Dollcov.Game
             Pose(0f);
         }
 
+        static readonly List<Renderer> s_BodyRenderers = new List<Renderer>();
+        bool m_BodyHidden;
+
+        /// <summary>1인칭 정조준 동안 내 몸을 그리지 않는다 (장비를 바꿔 새로 생긴 조각도 매번 찾아 감춘다).</summary>
+        public void SetBodyHidden(bool hidden)
+        {
+            if (!hidden && !m_BodyHidden) return;
+            m_BodyHidden = hidden;
+            GetComponentsInChildren(true, s_BodyRenderers);
+            foreach (var r in s_BodyRenderers) r.forceRenderingOff = hidden;
+            s_BodyRenderers.Clear();
+        }
+
         /// <summary>쏜 반동: 총이 위로 튀고 뒤로 밀린다 (strength 는 총의 세기, 연사하면 조금씩 쌓인다).</summary>
         public void Kick(float strength = 1f)
         {

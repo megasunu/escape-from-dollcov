@@ -25,6 +25,8 @@ namespace Dollcov.Game
         }
         public static float CameraRotateSpeed { get; private set; } = 1f;
         public static float ScreenShake { get; private set; } = 1f;
+        /// <summary>1인칭 정조준의 마우스 감도 (배율이 높으면 그만큼 저절로 느려진다).</summary>
+        public static float AimSensitivity { get; private set; } = 1f;
         /// <summary>조준 방향으로 카메라를 미는 정도 (0 = 끔).</summary>
         public static float AimLookAhead { get; private set; } = 1f;
         public static bool Fullscreen { get; private set; } = true;
@@ -82,6 +84,7 @@ namespace Dollcov.Game
             CameraRotateSpeed = PlayerPrefs.GetFloat("camrot", 1f);
             ScreenShake = PlayerPrefs.GetFloat("shake", 1f);
             AimLookAhead = PlayerPrefs.GetFloat("lookahead", 1f);
+            AimSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("aimsens", 1f), 0.2f, 3f);
             Fullscreen = PlayerPrefs.GetInt("full", 1) == 1;
             ShowDamageNumbers = PlayerPrefs.GetInt("dmgnum", 1) == 1;
             Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("diff", 1), 0, 2);
@@ -89,6 +92,13 @@ namespace Dollcov.Game
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
             Apply();
             ApplyGraphics();
+        }
+
+        public static void SetAimSensitivity(float v)
+        {
+            AimSensitivity = Mathf.Clamp(v, 0.2f, 3f);
+            PlayerPrefs.SetFloat("aimsens", AimSensitivity);
+            PlayerPrefs.Save();
         }
 
         public static void SetLookAhead(float v)
@@ -164,7 +174,7 @@ namespace Dollcov.Game
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
             if (s_KeysOpen) { DrawKeys(W, H); return true; }
-            var r = new Rect(W / 2 - 300, H / 2 - 384, 600, 768);
+            var r = new Rect(W / 2 - 300, H / 2 - 408, 600, 816);
             UiStyle.PanelBox(r, "설정");
             float vol = GameSettings.MasterVolume, cam = GameSettings.CameraRotateSpeed, shake = GameSettings.ScreenShake;
             bool full = GameSettings.Fullscreen, dmg = GameSettings.ShowDamageNumbers;
@@ -193,6 +203,11 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x + 30, y, 230, 28), $"조준 방향 시야  {ahead * 100:0}%", UiStyle.Label);
             ahead = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), ahead, 0f, 1f);
             if (ahead != GameSettings.AimLookAhead) GameSettings.SetLookAhead(ahead);
+            y += 48;
+            float sens = GameSettings.AimSensitivity;
+            GUI.Label(new Rect(r.x + 30, y, 230, 28), $"정조준 감도  {sens:0.0}", UiStyle.Label);
+            sens = GUI.HorizontalSlider(new Rect(r.x + 260, y + 10, 300, 20), sens, 0.2f, 3f);
+            if (sens != GameSettings.AimSensitivity) GameSettings.SetAimSensitivity(sens);
             y += 56;
             if (Sfx.Button(new Rect(r.x + 30, y, 260, 40), full ? "전체 화면: 켬" : "전체 화면: 끔", UiStyle.Button)) full = !full;
             if (Sfx.Button(new Rect(r.x + 300, y, 260, 40), dmg ? "피해 숫자: 켬" : "피해 숫자: 끔", UiStyle.Button)) dmg = !dmg;

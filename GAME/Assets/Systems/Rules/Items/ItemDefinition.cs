@@ -109,6 +109,10 @@ namespace Dollcov.Core.Items
         Choke,
         /// <summary>덕빌: 산탄을 좌우로 넓고 위아래로 좁게 퍼뜨린다 (산탄총 전용)</summary>
         Duckbill,
+        /// <summary>홀로그램 조준기 (무배율)</summary>
+        Holo,
+        /// <summary>기계식 조준기: 가늠구멍과 가늠쇠 (무배율)</summary>
+        IronSight,
     }
 
     public static class AttachmentSlots
@@ -411,6 +415,8 @@ namespace Dollcov.Core.Items
         public float FlashMul = 1f;
         /// <summary>산탄의 좌우·위아래 퍼짐 배율. 한 발짜리 탄(슬러그)이면 늘 1.</summary>
         public float PelletSpreadH = 1f, PelletSpreadV = 1f;
+        /// <summary>정조준(1인칭) 때 확대 배율. 1이면 무배율.</summary>
+        public float Zoom = 1f;
         public float BipodSpreadMul = 1f;
         public float BipodRecoilMul = 1f;
         public bool HasBipod;
@@ -606,6 +612,8 @@ namespace Dollcov.Core.Items
         public float PelletSpreadH = 1f;
         /// <summary>산탄의 위아래 퍼짐 배율.</summary>
         public float PelletSpreadV = 1f;
+        /// <summary>조준경 배율 (1 = 무배율). 정조준하면 1인칭으로 바뀌며 이만큼 확대된다. 배율을 적지 않은 Scope 는 4배로 본다.</summary>
+        public float Zoom = 1f;
 
         /// <summary>총열 덮개: 열리는 부착물 1~4 자리 수 (1~4).</summary>
         public int RailSlots;

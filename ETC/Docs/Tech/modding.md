@@ -169,7 +169,7 @@ Mods/
 | `Ammo.AccuracyFlat` | 명중률에 더하는 점수 |
 | `Ammo.HeatMul` | 과열 빠르기 배율 |
 | `Ammo.Tracer` | `true` 면 빛나는 궤적을 남기고, 쏘면 70m 안의 적이 쏜 자리를 안다 |
-| `Attachment.Kind` | 종류 (`Suppressor` `Compensator` `RedDot` `Scope` `Magazine` `Stock` `PistolGrip` `ShortBarrel` `LongBarrel` `Handguard` `Foregrip` `Bipod` `Laser` `Flashlight` `GrenadeLauncher` `UnderShotgun` `FlashHider` `Choke` `Duckbill`). 충돌 규칙과 같은 종류 겹치기 금지에 씀 |
+| `Attachment.Kind` | 종류 (`Suppressor` `Compensator` `RedDot` `Scope` `Magazine` `Stock` `PistolGrip` `ShortBarrel` `LongBarrel` `Handguard` `Foregrip` `Bipod` `Laser` `Flashlight` `GrenadeLauncher` `UnderShotgun` `FlashHider` `Choke` `Duckbill` `Holo` `IronSight`). 충돌 규칙과 같은 종류 겹치기 금지에 씀 |
 | `Attachment.Mounts` | 부착물 1~4에 붙는 위치. `Under`(아래) `Left`(왼쪽) `Right`(오른쪽) `Top`(위), 여럿은 쉼표로 (`"Left, Right"`), `Any` 는 모두. 이 칸을 채우면 자리는 부착물 1~4가 됨 |
 | `Attachment.Classes` | 붙일 수 있는 총기 분류, 쉼표로 (`"AR, DMR"`). 비우면 모든 총 |
 | `Attachment.AccuracyFlat` | 명중률에 더하는 점수 (기본은 총열과 조준경만 씀) |
@@ -177,6 +177,7 @@ Mods/
 | `Attachment.HeatMul` | 과열 빠르기 배율 (기본은 총열만 씀) |
 | `Attachment.SpreadMul` `NoiseMul` `DamageMul` `RangeMul` `MagazineMul` `ReloadMul` | 퍼짐·소리·위력·사거리·탄창·재장전 시간 배율 |
 | `Attachment.RecoilMul` `AimTimeMul` `HipSpreadMul` `VisibilityMul` | 반동·정조준 시간·허리 사격 퍼짐·적 눈에 띄는 정도 배율 |
+| `Attachment.Zoom` | 조준경 배율 (1~32). 정조준하면 1인칭에서 이만큼 확대됨. `Scope` 종류인데 비워 두면 4배 |
 | `Attachment.FlashMul` | 총구 불꽃 크기 배율. 작을수록 소리를 들은 적이 쏜 자리를 잘못 짐작함 |
 | `Attachment.PelletSpreadH` `PelletSpreadV` | 산탄의 좌우·위아래 퍼짐 배율 (한 발짜리 탄에는 듣지 않음) |
 | `Attachment.RailSlots` | 총열 덮개가 여는 부착물 1~4 자리 수 (1~4) |

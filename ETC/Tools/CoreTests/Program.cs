@@ -2054,6 +2054,24 @@ static class Program
               "짧은 총열이면 총검·하부 무기·양각대 불가");
         Check(WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.ShortBarrel) != null && WeaponRules.ConflictOf(AttachmentKind.ShortBarrel, AttachmentKind.Bayonet) != null
               && WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.Suppressor) == null && WeaponRules.ConflictOf(AttachmentKind.Laser, AttachmentKind.Flashlight) == null, "충돌표는 양쪽으로");
+        // 조준경: 무배율 셋과 2·4·8·16배, 권총·기관단총을 포함한 모든 총에
+        var optics = new (string id, float zoom)[] { ("att_iron", 1f), ("att_dot", 1f), ("att_holo", 1f), ("att_scope2", 2f), ("att_scope", 4f), ("att_scope8", 8f), ("att_scope16", 16f) };
+        foreach (var o in optics)
+        {
+            var od = ItemDatabase.Get(o.id);
+            Check(od != null && od.Attachment.Slot == AttachmentSlot.Optic && WeaponRules.ZoomOf(od.Attachment) == o.zoom, "조준경 배율: " + o.id);
+            foreach (var d in ItemDatabase.All)
+                if (d.Weapon != null) Check(WeaponRules.CanAttach(d, od), "조준경은 모든 총에: " + o.id + " → " + d.Id);
+        }
+        var zg = ItemDatabase.Create("wpn_hg_t1");
+        Check(zg.Weapon.Zoom == 1f, "조준경 없으면 1배");
+        float aim1 = WeaponRules.AimSpreadMul(zg.Weapon);
+        zg.Attach(ItemDatabase.Create("att_scope16"));
+        Check(zg.Weapon.Zoom == 16f && Math.Abs(WeaponRules.AimSpreadMul(zg.Weapon) - 0.15f) < 1e-4f && Math.Abs(aim1 - 0.3f) < 1e-4f, "권총에 16배, 배율이 높을수록 정조준 퍼짐이 작음");
+        Check(WeaponRules.AimSpreadMul(ItemDatabase.Create("wpn_sg_t2").Weapon) == 0.6f, "산탄은 정조준해도 흩어짐");
+        Check(WeaponRules.ZoomOf(new AttachmentStats { Kind = AttachmentKind.Scope }) == 4f, "배율을 적지 않은 예전 모드 조준경은 4배");
+        Check(Math.Abs(WeaponRules.ZoomedFov(55f, 1f) - 55f) < 1e-3f
+              && Math.Abs(Math.Tan(WeaponRules.ZoomedFov(55f, 8f) * Math.PI / 360) * 8 - Math.Tan(55 * Math.PI / 360)) < 1e-4, "확대 시야각");
         // 총구: 소염기(권총·산탄총 빼고), 초크·덕빌(산탄총만)
         foreach (var d in ItemDatabase.All)
         {

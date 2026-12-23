@@ -232,7 +232,7 @@ namespace Dollcov.Game
         /// power 는 총의 세기(권총 0.7, 소총 1, 산탄총 1.4), suppressed 면 불꽃이 작고 연기가 남는다.
         /// flash 는 불꽃·불빛 크기 배율 (소염기). 불빛은 남는 것이 있을 때만 켜고, forceLight 면 가장 오래된 불빛을 빼앗아서라도 켠다.
         /// </summary>
-        public static void MuzzleFlash(Vector3 pos, Vector3 dir, float power, bool suppressed, bool forceLight, float flash = 1f)
+        public static void MuzzleFlash(Vector3 pos, Vector3 dir, float power, bool suppressed, bool forceLight, float flash = 1f, bool firstPerson = false)
         {
             dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward;
             float k = (suppressed ? 0.35f : 1f) * flash;
@@ -281,7 +281,8 @@ namespace Dollcov.Game
                 sp.Add = true;
             }
 
-            int puffs = suppressed ? 3 : 2;
+            // 1인칭에서는 눈앞의 연기가 조준을 가리므로 내지 않는다
+            int puffs = firstPerson ? 0 : suppressed ? 3 : 2;
             for (int i = 0; i < puffs; i++)
             {
                 ref var sm = ref Spawn(Mode.Billboard, CellPuff, pos + dir * Random.Range(0.02f, 0.15f), Random.Range(0.6f, 1.1f));
@@ -606,6 +607,17 @@ namespace Dollcov.Game
                 float floor = v.transform.parent != null ? v.transform.parent.position.y : 0f;
                 Casing(port, right, floor, v.GunCasing);
             }
+        }
+
+        /// <summary>1인칭 정조준에서 쏜 모습: 눈앞의 총구에서 작은 불꽃만. 배율 조준경으로 볼 때는 화면을 덮으므로 내지 않는다.</summary>
+        public static void FireFirstPerson(DollVisual v, FirstPersonGun gun, Vector3 forward, bool scoped)
+        {
+            if (v == null || gun == null || scoped) return;
+            MuzzleFlash(gun.MuzzlePosition, forward, v.GunPower * 0.6f, v.GunSuppressed, true, v.GunFlash * 0.45f, true);
+            if (v.GunCasing < 0) return;
+            var t = gun.transform;
+            float floor = v.transform.parent != null ? v.transform.parent.position.y : 0f;
+            Casing(t.TransformPoint(v.EjectLocal), (t.right * 0.9f + t.up * 0.3f - t.forward * 0.15f).normalized, floor, v.GunCasing);
         }
 
         // ── 매 프레임 ─────────────────────────────

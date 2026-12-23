@@ -98,6 +98,7 @@ namespace Dollcov.Core.Items
                         w.HipSpreadMul *= st.HipSpreadMul;
                         w.VisibilityMul *= st.VisibilityMul;
                         w.FlashMul *= st.FlashMul;
+                        w.Zoom = Math.Max(w.Zoom, WeaponRules.ZoomOf(st));
                         if (w.Pellets > 1) { w.PelletSpreadH *= st.PelletSpreadH; w.PelletSpreadV *= st.PelletSpreadV; }
                         aimMul *= st.AimTimeMul;
                         if (st.Kind == AttachmentKind.Bipod)

@@ -124,10 +124,10 @@ namespace Dollcov.Game
 
         /// <summary>
         /// origin에서 aimPoint 방향으로 쏜다. spreadMul로 탄 퍼짐을 조절한다.
-        /// 맞힌 대상 목록을 onHit으로 알려 준다.
+        /// 맞힌 대상 목록을 onHit으로 알려 준다. showFrom 을 주면 궤적을 그 자리(1인칭 총구)에서 그린다.
         /// </summary>
         public static void Fire(Actor shooter, Vector3 origin, Vector3 aimPoint, WeaponStats s, float spreadMul,
-            float damageMul, Color tracer, Action<ShotHit> onHit)
+            float damageMul, Color tracer, Action<ShotHit> onHit, Vector3? showFrom = null)
         {
             // 예광탄: 빛나는 궤적이 쏜 자리를 드러낸다
             if (s.Tracer && shooter != null) Noise.Expose(shooter.transform.position, Noise.TracerExposeRadius, shooter);
@@ -169,8 +169,8 @@ namespace Dollcov.Game
                     Sfx.Impact(h.point, h.normal, h.collider);
                     break;
                 }
-                if (s.Tracer) Fx.Shot(origin, end, new Color(1f, 0.45f, 0.2f, 1f), true); // 예광탄: 밝고 긴 궤적
-                else Fx.Shot(origin, end, tracer);
+                if (s.Tracer) Fx.Shot(showFrom ?? origin, end, new Color(1f, 0.45f, 0.2f, 1f), true); // 예광탄: 밝고 긴 궤적
+                else Fx.Shot(showFrom ?? origin, end, tracer);
                 if (p == 0) Sfx.NearMiss(shooter, origin, end);
             }
         }

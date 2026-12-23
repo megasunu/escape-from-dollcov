@@ -467,16 +467,35 @@ namespace Dollcov.Data
             List<WeaponClass> bipodGuns() => new List<WeaponClass> { WeaponClass.MG, WeaponClass.AR, WeaponClass.RF, WeaponClass.SR, WeaponClass.DMR };
             List<WeaponClass> underGuns() => new List<WeaponClass> { WeaponClass.AR, WeaponClass.RF, WeaponClass.DMR };
 
-            // 조준경
-            R(new ItemDefinition { Id = "att_dot", Name = "점 조준기", ShortName = "점조준", Category = ItemCategory.Attachment,
+            // 조준경: 모든 총에 달 수 있다. 정조준하면 1인칭으로 바뀌고 Zoom 배로 확대된다 (att_dot·att_scope 는 예전 저장 때문에 이름표를 그대로 쓴다)
+            R(new ItemDefinition { Id = "att_iron", Name = "기계식 조준기", ShortName = "기계식", Category = ItemCategory.Attachment,
+                BasePrice = 3500, LootWeight = 9, Color = 0x2A2A2C, Weight = 0.1f,
+                Description = "가늠구멍과 가늠쇠로 겨눈다. 싸고 가볍고 가장 빨리 겨눈다. 무배율. 명중률 +1, 명중보정 +3%.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.IronSight, AccuracyFlat = 1, AccuracyBonus = 3, AimTimeMul = 0.9f } });
+            R(new ItemDefinition { Id = "att_dot", Name = "레드닷 조준기", ShortName = "레드닷", Category = ItemCategory.Attachment,
                 BasePrice = 9000, LootWeight = 8, Color = 0x283038, Weight = 0.2f,
-                Description = "가볍고 빠른 근거리 조준기. 명중률 +1, 명중보정 +5%.",
-                Attachment = new AttachmentStats { AccuracyFlat = 1, AccuracyBonus = 5, Slot = AttachmentSlot.Optic, Kind = AttachmentKind.RedDot, AimTimeMul = 0.95f } });
-            R(new ItemDefinition { Id = "att_scope", Name = "배율 조준경", ShortName = "조준경", Category = ItemCategory.Attachment,
+                Description = "붉은 점 하나로 겨눈다. 시야를 거의 가리지 않고 빠르다. 무배율. 명중률 +1, 명중보정 +5%.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.RedDot, AccuracyFlat = 1, AccuracyBonus = 5, AimTimeMul = 0.95f } });
+            R(new ItemDefinition { Id = "att_holo", Name = "홀로그램 조준기", ShortName = "홀로그램", Category = ItemCategory.Attachment,
+                BasePrice = 11000, LootWeight = 6, Color = 0x30322C, Weight = 0.3f,
+                Description = "네모난 창에 둥근 테와 점이 뜬다. 레드닷보다 정확하지만 조금 무겁고 겨누는 시간은 줄지 않는다. 무배율. 명중률 +1, 명중보정 +7%.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Holo, AccuracyFlat = 1, AccuracyBonus = 7 } });
+            R(new ItemDefinition { Id = "att_scope2", Name = "2배 조준경", ShortName = "2배경", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 14000, LootWeight = 6, Color = 0x262C30, Weight = 0.35f,
+                Description = "가까운 거리와 중간 거리를 두루 맡는 짧은 조준경. 정조준하면 2배로 확대된다. 명중률 +2, 명중보정 +6%.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Zoom = 2f, AccuracyFlat = 2, AccuracyBonus = 6, RangeMul = 1.1f, AimTimeMul = 1.1f, HipSpreadMul = 1.05f } });
+            R(new ItemDefinition { Id = "att_scope", Name = "4배 조준경", ShortName = "4배경", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 22000, LootWeight = 4, Color = 0x202830, Weight = 0.6f,
-                Description = "멀리 정확하게 쏜다 (명중률 +3, 명중보정 +8%). 대신 정조준이 느리고 허리 사격이 더 퍼진다. 길어서 위(부착물 4) 자리를 가린다.",
-                Attachment = new AttachmentStats { AccuracyFlat = 3, AccuracyBonus = 8, Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Classes = longGuns(),
-                    RangeMul = 1.3f, AimTimeMul = 1.35f, HipSpreadMul = 1.2f, BlocksTop = true } });
+                Description = "중간 거리에서 정확하게 쏜다. 정조준하면 4배로 확대된다. 명중률 +3, 명중보정 +8%. 정조준이 느리고 허리 사격이 더 퍼진다. 위(부착물 4) 자리를 가린다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Zoom = 4f, AccuracyFlat = 3, AccuracyBonus = 8, RangeMul = 1.25f, AimTimeMul = 1.25f, HipSpreadMul = 1.15f, BlocksTop = true } });
+            R(new ItemDefinition { Id = "att_scope8", Name = "8배 조준경", ShortName = "8배경", Category = ItemCategory.Attachment,
+                Width = 2, Height = 1, BasePrice = 38000, LootWeight = 2, Color = 0x1C2228, Weight = 0.8f,
+                Description = "먼 거리용 조준경. 정조준하면 8배로 확대된다. 명중률 +3, 명중보정 +9%. 무겁고 정조준이 느리며 허리 사격이 많이 퍼진다. 위(부착물 4) 자리를 가린다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Zoom = 8f, AccuracyFlat = 3, AccuracyBonus = 9, RangeMul = 1.4f, AimTimeMul = 1.4f, HipSpreadMul = 1.25f, BlocksTop = true } });
+            R(new ItemDefinition { Id = "att_scope16", Name = "16배 조준경", ShortName = "16배경", Category = ItemCategory.Attachment,
+                Width = 3, Height = 1, BasePrice = 60000, LootWeight = 1, Color = 0x181C22, Weight = 1.1f,
+                Description = "지도 끝에서 끝까지 보는 저격용 조준경. 정조준하면 16배로 확대된다. 명중률 +3, 명중보정 +10%. 아주 무겁고 정조준이 매우 느리며, 확대된 시야가 좁아 가까운 적은 놓치기 쉽다. 위(부착물 4) 자리를 가린다.",
+                Attachment = new AttachmentStats { Slot = AttachmentSlot.Optic, Kind = AttachmentKind.Scope, Zoom = 16f, AccuracyFlat = 3, AccuracyBonus = 10, RangeMul = 1.55f, AimTimeMul = 1.6f, HipSpreadMul = 1.4f, BlocksTop = true } });
 
             // 개머리판
             R(new ItemDefinition { Id = "att_stock_fixed", Name = "고정 개머리판", ShortName = "고정개머리", Category = ItemCategory.Attachment,

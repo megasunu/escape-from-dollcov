@@ -350,33 +350,86 @@ namespace Dollcov.Game
         void UpdateAim(float dt)
         {
             if (Cam == null || Cam.Camera == null) return;
-            if (!InputBlocked)
-                AimPoint = TestAimTarget != null && !TestAimTarget.IsDead ? TestAimTarget.ChestPosition
-                    : ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
+            bool test = TestAimTarget != null && !TestAimTarget.IsDead;
+            // 정조준 시점으로 오가는 동안에는 화면이 움직이므로 마우스 자리로 겨누지 않는다
+            if (!InputBlocked && !IsAiming && !Cam.AimMoving)
+                AimPoint = test ? TestAimTarget.ChestPosition : ComputeAimPoint(Cam.Camera.ScreenPointToRay(GameInput.MousePosition));
 
             // 정조준은 총 무게와 부착물이 정한 시간에 걸쳐 들어간다 (풀 때는 빠르게)
             float aimTime = CurrentGun != null ? Mathf.Max(0.05f, CurrentGun.Stats.AimTime) : 0.25f;
             AimAmount = Mathf.MoveTowards(AimAmount, IsAiming ? 1f : 0f, dt / (IsAiming ? aimTime : 0.12f));
+            // 정조준하면 1인칭으로 바뀌고 조준경 배율만큼 확대된다. 재장전 중이거나 하부 무기를 쓰면 1배
+            bool busy = ActiveGun != null && ActiveGun.IsReloading;
+            float zoom = CurrentGun != null && !busy && !UnderActive ? CurrentGun.Stats.Zoom : 1f;
+            float eyeUp = 1.47f * BodyScale;
+            Cam.UpdateAimView(IsAiming, AimAmount, zoom, transform.position, eyeUp, AimPoint - (transform.position + Vector3.up * eyeUp));
+            if (Cam.AimOn)
+            {
+                if (test) Cam.LookToward(TestAimTarget.ChestPosition);
+                AimPoint = FirstPersonAimPoint(Cam.AimRay);
+            }
+            UpdateFirstPersonLook(busy);
             // 양각대: 앉아서 거의 멈춰 있으면 펼친다
             BipodDeployed = CurrentGun != null && CurrentGun.Stats.HasBipod && !UnderActive && IsCrouching && m_Velocity.magnitude < 0.3f && UsingItem == null;
             UpdateGunLight(dt);
             UpdateLaser();
 
-            // 카메라를 조준 방향으로 조금 밀어 앞을 더 보이게 한다 (정조준 중엔 더 멀리)
+            // 카메라를 마우스 쪽으로 조금 밀어 앞을 더 보이게 한다
             Vector3 ahead = AimPoint - transform.position;
             ahead.y = 0f;
-            float aheadMax = IsAiming ? 7f : 2.5f;
-            Cam.LookAhead = Vector3.ClampMagnitude(ahead * (IsAiming ? 0.5f : 0.22f), aheadMax);
+            Cam.LookAhead = IsAiming ? Vector3.zero : Vector3.ClampMagnitude(ahead * 0.22f, 2.5f);
 
             Vector3 look;
             if (IsSprinting && m_Velocity.sqrMagnitude > 0.1f) look = m_Velocity;
-            else look = AimPoint - transform.position;
+            else look = Cam.AimOn ? Cam.AimForward : AimPoint - transform.position;
             look.y = 0;
             if (look.sqrMagnitude > 0.01f)
             {
                 var want = Quaternion.LookRotation(look);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, want, dt * 900f);
             }
+        }
+
+        FirstPersonGun m_FpGun;
+
+        /// <summary>쓰러지면 곧바로 위에서 보는 화면으로 돌아간다 (그 뒤로는 Update 가 돌지 않는다).</summary>
+        void LeaveFirstPerson()
+        {
+            IsAiming = false;
+            AimAmount = 0f;
+            if (Cam != null) Cam.CutAim();
+            Visual.SetBodyHidden(false);
+            if (m_FpGun != null) m_FpGun.gameObject.SetActive(false);
+        }
+
+        /// <summary>1인칭으로 정조준하는 중 (눈 자리로 다 내려왔다).</summary>
+        public bool InFirstPerson => Cam != null && Cam.FirstPerson;
+
+        /// <summary>내 몸을 감추고 눈앞에 총을 보인다. 손전등은 시선을 따라간다.</summary>
+        void UpdateFirstPersonLook(bool reloading)
+        {
+            bool eye = Cam.AimBlend > 0.7f;
+            Visual.SetBodyHidden(eye);
+            if (eye && m_FpGun == null) m_FpGun = FirstPersonGun.Create(Cam.transform, Visual);
+            if (m_FpGun != null)
+                m_FpGun.Tick(eye && CurrentGun != null && Cam.ScopeBlend < 0.35f, reloading || Time.time < m_MeleeBusyUntil, m_Velocity.magnitude);
+            if (m_Flashlight != null) m_Flashlight.transform.localRotation = Quaternion.Euler(Cam.AimOn ? Cam.AimPitch : 8f, 0f, 0f);
+        }
+
+        /// <summary>1인칭: 화면 한가운데에서 곧게 나아가 처음 닿는 곳(적의 몸이나 벽). 아무것도 없으면 먼 곳.</summary>
+        Vector3 FirstPersonAimPoint(Ray ray)
+        {
+            int n = Physics.RaycastNonAlloc(ray, s_AimHits, 220f, Layers.ShotMask, QueryTriggerInteraction.Collide);
+            float best = 220f;
+            for (int i = 0; i < n; i++)
+            {
+                var h = s_AimHits[i];
+                if (h.distance >= best) continue;
+                var hb = h.collider.GetComponent<Hitbox>();
+                if (hb != null ? hb.Owner == null || hb.Owner == this || hb.Owner.IsDead : h.collider.isTrigger) continue;
+                best = h.distance;
+            }
+            return ray.GetPoint(Mathf.Max(best, 0.5f));
         }
 
         /// <summary>
@@ -409,8 +462,27 @@ namespace Dollcov.Game
             get
             {
                 // 벽에 붙어 있어도 벽을 뚫고 쏘지 않도록 몸 중심에서 쏜다.
-                return transform.position + Vector3.up * CurrentGunHeight;
+                // 1인칭에서는 눈에서 쏜다: 화면 한가운데에 보이는 곳에 맞는다
+                return InFirstPerson ? Cam.AimEye : transform.position + Vector3.up * CurrentGunHeight;
             }
+        }
+
+        Vector3? ShotShownFrom => InFirstPerson && m_FpGun != null ? m_FpGun.MuzzlePosition : (Vector3?)null;
+
+        /// <summary>쏜 모습과 화면 반동. 1인칭이면 눈앞의 총과 시선이 튀고, 아니면 인형과 카메라가 흔들린다.</summary>
+        void ShowShot(float power, float recoil, bool auto, float kick, float shake)
+        {
+            bool eye = InFirstPerson && m_FpGun != null;
+            if (eye) Fx.FireFirstPerson(Visual, m_FpGun, Cam.AimForward, Cam.ScopeBlend > 0.35f);
+            else Fx.FireWeapon(Visual, true);
+            if (Cam == null) return;
+            if (eye)
+            {
+                m_FpGun.Kick(power * Mathf.Lerp(0.5f, 1f, recoil));
+                Cam.Recoil((auto ? 0.45f : 1f) * power * recoil * (IsCrouching ? 0.8f : 1f), auto);
+            }
+            else Cam.Kick(AimPoint - transform.position, kick);
+            Cam.Shake(shake);
         }
 
         void UpdateWeapon()
@@ -475,9 +547,8 @@ namespace Dollcov.Game
             if (fired)
             {
                 var s = gun.Stats;
-                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
+                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit, ShotShownFrom);
                 var muzzle = Visual.Muzzle.position;
-                Fx.FireWeapon(Visual, true);
                 Sfx.Gunshot(Visual, muzzle, true, s.FireInterval);
                 Noise.Emit(transform.position, s.NoiseRadius, this, EnemyTactics.FlashGuessMul(s.FlashMul));
                 float power = Visual.GunPower;
@@ -486,11 +557,7 @@ namespace Dollcov.Game
                 Visual.Kick(power * Mathf.Lerp(0.5f, 1f, recoil));
                 // 연사하면 조준이 조금씩 벌어진다 (쏘지 않으면 금방 돌아온다)
                 Bloom = Mathf.Min(0.9f, Bloom + 0.1f * power * recoil * (s.Automatic ? 1f : 1.6f));
-                if (Cam != null)
-                {
-                    Cam.Kick(AimPoint - transform.position, 0.035f * power * recoil);
-                    Cam.Shake(Mathf.Clamp(0.12f + 0.12f * power, 0.15f, 0.32f));
-                }
+                ShowShot(power, recoil, s.Automatic, 0.035f * power * recoil, Mathf.Clamp(0.12f + 0.12f * power, 0.15f, 0.32f));
                 Repair.Wear(gun.Item, GunHeat.WearMul(gun.Heat)); // 달아오를수록 빨리 닳는다
                 if (gun.Item.LoadedAmmo > 0 && UnityEngine.Random.value < Repair.JamChance(gun.Item))
                 {
@@ -524,17 +591,12 @@ namespace Dollcov.Game
             if (st.Launcher)
                 LauncherShell.Fire(this, FireOrigin, AimPoint, 38f, s.Damage, st.BlastRadius, st.ArmDistance, s.Spread * CurrentSpreadMul);
             else
-                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit);
-            Fx.FireWeapon(Visual, true);
+                Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit, ShotShownFrom);
+            ShowShot(1.3f, 1f, false, 0.05f, 0.3f);
             Sfx.Gunshot(Visual, muzzle, true, 0.6f);
             Noise.Emit(transform.position, s.NoiseRadius, this);
             Visual.Kick(1.3f);
             Bloom = Mathf.Min(0.9f, Bloom + 0.3f);
-            if (Cam != null)
-            {
-                Cam.Kick(AimPoint - transform.position, 0.05f);
-                Cam.Shake(0.3f);
-            }
         }
 
         bool TryReloadUnder(Gun ug)
@@ -688,7 +750,7 @@ namespace Dollcov.Game
                 // 움직이며 쏠 때의 퍼짐은 총이 무거울수록 크다. 정조준은 들어간 만큼 줄이고, 허리 사격 퍼짐은 레이저·배율 조준경이 바꾼다
                 float moveMax = w != null ? w.MoveSpreadMax : 1.7f;
                 float hip = w != null ? w.HipSpreadMul : 1f;
-                float aim = Mathf.Lerp(hip, 0.6f, AimAmount);
+                float aim = Mathf.Lerp(hip, WeaponRules.AimSpreadMul(w), AimAmount);
                 float bipod = BipodDeployed && w != null ? w.BipodSpreadMul : 1f;
                 float heat = ActiveGun != null ? ActiveGun.HeatSpreadMul : 1f; // 과열하면 명중률이 깎인다
                 return m_SpreadMul * Health.AimPenalty * Mathf.Lerp(1f, moveMax, moving) * (GameInput.Walk ? 0.75f : 1f)
@@ -875,6 +937,7 @@ namespace Dollcov.Game
         {
             if (m_ArcLine != null) Destroy(m_ArcLine.gameObject);
             if (m_ArcMark != null) Destroy(m_ArcMark);
+            if (m_FpGun != null) Destroy(m_FpGun.gameObject);
         }
 
         /// <summary>투척 키: 짧게 누르면 투척물을 들거나 내려놓고, 누른 채 휠이나 1·2·3으로 종류를 바꾼다.</summary>
@@ -1047,6 +1110,7 @@ namespace Dollcov.Game
         {
             UsingItem = null;
             CurrentGun?.CancelReload();
+            LeaveFirstPerson();
             m_Cc.enabled = false;
             Died?.Invoke();
         }

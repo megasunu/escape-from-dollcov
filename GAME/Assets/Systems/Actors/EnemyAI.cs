@@ -130,12 +130,12 @@ namespace Dollcov.Game
                     var at = a != null ? WeaponRules.FreeSlot(m_Weapon, a) : null;
                     if (at.HasValue) m_Weapon.AttachAt(a, at.Value);
                 }
-                if (kind == EnemyKind.Sniper) { Try("att_scope"); if (Random.value < 0.5f) Try("att_stock_cheek"); if (Random.value < 0.4f) Try("att_bipod"); }
+                if (kind == EnemyKind.Sniper) { { float sc = Random.value; Try(sc < 0.6f ? "att_scope" : sc < 0.92f ? "att_scope8" : "att_scope16"); } if (Random.value < 0.5f) Try("att_stock_cheek"); if (Random.value < 0.4f) Try("att_bipod"); }
                 if (kind == EnemyKind.Elite)
                 {
                     if (m_Weapon.Def.Weapon.Class == WeaponClass.SG) Try(Random.value < 0.5f ? "att_choke" : "att_duckbill");
                     else { float mz = Random.value; Try(mz < 0.4f ? "att_suppressor" : mz < 0.8f ? "att_comp" : "att_flash"); }
-                    Try("att_dot");
+                    { float op = Random.value; Try(op < 0.45f ? "att_dot" : op < 0.75f ? "att_holo" : "att_scope2"); }
                     if (Random.value < 0.5f) Try(Random.value < 0.5f ? "att_stock_fixed" : "att_stock_fold");
                     if (Random.value < 0.4f)
                     {

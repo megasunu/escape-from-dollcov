@@ -30,9 +30,25 @@ namespace Dollcov.Game
         Mesh m_GunMesh;
         GameObject m_GunShape;
 
+        // ── 1인칭 정조준에서 카메라 앞에 놓을 총 (FirstPersonGun 이 쓴다) ──
+        Mesh m_BareSight;
+        Material[] m_GunMats, m_BareSightMats;
+        /// <summary>총 모양이 바뀔 때마다 오른다.</summary>
+        public int GunVersion { get; private set; }
+        public Mesh GunMesh => m_GunMesh;
+        public Material[] GunMaterials => m_GunMats;
+        public Mesh BareSightMesh => m_BareSight;
+        public Material[] BareSightMaterials => m_BareSightMats;
+        /// <summary>눈이 놓일 조준선의 높이와 조준기의 앞뒤 자리 (총 기준).</summary>
+        public float SightY { get; private set; }
+        public float SightZ { get; private set; }
+        public bool LongGun => m_LongGun;
+        public Vector3 EjectLocal => m_EjectLocal;
+
         void OnDestroy()
         {
             if (m_GunMesh != null) Destroy(m_GunMesh);
+            if (m_BareSight != null) Destroy(m_BareSight);
         }
 
         /// <summary>성능으로 총 종류를 고른다 (모드로 더한 총도 비슷한 모양이 된다).</summary>
@@ -89,6 +105,8 @@ namespace Dollcov.Game
                 if (c != Muzzle) Destroy(c.gameObject);
             }
             if (m_GunMesh != null) { Destroy(m_GunMesh); m_GunMesh = null; }
+            if (m_BareSight != null) { Destroy(m_BareSight); m_BareSight = null; }
+            GunVersion++;
             m_Armed = def != null && def.Weapon != null;
             m_Gun.SetActive(m_Armed && m_FlashUntil <= 0f); // 근접 무기를 잠깐 꺼낸 동안에는 감춘 채로 둔다
             if (!m_Armed)
@@ -167,6 +185,7 @@ namespace Dollcov.Game
                 }
                 else b.Tube(new Vector3(0, muzzleY, muzzleZ - 0.01f), m_LongGun ? 0.03f : 0.022f, 0.02f, Mats.Hex(0x4A4A50), 0.4f);
             }
+            float sightFront = muzzleZ - 0.03f;
             AttachmentShapes(b, inst, black, dark, muzzleY, muzzleZ, opticY);
             // 총검: 소음기·제어기 길이를 더하기 전의 맨 총구 아래에 단다 (소음기가 있으면 겹치지 않게 더 내려 단다)
             var bayonet = WeaponRules.BayonetOf(inst);
@@ -213,25 +232,14 @@ namespace Dollcov.Game
                     muzzleZ += 0.06f;
                 }
             }
-            if (opticAtt != null)
+            SightZ = opticZ;
+            SightY = OpticShape(b, opticAtt?.Def.Attachment, black, muzzleY, opticY, opticZ, sightFront);
+            // 조준경이 없으면 총에 달린 기본 가늠자로 겨눈다. 1인칭에서만 보이는 따로 된 그물로 둔다
+            if (opticAtt == null)
             {
-                bool scope = opticAtt.Def.Width >= 2;
-                b.Box(new Vector3(0, opticY + 0.006f, opticZ), new Vector3(0.02f, 0.012f, scope ? 0.09f : 0.04f), black, 0.5f);
-                if (scope)
-                {
-                    float y = opticY + 0.03f;
-                    b.Tube(new Vector3(0, y, opticZ), 0.032f, 0.12f, black);
-                    b.Tube(new Vector3(0, y, opticZ + 0.075f), 0.044f, 0.04f, black);
-                    b.Tube(new Vector3(0, y, opticZ - 0.072f), 0.04f, 0.035f, black);
-                    b.Tube(new Vector3(0, y, opticZ + 0.096f), 0.036f, 0.004f, new Color(0.35f, 0.55f, 0.8f), 0f);   // 앞 유리
-                    b.Box(new Vector3(0, y + 0.02f, opticZ), new Vector3(0.012f, 0.012f, 0.016f), black, 0.4f);     // 조절 손잡이
-                }
-                else
-                {
-                    float y = opticY + 0.028f;
-                    b.Box(new Vector3(0, y, opticZ), new Vector3(0.032f, 0.034f, 0.045f), black);
-                    b.Box(new Vector3(0, y + 0.002f, opticZ + 0.0235f), new Vector3(0.022f, 0.022f, 0.003f), new Color(0.75f, 0.35f, 0.3f), 0f); // 붉은 빛 유리
-                }
+                var ib = new GunBuilder();
+                NotchSight(ib, black, muzzleY, opticY, opticZ, sightFront, SightY);
+                m_BareSight = ib.Bake(out m_BareSightMats);
             }
 
             m_GunMesh = b.Bake(out var mats);
@@ -240,6 +248,7 @@ namespace Dollcov.Game
             m_GunShape.AddComponent<MeshFilter>().sharedMesh = m_GunMesh;
             var mr = m_GunShape.AddComponent<MeshRenderer>();
             mr.sharedMaterials = mats;
+            m_GunMats = mats;
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
 
@@ -333,6 +342,63 @@ namespace Dollcov.Game
         /// <summary>레이저가 나오는 자리 (총 기준). 레이저가 없으면 총구.</summary>
         Vector3 m_LaserLocal;
         public Vector3 LaserOrigin => m_Gun.transform.TransformPoint(m_LaserLocal);
+
+        /// <summary>조준기를 그리고 조준선 높이를 돌려준다. 무배율 조준기는 1인칭에서 들여다볼 수 있게 가운데가 뚫려 있다.</summary>
+        static float OpticShape(GunBuilder b, AttachmentStats st, Color black, float muzzleY, float opticY, float opticZ, float frontZ)
+        {
+            if (st == null) return opticY + 0.022f;
+            float y = opticY + 0.03f;
+            float zoom = WeaponRules.ZoomOf(st);
+            if (st.Kind == AttachmentKind.IronSight)
+            {
+                y = opticY + 0.024f;
+                b.Box(new Vector3(0, opticY + 0.004f, opticZ), new Vector3(0.018f, 0.012f, 0.024f), black, 0.5f);
+                b.Ring(new Vector3(0, y, opticZ), 0.0075f, 0.0115f, 0.006f, black, 0.4f);
+                float baseY = Mathf.Min(muzzleY + 0.008f, y - 0.012f);
+                b.Box(new Vector3(0, (baseY + y - 0.006f) * 0.5f, frontZ), new Vector3(0.012f, y - 0.006f - baseY, 0.012f), black, 0.5f);
+                b.Box(new Vector3(0, y - 0.004f, frontZ), new Vector3(0.0026f, 0.008f, 0.003f), black, 0.15f);
+                for (int s = -1; s <= 1; s += 2)
+                    b.Box(new Vector3(s * 0.012f, y - 0.002f, frontZ), new Vector3(0.0025f, 0.018f, 0.01f), black, 0.3f);
+                return y;
+            }
+            if (zoom > 1f)
+            {
+                // 배율 조준경: 배율이 높을수록 길고 앞알이 굵다
+                float big = Mathf.Clamp01(Mathf.Log(zoom, 2f) / 4f);
+                float len = Mathf.Lerp(0.05f, 0.17f, big), front = Mathf.Lerp(0.038f, 0.056f, big);
+                b.Box(new Vector3(0, opticY + 0.006f, opticZ), new Vector3(0.02f, 0.012f, len * 0.75f), black, 0.5f);
+                b.Tube(new Vector3(0, y, opticZ), 0.032f, len, black);
+                b.Tube(new Vector3(0, y, opticZ + len * 0.5f + 0.015f), front, 0.04f, black);
+                b.Tube(new Vector3(0, y, opticZ - len * 0.5f - 0.012f), 0.04f, 0.035f, black);
+                b.Tube(new Vector3(0, y, opticZ + len * 0.5f + 0.036f), front * 0.82f, 0.004f, new Color(0.35f, 0.55f, 0.8f), 0f);   // 앞 유리
+                b.Box(new Vector3(0, y + 0.02f, opticZ), new Vector3(0.012f, 0.012f, 0.016f), black, 0.4f);                           // 조절 손잡이
+                if (zoom >= 8f) b.Box(new Vector3(0.02f, y, opticZ), new Vector3(0.012f, 0.012f, 0.016f), black, 0.4f);
+                return y;
+            }
+            if (st.Kind == AttachmentKind.Holo)
+            {
+                // 홀로그램: 넓은 몸통 위에 네모난 창틀
+                b.Box(new Vector3(0, opticY + 0.006f, opticZ), new Vector3(0.036f, 0.014f, 0.075f), black, 0.6f);
+                for (int s = -1; s <= 1; s += 2)
+                    b.Box(new Vector3(s * 0.0205f, y, opticZ + 0.012f), new Vector3(0.004f, 0.036f, 0.03f), black, 0.4f);
+                b.Box(new Vector3(0, y + 0.0185f, opticZ + 0.012f), new Vector3(0.045f, 0.004f, 0.034f), black, 0.4f);
+                return y;
+            }
+            // 레드닷: 받침 위의 짧고 뚫린 둥근 통
+            b.Box(new Vector3(0, opticY + 0.005f, opticZ), new Vector3(0.02f, 0.014f, 0.036f), black, 0.5f);
+            b.Ring(new Vector3(0, y, opticZ), 0.0155f, 0.0185f, 0.04f, black, 0.4f);
+            return y;
+        }
+
+        /// <summary>총에 본디 달린 가늠자: 뒤는 홈 파인 가늠자, 앞은 가늠쇠 하나.</summary>
+        static void NotchSight(GunBuilder b, Color black, float muzzleY, float opticY, float opticZ, float frontZ, float y)
+        {
+            b.Box(new Vector3(0, opticY + 0.003f, opticZ), new Vector3(0.024f, 0.016f, 0.008f), black, 0.3f);
+            for (int s = -1; s <= 1; s += 2)
+                b.Box(new Vector3(s * 0.0085f, y - 0.005f, opticZ), new Vector3(0.007f, 0.011f, 0.006f), black, 0.2f);
+            float baseY = Mathf.Min(muzzleY + 0.006f, y - 0.01f);
+            b.Box(new Vector3(0, (baseY + y) * 0.5f, frontZ), new Vector3(0.004f, y - baseY, 0.008f), black, 0.2f);
+        }
 
         static void TriggerGuard(GunBuilder b, Color c, float z, float y)
         {
@@ -561,6 +627,38 @@ namespace Dollcov.Game
                     {
                         if (cap == 0) { t.Add(ci); t.Add(ci + 1 + i); t.Add(ci + 2 + i); }
                         else { t.Add(ci); t.Add(ci + 2 + i); t.Add(ci + 1 + i); }
+                    }
+                }
+            }
+
+            /// <summary>앞(+z)으로 뚫린 고리. ri 안쪽 반지름, ro 바깥 반지름, depth 앞뒤 길이.</summary>
+            public void Ring(Vector3 c, float ri, float ro, float depth, Color col, float outline = 1f)
+            {
+                const int S = 16;
+                var t = Tris(col);
+                col.a = outline;
+                float hz = depth * 0.5f;
+                // 바깥 면, 안쪽 면, 앞면, 뒷면
+                for (int f = 0; f < 4; f++)
+                {
+                    int b0 = m_V.Count;
+                    for (int i = 0; i <= S; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / S;
+                        var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                        Vector3 p0, p1, n;
+                        if (f == 0) { p0 = d * ro + Vector3.back * hz; p1 = d * ro + Vector3.forward * hz; n = d; }
+                        else if (f == 1) { p0 = d * ri + Vector3.forward * hz; p1 = d * ri + Vector3.back * hz; n = -d; }
+                        else if (f == 2) { p0 = d * ro + Vector3.forward * hz; p1 = d * ri + Vector3.forward * hz; n = Vector3.forward; }
+                        else { p0 = d * ri + Vector3.back * hz; p1 = d * ro + Vector3.back * hz; n = Vector3.back; }
+                        m_V.Add(c + p0); m_N.Add(n); m_C.Add(col);
+                        m_V.Add(c + p1); m_N.Add(n); m_C.Add(col);
+                    }
+                    for (int i = 0; i < S; i++)
+                    {
+                        int a = b0 + i * 2;
+                        t.Add(a); t.Add(a + 2); t.Add(a + 1);
+                        t.Add(a + 1); t.Add(a + 2); t.Add(a + 3);
                     }
                 }
             }
