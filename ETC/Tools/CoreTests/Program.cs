@@ -42,6 +42,7 @@ static class Program
         SkillTests();
         SortTests();
         RebuyTests();
+        BugFixTests();
         AchievementTests();
         RepairTests();
         DailyTests();
@@ -502,6 +503,147 @@ static class Program
         Check(r.LastKit.Count == p.LastKit.Count, "장비 목록 저장");
         p.Money = 0;
         Check(!Rebuy.Execute(p, Rebuy.Plan(p, traders)), "돈 부족 시 안 삼");
+    }
+
+    /// <summary>창고를 묶을 수 없는 1칸 물건으로 가득 채운다.</summary>
+    static void FillStash(PlayerProfile p)
+    {
+        while (p.Stash.TryAdd(ItemDatabase.Create("med_bandage"))) { }
+    }
+
+    /// <summary>예전에 있던 버그가 되살아나지 않는지 본다 (물건 복사·사라짐, 재고 무시, 의료품 낭비).</summary>
+    static void BugFixTests()
+    {
+        // 묶음에 일부만 합쳐지고 실패한 보상·제작·수확은 창고를 그대로 두어야 한다
+        var p = PlayerProfile.CreateNew();
+        p.Stash.Clear();
+        p.Stash.TryAdd(ItemDatabase.Create("thr_flash", 2));
+        FillStash(p);
+        var q = QuestDatabase.All.First(x => x.RewardItems.Exists(kv => kv.Key == "thr_flash" && kv.Value > 1));
+        QuestLogic.StateOf(p, q.Id).Status = QuestStatus.ReadyToClaim;
+        Check(!QuestLogic.Claim(p, q) && p.Stash.CountOf("thr_flash") == 2, "보상 받기 실패 시 창고 그대로 " + p.Stash.CountOf("thr_flash"));
+
+        p = PlayerProfile.CreateNew();
+        p.Stash.Clear();
+        p.StationLevels[(int)StationType.Garden] = 5;
+        HideoutLogic.StartGarden(p);
+        p.Stats.Raids += 1;
+        p.Stash.TryAdd(ItemDatabase.Create("crop_veg", 1));
+        FillStash(p);
+        Check(HideoutLogic.CollectGarden(p) == 0 && p.Stash.CountOf("crop_veg") == 1 && HideoutLogic.GardenPending(p) == 1, "수확 실패 시 창고 그대로 " + p.Stash.CountOf("crop_veg"));
+
+        p = PlayerProfile.CreateNew();
+        p.Stash.Clear();
+        var rc = new Recipe { Station = StationType.Workbench, WorkbenchLevel = 0, OutputId = "ammo_9", OutputCount = 60 };
+        p.Stash.TryAdd(ItemDatabase.Create("ammo_9", 50));
+        FillStash(p);
+        Check(HideoutLogic.Craft(p, rc) == HideoutLogic.Result.NoSpace && p.Stash.CountOf("ammo_9") == 50, "제작 실패 시 창고 그대로 " + p.Stash.CountOf("ammo_9"));
+
+        // 한 묶음보다 큰 탄창
+        var mg = ItemDatabase.Create("wpn_mg_t3");
+        mg.LoadedAmmo = mg.Weapon.MagazineSize;
+        int all = mg.LoadedAmmo, taken = 0;
+        for (var a = AmmoLogic.Unload(mg); a != null; a = AmmoLogic.Unload(mg)) taken += a.Count;
+        Check(all > 60 && taken == all, "큰 탄창의 탄 빼기 " + taken + "/" + all);
+
+        // 자리가 모자라면 못 옮긴 탄은 총에 남는다 (늘지도 줄지도 않음)
+        mg.LoadedAmmo = all;
+        var small = new GridInventory(1, 1);
+        string mgAmmo = AmmoLogic.LoadedId(mg);
+        small.TryAdd(ItemDatabase.Create(mgAmmo, 10));
+        Check(!AmmoLogic.UnloadInto(mg, small.TryAdd) && small.CountOf(mgAmmo) + mg.LoadedAmmo == all + 10, "자리 모자랄 때 탄 보존 " + mg.LoadedAmmo);
+        Check(AmmoLogic.UnloadInto(mg, new GridInventory(5, 5).TryAdd) && mg.LoadedAmmo == 0, "자리가 있으면 탄을 모두 옮김");
+
+        // 부착물을 떼려다 되돌리면 탄창의 탄도 돌아온다
+        var smg = ItemDatabase.Create("wpn_smg_t2");
+        smg.Attach(ItemDatabase.Create("att_mag"));
+        smg.LoadedAmmo = smg.Weapon.MagazineSize;
+        int full = smg.LoadedAmmo;
+        var magSlot = smg.SlotOfAttachment(smg.Attachments.First(x => x != null)).Value;
+        var mag = smg.Detach(magSlot);
+        Check(smg.LoadedAmmo < full, "큰 탄창을 떼면 탄이 넘침");
+        smg.AttachAt(mag, magSlot);
+        smg.RestoreOverflow();
+        Check(smg.LoadedAmmo == full && smg.OverflowAmmo == 0, "되돌리면 탄 복구");
+
+        // 우두머리 전리품: 구석에 먼저 두어도 큰 총이 들어간다
+        LootTable.GridSize(ContainerKind.EnemyBody, out int bw, out int bh);
+        foreach (var wd in ItemDatabase.All.Where(d => d.Weapon != null))
+        {
+            var corpse = new GridInventory(bw, bh);
+            bool put = LootTable.PlaceInCorner(corpse, ItemDatabase.Create("val_crown"));
+            for (int i = 0; i < 2; i++) put &= LootTable.PlaceInCorner(corpse, ItemDatabase.Create("val_core"));
+            Check(put && corpse.CountOf("val_core") == 2 && corpse.TryAdd(new ItemInstance(wd)), "우두머리 잔해에 왕관·동력핵·총 " + wd.Id);
+        }
+
+        // 묶음 음식은 하나씩 먹는다
+        var h = new HealthModel { Energy = 10, Hydration = 10 };
+        var veg = ItemDatabase.Create("crop_veg", 5);
+        Check(!MedicalLogic.Apply(h, veg) && veg.Count == 4, "묶음 음식 하나만 먹음 " + veg.Count);
+        for (int i = 0; i < 3; i++) MedicalLogic.Apply(h, veg);
+        Check(veg.Count == 1 && MedicalLogic.Apply(h, veg), "마지막 하나를 먹으면 다 씀");
+
+        // 파괴된 부위뿐이면 부목·구급상자는 소용없다
+        h = new HealthModel();
+        h[BodyPartType.LeftArm].Current = 0;
+        h[BodyPartType.LeftArm].Fractured = true;
+        Check(!MedicalLogic.IsUseful(h, ItemDatabase.Create("med_splint"), out _), "파괴된 팔에는 부목 불가");
+        Check(!MedicalLogic.IsUseful(h, ItemDatabase.Create("med_kit"), out _), "파괴된 팔만 있으면 구급상자 불가");
+        h[BodyPartType.RightArm].Fractured = true;
+        h[BodyPartType.RightArm].Current -= 10;
+        Check(MedicalLogic.IsUseful(h, ItemDatabase.Create("med_splint"), out _) && MedicalLogic.IsUseful(h, ItemDatabase.Create("med_kit"), out _), "성한 부위에는 부목·구급상자 사용");
+
+        // 다시 사기: 재고를 넘지 않고, 산 만큼 재고가 준다
+        p = PlayerProfile.CreateNew();
+        p.Loadout.LoseOnDeath();
+        p.Experience = PlayerProfile.XpForLevel(20);
+        p.Money = 100_000_000;
+        var shop = new Trader { Id = "test_shop" };
+        shop.Offers.Add(new TraderOffer { ItemId = "med_kit", Price = 100, Stock = 2 });
+        var other = new Trader { Id = "test_other" };
+        other.Offers.Add(new TraderOffer { ItemId = "med_kit", Price = 300, Stock = 1 });
+        var shops = new List<Trader> { shop, other };
+        p.LastKit.Clear();
+        p.LastKit.Add(new KitEntry { Id = "med_kit", Count = 5 });
+        int kits = p.Stash.CountOf("med_kit") + p.Loadout.CountCarried("med_kit");
+        var plan = Rebuy.Plan(p, shops);
+        Check(plan.Total == 500 && plan.Missing.Count == 1, "다시 사기는 재고 안에서 " + plan.Total);
+        Check(Rebuy.Execute(p, plan) && p.Stash.CountOf("med_kit") + p.Loadout.CountCarried("med_kit") == kits + 3, "재고만큼만 삼");
+        Check(shop.StockLeft(p, shop.Offers[0]) == 0 && other.StockLeft(p, other.Offers[0]) == 0, "다시 사기도 재고를 줄임");
+        Check(Rebuy.Plan(p, shops).Lines.Count == 0, "품절이면 살 수 없음");
+
+        // 다시 사기: 둘 자리가 없으면 돈을 내지 않는다
+        p = PlayerProfile.CreateNew();
+        p.Loadout.LoseOnDeath();
+        FillStash(p);
+        while (p.Loadout.Pockets.TryAdd(ItemDatabase.Create("med_bandage"))) { }
+        p.LastKit.Clear();
+        p.LastKit.Add(new KitEntry { Id = "med_kit", Count = 1 });
+        p.Money = 1000;
+        Check(!Rebuy.Execute(p, Rebuy.Plan(p, shops)) && p.Money == 1000 && shop.StockLeft(p, shop.Offers[0]) == 2, "둘 자리가 없으면 안 삼 " + p.Money);
+
+        // 좋아하는 선물은 가방 안이 아니라 창고에 바로 놓인 것에서 고른다
+        p = PlayerProfile.CreateNew();
+        p.Stash.Clear();
+        var mate = CompanionDatabase.All.First(c => c.LikedGifts.Count > 0);
+        var bag = ItemDatabase.Create("bag_tactical");
+        bag.Contents.TryAdd(ItemDatabase.Create(mate.LikedGifts[0]));
+        p.Stash.TryAdd(bag);
+        Check(CompanionLogic.FindLikedGift(p, mate) == null, "가방 속 물건은 선물로 고르지 않음");
+        var gift = ItemDatabase.Create(mate.LikedGifts[0]);
+        p.Stash.TryAdd(gift);
+        Check(CompanionLogic.FindLikedGift(p, mate) == gift, "창고에 놓인 선물을 고름");
+
+        // 보험: 총은 안 들고 부착물만 들었어도 돌려받을 수 있다
+        p = PlayerProfile.CreateNew();
+        var g = p.Loadout.Get(EquipSlot.Primary2);
+        var comp = ItemDatabase.Create("att_comp");
+        g.Attach(comp);
+        comp.Insured = true;
+        Check(Insurance.InsuredCarried(p.Loadout).Contains(comp), "부착물만 든 보험");
+        g.Insured = true;
+        var ins = Insurance.InsuredCarried(p.Loadout);
+        Check(ins.Contains(g) && !ins.Contains(comp), "총이 보험이면 부착물은 총과 함께 (두 번 돌려주지 않음)");
     }
 
     static void AchievementTests()
