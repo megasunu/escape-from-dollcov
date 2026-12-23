@@ -203,6 +203,16 @@ namespace Dollcov.Core.Items
         /// <summary>탄창이 작아졌으면 넘치는 탄 수를 돌려준다 (ClampAmmo 후 확인용).</summary>
         public int OverflowAmmo;
 
+        /// <summary>부착물을 원래대로 되돌렸을 때, 넘쳐 빠졌던 탄을 탄창에 다시 넣는다.</summary>
+        public void RestoreOverflow()
+        {
+            var w = Weapon;
+            if (w == null || OverflowAmmo <= 0) return;
+            int n = Math.Min(OverflowAmmo, Math.Max(0, w.MagazineSize - LoadedAmmo));
+            LoadedAmmo += n;
+            OverflowAmmo -= n;
+        }
+
         void ClampAmmo()
         {
             var w = Weapon;

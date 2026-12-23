@@ -986,10 +986,8 @@ namespace Dollcov.Game
             if (switching)
             {
                 // 들어 있던 탄을 빼서 가방에 넣는다 (자리가 없으면 바꾸지 않는다)
-                var old = AmmoLogic.Unload(gun.Item);
-                if (old != null && !Loadout.TryAddCarried(old))
+                if (!AmmoLogic.UnloadInto(gun.Item, Loadout.TryAddCarried))
                 {
-                    gun.Item.LoadedAmmo = old.Count;
                     Notice.Show("빼낸 탄을 넣을 자리가 없습니다", new Color(1f, 0.6f, 0.4f));
                     return false;
                 }

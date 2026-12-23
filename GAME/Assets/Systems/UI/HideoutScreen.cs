@@ -458,19 +458,14 @@ namespace Dollcov.Game
 
         void Unload(ItemInstance gun)
         {
-            int n = gun.LoadedAmmo;
-            var ammo = AmmoLogic.Unload(gun);
-            if (ammo == null) return;
-            if (!P.Stash.TryAdd(ammo)) { gun.LoadedAmmo = n; Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); }
+            if (!AmmoLogic.UnloadInto(gun, P.Stash.TryAdd)) Notice.Show("창고 자리가 부족합니다", UiStyle.Warn);
         }
 
         void Load(ItemInstance gun, string ammoId)
         {
             if (ammoId != AmmoLogic.LoadedId(gun) && gun.LoadedAmmo > 0)
             {
-                int n = gun.LoadedAmmo;
-                var old = AmmoLogic.Unload(gun);
-                if (!P.Stash.TryAdd(old) && !P.Loadout.TryAddCarried(old)) { gun.LoadedAmmo = n; Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); return; }
+                if (!AmmoLogic.UnloadInto(gun, x => P.Stash.TryAdd(x) || P.Loadout.TryAddCarried(x))) { Notice.Show("창고 자리가 부족합니다", UiStyle.Warn); return; }
             }
             AmmoLogic.SwapOut(gun, ammoId);
             int need = gun.Weapon.MagazineSize - gun.LoadedAmmo;
@@ -1328,6 +1323,7 @@ namespace Dollcov.Game
             {
                 if (m_RebuyPlan == null || Time.unscaledTime > m_RebuyPlanAt + 1f)
                 {
+                    Trader.Restock(P, GameFlow.NowUnix);
                     m_RebuyPlan = Rebuy.Plan(P, Flow.Traders);
                     m_RebuyPlanAt = Time.unscaledTime;
                 }

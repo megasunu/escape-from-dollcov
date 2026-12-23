@@ -266,12 +266,10 @@ namespace Dollcov.Game
         void UnloadWeapon(ItemInstance gun)
         {
             int before = gun.LoadedAmmo;
-            var ammo = AmmoLogic.Unload(gun);
-            if (ammo == null) return;
+            if (before <= 0) return;
             if (Player != null && Player.CurrentGun != null && Player.CurrentGun.Item == gun) Player.CurrentGun.CancelReload();
-            if (!Profile.Loadout.TryAddCarried(ammo) && !(m_Looting != null && m_Looting.Grid.TryAdd(ammo)))
-                DropToGround(ammo);
-            Notice.Show("탄 " + before + "발을 뺐습니다");
+            AmmoLogic.UnloadInto(gun, ammo => Profile.Loadout.TryAddCarried(ammo) || (m_Looting != null && m_Looting.Grid.TryAdd(ammo)) || DropToGround(ammo));
+            Notice.Show("탄 " + (before - gun.LoadedAmmo) + "발을 뺐습니다");
         }
 
         void Discard(ItemInstance it)

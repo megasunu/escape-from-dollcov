@@ -53,6 +53,7 @@ namespace Dollcov.Core.Items
 
         /// <summary>
         /// 다른 종류로 바꿔 넣기 전에 들어 있던 탄을 뺀다. 빼낸 탄 묶음을 돌려준다 (없으면 null).
+        /// 한 묶음까지만 돌려주므로, 탄을 잃으면 안 되는 곳은 UnloadInto 로 먼저 비운다.
         /// </summary>
         public static ItemInstance SwapOut(ItemInstance gun, string newId)
         {
@@ -68,13 +69,28 @@ namespace Dollcov.Core.Items
             return old;
         }
 
-        /// <summary>장전된 탄을 모두 빼서 묶음으로 돌려준다.</summary>
+        /// <summary>장전된 탄을 한 묶음까지 빼서 돌려준다 (비었으면 null). 탄창이 한 묶음보다 크면 남은 탄은 총에 그대로 있다.</summary>
         public static ItemInstance Unload(ItemInstance gun)
         {
             if (gun.LoadedAmmo <= 0) return null;
             var ammo = ItemDatabase.Create(LoadedId(gun), gun.LoadedAmmo);
-            gun.LoadedAmmo = 0;
+            gun.LoadedAmmo -= ammo.Count;
             return ammo;
+        }
+
+        /// <summary>
+        /// 장전된 탄을 묶음으로 나눠 모두 place 로 옮긴다. 자리가 모자라면 못 옮긴 만큼만 총에 남기고 false.
+        /// </summary>
+        public static bool UnloadInto(ItemInstance gun, Func<ItemInstance, bool> place)
+        {
+            while (gun.LoadedAmmo > 0)
+            {
+                var ammo = Unload(gun);
+                if (place(ammo)) continue;
+                gun.LoadedAmmo += ammo.Count; // 일부만 합쳐졌으면 Count 에는 남은 수만 있다
+                return false;
+            }
+            return true;
         }
 
         /// <summary>다음 종류의 탄 (돌려 고르기용). 가진 것 중에서 고른다.</summary>

@@ -60,6 +60,8 @@ namespace Dollcov.Game
         {
             m_Hover = null;
             m_DropHandled = false;
+            // 끄는 사이에 다 써서 사라진 물건(재장전에 쓴 탄, 다 쓴 의료품)이면 놓을 수 없게 끌기를 그만둔다
+            if (m_Drag != null && m_Drag.Owner == null && Loadout?.SlotOf(m_Drag) == null) m_Drag = null;
         }
 
         // ── 격자 ────────────────────────────────
@@ -233,6 +235,7 @@ namespace Dollcov.Game
                 if (!placed)
                 {
                     gun.Attach(old);
+                    gun.RestoreOverflow();
                     if (fromSlot.HasValue) Loadout.Equip(fromSlot.Value, att);
                     else if (fromGrid != null && !fromGrid.TryPlace(att, fx, fy, frot)) fromGrid.TryAdd(att);
                     Notice.Show("원래 부착물을 둘 자리가 없습니다", UiStyle.Warn);
@@ -261,9 +264,15 @@ namespace Dollcov.Game
         public static void ReturnOverflowAmmo(ItemInstance gun, Func<ItemInstance, bool> place)
         {
             if (gun.OverflowAmmo <= 0) return;
-            var ammo = ItemDatabase.Create(AmmoLogic.LoadedId(gun), gun.OverflowAmmo);
-            gun.OverflowAmmo = 0;
-            if (place == null || !place(ammo)) Notice.Show("빠진 탄을 둘 자리가 없어 버렸습니다", UiStyle.Warn);
+            bool lost = false;
+            while (gun.OverflowAmmo > 0)
+            {
+                // 한 묶음보다 많이 빠졌으면 나눠서 돌려준다
+                var ammo = ItemDatabase.Create(AmmoLogic.LoadedId(gun), gun.OverflowAmmo);
+                gun.OverflowAmmo -= ammo.Count;
+                if (place == null || !place(ammo)) lost = true;
+            }
+            if (lost) Notice.Show("빠진 탄을 둘 자리가 없어 버렸습니다", UiStyle.Warn);
         }
 
         /// <summary>우클릭 메뉴에 "부착물 떼기" 항목을 더한다. 자리 이름도 함께 적는다.</summary>
@@ -284,6 +293,7 @@ namespace Dollcov.Game
                     if (place == null || !place(off))
                     {
                         gun.AttachAt(off, s);
+                        gun.RestoreOverflow();
                         Notice.Show("둘 자리가 없습니다", UiStyle.Warn);
                         return;
                     }
