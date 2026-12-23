@@ -144,7 +144,7 @@ namespace Dollcov.Game
                     return new HouseLook
                     {
                         Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.84f, 0.79f, 0.7f), Band = new Color(0.5f, 0.47f, 0.42f), BandH = 0.7f, Trim = new Color(0.58f, 0.52f, 0.44f), Frame = new Color(0.34f, 0.26f, 0.2f), Windows = 2 },
-                        Roof = Tile(new Color(0.27f, 0.31f, 0.4f)), FloorSurf = Surf.Wood, Floor = new Color(0.5f, 0.38f, 0.28f),
+                        Roof = Tile(new Color(0.27f, 0.31f, 0.4f)), FloorSurf = Surf.Concrete, Floor = new Color(0.68f, 0.66f, 0.6f),
                     };
                 default:
                     return new HouseLook
