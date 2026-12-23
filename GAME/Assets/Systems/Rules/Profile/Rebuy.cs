@@ -68,35 +68,54 @@ namespace Dollcov.Core.Profile
             public long Total;
         }
 
-        /// <summary>살 수 있는 가장 싼 상품으로 계획을 세운다.</summary>
+        /// <summary>살 수 있는 가장 싼 상품으로 계획을 세운다. 재고가 모자라면 다음으로 싼 상품으로 채우고, 그래도 모자란 것은 Missing 에 적는다.</summary>
         public static PlanResult Plan(PlayerProfile p, IList<Trader> traders)
         {
             var res = new PlanResult();
+            var planned = new Dictionary<TraderOffer, int>();
+            int LeftOf(Trader t, TraderOffer o)
+            {
+                int left = t.StockLeft(p, o);
+                return left == int.MaxValue || !planned.TryGetValue(o, out int n) ? left : left - n;
+            }
             foreach (var e in p.LastKit)
             {
-                Trader bestT = null;
-                TraderOffer best = null;
-                foreach (var t in traders)
+                int need = e.Count;
+                while (need > 0)
                 {
-                    int ll = t.LoyaltyOf(p);
-                    foreach (var o in t.Offers)
+                    Trader bestT = null;
+                    TraderOffer best = null;
+                    foreach (var t in traders)
                     {
-                        if (o.ItemId != e.Id || p.Level < o.RequiredLevel || ll < o.RequiredLoyalty) continue;
-                        double unit = o.Price / (double)o.Count;
-                        if (best == null || unit < best.Price / (double)best.Count) { best = o; bestT = t; }
+                        int ll = t.LoyaltyOf(p);
+                        foreach (var o in t.Offers)
+                        {
+                            if (o.ItemId != e.Id || p.Level < o.RequiredLevel || ll < o.RequiredLoyalty || LeftOf(t, o) <= 0) continue;
+                            double unit = o.Price / (double)o.Count;
+                            if (best == null || unit < best.Price / (double)best.Count) { best = o; bestT = t; }
+                        }
                     }
+                    if (best == null)
+                    {
+                        string name = ItemDatabase.Get(e.Id)?.Name ?? e.Id;
+                        res.Missing.Add(need < e.Count ? name + " " + need + "개" : name);
+                        break;
+                    }
+                    int times = Math.Min((int)Math.Ceiling(need / (double)best.Count), LeftOf(bestT, best));
+                    var line = new Line { Entry = e, Trader = bestT, Offer = best, Times = times };
+                    res.Lines.Add(line);
+                    res.Total += line.Cost;
+                    planned.TryGetValue(best, out int before);
+                    planned[best] = before + times;
+                    need -= times * best.Count;
                 }
-                if (best == null) { res.Missing.Add(ItemDatabase.Get(e.Id)?.Name ?? e.Id); continue; }
-                int times = (int)Math.Ceiling(e.Count / (double)best.Count);
-                var line = new Line { Entry = e, Trader = bestT, Offer = best, Times = times };
-                res.Lines.Add(line);
-                res.Total += line.Cost;
             }
             return res;
         }
 
         /// <summary>
         /// 계획대로 사서 장착한다. 칸이 차 있으면 창고로 보낸다. 돈이 모자라면 아무것도 사지 않고 false.
+        /// 창고에도 둘 자리가 없는 것은 사지 않고(돈도 내지 않고) Missing 에 적는다. 하나도 못 샀으면 false.
         /// </summary>
         public static bool Execute(PlayerProfile p, PlanResult plan)
         {
@@ -105,19 +124,17 @@ namespace Dollcov.Core.Profile
             // 장비 칸 먼저 (배낭이 있어야 안에 넣을 수 있다)
             var ordered = new List<Line>(plan.Lines);
             ordered.Sort((a, b) => Rank(a.Entry).CompareTo(Rank(b.Entry)));
+            bool any = false;
             foreach (var l in ordered)
             {
-                long cost = l.Cost;
-                p.Money -= cost;
-                p.TraderSpent[l.Trader.Id ?? ""] = l.Trader.SpentBy(p) + cost;
-                int total = l.Offer.Count * l.Times;
                 var e = l.Entry;
+                int bought = 0;
                 if (e.Slot >= 0 && e.Slot < Loadout.SlotCount)
                 {
                     var it = ItemDatabase.Create(e.Id);
                     var slot = (EquipSlot)e.Slot;
-                    if (lo.Get(slot) == null && Loadout.Accepts(slot, it.Def)) lo.Equip(slot, it);
-                    else p.Stash.TryAdd(it);
+                    if (lo.Get(slot) == null && Loadout.Accepts(slot, it.Def)) { lo.Equip(slot, it); bought = 1; }
+                    else if (p.Stash.TryAdd(it)) bought = 1;
                 }
                 else if (e.AttachTo >= 0)
                 {
@@ -132,23 +149,30 @@ namespace Dollcov.Core.Profile
                         var f = WeaponRules.FindSlot(gun, att, out _);
                         if (f.HasValue && gun.GetAttachment(f.Value) == null) slot = f;
                     }
-                    if (slot.HasValue) gun.AttachAt(att, slot.Value);
-                    else p.Stash.TryAdd(att);
+                    if (slot.HasValue) { gun.AttachAt(att, slot.Value); bought = 1; }
+                    else if (p.Stash.TryAdd(att)) bought = 1;
                 }
                 else
                 {
-                    var def = ItemDatabase.Get(e.Id);
-                    int left = total;
-                    while (left > 0)
+                    // 상품 묶음 하나씩, 통째로 들어갈 곳이 있을 때만 산다
+                    while (bought < l.Times)
                     {
-                        int n = Math.Min(left, Math.Max(1, def.MaxStack));
-                        left -= n;
-                        var it = ItemDatabase.Create(e.Id, n);
+                        var it = ItemDatabase.Create(e.Id, l.Offer.Count);
+                        bool fits = lo.Pockets.CanFit(it) || (lo.BackpackGrid != null && lo.BackpackGrid.CanFit(it)) || p.Stash.CanFit(it);
+                        if (!fits) break;
                         if (!lo.TryAddCarried(it)) p.Stash.TryAdd(it);
+                        bought++;
                     }
                 }
+                if (bought < l.Times) plan.Missing.Add((ItemDatabase.Get(e.Id)?.Name ?? e.Id) + " (둘 자리 없음)");
+                if (bought == 0) continue;
+                any = true;
+                long cost = (long)l.Offer.Price * bought;
+                p.Money -= cost;
+                p.TraderSpent[l.Trader.Id ?? ""] = l.Trader.SpentBy(p) + cost;
+                l.Trader.TakeStock(p, l.Offer, bought);
             }
-            return true;
+            return any;
         }
 
         /// <summary>장비 칸 → 부착물(자리 순서: 총열 덮개가 부착물 1~4보다 먼저) → 주머니·배낭.</summary>

@@ -79,6 +79,14 @@ namespace Dollcov.Core.Profile
             return System.Math.Max(0, o.Stock - bought);
         }
 
+        /// <summary>산 만큼 재고를 줄인다.</summary>
+        public void TakeStock(PlayerProfile p, TraderOffer o, int times = 1)
+        {
+            if (o.Stock <= 0) return;
+            p.StockBought.TryGetValue(StockKey(o), out int b);
+            p.StockBought[StockKey(o)] = b + times;
+        }
+
         /// <summary>등록된 모든 상인 (목록은 Data/Traders 에 있다).</summary>
         public static List<Trader> CreateAll() => new List<Trader>(TraderDatabase.All);
 
@@ -121,11 +129,7 @@ namespace Dollcov.Core.Profile
             if (item == null) return BuyResult.NoSpace;
             // 일부만 기존 묶음에 합쳐지고 실패하면 돈을 내지 않고 물건을 얻게 되므로, 통째로 들어갈 때만 산다
             if (!profile.Stash.CanFit(item) || !profile.Stash.TryAdd(item)) return BuyResult.NoSpace;
-            if (offer.Stock > 0)
-            {
-                profile.StockBought.TryGetValue(StockKey(offer), out int b);
-                profile.StockBought[StockKey(offer)] = b + 1;
-            }
+            TakeStock(profile, offer);
             profile.Money -= offer.Price;
             profile.TraderSpent[Id ?? ""] = SpentBy(profile) + offer.Price;
             return BuyResult.Ok;

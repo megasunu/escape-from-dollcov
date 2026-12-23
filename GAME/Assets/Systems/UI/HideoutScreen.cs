@@ -1339,6 +1339,7 @@ namespace Dollcov.Game
                         Sfx.Play2D(Sfx.Pickup);
                         Flow.SaveNow();
                     }
+                    else Notice.Show(plan.Lines.Count == 0 ? "지금 살 수 있는 것이 없습니다" : "둘 자리가 없습니다", UiStyle.Warn);
                     m_RebuyPlan = null;
                 }
             }
