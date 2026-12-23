@@ -120,6 +120,16 @@ namespace Dollcov.Core.Health
         {
             get { foreach (var p in Parts) if (p.Fractured) return true; return false; }
         }
+        /// <summary>부목으로 고칠 수 있는 골절 (파괴된 부위는 수술이 먼저).</summary>
+        public bool HasFixableFracture
+        {
+            get { foreach (var p in Parts) if (p.Fractured && !p.Destroyed) return true; return false; }
+        }
+        /// <summary>치료로 채울 수 있는 체력 (파괴된 부위 제외).</summary>
+        public float Healable
+        {
+            get { float s = 0; foreach (var p in Parts) if (!p.Destroyed) s += Math.Max(0, p.Max - p.Current); return s; }
+        }
         public bool HasDestroyedLimb
         {
             get { foreach (var p in Parts) if (p.IsLimb && p.Destroyed) return true; return false; }

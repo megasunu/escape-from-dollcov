@@ -13,9 +13,9 @@ namespace Dollcov.Core.Health
             if (m == null) { reason = "의료품이 아닙니다."; return false; }
             if (m.StopsHeavyBleeding && h.HasHeavyBleeding) return true;
             if (m.StopsLightBleeding && HasLightBleeding(h)) return true;
-            if (m.FixesFracture && h.HasFracture) return true;
+            if (m.FixesFracture && h.HasFixableFracture) return true;
             if (m.RestoresDestroyed && h.HasDestroyedLimb) return true;
-            if (m.HealPool > 0 && item.Durability > 0 && h.Total < h.TotalMax - 0.5f) return true;
+            if (m.HealPool > 0 && item.Durability > 0 && h.Healable > 0.5f) return true;
             if (m.PainkillerDuration > 0) return true;
             if (m.Energy > 0 && h.Energy < HealthModel.MaxEnergy - 1f) return true;
             if (m.Hydration > 0 && h.Hydration < HealthModel.MaxHydration - 1f) return true;
@@ -54,7 +54,12 @@ namespace Dollcov.Core.Health
                 return item.Durability <= 0.5f;
             }
             item.UsesLeft--;
-            return item.UsesLeft <= 0;
+            if (item.UsesLeft > 0) return false;
+            if (item.Count <= 1) return true;
+            // 묶음이면 하나만 쓰고 나머지는 남긴다
+            item.Count--;
+            item.UsesLeft = m.Uses;
+            return false;
         }
     }
 }
