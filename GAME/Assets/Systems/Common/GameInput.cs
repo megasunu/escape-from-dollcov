@@ -58,8 +58,15 @@ namespace Dollcov.Game
             else { s_Locked = false; Cursor.lockState = CursorLockMode.None; s_RestoreFrame = Time.frameCount + 2; }
         }
 
-        /// <summary>시선 돌리기용 마우스 이동량 (묶여 있어도 들어온다). 한 프레임에 너무 큰 값은 자른다.</summary>
-        public static Vector2 LookDelta => Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")), 40f);
+        /// <summary>시선 돌리기용 마우스 이동량 (묶여 있어도 들어온다). 한 프레임에 수백 화소씩 튄 값은 브라우저가 잘못 보낸 것이라 버린다.</summary>
+        public static Vector2 LookDelta
+        {
+            get
+            {
+                var d = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+                return d.sqrMagnitude > 40f * 40f ? Vector2.zero : d;
+            }
+        }
 
         /// <summary>프레임당 마우스 이동량(화면 좌표).</summary>
         public static Vector2 MouseDelta

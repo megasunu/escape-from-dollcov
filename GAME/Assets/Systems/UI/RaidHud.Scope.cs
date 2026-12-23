@@ -63,7 +63,7 @@ namespace Dollcov.Game
             var saved = GUI.color;
             if (st != null && st.Kind == AttachmentKind.RedDot)
             {
-                Dot(m, 11f, new Color(1f, 0.12f, 0.08f, 1f));
+                Dot(m, 17f, new Color(1f, 0.12f, 0.08f, 1f));
             }
             else if (st != null && st.Kind == AttachmentKind.Holo)
             {
@@ -76,7 +76,7 @@ namespace Dollcov.Game
                 UiStyle.Fill(new Rect(m.x - 1, m.y + 28, 2, 10), c);
                 UiStyle.Fill(new Rect(m.x - 38, m.y - 1, 10, 2), c);
                 UiStyle.Fill(new Rect(m.x + 28, m.y - 1, 10, 2), c);
-                Dot(m, 8f, new Color(1f, 0.16f, 0.1f, 1f));
+                Dot(m, 10f, new Color(1f, 0.16f, 0.1f, 1f));
             }
             // 움직이거나 연사해서 크게 퍼질 때만 옅게 알려 준다
             if (gap > 16f) SpreadTicks(m, gap, Mathf.Clamp01((gap - 16f) / 14f) * 0.45f);

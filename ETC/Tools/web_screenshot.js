@@ -230,13 +230,14 @@ const AIM_STEPS = [
 // 조준경 (scopes): 총과 조준경을 바꿔 가며 정조준 1인칭 화면을 찍는다. 마우스를 묶은 채 돌리기·반동·원래 시점으로 돌아오기도 본다.
 const SCOPES_STEPS = [
   ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
-  ['spawn', 1050, 330, '교전'], ['wait', 1500], ['shot', 'scopes_00_before'],
+  ['shot', 'scopes_00_before'],
 ];
 for (const [n, g] of [['01_none', 'wpn_ar_t2'], ['02_iron', 'wpn_ar_t2,att_iron'], ['03_dot', 'wpn_ar_t2,att_dot'], ['04_holo', 'wpn_smg_t2,att_holo'], ['05_x2', 'wpn_smg_t2,att_scope2'],
   ['06_x4', 'wpn_ar_t2,att_scope'], ['07_x8', 'wpn_sr_t2,att_scope8'], ['08_x16', 'wpn_sr_t2,att_scope16'], ['09_pistol', 'wpn_hg_t2'], ['10_shotgun', 'wpn_sg_t2,att_dot']])
   SCOPES_STEPS.push(['equip', g], ['wait', 700], ['rdown'], ['wait', 3500], ['shot', 'scopes_' + n], ['rup'], ['wait', 1200]);
 SCOPES_STEPS.push(['equip', 'wpn_ar_t2,att_dot'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 3, 250, 'scopes_11_fire'], ['wait', 500], ['shot', 'scopes_12_after_fire'],
-  ['move', 1000, 640], ['move', 1300, 640], ['wait', 800], ['shot', 'scopes_13_turn'], ['rup'], ['wait', 1500], ['shot', 'scopes_14_back']);
+  ['move', 900, 640], ['wait', 300], ['move', 1000, 640], ['wait', 800], ['shot', 'scopes_13_turn'], ['rup'], ['wait', 1500], ['shot', 'scopes_14_back'],
+  ['spawn', 0.6, 0.25, '교전'], ['equip', 'wpn_ar_t2,att_scope2'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 4, 250, 'scopes_15_enemy'], ['rup']);
 
 // 폭발 (boom): 아주 느린 화면에서 폭발을 일으켜 불덩이가 커지고 연기로 바뀌는 모습을 여러 장 찍는다.
 const BOOM_STEPS = [
