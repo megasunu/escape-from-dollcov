@@ -231,13 +231,14 @@ const AIM_STEPS = [
 const SCOPES_STEPS = [
   ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', 293, 731], ['wait', 20000],
   ['shot', 'scopes_00_before'],
+  // 적을 겨눠 맞히기: 주인공은 이때부터 다치지 않는다
+  ['spawn', 0.6, 0.25, '교전'], ['equip', 'wpn_ar_t2,att_scope2'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 4, 250, 'scopes_00_enemy'], ['rup'], ['wait', 1200],
 ];
 for (const [n, g] of [['01_none', 'wpn_ar_t2'], ['02_iron', 'wpn_ar_t2,att_iron'], ['03_dot', 'wpn_ar_t2,att_dot'], ['04_holo', 'wpn_smg_t2,att_holo'], ['05_x2', 'wpn_smg_t2,att_scope2'],
   ['06_x4', 'wpn_ar_t2,att_scope'], ['07_x8', 'wpn_sr_t2,att_scope8'], ['08_x16', 'wpn_sr_t2,att_scope16'], ['09_pistol', 'wpn_hg_t2'], ['10_shotgun', 'wpn_sg_t2,att_dot']])
   SCOPES_STEPS.push(['equip', g], ['wait', 700], ['rdown'], ['wait', 3500], ['shot', 'scopes_' + n], ['rup'], ['wait', 1200]);
 SCOPES_STEPS.push(['equip', 'wpn_ar_t2,att_dot'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 3, 250, 'scopes_11_fire'], ['wait', 500], ['shot', 'scopes_12_after_fire'],
-  ['move', 900, 640], ['wait', 300], ['move', 1000, 640], ['wait', 800], ['shot', 'scopes_13_turn'], ['rup'], ['wait', 1500], ['shot', 'scopes_14_back'],
-  ['spawn', 0.6, 0.25, '교전'], ['equip', 'wpn_ar_t2,att_scope2'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 4, 250, 'scopes_15_enemy'], ['rup']);
+  ['move', 900, 640], ['wait', 300], ['move', 1000, 640], ['wait', 800], ['shot', 'scopes_13_turn'], ['rup'], ['wait', 1500], ['shot', 'scopes_14_back']);
 
 // 폭발 (boom): 아주 느린 화면에서 폭발을 일으켜 불덩이가 커지고 연기로 바뀌는 모습을 여러 장 찍는다.
 const BOOM_STEPS = [
