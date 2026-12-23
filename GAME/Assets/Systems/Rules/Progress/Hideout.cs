@@ -199,21 +199,17 @@ namespace Dollcov.Core.Progress
         {
             var c = CanCraft(p, r);
             if (c != Result.Ok) return c;
-            // 묶음 한도에 맞춰 나눠 넣는다. 자리가 모자라면 넣은 것을 되돌린다.
+            // 묶음 한도에 맞춰 나눠 넣는다. 자리가 모자라면 창고는 그대로 둔다.
             var def = ItemDatabase.Get(r.OutputId);
             int left = OutputCount(p, r), stack = System.Math.Max(1, def?.MaxStack ?? 1);
-            var placed = new List<ItemInstance>();
+            var made = new List<ItemInstance>();
             while (left > 0)
             {
                 var item = ItemDatabase.Create(r.OutputId, System.Math.Min(stack, left));
                 left -= item.Count;
-                if (!p.Stash.TryAdd(item))
-                {
-                    foreach (var it in placed) p.Stash.Remove(it);
-                    return Result.NoSpace;
-                }
-                placed.Add(item);
+                made.Add(item);
             }
+            if (!p.Stash.TryAddAll(made)) return Result.NoSpace;
             TakeItems(p, r.Inputs);
             CompanionLogic.OnCrafted(p, r.Station);
             if (!string.IsNullOrEmpty(r.Partner)) CompanionLogic.OnCraftedBy(p, r.Partner);
@@ -288,18 +284,7 @@ namespace Dollcov.Core.Progress
                 var items = new List<ItemInstance>();
                 foreach (var kv in GardenYield(lv, GardenBonus(p)))
                     items.Add(ItemDatabase.Create(kv.Key, kv.Value));
-                var placed = new List<ItemInstance>();
-                bool ok = true;
-                foreach (var it in items)
-                {
-                    if (p.Stash.TryAdd(it)) placed.Add(it);
-                    else { ok = false; break; }
-                }
-                if (!ok)
-                {
-                    foreach (var it in placed) p.Stash.Remove(it);
-                    break;
-                }
+                if (!p.Stash.TryAddAll(items)) break;
                 done++;
             }
             // 거둔 만큼만 시계를 당긴다. 상한에 걸려 버려진 몫은 없앤다.

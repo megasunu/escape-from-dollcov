@@ -133,16 +133,7 @@ namespace Dollcov.Core.Progress
             if (st.Status != QuestStatus.ReadyToClaim) return false;
             var items = new List<ItemInstance>();
             foreach (var kv in q.RewardItems) items.Add(ItemDatabase.Create(kv.Key, kv.Value));
-            var placed = new List<ItemInstance>();
-            foreach (var it in items)
-            {
-                if (!p.Stash.TryAdd(it))
-                {
-                    foreach (var x in placed) x.Owner?.Remove(x);
-                    return false;
-                }
-                placed.Add(it);
-            }
+            if (!p.Stash.TryAddAll(items)) return false;
             p.Money += q.RewardMoney;
             p.AddXp(q.RewardXp);
             st.Status = QuestStatus.Done;

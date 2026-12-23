@@ -137,6 +137,45 @@ namespace Dollcov.Core.Items
             return false;
         }
 
+        /// <summary>
+        /// 새로 만든 물건 여럿을 모두 넣거나, 하나라도 못 넣으면 아무것도 바꾸지 않는다.
+        /// (넣은 물건만 빼서 되돌리면 기존 묶음에 합쳐진 몫이 남아 물건이 불어난다)
+        /// </summary>
+        public bool TryAddAll(IList<ItemInstance> items)
+        {
+            var saved = Snapshot();
+            var counts = new int[items.Count];
+            for (int i = 0; i < counts.Length; i++) counts[i] = items[i].Count;
+            foreach (var it in items)
+            {
+                if (TryAdd(it)) continue;
+                Restore(saved);
+                for (int i = 0; i < counts.Length; i++) items[i].Count = counts[i];
+                return false;
+            }
+            return true;
+        }
+
+        List<(ItemInstance it, int x, int y, bool rot, int count)> Snapshot()
+        {
+            var saved = new List<(ItemInstance it, int x, int y, bool rot, int count)>();
+            foreach (var it in m_Items) saved.Add((it, it.X, it.Y, it.Rotated, it.Count));
+            return saved;
+        }
+
+        void Restore(List<(ItemInstance it, int x, int y, bool rot, int count)> saved)
+        {
+            Clear();
+            foreach (var s in saved)
+            {
+                s.it.Count = s.count;
+                s.it.X = s.x; s.it.Y = s.y; s.it.Rotated = s.rot;
+                s.it.Owner = this;
+                m_Items.Add(s.it);
+            }
+            Revision++;
+        }
+
         public bool Remove(ItemInstance item)
         {
             if (!m_Items.Remove(item)) return false;
@@ -160,8 +199,7 @@ namespace Dollcov.Core.Items
         /// </summary>
         public bool Sort()
         {
-            var saved = new List<(ItemInstance it, int x, int y, bool rot, int count)>();
-            foreach (var it in m_Items) saved.Add((it, it.X, it.Y, it.Rotated, it.Count));
+            var saved = Snapshot();
             var order = new List<ItemInstance>(m_Items);
             order.Sort((a, b) =>
             {
@@ -180,16 +218,7 @@ namespace Dollcov.Core.Items
                 if (!TryAdd(it)) { ok = false; break; }
             }
             if (ok) return true;
-            // 되돌리기
-            Clear();
-            foreach (var s in saved)
-            {
-                s.it.Count = s.count;
-                s.it.X = s.x; s.it.Y = s.y; s.it.Rotated = s.rot;
-                s.it.Owner = this;
-                m_Items.Add(s.it);
-            }
-            Revision++;
+            Restore(saved);
             return false;
         }
 
