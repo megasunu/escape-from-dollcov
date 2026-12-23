@@ -35,13 +35,17 @@ namespace Dollcov.Core.Profile
             return true;
         }
 
-        /// <summary>몸에 지닌 것 중 보험에 든 물건 (배낭 속 포함).</summary>
+        /// <summary>
+        /// 몸에 지닌 것 중 보험에 든 물건 (배낭 속 포함).
+        /// 총이 보험에 들었으면 부착물은 총과 함께 다루고, 총은 안 들고 부착물만 들었으면 부착물을 따로 센다.
+        /// </summary>
         public static List<ItemInstance> InsuredCarried(Loadout lo)
         {
             var list = new List<ItemInstance>();
             void Visit(ItemInstance it)
             {
                 if (it.Insured) list.Add(it);
+                else if (it.Attachments != null) foreach (var a in it.Attachments) if (a != null) Visit(a);
                 if (it.Contents != null) foreach (var x in it.Contents.Items) Visit(x);
             }
             foreach (var s in lo.Slots) if (s != null) Visit(s);

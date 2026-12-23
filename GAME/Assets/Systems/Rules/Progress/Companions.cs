@@ -333,9 +333,13 @@ namespace Dollcov.Core.Progress
             return Result.Ok;
         }
 
-        /// <summary>창고에서 이 동료가 좋아하는 물건 하나 (없으면 null).</summary>
+        /// <summary>창고에 바로 놓인 것 중 이 동료가 좋아하는 물건 하나 (없으면 null). 가방 속 물건은 Gift 가 받지 않으므로 보지 않는다.</summary>
         public static ItemInstance FindLikedGift(PlayerProfile p, CompanionDefinition c)
-            => p.Stash.Find(it => c.LikedGifts.Contains(it.Def.Id) && it.Contents == null);
+        {
+            foreach (var it in p.Stash.Items)
+                if (c.LikedGifts.Contains(it.Def.Id) && it.Contents == null) return it;
+            return null;
+        }
 
         /// <summary>맡은 시설에서 제작하면 조금씩 신뢰도가 오른다 (귀환 한 번에 상한).</summary>
         public static void OnCrafted(PlayerProfile p, StationType t)
