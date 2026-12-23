@@ -12,6 +12,8 @@ namespace Dollcov.Core.Progress
         Port,
         /// <summary>빽빽한 숲 속 오두막들과 가운데 연구소</summary>
         Woods,
+        /// <summary>인형 병원과 별채들 (고정 배치)</summary>
+        Hospital,
     }
 
     public sealed class MapDefinition
@@ -20,6 +22,8 @@ namespace Dollcov.Core.Progress
         public string Name;
         public string Description;
         public MapLayout Layout;
+        /// <summary>고정 배치 설계도. 있으면 Layout 은 겉모습·소리만 정하고 배치는 늘 이 설계도를 따른다.</summary>
+        public MapPlan Plan;
         public bool Night;
         public float DurationMinutes = 20f;
         public int Enemies = 13;

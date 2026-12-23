@@ -32,6 +32,7 @@ namespace Dollcov.Data
             q5.RewardItems.Add(new KeyValuePair<string, int>("arm_head_t1", 1));
             R(q5);
             R(Q("q_survivor", "살아남는 법", "생존 귀환 3회.", QuestGoal.Extract, 3, 25000, 900, "q_cull"));
+            R(Q("q_hospital", "병원 정찰", "폐쇄 인형 병원에서 살아 돌아와. 출발한 곳마다 열리는 탈출구가 정해져 있으니 외워 둬.", QuestGoal.Extract, 1, 30000, 1100, "q_cull", map: "hospital", level: 2));
             var q7 = Q("q_streets", "골목 청소", "주거 구역에서 인형 병사 8기를 쓰러뜨려.", QuestGoal.Kill, 8, 40000, 1500, "q_survivor", map: "residential", level: 3);
             q7.RewardItems.Add(new KeyValuePair<string, int>("thr_frag", 2));
             R(q7);

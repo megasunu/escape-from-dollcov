@@ -2,7 +2,7 @@ using Dollcov.Core.Progress;
 
 namespace Dollcov.Data
 {
-    /// <summary>기본 지도 목록. 지도의 모양은 배치 방식(Layout)에 따라 코드가 만든다.</summary>
+    /// <summary>기본 지도 목록. 지도의 모양은 배치 방식(Layout)에 따라 코드가 만들고, 설계도(Plan)가 있으면 그대로 짓는다.</summary>
     public static class BaseMaps
     {
         static void R(MapDefinition m) => MapDatabase.Register(m);
@@ -14,6 +14,12 @@ namespace Dollcov.Data
                 Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Danger = 2,
                 Description = "버려진 인형 공장과 창고들. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
                 Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20, BossChance = 0.25f,
+            });
+            R(new MapDefinition
+            {
+                Id = "hospital", Name = "폐쇄 인형 병원", Layout = MapLayout.Hospital, Plan = HospitalPlan.Create(), Danger = 2, RequiredLevel = 2,
+                Description = "고장 난 인형을 고치던 병원. 건물과 길이 늘 그대로라 익힐수록 유리하다. 본관 수술실에 정예 인형이 지키는 금고가 있다.",
+                Enemies = 14, Elites = 1, Rushers = 3, Snipers = 1, DurationMinutes = 22, LootRichness = 1.15f, BossChance = 0.35f,
             });
             R(new MapDefinition
             {

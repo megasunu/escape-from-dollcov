@@ -811,6 +811,9 @@ namespace Dollcov.Game
             if (Map.Layout == MapLayout.Factory)
                 foreach (float c in new[] { -23f, 23f })
                     if (Mathf.Abs(p.x - c) < 4f + r || Mathf.Abs(p.z - c) < 4f + r) return true;
+            if (Map.Plan != null)
+                foreach (var road in Map.Plan.Roads)
+                    if (road.Contains(p.x, p.z, r)) return true;
             if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 2.5f + r || Mathf.Abs(p.z - m_PathZ) < 2.5f + r)) return true;
             return false;
         }
@@ -849,7 +852,9 @@ namespace Dollcov.Game
         {
             Physics.SyncTransforms();
             // 비워 둘 자리
-            foreach (var lc in LootContainer.All)
+            // 고정 지도는 상자가 안 나온 자리와 다른 출발점까지 비워, 소품이 늘 같은 자리에 놓이게 한다
+            if (Map.Plan != null) KeepPlanSpots(Map.Plan);
+            else foreach (var lc in LootContainer.All)
                 if (lc != null && lc.transform.IsChildOf(transform)) m_Keep.Add(new Vector3(lc.transform.position.x, lc.transform.position.z, 1.4f));
             foreach (var e in Extractions) m_Keep.Add(new Vector3(e.transform.position.x, e.transform.position.z, e.Radius + 1.5f));
             m_Keep.Add(new Vector3(spawn.x, spawn.z, 4f));
@@ -907,6 +912,9 @@ namespace Dollcov.Game
                             var p = new Vector3(x + D(-1f, 1f), 0, z + D(-1f, 1f));
                             if (Clear(p, 0.6f, Spot.Line)) BuildMastLight(p, D(0, 360));
                         }
+                    break;
+                case MapLayout.Hospital:
+                    if (Map.Plan != null) PlacePlanLamps(Map.Plan);
                     break;
                 case MapLayout.Woods:
                     PoleLine(new Vector3(m_PathX + 3.4f, 0, -70f), Vector3.forward, 140f, 18f);
@@ -1170,7 +1178,7 @@ namespace Dollcov.Game
                 else p = new Vector3(D(-HalfSize + 1, HalfSize - 1), 0, D(-HalfSize + 1, HalfSize - 1));
                 if (Mathf.Abs(p.x) > HalfSize - 0.5f || Mathf.Abs(p.z) > HalfSize - 0.5f) continue;
                 if (InBuilding(p, 0.15f)) continue;
-                if (Map.Layout == MapLayout.Factory && OnRoad(p, 0.1f)) continue;
+                if ((Map.Layout == MapLayout.Factory || Map.Plan != null) && OnRoad(p, 0.1f)) continue;
                 if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 1.6f || Mathf.Abs(p.z - m_PathZ) < 1.6f)) continue;
                 // 몇 포기씩 모여 난다
                 var col = Vary(grass, 0.1f);

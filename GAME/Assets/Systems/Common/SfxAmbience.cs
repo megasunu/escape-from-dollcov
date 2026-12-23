@@ -67,6 +67,15 @@ namespace Dollcov.Game
                     AddEvent("dog", 1, 25f, 60f, 0.32f);
                     AddEvent("leaves", 1, 14f, 30f, 0.32f);
                     break;
+                case MapLayout.Hospital:
+                    // 버려진 병원: 바람 소리 사이로 까마귀와 멀리서 우는 종, 이따금 삐걱대는 쇠
+                    AddBed("wind", night ? 0.35f : 0.42f);
+                    AddBed("breeze", night ? 0.25f : 0.35f);
+                    if (!night) AddEvent("crow", 2, 10f, 26f, 0.4f);
+                    AddEvent("bell", 1, 40f, 90f, 0.3f);
+                    AddEvent("clank", 2, 22f, 48f, 0.28f);
+                    AddEvent("leaves", 1, 12f, 28f, 0.35f);
+                    break;
                 default: // 공장
                     AddBed("wind", night ? 0.35f : 0.48f);
                     AddBed("machine", night ? 0.35f : 0.55f);

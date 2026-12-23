@@ -890,6 +890,12 @@ namespace Dollcov.Game
             UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
             float half = RaidWorld.HalfSize;
             Vector2 ToMap(Vector3 p) => new Vector2(r.x + (p.x + half) / (half * 2) * r.width, r.y + (half - p.z) / (half * 2) * r.height);
+            foreach (var b in World.MapRoads)
+            {
+                var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
+                var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
+                UiStyle.Fill(new Rect(a.x, a.y, c.x - a.x, c.y - a.y), new Color(0.19f, 0.2f, 0.2f));
+            }
             foreach (var b in World.MapRects)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
@@ -898,6 +904,12 @@ namespace Dollcov.Game
                 UiStyle.Fill(rr, new Color(0.5f, 0.48f, 0.44f));
                 UiStyle.Frame(rr, new Color(0, 0, 0, 0.5f));
             }
+            if (World.Map.Plan != null)
+                foreach (var l in World.Map.Plan.Labels)
+                {
+                    var p = ToMap(new Vector3(l.At.X, 0, l.At.Z));
+                    UiStyle.ShadowLabel(new Rect(p.x - 80, p.y - 12, 160, 24), l.Text, UiStyle.Center, Color.white);
+                }
             foreach (var e in World.Extractions)
             {
                 var p = ToMap(e.transform.position);

@@ -1,0 +1,321 @@
+using System.Collections.Generic;
+using Dollcov.Core.Items;
+using Dollcov.Core.Profile;
+using Dollcov.Core.Progress;
+using UnityEngine;
+
+namespace Dollcov.Game
+{
+    /// <summary>고정 지도: 설계도(<see cref="MapPlan"/>)대로 전장을 짓는다. 판마다 달라지는 것은 전리품·보급고·적·출발 자리뿐이다.</summary>
+    public partial class RaidWorld
+    {
+        static Vector3 V(PlanPoint p) => new Vector3(p.X, 0, p.Z);
+
+        /// <summary>설계도대로 짓고 출발 자리를 돌려준다.</summary>
+        Vector3 BuildPlan(MapPlan plan, PlayerProfile profile)
+        {
+            var t = transform;
+            // 나무 크기·차 색처럼 짓는 함수가 뽑는 난수도 늘 같게, 짓는 동안만 고정 난수로 바꾼다
+            var raidRng = m_Rng;
+            m_Rng = new System.Random(plan.LookSeed);
+            BuildPlanRoads(plan);
+            foreach (var b in plan.Buildings) BuildPlanBuilding(b);
+            var items = new GameObject("고정 물건").transform;
+            items.SetParent(t, false);
+            foreach (var i in plan.Items) BuildPlanItem(items, i);
+            foreach (var p in plan.Trees()) BuildTree(V(p));
+            m_Rng = raidRng;
+
+            foreach (var c in plan.Crates)
+                if (Chance(c.Chance))
+                    LootContainer.CreateCrate(t, new Vector3(c.X, plan.Indoors(c.X, c.Z, 0f) ? 0.1f : 0f, c.Z), c.Yaw, c.Kind, m_Rng, c.Richness * Map.LootRichness);
+            if (plan.CacheSpots.Count > 0)
+                Cache = LootContainer.CreateCache(t, V(plan.CacheSpots[RI(0, plan.CacheSpots.Count)]), R(0, 360), m_Rng, 2.2f * Map.LootRichness);
+
+            var spots = new List<PlanPoint>(plan.RescueSpots);
+            Shuffle(spots);
+            int used = 0;
+            foreach (var comp in CompanionLogic.RescuesFor(profile, Map.Id))
+            {
+                if (used >= spots.Count) break;
+                Rescues.Add(LootContainer.CreateRescue(t, V(spots[used++]), R(0, 360), comp.Name, ItemDatabase.Create(comp.RescueItem)));
+            }
+
+            foreach (var p in plan.EnemySpots) m_EnemySpots.Add(V(p));
+            m_EliteSpot = V(plan.EliteSpot);
+
+            var spawn = plan.Spawns[RI(0, plan.Spawns.Count)];
+            foreach (var x in plan.Exits)
+            {
+                var e = ExtractionPoint.Create(t, V(x.At), x.Name);
+                if (x.Toll) e.Cost = Core.Progress.Extraction.TollFor(Map.Danger);
+                e.NoBackpack = x.NoBackpack;
+                e.SetActive(System.Array.IndexOf(spawn.OpenExits, x.Id) >= 0);
+                Extractions.Add(e);
+            }
+            return V(spawn.At);
+        }
+
+        void BuildPlanRoads(MapPlan plan)
+        {
+            var lanes = new MeshBatch();
+            for (int i = 0; i < plan.Roads.Count; i++)
+            {
+                var r = plan.Roads[i];
+                float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
+                var c = new Vector3((r.X0 + r.X1) * 0.5f, 0, (r.Z0 + r.Z1) * 0.5f);
+                var col = r.Asphalt ? m_Look.Asphalt : m_Look.Pier;
+                // 겹치는 길이 깜빡이지 않도록 조금씩 높이를 달리한다
+                Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * (0.008f + i * 0.002f), new Vector3(w, 0.02f, d), col, false, "길"), r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
+                MapRoads.Add(new Rect(r.X0, r.Z0, w, d));
+                // 지도를 가로지르는 큰길에만 가운데 선
+                if (Mathf.Max(w, d) < HalfSize * 1.5f) continue;
+                bool alongX = w > d;
+                float half = Mathf.Max(w, d) * 0.5f;
+                for (float s = -half + 3f; s < half; s += 7f)
+                    lanes.Box(c + new Vector3(alongX ? s : 0, 0.042f, alongX ? 0 : s), alongX ? new Vector3(2.5f, 0.01f, 0.2f) : new Vector3(0.2f, 0.01f, 2.5f), new Color(0.82f, 0.8f, 0.7f));
+            }
+            var go = lanes.Bake(transform, "차선", false);
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
+        }
+
+        void BuildPlanBuilding(PlanBuilding b)
+        {
+            float w = b.X1 - b.X0, d = b.Z1 - b.Z0, h = b.Height;
+            var center = new Vector3((b.X0 + b.X1) * 0.5f, 0, (b.Z0 + b.Z1) * 0.5f);
+            var root = new GameObject(b.Name).transform;
+            root.SetParent(transform, false);
+            root.position = center;
+            var look = PlanLookOf(b.Look);
+            OccupyRect(center, w + 4, d + 4);
+            MapRects.Add(new Rect(b.X0, b.Z0, w, d));
+            m_Buildings.Add(new Vector4(center.x, center.z, w, d));
+            Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), look.Floor, true, "바닥"), look.FloorSurf, look.Floor);
+
+            // 칸막이가 바깥벽과 만나는 곳에는 창을 내지 않는다
+            m_NoWindow.Clear();
+            foreach (var wall in b.Walls)
+                if (!wall.Outer)
+                {
+                    m_NoWindow.Add(wall.AlongX ? new Vector3(wall.From, 0, wall.Line) : new Vector3(wall.Line, 0, wall.From));
+                    m_NoWindow.Add(wall.AlongX ? new Vector3(wall.To, 0, wall.Line) : new Vector3(wall.Line, 0, wall.To));
+                }
+            var inner = look.Wall.Darker(0.96f);
+            foreach (var wall in b.Walls)
+            {
+                Vector3 P(float along, float y = 0f) => wall.AlongX ? new Vector3(along, y, wall.Line) : new Vector3(wall.Line, y, along);
+                var st = wall.Outer ? look.Wall : inner;
+                foreach (var (from, to) in wall.Solids()) Wall(root, P(from), P(to), h, PlanBuilding.WallThickness, st, 0f, wall.Outer);
+                foreach (var door in wall.Doors)
+                {
+                    m_Doors.Add(P(door.At));
+                    Wall(root, P(door.At - door.Width * 0.5f), P(door.At + door.Width * 0.5f), h - 2.5f, PlanBuilding.WallThickness, st, 2.5f);
+                }
+            }
+            m_NoWindow.Clear();
+
+            var roof = MakeRoof(root, center + Vector3.up * (h + 0.15f), new Vector3(w + 0.6f, 0.3f, d + 0.6f), look.Roof, new Color(0.34f, 0.36f, 0.38f));
+            roof.AddComponent<Occluder>();
+            roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
+        }
+
+        HouseLook PlanLookOf(PlanLook look)
+        {
+            var band = Color.Lerp(m_Look.Concrete, Color.black, 0.2f);
+            var steel = new Color(0.3f, 0.33f, 0.36f);
+            var flat = new RoofStyle { Metal = true, Color = new Color(0.47f, 0.51f, 0.52f), Eave = new Color(0.32f, 0.35f, 0.36f), Edge = Color.Lerp(m_Look.Concrete, Color.white, 0.08f) };
+            RoofStyle Tile(Color c) => new RoofStyle { Color = c, Eave = Color.Lerp(c, Color.black, 0.45f), Edge = Color.Lerp(c, Color.black, 0.3f) };
+            switch (look)
+            {
+                case PlanLook.Hospital:
+                    return new HouseLook
+                    {
+                        // 흰 회벽에 옥색 띠
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.82f, 0.85f, 0.82f), Band = new Color(0.38f, 0.56f, 0.53f), BandH = 0.9f, Trim = new Color(0.62f, 0.66f, 0.64f), Frame = steel, Windows = 1 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.66f, 0.7f, 0.67f),
+                    };
+                case PlanLook.Metal:
+                    return new HouseLook
+                    {
+                        Wall = new WallStyle { Surf = Surf.Metal, Body = new Color(0.5f, 0.57f, 0.58f), Band = band, BandH = 0.8f, Trim = new Color(0.34f, 0.38f, 0.39f), Frame = steel, Windows = 2 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.48f, 0.48f, 0.47f),
+                    };
+                case PlanLook.Chapel:
+                    return new HouseLook
+                    {
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.84f, 0.79f, 0.7f), Band = new Color(0.5f, 0.47f, 0.42f), BandH = 0.7f, Trim = new Color(0.58f, 0.52f, 0.44f), Frame = new Color(0.34f, 0.26f, 0.2f), Windows = 2 },
+                        Roof = Tile(new Color(0.27f, 0.31f, 0.4f)), FloorSurf = Surf.Wood, Floor = new Color(0.5f, 0.38f, 0.28f),
+                    };
+                default:
+                    return new HouseLook
+                    {
+                        Wall = new WallStyle { Surf = Surf.Brick, Body = new Color(0.62f, 0.4f, 0.32f), Band = band, Trim = new Color(0.82f, 0.8f, 0.75f), Frame = new Color(0.82f, 0.8f, 0.75f), Windows = 1 },
+                        Roof = Tile(new Color(0.34f, 0.3f, 0.29f)), FloorSurf = Surf.Wood, Floor = new Color(0.55f, 0.43f, 0.33f),
+                    };
+            }
+        }
+
+        static readonly Color s_Linen = new Color(0.82f, 0.84f, 0.82f), s_Steel = new Color(0.56f, 0.6f, 0.62f), s_Timber = new Color(0.45f, 0.33f, 0.23f);
+
+        void BuildPlanItem(Transform root, PlanItem i)
+        {
+            var p = new Vector3(i.X, 0, i.Z);
+            var (w, h, d) = PlanItem.SizeOf(i.Kind);
+            var f = new Fr(p, i.Yaw);
+            switch (i.Kind)
+            {
+                case PlanProp.Car: BuildCar(p, i.Yaw); Placed(p, 2.2f); return;
+                case PlanProp.Barrier: BuildBarrier(p, i.Yaw); Placed(p, 1.2f); return;
+                case PlanProp.Container:
+                {
+                    var col = PickD(new[] { new Color(0.6f, 0.62f, 0.6f), new Color(0.3f, 0.48f, 0.46f), new Color(0.62f, 0.5f, 0.24f) });
+                    Tall(root, f, w, h, d, col, Surf.Metal, "화물 컨테이너");
+                    m_Containers.Add(new Vector4(p.x, 0, p.z, i.Yaw));
+                    return;
+                }
+                // 키 큰 물건은 사람을 가리면 숨도록 따로 만든다
+                case PlanProp.Shelf: Tall(root, f, w, h, d, new Color(0.5f, 0.56f, 0.55f), Surf.Metal, "선반"); return;
+                case PlanProp.Pillar: Tall(root, f, w, h, d, new Color(0.78f, 0.81f, 0.78f), Surf.Plaster, "기둥"); return;
+                case PlanProp.Tank: Tall(root, f, w, h, d, new Color(0.5f, 0.33f, 0.25f), Surf.Metal, "보일러"); return;
+                case PlanProp.Ambulance: BuildAmbulance(root, f); Placed(p, 2.7f); return;
+                case PlanProp.Statue: BuildStatue(root, f); Placed(p, 1.4f); return;
+            }
+
+            // 낮은 물건: 소품 그물에 합친다
+            var surf = i.Kind == PlanProp.Grave ? Surf.Rock : i.Kind == PlanProp.Bench || i.Kind == PlanProp.Desk || i.Kind == PlanProp.Counter ? Surf.Wood : Surf.Metal;
+            m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
+            m_Kit.At(p);
+            switch (i.Kind)
+            {
+                case PlanProp.Bed:
+                    m_Kit.Box(f.W(0, 0.34f, 0), new Vector3(0.96f, 0.1f, 2.06f), f.R, s_Steel * 0.8f, Surf.Metal, 0.4f);
+                    m_Kit.Box(f.W(0, 0.48f, 0), new Vector3(0.9f, 0.18f, 1.96f), f.R, Vary(s_Linen, 0.06f), Surf.Plaster, 0.3f);
+                    m_Kit.Box(f.W(0, 0.6f, 0.74f), new Vector3(0.62f, 0.1f, 0.36f), f.R, s_Linen * 1.08f, Surf.Plaster, 0.2f);
+                    m_Kit.Box(f.W(0, 0.585f, -0.35f), new Vector3(0.94f, 0.05f, 1.1f), f.R * Quaternion.Euler(0, D(-4, 4), 0), PickD(new[] { new Color(0.4f, 0.58f, 0.56f), new Color(0.62f, 0.45f, 0.45f), new Color(0.5f, 0.55f, 0.66f) }), Surf.Plaster, 0.4f);
+                    foreach (float z in new[] { -1.02f, 1.02f }) m_Kit.Box(f.W(0, 0.45f, z), new Vector3(0.96f, 0.9f, 0.05f), f.R, s_Steel, Surf.Metal, 0.4f);
+                    break;
+                case PlanProp.Bench:
+                    m_Kit.Box(f.W(0, 0.45f, 0), new Vector3(w, 0.08f, d), f.R, s_Timber, Surf.Wood);
+                    m_Kit.Box(f.W(0, 0.72f, d * 0.5f - 0.04f), new Vector3(w, 0.4f, 0.07f), f.R, s_Timber * 0.9f, Surf.Wood);
+                    foreach (float x in new[] { -0.95f, 0.95f }) m_Kit.Box(f.W(x, 0.21f, 0), new Vector3(0.1f, 0.42f, d * 0.8f), f.R, s_Timber * 0.75f, Surf.Wood);
+                    break;
+                case PlanProp.Desk:
+                    m_Kit.Box(f.W(0, 0.76f, 0), new Vector3(w, 0.07f, d), f.R, s_Timber * 1.15f, Surf.Wood);
+                    foreach (float x in new[] { -0.55f, 0.55f }) m_Kit.Box(f.W(x, 0.36f, 0), new Vector3(0.42f, 0.72f, d * 0.9f), f.R, s_Timber, Surf.Wood);
+                    m_Kit.Box(f.W(D(-0.3f, 0.3f), 0.81f, 0), new Vector3(0.3f, 0.03f, 0.4f), f.R * Quaternion.Euler(0, D(-30, 30), 0), s_Linen, Surf.Plaster, 0f);
+                    break;
+                case PlanProp.Counter:
+                    m_Kit.Box(f.W(0, 0.5f, 0), new Vector3(w, 1f, d * 0.85f), f.R, new Color(0.38f, 0.54f, 0.51f), Surf.Plaster, 0.6f);
+                    m_Kit.Box(f.W(0, 1.05f, 0), new Vector3(w + 0.1f, 0.09f, d), f.R, s_Timber * 1.2f, Surf.Wood);
+                    break;
+                case PlanProp.OpTable:
+                    m_Kit.Box(f.W(0, 0.4f, 0), new Vector3(0.45f, 0.8f, 0.7f), f.R, s_Steel * 0.75f, Surf.Metal, 0.4f);
+                    m_Kit.Box(f.W(0, 0.87f, 0), new Vector3(w, 0.14f, d), f.R, s_Steel * 1.15f, Surf.Metal, 0.3f);
+                    // 고치다 만 인형
+                    m_Kit.Box(f.W(0, 1f, 0), new Vector3(0.36f, 0.16f, 0.7f), f.R, new Color(0.88f, 0.78f, 0.72f), Surf.Plaster, 0f);
+                    m_Kit.Blob(f.W(0, 1.06f, 0.56f), new Vector3(0.27f, 0.27f, 0.27f), f.R, new Color(0.92f, 0.83f, 0.77f), Surf.Plaster, 0f, 5, 0f, false);
+                    break;
+                case PlanProp.Machine:
+                    m_Kit.Box(f.W(0, 0.7f, 0), new Vector3(w, 1.4f, d), f.R, new Color(0.62f, 0.66f, 0.65f), Surf.Metal, 0.5f);
+                    m_Kit.Box(f.W(0, 1.45f, 0), new Vector3(w * 0.9f, 0.1f, d * 0.9f), f.R, new Color(0.34f, 0.38f, 0.39f), Surf.Metal, 0.4f);
+                    foreach (float x in new[] { -0.48f, 0.48f })
+                        m_Kit.Cyl(f.W(x, 0.75f, d * 0.5f + 0.02f), f.R * Quaternion.Euler(90, 0, 0), 0.06f, 0.32f, 0.32f, 12, new Color(0.16f, 0.2f, 0.23f), Surf.Metal, 0f);
+                    break;
+                case PlanProp.Grave:
+                    m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);
+                    m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
+                    break;
+                case PlanProp.Sign:
+                    // 병원 표지판: 흰 판에 붉은 십자
+                    foreach (float x in new[] { -0.75f, 0.75f }) m_Kit.Box(f.W(x, 1.1f, 0), new Vector3(0.12f, 2.2f, 0.12f), f.R, s_Steel * 0.7f, Surf.Metal, 0.4f);
+                    m_Kit.Box(f.W(0, 2.2f, 0), new Vector3(w, 1.6f, 0.14f), f.R, new Color(0.9f, 0.91f, 0.88f), Surf.Plaster, 0.3f);
+                    m_Kit.Box(f.W(0, 2.2f, 0), new Vector3(1f, 0.3f, 0.2f), f.R, new Color(0.75f, 0.16f, 0.14f), Surf.Plaster, 0f);
+                    m_Kit.Box(f.W(0, 2.2f, 0), new Vector3(0.3f, 1f, 0.2f), f.R, new Color(0.75f, 0.16f, 0.14f), Surf.Plaster, 0f);
+                    break;
+            }
+            Placed(p, Mathf.Max(w, d) * 0.5f);
+        }
+
+        /// <summary>키 큰 상자 모양 물건 (충돌, 사람을 가리면 숨음).</summary>
+        GameObject Tall(Transform root, Fr f, float w, float h, float d, Color col, Surf surf, string name)
+        {
+            var go = Prim.Box(root, Vector3.zero, new Vector3(w, h, d), col, true, name);
+            Surfaces.Paint(go, surf, col);
+            go.transform.SetPositionAndRotation(f.W(0, h * 0.5f, 0), f.R);
+            go.AddComponent<Occluder>();
+            return go;
+        }
+
+        static void Part(Transform parent, Vector3 c, Vector3 size, Color col, Surf surf, bool solid)
+        {
+            var go = Prim.Box(parent, c, size, col, solid);
+            Surfaces.Paint(go, surf, col);
+        }
+
+        /// <summary>여러 상자로 된 키 큰 물건의 뿌리. 사람을 가리면 통째로 숨는다.</summary>
+        Transform Group(Transform root, Fr f, string name)
+        {
+            var g = new GameObject(name).transform;
+            g.SetParent(root, false);
+            g.SetPositionAndRotation(f.P, f.R);
+            g.gameObject.AddComponent<Occluder>();
+            return g;
+        }
+
+        void BuildAmbulance(Transform root, Fr f)
+        {
+            var g = Group(root, f, "구급차");
+            var white = new Color(0.84f, 0.85f, 0.82f);
+            var red = new Color(0.68f, 0.17f, 0.14f);
+            Part(g, new Vector3(0, 1.4f, -0.8f), new Vector3(2.2f, 2.1f, 3.6f), white, Surf.Metal, true);          // 짐칸
+            Part(g, new Vector3(0, 0.8f, 1.8f), new Vector3(2.1f, 0.9f, 1.6f), white, Surf.Metal, true);           // 앞머리
+            Part(g, new Vector3(0, 1.55f, 1.35f), new Vector3(1.95f, 0.7f, 0.8f), new Color(0.12f, 0.16f, 0.19f), Surf.Metal, true); // 앞유리
+            Part(g, new Vector3(0, 1.1f, -0.8f), new Vector3(2.24f, 0.28f, 3.62f), red, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.46f, -0.8f), new Vector3(1.3f, 0.03f, 0.4f), red, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.46f, -0.8f), new Vector3(0.4f, 0.03f, 1.3f), red, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.52f, 0.8f), new Vector3(1.4f, 0.14f, 0.25f), new Color(0.3f, 0.42f, 0.62f), Surf.Metal, false);
+            foreach (float x in new[] { -0.98f, 0.98f })
+                foreach (float z in new[] { -1.7f, 1.7f })
+                    Part(g, new Vector3(x, 0.36f, z), new Vector3(0.28f, 0.72f, 0.72f), Rubber, Surf.Metal, false);
+        }
+
+        void BuildStatue(Transform root, Fr f)
+        {
+            var g = Group(root, f, "인형 추모상");
+            var stone = new Color(0.62f, 0.64f, 0.61f);
+            Part(g, new Vector3(0, 0.2f, 0), new Vector3(2f, 0.4f, 2f), stone * 0.8f, Surf.Rock, true);
+            Part(g, new Vector3(0, 0.8f, 0), new Vector3(1.2f, 0.8f, 1.2f), stone * 0.9f, Surf.Rock, true);
+            Part(g, new Vector3(0, 1.6f, 0), new Vector3(0.8f, 0.8f, 0.6f), stone, Surf.Rock, true);   // 치마
+            Part(g, new Vector3(0, 2.2f, 0), new Vector3(0.45f, 0.5f, 0.32f), stone, Surf.Rock, false); // 몸
+            Prim.Make(PrimitiveType.Sphere, g, new Vector3(0, 2.66f, 0), new Vector3(0.44f, 0.46f, 0.44f), stone, false, "머리");
+        }
+
+        /// <summary>소품을 놓지 않을 자리: 나올 수 있는 모든 상자·보급고·구조 자리와 출발점.</summary>
+        void KeepPlanSpots(MapPlan plan)
+        {
+            foreach (var c in plan.Crates) m_Keep.Add(new Vector3(c.X, c.Z, 1.4f));
+            foreach (var p in plan.CacheSpots) m_Keep.Add(new Vector3(p.X, p.Z, 1.6f));
+            foreach (var p in plan.RescueSpots) m_Keep.Add(new Vector3(p.X, p.Z, 1.6f));
+            foreach (var s in plan.Spawns) m_Keep.Add(new Vector3(s.At.X, s.At.Z, 4f));
+        }
+
+        /// <summary>가로등은 가까운 큰길 쪽으로 고개를 숙인다.</summary>
+        void PlacePlanLamps(MapPlan plan)
+        {
+            foreach (var l in plan.Lamps)
+            {
+                var p = V(l);
+                if (!Clear(p, 0.4f, Spot.Line)) continue;
+                float yaw = 0f, best = float.MaxValue;
+                foreach (var r in plan.Roads)
+                {
+                    var to = new Vector3(Mathf.Clamp(p.x, r.X0, r.X1), 0, Mathf.Clamp(p.z, r.Z0, r.Z1)) - p;
+                    if (to.magnitude >= best || to.magnitude < 0.01f) continue;
+                    best = to.magnitude;
+                    yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                }
+                BuildLamp(p, yaw);
+            }
+        }
+    }
+}

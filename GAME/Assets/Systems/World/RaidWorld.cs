@@ -38,7 +38,7 @@ namespace Dollcov.Game
     }
 
     /// <summary>
-    /// 한 판의 전장. 지도를 자동으로 만들고, 시간·탈출·사망을 관리한다.
+    /// 한 판의 전장. 지도를 자동으로 만들거나 설계도대로 짓고, 시간·탈출·사망을 관리한다.
     /// </summary>
     public partial class RaidWorld : MonoBehaviour
     {
@@ -62,6 +62,8 @@ namespace Dollcov.Game
         public float Duration = 20f * 60f;
         /// <summary>지도 화면에 그릴 건물·구역 사각형 (x, z 평면).</summary>
         public readonly List<Rect> MapRects = new List<Rect>();
+        /// <summary>지도 화면에 그릴 길 (고정 지도만).</summary>
+        public readonly List<Rect> MapRoads = new List<Rect>();
         public float TimeLeft { get; private set; }
         public PlayerController Player { get; private set; }
         public readonly List<ExtractionPoint> Extractions = new List<ExtractionPoint>();
@@ -99,7 +101,8 @@ namespace Dollcov.Game
             Current = w;
             w.Map = map;
             w.m_Rng = new System.Random(seed);
-            w.m_Deco = new System.Random(seed * 31 + 7);
+            // 고정 지도는 겉모습도 늘 같게 한다
+            w.m_Deco = new System.Random(map.Plan != null ? map.Plan.LookSeed : seed * 31 + 7);
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             // 바닥 상자가 없는 곳의 발소리 (부두는 콘크리트 판이 깔려 있다)
@@ -174,90 +177,8 @@ namespace Dollcov.Game
             // 외곽 담장
             BuildFence(t, concrete);
 
-            if (Map.Layout == MapLayout.Residential) BuildResidential();
-            else if (Map.Layout == MapLayout.Port) BuildPort();
-            else if (Map.Layout == MapLayout.Woods) BuildWoods();
-            else
-            {
-                // 3×3 구역
-                for (int gx = -1; gx <= 1; gx++)
-                for (int gz = -1; gz <= 1; gz++)
-                {
-                    var center = new Vector3(gx * 46f, 0, gz * 46f);
-                    if (gx == 0 && gz == 0) BuildFactory(center);
-                    else if (Chance(0.72f)) BuildHouse(center + new Vector3(R(-4, 4), 0, R(-4, 4)), R(12, 19), R(10, 15));
-                    else BuildYard(center);
-                }
-            }
-
-            // 흩어진 엄폐물과 나무
-            for (int i = 0; i < 45; i++)
-            {
-                var p = new Vector3(R(-HalfSize + 4, HalfSize - 4), 0, R(-HalfSize + 4, HalfSize - 4));
-                if (Blocked(p, 3f)) continue;
-                if (Map.Layout != MapLayout.Port && Chance(0.55f)) BuildTree(p);
-                else if (Chance(0.5f)) BuildCar(p, R(0, 360));
-                else BuildBarrier(p, R(0, 360));
-                Occupy(p, 3f);
-            }
-
-            // 밖에 놓인 상자
-            for (int i = 0; i < 10; i++)
-            {
-                var p = new Vector3(R(-HalfSize + 6, HalfSize - 6), 0, R(-HalfSize + 6, HalfSize - 6));
-                if (Blocked(p, 1.5f)) continue;
-                LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f * Map.LootRichness);
-                Occupy(p, 1.5f);
-            }
-
-            // 열쇠로 여는 보급고 하나
-            for (int tries = 0; tries < 40; tries++)
-            {
-                var p = new Vector3(R(-HalfSize + 10, HalfSize - 10), 0, R(-HalfSize + 10, HalfSize - 10));
-                if (Blocked(p, 2f)) continue;
-                Cache = LootContainer.CreateCache(t, p, R(0, 360), m_Rng, 2.2f * Map.LootRichness);
-                Occupy(p, 2f);
-                break;
-            }
-
-            // 구조 신호: 아직 데려오지 못한 동료 인형이 쓰러져 있다
-            foreach (var comp in CompanionLogic.RescuesFor(profile, Map.Id))
-                for (int tries = 0; tries < 40; tries++)
-                {
-                    var p = new Vector3(R(-HalfSize + 12, HalfSize - 12), 0, R(-HalfSize + 12, HalfSize - 12));
-                    if (Blocked(p, 1.5f)) continue;
-                    Rescues.Add(LootContainer.CreateRescue(t, p, R(0, 360), comp.Name, ItemDatabase.Create(comp.RescueItem)));
-                    Occupy(p, 1.5f);
-                    break;
-                }
-
-            // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)
-            string[] sideNames = { "서쪽 철로", "동쪽 검문소", "북쪽 하수구", "남쪽 정문" };
-            int spawnSide = RI(0, 4);
-            Vector3 spawn = FreeSpot(SidePoint(spawnSide, 66f, R(-40, 40)));
-            var exits = new List<ExtractionPoint>();
-            for (int s = 0; s < 4; s++)
-            {
-                if (s == spawnSide) continue;
-                var p = SidePoint(s, 68f, R(-45, 45));
-                var e = ExtractionPoint.Create(t, FreeSpot(p), sideNames[s]);
-                exits.Add(e);
-                Extractions.Add(e);
-            }
-            int closed = RI(0, exits.Count);
-            for (int i = 0; i < exits.Count; i++) exits[i].SetActive(i != closed);
-            // 조건부 탈출구: 출발한 쪽에서 먼 모퉁이 하나
-            {
-                Vector3 sp = SidePoint(spawnSide, 1f, 0f);
-                float sx = sp.x != 0 ? -Mathf.Sign(sp.x) : (RI(0, 2) == 0 ? -1f : 1f);
-                float sz = sp.z != 0 ? -Mathf.Sign(sp.z) : (RI(0, 2) == 0 ? -1f : 1f);
-                bool paid = RI(0, 2) == 0;
-                var cp = FreeSpot(new Vector3(sx * 56f, 0, sz * 56f));
-                var ce = ExtractionPoint.Create(t, cp, paid ? "밀수꾼의 뒷길" : "좁은 배수관");
-                if (paid) ce.Cost = Core.Progress.Extraction.TollFor(Map.Danger); else ce.NoBackpack = true;
-                ce.SetActive(true);
-                Extractions.Add(ce);
-            }
+            // 설계도가 있으면 그대로 짓고, 없으면 무작위로 배치한다
+            Vector3 spawn = Map.Plan != null ? BuildPlan(Map.Plan, profile) : BuildRandom(profile);
 
             // 소품 (겉모습 난수만 쓴다)
             PlaceProps(spawn);
@@ -371,6 +292,97 @@ namespace Dollcov.Game
                     }
                 }
             }
+        }
+
+        /// <summary>무작위 배치: 건물·엄폐물·상자·탈출 지점을 놓고 출발 자리를 돌려준다.</summary>
+        Vector3 BuildRandom(PlayerProfile profile)
+        {
+            var t = transform;
+            if (Map.Layout == MapLayout.Residential) BuildResidential();
+            else if (Map.Layout == MapLayout.Port) BuildPort();
+            else if (Map.Layout == MapLayout.Woods) BuildWoods();
+            else
+            {
+                // 3×3 구역
+                for (int gx = -1; gx <= 1; gx++)
+                for (int gz = -1; gz <= 1; gz++)
+                {
+                    var center = new Vector3(gx * 46f, 0, gz * 46f);
+                    if (gx == 0 && gz == 0) BuildFactory(center);
+                    else if (Chance(0.72f)) BuildHouse(center + new Vector3(R(-4, 4), 0, R(-4, 4)), R(12, 19), R(10, 15));
+                    else BuildYard(center);
+                }
+            }
+
+            // 흩어진 엄폐물과 나무
+            for (int i = 0; i < 45; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 4, HalfSize - 4), 0, R(-HalfSize + 4, HalfSize - 4));
+                if (Blocked(p, 3f)) continue;
+                if (Map.Layout != MapLayout.Port && Chance(0.55f)) BuildTree(p);
+                else if (Chance(0.5f)) BuildCar(p, R(0, 360));
+                else BuildBarrier(p, R(0, 360));
+                Occupy(p, 3f);
+            }
+
+            // 밖에 놓인 상자
+            for (int i = 0; i < 10; i++)
+            {
+                var p = new Vector3(R(-HalfSize + 6, HalfSize - 6), 0, R(-HalfSize + 6, HalfSize - 6));
+                if (Blocked(p, 1.5f)) continue;
+                LootContainer.CreateCrate(t, p, R(0, 360), ContainerKind.Junk, m_Rng, 0.8f * Map.LootRichness);
+                Occupy(p, 1.5f);
+            }
+
+            // 열쇠로 여는 보급고 하나
+            for (int tries = 0; tries < 40; tries++)
+            {
+                var p = new Vector3(R(-HalfSize + 10, HalfSize - 10), 0, R(-HalfSize + 10, HalfSize - 10));
+                if (Blocked(p, 2f)) continue;
+                Cache = LootContainer.CreateCache(t, p, R(0, 360), m_Rng, 2.2f * Map.LootRichness);
+                Occupy(p, 2f);
+                break;
+            }
+
+            // 구조 신호: 아직 데려오지 못한 동료 인형이 쓰러져 있다
+            foreach (var comp in CompanionLogic.RescuesFor(profile, Map.Id))
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    var p = new Vector3(R(-HalfSize + 12, HalfSize - 12), 0, R(-HalfSize + 12, HalfSize - 12));
+                    if (Blocked(p, 1.5f)) continue;
+                    Rescues.Add(LootContainer.CreateRescue(t, p, R(0, 360), comp.Name, ItemDatabase.Create(comp.RescueItem)));
+                    Occupy(p, 1.5f);
+                    break;
+                }
+
+            // 출발 위치와 탈출 지점 (출발한 쪽의 반대편들)
+            string[] sideNames = { "서쪽 철로", "동쪽 검문소", "북쪽 하수구", "남쪽 정문" };
+            int spawnSide = RI(0, 4);
+            Vector3 spawn = FreeSpot(SidePoint(spawnSide, 66f, R(-40, 40)));
+            var exits = new List<ExtractionPoint>();
+            for (int s = 0; s < 4; s++)
+            {
+                if (s == spawnSide) continue;
+                var p = SidePoint(s, 68f, R(-45, 45));
+                var e = ExtractionPoint.Create(t, FreeSpot(p), sideNames[s]);
+                exits.Add(e);
+                Extractions.Add(e);
+            }
+            int closed = RI(0, exits.Count);
+            for (int i = 0; i < exits.Count; i++) exits[i].SetActive(i != closed);
+            // 조건부 탈출구: 출발한 쪽에서 먼 모퉁이 하나
+            {
+                Vector3 sp = SidePoint(spawnSide, 1f, 0f);
+                float sx = sp.x != 0 ? -Mathf.Sign(sp.x) : (RI(0, 2) == 0 ? -1f : 1f);
+                float sz = sp.z != 0 ? -Mathf.Sign(sp.z) : (RI(0, 2) == 0 ? -1f : 1f);
+                bool paid = RI(0, 2) == 0;
+                var cp = FreeSpot(new Vector3(sx * 56f, 0, sz * 56f));
+                var ce = ExtractionPoint.Create(t, cp, paid ? "밀수꾼의 뒷길" : "좁은 배수관");
+                if (paid) ce.Cost = Core.Progress.Extraction.TollFor(Map.Danger); else ce.NoBackpack = true;
+                ce.SetActive(true);
+                Extractions.Add(ce);
+            }
+            return spawn;
         }
 
         Vector3 SidePoint(int side, float dist, float along)
@@ -917,6 +929,11 @@ namespace Dollcov.Game
                 {
                     // 숲: 짙은 이끼빛 땅, 젖은 흙길
                     k.Grass = new Color(0.27f, 0.34f, 0.22f); k.Dirt = new Color(0.4f, 0.33f, 0.24f); k.Concrete = new Color(0.5f, 0.5f, 0.47f);
+                }
+                else if (map.Layout == MapLayout.Hospital)
+                {
+                    // 병원: 비에 젖은 잔디, 물때 낀 콘크리트
+                    k.Grass = new Color(0.31f, 0.39f, 0.27f); k.Asphalt = new Color(0.24f, 0.25f, 0.27f); k.Concrete = new Color(0.56f, 0.57f, 0.55f);
                 }
                 return k;
             }
