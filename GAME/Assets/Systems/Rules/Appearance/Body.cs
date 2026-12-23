@@ -307,6 +307,9 @@ namespace Dollcov.Core.Appearance
             for (int f = 0; f < 5; f++) Nails[Finger(to, f)] = Nails[Finger(fromHand, f)].Clone();
         }
 
+        /// <summary>완성형 외형 이름표 (AvatarDatabase). 비면 자작 캐릭터. 꾸민 육체는 그대로 남아 있어 언제든 돌아갈 수 있다.</summary>
+        public string Avatar = "";
+
         public BodyPreset Clone() => Parse(ToText());
 
         // ── 적 식별 규칙 ─────────────────────────────
@@ -352,7 +355,7 @@ namespace Dollcov.Core.Appearance
 
         // ── 저장 글자 ─────────────────────────────
         // 형식: 칸;칸;칸 … 각 칸은 "이름=값".
-        //   s.부위=모양  p.수치=숫자  c.색자리=RRGGBB(또는 -1)  odd=1  ir=색,둘째색,무늬  n0~n9=바탕,무늬,무늬색,마감,장식
+        //   s.부위=모양  p.수치=숫자  c.색자리=RRGGBB(또는 -1)  odd=1  ir=색,둘째색,무늬  n0~n9=바탕,무늬,무늬색,마감,장식  av=완성형 외형
 
         static string Hex(int c) => c < 0 ? "-1" : c.ToString("X6", CultureInfo.InvariantCulture);
 
@@ -367,6 +370,7 @@ namespace Dollcov.Core.Appearance
         {
             var sb = new StringBuilder();
             void Add(string k, string v) { if (sb.Length > 0) sb.Append(';'); sb.Append(k).Append('=').Append(v); }
+            if (!string.IsNullOrEmpty(Avatar)) Add("av", Avatar);
             foreach (var kv in Sorted(Shapes)) Add("s." + kv.Key, kv.Value);
             foreach (var kv in Sorted(Params)) Add("p." + kv.Key, kv.Value.ToString("0.###", CultureInfo.InvariantCulture));
             foreach (var kv in Sorted(Colors)) Add("c." + kv.Key, Hex(kv.Value));
@@ -387,7 +391,7 @@ namespace Dollcov.Core.Appearance
         public long Fingerprint()
         {
             // 사전은 순서가 정해져 있지 않으므로 항목마다 섞은 값을 더한다 (순서와 상관없는 합)
-            long h = 0;
+            long h = string.IsNullOrEmpty(Avatar) ? 0 : Mix(5, Str(Avatar), 0);
             foreach (var kv in Shapes) h += Mix(1, Str(kv.Key), Str(kv.Value));
             foreach (var kv in Params) h += Mix(2, Str(kv.Key), (long)System.Math.Round(kv.Value * 1000.0));
             foreach (var kv in Colors) h += Mix(3, Str(kv.Key), kv.Value);
@@ -435,7 +439,8 @@ namespace Dollcov.Core.Appearance
                 int eq = piece.IndexOf('=');
                 if (eq <= 0) continue;
                 string k = piece.Substring(0, eq).Trim(), v = piece.Substring(eq + 1).Trim();
-                if (k.StartsWith("s.")) p.Shapes[k.Substring(2)] = v;
+                if (k == "av") p.Avatar = v;
+                else if (k.StartsWith("s.")) p.Shapes[k.Substring(2)] = v;
                 else if (k.StartsWith("p."))
                 {
                     if (float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float f)) p.SetParam(k.Substring(2), f);

@@ -41,6 +41,7 @@ node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 
 | `final` | 시작 화면, 은신처 탭 8개, 지도 고르기, 지도 다섯 곳마다 출격 장면·멀리 보기·짧은 교전 (마무리 점검용) |
 | `ui` | 창고 빠른 이동, 여러 탭, 다친 상태의 출격 화면, 출격 중 가방 |
 | `room` | 시작 화면·은신처 탭·외형 얼굴·걸어 다니기를 화질 높음·낮음으로 |
+| `avatars` | 캐릭터 고르기: 무료 외형 9종 전신·얼굴, 총 든 모습, 은신처 걷기 |
 | `looks` `skin` `hair` `hairs` `scroll` | 외형 꾸미기, 피부 층, 무작위 머리, 뒷머리 모양별, 꾸미기 칸 내리기 |
 | `pose` `walk` `aim` | 캐릭터 자세(서기·걷기·달리기·겨누기·웅크리기), 걸어 다니는 은신처, 긴 총 겨누는 팔 |
 | `furnish` | 걸어 다니는 은신처 1층 방을 되찾고 가구를 놓은 뒤 방 네 곳을 멀리·가까이 찍기 (저장 파일이 바뀐다) |
@@ -58,4 +59,5 @@ node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 
 
 ## 그 밖의 도구
 - `CoreTests/`: 규칙 검사 원본 (코드 검사 5단계에서 돈다). `SfxCheck/`: 효과음 검사 원본.
+- `avatar_import.py`: 무료 배포 캐릭터(VRM 0.x)를 완성형 외형 묶음으로 굽는다. 새 외형을 더하려면 이 파일의 `AVATARS` 와 `GAME/Assets/Data/Appearance/BaseAvatars.cs` 에 한 줄씩 더하고, 작은 그림(`Avatar_<이름>_thumb.bytes`, 192×240 JPG)을 함께 넣은 뒤 출처를 `asset-credits.md` 에 적는다.
 - `body_import.py` `bone_import.py` `hair_*.py` `skin_paint.py` 등: 몸·뼈·머리카락·피부 자료를 만들거나 옮기는 도구. 쓰는 법은 각 파일 머리 주석과 `ETC/Tools/bodyview/README.md` 를 본다.

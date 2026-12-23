@@ -23,6 +23,7 @@ namespace Dollcov.Data
             BaseLooks.Register();
             BaseBody.Register();
             BaseOutfits.Register();
+            BaseAvatars.Register();
         }
     }
 }

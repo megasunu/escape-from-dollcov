@@ -19,8 +19,8 @@ namespace Dollcov.Game
         public SkelView SkelFocus = SkelView.Full;
         static readonly string[] s_SkelViews = { "전신", "머리", "손", "발", "골반", "옆" };
 
-        /// <summary>0~3 육체 묶음, 4 손톱, 5 의상(임시)</summary>
-        public int Tab;
+        /// <summary>0~3 육체 묶음, 4 손톱, 5 의상, 6 캐릭터 고르기 (탭 줄에서는 맨 앞)</summary>
+        public int Tab = TabAvatar;
         public View Focus = View.Full;
         /// <summary>미리보기에서 의상 대신 기본 몸 덮개만 입힌다.</summary>
         public bool Bare;
@@ -38,10 +38,13 @@ namespace Dollcov.Game
         public int SkeletonBones, SkeletonJoints, SkeletonTriangles;
         public float SkeletonLikeness;
         public int SkeletonReal;
-        public bool ShowHands => Tab == TabNails;
+        public bool ShowHands => Tab == TabNails && Avatar == null;
+        /// <summary>고른 완성형 외형 (자작 캐릭터면 null).</summary>
+        AvatarDef Avatar => AvatarDatabase.Get(B.Avatar);
 
-        public const int TabNails = 4, TabCostume = 5;
-        static readonly string[] s_TabNames = { "머리", "상체", "하체", "피부·체형", "손톱", "의상" };
+        public const int TabNails = 4, TabCostume = 5, TabAvatar = 6;
+        static readonly string[] s_TabNames = { "머리", "상체", "하체", "피부·체형", "손톱", "의상", "캐릭터" };
+        static readonly int[] s_TabOrder = { TabAvatar, 0, 1, 2, 3, TabNails, TabCostume };
 
         readonly System.Func<PlayerProfile> m_Profile;
         readonly System.Action m_Save;
@@ -194,11 +197,12 @@ namespace Dollcov.Game
 
         void DrawTabs(Rect r)
         {
-            float w = (r.width - 5 * 6) / 6f;
-            for (int i = 0; i < s_TabNames.Length; i++)
+            float w = (r.width - 6 * 6) / 7f;
+            for (int o = 0; o < s_TabOrder.Length; o++)
             {
+                int i = s_TabOrder[o];
                 var style = Tab == i ? UiStyle.TabOn : UiStyle.Tab;
-                if (Sfx.Button(new Rect(r.x + i * (w + 6), r.y, w, r.height), s_TabNames[i], style) && Tab != i)
+                if (Sfx.Button(new Rect(r.x + o * (w + 6), r.y, w, r.height), "<size=15>" + s_TabNames[i] + "</size>", style) && Tab != i)
                 {
                     Tab = i;
                     m_LeftScroll = m_RightScroll = Vector2.zero;
@@ -215,6 +219,8 @@ namespace Dollcov.Game
             DrawTabs(new Rect(r.x + 12, r.y + 44, r.width - 24, 40));
             var view = new Rect(r.x + 8, r.y + 94, r.width - 16, r.height - 102);
 
+            if (Tab == TabAvatar) { DrawAvatars(view); return; }
+            if (Avatar != null) { DrawAvatarNote(view); return; }
             if (Tab == TabCostume) { DrawCostume(view); return; }
 
             var regions = new List<BodyRegion>();
@@ -234,6 +240,47 @@ namespace Dollcov.Game
                 y += h;
             }
             GUI.EndScrollView();
+        }
+
+        // ── 캐릭터 고르기 (자작 캐릭터 또는 완성형 외형) ─────────────────────────────
+
+        void DrawAvatars(Rect r)
+        {
+            var all = AvatarDatabase.All;
+            const float cardH = 132, gap = 8;
+            float w = (r.width - 28 - gap) / 2f;
+            int rows = (all.Count + 2) / 2;
+            m_LeftScroll = GUI.BeginScrollView(r, m_LeftScroll, new Rect(0, 0, r.width - 20, 34 + rows * (cardH + gap)));
+            GUI.Label(new Rect(6, 4, r.width - 30, 26), "<color=#99a>직접 꾸미는 자작 캐릭터와 무료 배포 외형 " + all.Count + "종 가운데 하나를 고릅니다.</color>", UiStyle.Small);
+            for (int i = 0; i <= all.Count; i++)
+            {
+                var a = i == 0 ? null : all[i - 1];
+                var b = new Rect(4 + (i % 2) * (w + gap), 34 + (i / 2) * (cardH + gap), w, cardH);
+                bool on = Avatar == a;
+                if (Sfx.Button(b, GUIContent.none, Pick(on)) && !on) Choose(a);
+                var pic = new Rect(b.x + 6, b.y + 6, 96, 120);
+                UiStyle.Fill(pic, new Color(0.55f, 0.58f, 0.64f));
+                var tex = a != null ? AvatarLibrary.Thumb(a) : null;
+                if (tex != null) GUI.DrawTexture(pic, tex);
+                else GUI.Label(new Rect(pic.x, pic.y + 40, pic.width, 40), "<size=18><color=#223>" + (a == null ? "자작" : "?") + "</color></size>", UiStyle.Center);
+                if (on) UiStyle.Frame(pic, Color.white, 2);
+                GUI.Label(new Rect(b.x + 110, b.y + 8, w - 116, 26), "<size=17>" + (a == null ? "자작 캐릭터" : a.Name) + "</size>", UiStyle.Label);
+                GUI.Label(new Rect(b.x + 110, b.y + 38, w - 116, 86), "<size=14>" + (a == null ? "머리부터 발끝까지 직접 꾸미는 캐릭터" : a.Desc) + "</size>", UiStyle.Small);
+            }
+            GUI.EndScrollView();
+        }
+
+        void Choose(AvatarDef a)
+        {
+            if (a != null) Bare = Anatomy = false;
+            Change(b => b.Avatar = a != null ? a.Id : "");
+        }
+
+        /// <summary>완성형 외형을 고른 채 꾸미기 탭을 열면 까닭과 돌아가는 단추를 보여 준다.</summary>
+        void DrawAvatarNote(Rect r)
+        {
+            GUI.Label(new Rect(r.x + 16, r.y + 20, r.width - 32, 80), "지금은 '" + Avatar.Name + "' 외형입니다.\n<color=#99a>꾸미기는 자작 캐릭터에만 적용됩니다.</color>", UiStyle.Label);
+            if (Sfx.Button(new Rect(r.x + 16, r.y + 110, 260, 40), "자작 캐릭터로 바꾸기", UiStyle.Button)) Choose(null);
         }
 
         const float ShapeH = 32, ParamH = 30;
@@ -328,6 +375,16 @@ namespace Dollcov.Game
 
         void DrawRight(Rect r)
         {
+            if (Tab == TabAvatar || Avatar != null)
+            {
+                UiStyle.PanelBox(r, "고른 캐릭터");
+                var a = Avatar;
+                GUI.Label(new Rect(r.x + 16, r.y + 50, r.width - 32, 220), a == null
+                    ? "<size=22>자작 캐릭터</size>\n\n<color=#aab>머리·상체·하체·피부·손톱·의상 탭에서\n모양과 색을 마음대로 꾸밀 수 있습니다.</color>"
+                    : "<size=22>" + a.Name + "</size>\n" + a.Desc + "\n\n<color=#aab>출처: " + a.Credit + "\n\n완성된 모습이라 육체·손톱·의상 꾸미기는 적용되지 않습니다.\n꾸며 둔 자작 캐릭터는 그대로 남아 있습니다.\n겉모습만 바뀌고 성능과 맞는 크기는 같습니다.</color>", UiStyle.Small);
+                DrawPresets(new Rect(r.x + 12, r.yMax - 210, r.width - 24, 200));
+                return;
+            }
             if (Tab == TabNails) { DrawNails(r); return; }
             UiStyle.PanelBox(r, Tab == TabCostume ? "의상" : "색");
             if (Tab == TabCostume)
@@ -627,15 +684,16 @@ namespace Dollcov.Game
             GUI.Label(new Rect(x, y, 80, 26), "무작위", UiStyle.Small);
             float bw = (w - 80 - 12) / 3f;
             string regionName = R.Get(m_FocusRegion)?.Name ?? "부위";
-            bool body = Tab < TabNails;
+            bool body = Tab < TabNails && Avatar == null;
             GUI.enabled = body;
             if (Sfx.Button(new Rect(x + 80, y, bw, 30), "<size=14>" + regionName + "만</size>", UiStyle.Button))
                 Randomize(b => RandomRegion(b, R.Get(m_FocusRegion)));
-            if (Sfx.Button(new Rect(x + 80 + bw + 6, y, bw, 30), "<size=14>" + (body ? R.GroupNames[Tab] : "탭") + " 전체</size>", UiStyle.Button))
+            if (Sfx.Button(new Rect(x + 80 + bw + 6, y, bw, 30), "<size=14>" + (Tab < TabNails ? R.GroupNames[Tab] : "탭") + " 전체</size>", UiStyle.Button))
                 Randomize(b => RandomGroup(b, (BodyGroup)Tab));
-            GUI.enabled = true;
+            GUI.enabled = Avatar == null; // 완성형 외형은 무작위로 꾸밀 것이 없다
             if (Sfx.Button(new Rect(x + 80 + (bw + 6) * 2, y, bw, 30), "<size=14>몸 전체</size>", UiStyle.Button))
                 Randomize(b => { for (int g = 0; g < 4; g++) RandomGroup(b, (BodyGroup)g); });
+            GUI.enabled = true;
             y += 40;
 
             GUI.Label(new Rect(x, y + 4, 80, 26), "저장 칸", UiStyle.Small);
@@ -702,7 +760,7 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(r.x + 64 + 6 * 66 + 6, r.y + 50, r.xMax - (r.x + 64 + 6 * 66 + 8), 58),
                     "<size=12><color=#99a>" + info + "</color></size>", UiStyle.Small);
             }
-            else
+            else if (Avatar == null)
             {
                 bool bare = GUI.Toggle(new Rect(r.x + 64, r.y + 60, 24, 24), Bare, GUIContent.none);
                 GUI.Label(new Rect(r.x + 92, r.y + 57, 360, 28), "의상 벗기기 <color=#99a><size=13>(기본 몸 덮개 차림)</size></color>", UiStyle.Small);

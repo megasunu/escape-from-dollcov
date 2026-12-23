@@ -24,20 +24,20 @@ const STEPS = [
 // 외형 꾸미기 화면 (좌표는 위와 같이 가로 1600 기준. 화면 아래쪽 단추는 세로 1200 기준 위치)
 const LOOKS_STEPS = [
   ['click', 241, 376], ['wait', 4000],                          // 은신처로
-  ['click', 883, 29], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
+  ['click', 883, 29], ['wait', 1000], ['click', 166, 128], ['wait', 2500], ['shot', 'looks_1_head'], // 외형 탭 (머리)
   ['click', 737, 1114], ['wait', 2000], ['shot', 'looks_2_face'], // 얼굴 보기
   ['click', 132, 543], ['wait', 800],                           // 오드아이 켜기
   ['click', 1256, 366], ['wait', 2000], ['shot', 'looks_3_oddeye'], // 오른쪽 눈동자 황금
-  ['click', 157, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
+  ['click', 255, 128], ['wait', 2000], ['shot', 'looks_4_upper'], // 상체 탭
   ['click', 630, 1153], ['wait', 2000], ['shot', 'looks_5_bare'],  // 의상 벗기기
   ['click', 910, 1153], ['wait', 2000], ['shot', 'looks_5b_anatomy'],      // 세부 조각 보기 (개발용)
   ['click', 737, 1114], ['wait', 2500], ['shot', 'looks_5c_anatomy_face'], // 얼굴
-  ['click', 416, 128], ['wait', 2500], ['shot', 'looks_5d_anatomy_hands'], // 손톱 탭 (손 보기)
+  ['click', 522, 128], ['wait', 2500], ['shot', 'looks_5d_anatomy_hands'], // 손톱 탭 (손 보기)
   ['click', 910, 1153], ['wait', 1000],                                   // 세부 조각 보기 끄기
-  ['click', 330, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
-  ['click', 416, 128], ['wait', 1500],                          // 손톱 탭
+  ['click', 433, 128], ['wait', 2000], ['shot', 'looks_6_skin'],  // 피부·체형 탭
+  ['click', 522, 128], ['wait', 1500],                          // 손톱 탭
   ['click', 1511, 364], ['wait', 2500], ['shot', 'looks_7_nails'], // 손톱 무작위
-  ['click', 71, 128], ['wait', 800],                            // 머리 탭
+  ['click', 166, 128], ['wait', 800],                            // 머리 탭
   ['click', 1500, 1027], ['wait', 2500], ['shot', 'looks_8_random_face'], // 몸 전체 무작위
   ['click', 657, 1114], ['wait', 2500], ['shot', 'looks_9_random_full'],  // 전신 보기
   ['click', 887, 1115], ['wait', 3000], ['shot', 'looks_10_skeleton'],     // 뼈대 보기 (개발용)
@@ -58,6 +58,14 @@ const LOOKS_STEPS = [
   ['click', 1371, 1028], ['wait', 3000], ['shot', 'looks_24_hair_d'],
   ['click', 701, 1149], ['wait', 3000], ['shot', 'looks_25_hair_head'],                           // 머리 가까이
 ];
+
+// 캐릭터 고르기 (avatars): 외형 탭에서 자작 캐릭터와 무료 외형 9종을 하나씩 골라 전신·얼굴을 찍고, 골라 둔 외형으로 은신처를 걷는다.
+const AVATAR_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 3000], ['shot', 'avatars_0_own']];
+for (let i = 1; i <= 9; i++)
+  AVATAR_STEPS.push(['click', i % 2 ? 560 : 250, 218 + Math.floor(i / 2) * 140 + 100], ['wait', 5000], ['shot', 'avatars_' + i + '_full'],
+    ['click', 737, 1114], ['wait', 3000], ['shot', 'avatars_' + i + '_face'], ['click', 657, 1114], ['wait', 1500]);
+AVATAR_STEPS.push(['click', 166, 128], ['wait', 1500], ['shot', 'avatars_x_note'], ['click', 393, 29], ['cclick', 1230, 160], ['wait', 2500], ['shot', 'avatars_y_rifle'],
+  ['click', 1349, 29], ['wait', 6000], ['shot', 'avatars_z_idle'], ['kdown', 'w'], ['wait', 1200], ['shot', 'avatars_z_walk'], ['kup', 'w']);
 
 // 피부 확인 (skin): 뼈대 보기 → 피부 층에서 전신·골반·발·옆·머리. SCALE=2 를 주면 두 배 해상도로 찍는다.
 const SKIN_STEPS = [
@@ -82,7 +90,7 @@ const HAIR_STEPS = [
 for (let i = 1; i <= 12; i++) HAIR_STEPS.push(['click', 1371, 1028], ['wait', 3000], ['shot', 'hair_' + String(i).padStart(2, '0')]);
 
 // 왼쪽 꾸미기 칸을 아래로 내리며 찍기 (단추 자리 찾기용)
-const SCROLL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 2500], ['shot', 'scroll_0']];
+const SCROLL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 1000], ['click', 166, 128], ['wait', 2500], ['shot', 'scroll_0']];
 for (let i = 1; i <= 6; i++) SCROLL_STEPS.push(['drag', 540, 200 + (i - 1) * 120, 120], ['wait', 800], ['shot', 'scroll_' + i]);
 
 // 뒷머리 모양마다 (hairs): 왼쪽 칸 맨 아래 앞머리·옆머리·뒷머리 단추를 눌러 피부 층 정면·옆을 찍는다 (SCALE=2 권장).
@@ -94,7 +102,7 @@ const BACKS = [['트윈테일', '일자', '없음'], ['포니테일', '없음', 
   ['사이드 포니테일', '일자', '없음'], ['양갈래머리', '일자', '없음'], ['땋은머리', '일자', '없음'], ['옆으로 땋은머리', '일자', '없음'],
   ['하프업', '없음', '없음'], ['양쪽 똥머리', '일자', '귀 덮는'], ['숏컷', '흐트러진', '흐트러진'], ['짧은 트윈테일', '가운데로 모인', '얼굴 감싸는'],
   ['층진 단발', '갈라진', '없음'], ['울프컷', '삐친', '흐트러진'], ['낮게 묶은 머리', '없음', '없음'], ['옆가르마 단발', '없음', '없음'], ['중단발', '없음', '없음']];
-const HAIRS_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 2500]];
+const HAIRS_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 1000], ['click', 166, 128], ['wait', 2500]];
 for (let i = 0; i < 6; i++) HAIRS_STEPS.push(['drag', 540, 200 + i * 120, 120], ['wait', 300]);
 HAIRS_STEPS.push(['click', 887, 1115], ['wait', 3000], ['click', 817, 1114], ['wait', 7000]);
 BACKS.forEach(([name, f, sd], i) => {
@@ -421,7 +429,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });

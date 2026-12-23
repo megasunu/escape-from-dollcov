@@ -1278,6 +1278,22 @@ static class Program
         Check(a1 == a2, "같은 씨앗값이면 같은 모습 (협동 동기화)");
 
         // 예전 저장 파일
+        // 완성형 외형: 저장 왕복, 자작 육체는 그대로, 모르는 이름표는 자작 캐릭터로
+        Check(AvatarDatabase.All.Count == 9, "완성형 외형 9종");
+        var ownBody = BodyPreset.PlayerDefault();
+        Check(ownBody.Avatar == "" && !ownBody.ToText().Contains("av="), "기본은 자작 캐릭터");
+        foreach (var av in AvatarDatabase.All)
+        {
+            var worn = ownBody.Clone(); worn.Avatar = av.Id;
+            var back = BodyPreset.Parse(worn.ToText());
+            Check(back.Avatar == av.Id && AvatarDatabase.Get(back.Avatar) == av && worn.Clone().Avatar == av.Id, "외형 저장 왕복: " + av.Name);
+            Check(worn.Fingerprint() != ownBody.Fingerprint() && back.Fingerprint() == worn.Fingerprint(), "외형이 바뀌면 지문도 바뀜: " + av.Name);
+            Check(worn.PlayerViolation() == null && av.Credit.Length > 0 && av.Resource.Length > 0, "외형 자료: " + av.Name);
+            back.Avatar = "";
+            Check(back.ToText() == ownBody.ToText(), "자작으로 돌아가면 꾸민 육체 그대로");
+        }
+        Check(AvatarDatabase.Get("없는외형") == null && AvatarDatabase.Get("") == null && AvatarDatabase.Get(BodyPreset.Parse("av=없는외형").Avatar) == null, "모르는 외형은 자작으로");
+
         var legacy = BodyPreset.FromLegacy(4, 3, 2);
         Check(legacy.HairColor == 0x403338 && legacy.Shape(BodyRegions.HairBack) == "long" && legacy.IrisLeft.Color == 0xE64C59, "예전 번호를 육체로 변환");
         var p = PlayerProfile.CreateNew();

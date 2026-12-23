@@ -136,15 +136,16 @@ namespace Dollcov.Game
         {
             Model = transform;
             m_Owner = owner;
-            var sk = Skeleton.From(body);
+            m_Avatar = AvatarLibrary.For(body); // 완성형 외형을 골랐으면 (DollVisual.Avatar.cs)
+            var sk = m_Avatar != null ? Skeleton.FromAvatar(m_Avatar) : Skeleton.From(body);
 
             // ── 뼈대 ─────────────────────────────
             m_LegL = Pivot("왼다리 관절", Model, new Vector3(-sk.HipX, sk.HipY, 0f));
             m_LegR = Pivot("오른다리 관절", Model, new Vector3(sk.HipX, sk.HipY, 0f));
             m_KneeL = Pivot("왼무릎", m_LegL, new Vector3(0, -sk.Thigh, 0));
             m_KneeR = Pivot("오른무릎", m_LegR, new Vector3(0, -sk.Thigh, 0));
-            m_ArmL = Pivot("왼팔 관절", Model, new Vector3(-sk.ShoulderX, sk.T(1.26f), 0f));
-            m_ArmR = Pivot("오른팔 관절", Model, new Vector3(sk.ShoulderX, sk.T(1.26f), 0f));
+            m_ArmL = Pivot("왼팔 관절", Model, new Vector3(-sk.ShoulderX, sk.T(1.26f), sk.ShoulderZ));
+            m_ArmR = Pivot("오른팔 관절", Model, new Vector3(sk.ShoulderX, sk.T(1.26f), sk.ShoulderZ));
             m_ElbowL = Pivot("왼팔꿈치", m_ArmL, new Vector3(0, -sk.UpperArm, 0));
             m_ElbowR = Pivot("오른팔꿈치", m_ArmR, new Vector3(0, -sk.UpperArm, 0));
             m_WristL = Pivot("왼손목", m_ElbowL, new Vector3(0, -sk.Forearm, 0));
@@ -180,6 +181,7 @@ namespace Dollcov.Game
 
             // 아래몸·윗몸으로 나누고 발목 관절을 만든다 (자세와 동작은 DollVisual.Pose.cs)
             BuildRig(sk);
+            if (m_Avatar != null) AttachAvatar();
             SetWeapon(null);
             ToonPass(Model);
         }

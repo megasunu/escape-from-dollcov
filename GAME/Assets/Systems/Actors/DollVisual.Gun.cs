@@ -47,6 +47,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
+            ReleaseAvatar();
             if (m_GunMesh != null) Destroy(m_GunMesh);
             if (m_BareSight != null) Destroy(m_BareSight);
         }

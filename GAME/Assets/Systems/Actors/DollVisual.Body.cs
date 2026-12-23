@@ -18,7 +18,7 @@ namespace Dollcov.Game
         struct Skeleton
         {
             public float Height, Leg, Arm, Width;
-            public float HipY, HipX, Thigh, Calf, ShoulderX, UpperArm, Forearm, HeadY, HeadScale;
+            public float HipY, HipX, Thigh, Calf, ShoulderX, ShoulderZ, UpperArm, Forearm, HeadY, HeadScale;
 
             /// <summary>기준 체형의 몸통 높이 y 를 이 체형의 높이로 바꾼다.</summary>
             public float T(float y) => HipY + (y - 0.78f) * Height;
@@ -46,6 +46,14 @@ namespace Dollcov.Game
                 s.HeadScale = b.Param("body.head") * b.Param("skull.size") * 1.06f;
                 return s;
             }
+
+            /// <summary>완성형 외형의 뼈대. T(1.26) 이 그 모형의 어깨 높이가 된다.</summary>
+            public static Skeleton FromAvatar(AvatarLibrary.Model a) => new Skeleton
+            {
+                Height = a.Height, Leg = 1f, Arm = 1f, Width = 1f, HeadScale = 1f,
+                HipY = a.HipY, HipX = a.HipX, Thigh = a.Thigh, Calf = a.Calf, HeadY = a.HeadY,
+                ShoulderX = a.ShoulderX, ShoulderZ = a.ShoulderZ, UpperArm = a.UpperArm, Forearm = a.Forearm,
+            };
         }
 
         BodyPreset m_Body;
@@ -120,6 +128,7 @@ namespace Dollcov.Game
             m_Wear = p.Wear ?? OutfitSet.Default();
             m_Sk = sk;
             m_Detail = detail;
+            if (m_Avatar != null) return; // 완성형 외형은 관절을 만든 뒤 통째로 입힌다
 
             // 피부 재질
             var skin = C(b.Color(BodyColors.Skin, 0xFFE3D1));
@@ -679,6 +688,7 @@ namespace Dollcov.Game
         /// <summary>눈을 감았다 뜬다 (깜빡임).</summary>
         void SetEyesClosed(bool closed)
         {
+            if (m_AvatarSkin != null) m_AvatarSkin.SetBlendShapeWeight(0, closed ? 100f : 0f);
             for (int i = 0; i < 2; i++)
                 if (m_EyeR[i] != null) m_EyeR[i].sharedMaterial = closed ? m_EyeClosed[i] : m_EyeOpen[i];
         }
@@ -1143,6 +1153,9 @@ namespace Dollcov.Game
                 case BodyPartType.LeftLeg: parent = m_LegL; at = new Vector3(0, -0.2f, 0.062f); r = 0.035f; break;
                 default: parent = m_LegR; at = new Vector3(0, -0.2f, 0.062f); r = 0.035f; break;
             }
+            if (m_Avatar != null)
+                at.z = part == BodyPartType.Head ? m_Avatar.FrontHead : part == BodyPartType.Chest ? m_Avatar.FrontChest : part == BodyPartType.Stomach ? m_Avatar.FrontStomach
+                    : part == BodyPartType.LeftArm || part == BodyPartType.RightArm ? m_Avatar.FrontArm - m_Avatar.ShoulderZ : m_Avatar.FrontLeg;
             var dark = new Color(0.12f, 0.1f, 0.12f);
             var list = new GameObject[3];
             for (int k = 0; k < 3; k++)
