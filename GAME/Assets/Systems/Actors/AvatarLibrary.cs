@@ -21,6 +21,8 @@ namespace Dollcov.Game
             public float HipY, HipX, Thigh, Calf, ShoulderX, ShoulderZ, UpperArm, Forearm, Height, HeadY, NeckY, HeadZ, HandScale, Top;
             /// <summary>몸 앞면의 z (손상 자국 자리): 머리, 가슴, 배, 아래팔, 허벅지.</summary>
             public float FrontHead, FrontChest, FrontStomach, FrontArm, FrontLeg;
+            /// <summary>팔을 늘어뜨릴 때 바깥으로 더 벌리는 각도 (넓은 치마에 손이 묻히지 않게).</summary>
+            public float ArmOut;
             public Vector3[] Joints;
             public Mesh Mesh;
             public Material[] Materials;
@@ -122,6 +124,12 @@ namespace Dollcov.Game
                     weight0 = bw[k] / 255f, weight1 = bw[k + 1] / 255f, weight2 = bw[k + 2] / 255f, weight3 = bw[k + 3] / 255f,
                 };
             }
+            // 손 높이에서 아래몸(치마 포함)의 반너비를 재어 팔 벌림을 정한다
+            float half = 0f, handTop = m.Joints[WristL].y + 0.02f, handLow = m.Joints[WristL].y - 0.12f;
+            for (int i = 0; i < n; i++)
+                if ((bi[i * 4] == Hips || bi[i * 4] == LegL || bi[i * 4] == LegR) && pos[i].y < handTop && pos[i].y > handLow) half = Mathf.Max(half, Mathf.Abs(pos[i].x));
+            float reach = (half + 0.03f - m.ShoulderX) / (m.UpperArm + m.Forearm + 0.05f);
+            m.ArmOut = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(reach, 0f, 0.6f)) * Mathf.Rad2Deg - 6f, 0f, 24f);
             int nb = r.ReadInt32();
             float bs = r.ReadSingle() / 32767f;
             var idx = new int[nb];

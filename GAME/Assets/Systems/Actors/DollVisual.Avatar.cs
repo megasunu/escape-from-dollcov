@@ -11,6 +11,7 @@ namespace Dollcov.Game
     {
         AvatarLibrary.Model m_Avatar;
         SkinnedMeshRenderer m_AvatarSkin;
+        float ArmOut => m_Avatar != null ? m_Avatar.ArmOut : 0f;
 
         /// <summary>관절을 모두 만든 뒤(BuildRig 다음)에 부른다.</summary>
         void AttachAvatar()

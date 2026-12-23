@@ -257,6 +257,7 @@ namespace Dollcov.Game
                 var a = i == 0 ? null : all[i - 1];
                 var b = new Rect(4 + (i % 2) * (w + gap), 34 + (i / 2) * (cardH + gap), w, cardH);
                 bool on = Avatar == a;
+                string ink = on ? "<color=#2a1220>" : "", inkEnd = on ? "</color>" : ""; // 고른 칸은 분홍 바탕이라 글을 어둡게
                 if (Sfx.Button(b, GUIContent.none, Pick(on)) && !on) Choose(a);
                 var pic = new Rect(b.x + 6, b.y + 6, 96, 120);
                 UiStyle.Fill(pic, new Color(0.55f, 0.58f, 0.64f));
@@ -264,8 +265,8 @@ namespace Dollcov.Game
                 if (tex != null) GUI.DrawTexture(pic, tex);
                 else GUI.Label(new Rect(pic.x, pic.y + 40, pic.width, 40), "<size=18><color=#223>" + (a == null ? "자작" : "?") + "</color></size>", UiStyle.Center);
                 if (on) UiStyle.Frame(pic, Color.white, 2);
-                GUI.Label(new Rect(b.x + 110, b.y + 8, w - 116, 26), "<size=17>" + (a == null ? "자작 캐릭터" : a.Name) + "</size>", UiStyle.Label);
-                GUI.Label(new Rect(b.x + 110, b.y + 38, w - 116, 86), "<size=14>" + (a == null ? "머리부터 발끝까지 직접 꾸미는 캐릭터" : a.Desc) + "</size>", UiStyle.Small);
+                GUI.Label(new Rect(b.x + 110, b.y + 8, w - 116, 26), "<size=17>" + ink + (a == null ? "자작 캐릭터" : a.Name) + inkEnd + "</size>", UiStyle.Label);
+                GUI.Label(new Rect(b.x + 110, b.y + 38, w - 116, 86), "<size=14>" + ink + (a == null ? "머리부터 발끝까지 직접 꾸미는 캐릭터" : a.Desc) + inkEnd + "</size>", UiStyle.Small);
             }
             GUI.EndScrollView();
         }

@@ -97,7 +97,7 @@ Shader "Dollcov/Avatar"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
 
-            sampler2D _AlphaTex;
+            sampler2D _MainTex, _AlphaTex;
             fixed4 _OutlineColor;
             half _Outline;
 
@@ -123,7 +123,8 @@ Shader "Dollcov/Avatar"
             fixed4 frag (v2f i) : SV_Target
             {
                 clip(tex2D(_AlphaTex, i.uv).r - 0.5);
-                fixed4 c = _OutlineColor;
+                // 그 자리 그림색을 섞어 밝은 머리·옷의 외곽선이 거칠게 튀지 않게 한다
+                fixed4 c = fixed4(lerp(_OutlineColor.rgb, tex2D(_MainTex, i.uv).rgb * 0.5, 0.75), 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
             }

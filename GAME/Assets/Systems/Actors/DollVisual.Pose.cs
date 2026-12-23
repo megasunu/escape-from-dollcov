@@ -195,7 +195,7 @@ namespace Dollcov.Game
             {
                 // 권총 쉬는 자세: 오른손으로 허벅지 옆에 늘어뜨리고 총구는 앞아래
                 float amp = (10f + 16f * m_RunW) * amount;
-                var hang = Quaternion.Euler(-12f + s * amp, 0, 5f);
+                var hang = Quaternion.Euler(-12f + s * amp, 0, 5f + ArmOut);
                 lowRot = Quaternion.Euler(62f + s * amp, 0, 0);
                 var wrist = sh + hang * new Vector3(0, -armLen * 0.95f, 0);
                 var palm = wrist + RightGrip(lowRot) * new Vector3(0, -PalmDrop * m_HandScale, 0);
@@ -231,7 +231,7 @@ namespace Dollcov.Game
             if (on < 0.999f)
             {
                 float amp = (14f + 20f * m_RunW) * amount;
-                var hangLocal = Quaternion.Euler(-4f - s * amp, 0, -6f);
+                var hangLocal = Quaternion.Euler(-4f - s * amp, 0, -6f - ArmOut);
                 var hangPos = m_ArmL.position + m_Spine.TransformVector(hangLocal * new Vector3(0, -armLen * 0.97f, 0));
                 var hangRot = m_Spine.rotation * hangLocal;
                 tL = Vector3.Lerp(hangPos, tS, on);
@@ -358,7 +358,7 @@ namespace Dollcov.Game
             {
                 m_ArmR.localRotation = Quaternion.Euler(-30f - m_Recoil * 50f, 0, 10f);
                 float swing = -s * (18f + 22f * m_RunW) * amount;
-                m_ArmL.localRotation = Quaternion.Euler(swing, 0, -6f);
+                m_ArmL.localRotation = Quaternion.Euler(swing, 0, -6f - ArmOut);
                 elbowR = Quaternion.Euler(-25f, 0, 0);
                 elbowL = Quaternion.Euler(-10f - 50f * m_RunW, 0, 0);
                 curlR = 1f;
@@ -367,8 +367,8 @@ namespace Dollcov.Game
             {
                 // 팔은 같은 쪽 다리와 반대로 흔든다. 달리면 크게 흔들고 팔꿈치를 굽힌다
                 float amp = (20f + 24f * m_RunW) * amount;
-                m_ArmR.localRotation = Quaternion.Euler(s * amp, 0, 6f);
-                m_ArmL.localRotation = Quaternion.Euler(-s * amp, 0, -6f);
+                m_ArmR.localRotation = Quaternion.Euler(s * amp, 0, 6f + ArmOut);
+                m_ArmL.localRotation = Quaternion.Euler(-s * amp, 0, -6f - ArmOut);
                 elbowL = elbowR = Quaternion.Euler(-8f - 14f * amount - 55f * m_RunW, 0, 0);
             }
             m_ElbowL.localRotation = elbowL;
