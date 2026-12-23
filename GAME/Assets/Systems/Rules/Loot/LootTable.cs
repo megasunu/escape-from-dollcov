@@ -115,6 +115,18 @@ namespace Dollcov.Core.Loot
             return it;
         }
 
+        /// <summary>
+        /// 꼭 나와야 하는 전리품(왕관·동력핵 등)을 오른쪽 아래 구석부터 놓는다.
+        /// 다른 물건은 왼쪽 위부터 채워지므로, 먼저 구석에 두면 큰 장비가 들어갈 자리를 덜 깎는다.
+        /// </summary>
+        public static bool PlaceInCorner(GridInventory grid, ItemInstance item)
+        {
+            for (int y = grid.Height - item.Def.Height; y >= 0; y--)
+                for (int x = grid.Width - item.Def.Width; x >= 0; x--)
+                    if (grid.TryPlace(item, x, y, false)) return true;
+            return grid.TryAdd(item);
+        }
+
         /// <summary>상자를 채운다.</summary>
         public static void Fill(GridInventory grid, ContainerKind k, Random rng, float richness = 1f)
         {

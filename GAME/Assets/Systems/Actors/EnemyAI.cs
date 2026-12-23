@@ -645,7 +645,8 @@ namespace Dollcov.Game
                 var flat = new Vector3(to.x, 0, to.z);
                 if (flat.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(flat);
             }
-            if (dist < 1.6f && Time.time >= m_NextShot && Time.time >= m_ReactAt)
+            // 벽 너머로는 때리지 못한다 (근접 공격 판정 MeleeStrike 와 같은 규칙)
+            if (dist < 1.6f && Time.time >= m_NextShot && Time.time >= m_ReactAt && Ballistics.ClearLine(ChestPosition, m_Target.ChestPosition))
             {
                 m_NextShot = Time.time + 0.95f;
                 Visual.Swing();
@@ -812,7 +813,11 @@ namespace Dollcov.Game
             string lootName = def.CorpseName;
             float richness = def.LootRichness;
             if (RaidWorld.Current != null) richness *= RaidWorld.Current.Map.LootRichness;
-            loot.Init(ContainerKind.EnemyBody, rng, richness, true, lootName);
+            // 꼭 나와야 하는 것 → 지니고 있던 장비 → 무작위 전리품 순서로 넣는다 (무작위 전리품이 자리를 먼저 차지하지 않게)
+            loot.Init(ContainerKind.EnemyBody, rng, richness, false, lootName);
+            if (Kind == EnemyKind.Boss) LootTable.PlaceInCorner(loot.Grid, ItemDatabase.Create("val_crown"));
+            int cores = Kind == EnemyKind.Boss ? 2 : Kind == EnemyKind.Elite ? 1 : 0;
+            for (int i = 0; i < cores; i++) LootTable.PlaceInCorner(loot.Grid, ItemDatabase.Create("val_core"));
             if (m_Gun != null)
             {
                 m_Gun.CancelReload();
@@ -829,12 +834,7 @@ namespace Dollcov.Game
             // 쓰지 못한 응급 처치 도구 (치료하던 중이면 뜯은 하나는 빠진다)
             int meds = EnemyTactics.CorpseMeds(m_Meds, m_HealUntil > 0f);
             for (int i = 0; i < meds; i++) loot.Grid.TryAdd(ItemDatabase.Create(EnemyTactics.MedItem));
-            if (Kind == EnemyKind.Elite) loot.Grid.TryAdd(ItemDatabase.Create("val_core"));
-            if (Kind == EnemyKind.Boss)
-            {
-                loot.Grid.TryAdd(ItemDatabase.Create("val_crown"));
-                loot.Grid.TryAdd(ItemDatabase.Create("val_core", 2));
-            }
+            LootTable.Fill(loot.Grid, ContainerKind.EnemyBody, rng, richness);
         }
     }
 }
