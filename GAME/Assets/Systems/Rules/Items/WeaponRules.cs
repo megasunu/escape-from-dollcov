@@ -57,7 +57,6 @@ namespace Dollcov.Core.Items
         /// </summary>
         static readonly (AttachmentKind a, AttachmentKind b, string why)[] s_Conflicts =
         {
-            (AttachmentKind.Suppressor, AttachmentKind.Bayonet, "소음기가 총검 끼울 자리를 막습니다"),
             (AttachmentKind.ShortBarrel, AttachmentKind.GrenadeLauncher, "총열이 짧아 하부 유탄발사기를 달 수 없습니다"),
             (AttachmentKind.ShortBarrel, AttachmentKind.UnderShotgun, "총열이 짧아 하부 산탄총을 달 수 없습니다"),
             (AttachmentKind.ShortBarrel, AttachmentKind.Bayonet, "총열이 짧아 총검을 달 수 없습니다"),

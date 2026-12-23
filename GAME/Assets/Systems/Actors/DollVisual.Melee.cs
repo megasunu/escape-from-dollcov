@@ -120,12 +120,15 @@ namespace Dollcov.Game
         }
 
         /// <summary>총에 단 총검 (총구 아래 앞으로 뻗은 날). 총 모양 만들기(SetWeapon)에서 부른다.</summary>
-        static void BayonetShape(GunBuilder b, ItemDefinition knife, float muzzleY, float muzzleZ)
+        static void BayonetShape(GunBuilder b, ItemDefinition knife, float muzzleY, float muzzleZ, bool suppressed)
         {
             var steel = new Color(0.78f, 0.79f, 0.82f);
             var col = Mats.Hex(knife.Color);
             float len = Mathf.Clamp(knife.Melee?.Length ?? 0.32f, 0.15f, 0.45f);
-            float y = muzzleY - 0.03f;
+            // 굵은 소음기 통(반지름 0.023) 아래로 날이 지나가게 내린다
+            float y = muzzleY - (suppressed ? 0.042f : 0.03f);
+            if (suppressed)
+                b.Box(new Vector3(0, muzzleY - 0.02f, muzzleZ - 0.03f), new Vector3(0.014f, 0.03f, 0.03f), col); // 총열과 잇는 고정쇠
             b.Box(new Vector3(0, y, muzzleZ - 0.03f), new Vector3(0.022f, 0.022f, 0.07f), col);          // 손잡이·고정쇠
             b.Box(new Vector3(0, y, muzzleZ + len * 0.5f), new Vector3(0.006f, 0.026f, len), steel, 0.3f); // 날
         }

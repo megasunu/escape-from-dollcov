@@ -165,9 +165,9 @@ namespace Dollcov.Game
                 else b.Tube(new Vector3(0, muzzleY, muzzleZ - 0.01f), m_LongGun ? 0.03f : 0.022f, 0.02f, Mats.Hex(0x4A4A50), 0.4f);
             }
             AttachmentShapes(b, inst, black, dark, muzzleY, muzzleZ, opticY);
-            // 총검: 소음기·제어기보다 먼저, 맨 총구 아래에 단다
+            // 총검: 소음기·제어기 길이를 더하기 전의 맨 총구 아래에 단다 (소음기가 있으면 겹치지 않게 더 내려 단다)
             var bayonet = WeaponRules.BayonetOf(inst);
-            if (bayonet != null) BayonetShape(b, bayonet.Def, muzzleY, muzzleZ);
+            if (bayonet != null) BayonetShape(b, bayonet.Def, muzzleY, muzzleZ, GunSuppressed);
             if (muzzleAtt != null)
             {
                 if (GunSuppressed)

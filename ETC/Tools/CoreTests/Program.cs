@@ -2039,17 +2039,20 @@ static class Program
         Check(!ar.CanAttach(scope) && ar.AttachProblem(scope).Contains("위"), "위 자리에 부착물이 있으면 배율 조준경을 못 닮");
         ar.Detach(AttachmentSlot.Rail4);
         Check(ar.Attach(scope) == null && WeaponRules.CheckAt(ar, light, AttachmentSlot.Rail4) != null && ar.CanAttach(light), "배율 조준경이 있으면 위 자리 못 씀 (옆으로는 됨)");
-        // 충돌: 소음기 ↔ 총검, 짧은 총열 ↔ 하부 무기·총검·양각대
+        // 소음기와 총검은 함께 달 수 있다. 충돌: 짧은 총열 ↔ 하부 무기·총검·양각대
         var g = ItemDatabase.Create("wpn_ar_t1");
         var knife = ItemDatabase.Create("mel_kitchen");
         g.Attach(ItemDatabase.Create("att_suppressor"));
-        Check(!g.CanAttach(knife) && g.AttachProblem(knife).Contains("소음기"), "소음기와 총검은 함께 못 닮");
+        Check(g.CanAttach(knife) && g.Attach(knife) == null && g.GetAttachment(AttachmentSlot.Rail1) == knife && g.GetAttachment(AttachmentSlot.Muzzle)?.Def.Id == "att_suppressor"
+              && MeleeLogic.ForHeld(g)?.Bayonet == true, "소음기를 단 총에 총검을 함께 닮 (총검은 부착물 1 자리)");
         g.Detach(AttachmentSlot.Muzzle);
-        Check(g.CanAttach(knife), "소음기를 떼면 총검 가능");
+        Check(g.CanAttach(ItemDatabase.Create("att_suppressor")), "총검을 단 총에 소음기를 함께 닮");
+        g.Detach(AttachmentSlot.Rail1);
         g.Attach(ItemDatabase.Create("att_barrel_short"));
         Check(!g.CanAttach(knife) && !g.CanAttach(ItemDatabase.Create("att_ugl")) && !g.CanAttach(ItemDatabase.Create("att_ushotgun")) && !g.CanAttach(ItemDatabase.Create("att_bipod")),
               "짧은 총열이면 총검·하부 무기·양각대 불가");
-        Check(WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.Suppressor) != null && WeaponRules.ConflictOf(AttachmentKind.Laser, AttachmentKind.Flashlight) == null, "충돌표는 양쪽으로");
+        Check(WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.ShortBarrel) != null && WeaponRules.ConflictOf(AttachmentKind.ShortBarrel, AttachmentKind.Bayonet) != null
+              && WeaponRules.ConflictOf(AttachmentKind.Bayonet, AttachmentKind.Suppressor) == null && WeaponRules.ConflictOf(AttachmentKind.Laser, AttachmentKind.Flashlight) == null, "충돌표는 양쪽으로");
         // 총기 분류 제한
         var pistol = ItemDatabase.Create("wpn_hg_t1");
         Check(!pistol.CanAttach(ItemDatabase.Create("att_hg_std")) && !pistol.CanAttach(ItemDatabase.Create("att_fg_vert")) && pistol.CanAttach(ItemDatabase.Create("att_light")),

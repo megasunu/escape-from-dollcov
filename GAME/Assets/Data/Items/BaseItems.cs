@@ -531,7 +531,7 @@ namespace Dollcov.Data
             // 총구
             R(new ItemDefinition { Id = "att_suppressor", Name = "소음기", ShortName = "소음기", Category = ItemCategory.Attachment,
                 Width = 2, Height = 1, BasePrice = 16000, LootWeight = 6, Color = 0x303034, Weight = 0.45f,
-                Description = "총소리가 들리는 거리를 크게 줄인다. 위력·사거리가 약간 줄고 명중보정 -2%, 총검을 끼울 수 없다.",
+                Description = "총소리가 들리는 거리를 크게 줄인다. 위력·사거리가 약간 줄고 명중보정 -2%.",
                 Attachment = new AttachmentStats { AccuracyBonus = -2, Slot = AttachmentSlot.Muzzle, Kind = AttachmentKind.Suppressor, NoiseMul = 0.35f, DamageMul = 0.94f, RangeMul = 0.95f, AimTimeMul = 1.05f } });
             R(new ItemDefinition { Id = "att_comp", Name = "반동 제어기", ShortName = "제어기", Category = ItemCategory.Attachment,
                 BasePrice = 8000, LootWeight = 8, Color = 0x404048, Weight = 0.15f,

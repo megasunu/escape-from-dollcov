@@ -187,7 +187,7 @@ Mods/
 | `Weapon.BaseRails` | 총열 덮개 없이 열린 부착물 1~4 자리 수 (비우면 1: 아래만) |
 
 `Weight`(무게)도 중요합니다. 총 무게(총 + 부착물)가 정조준 시간·정조준 중 걸음·움직이며 쏠 때 퍼짐을 바꿉니다.
-함께 달 수 없는 종류(소음기↔총검, 짧은 총열↔하부 무기·총검·양각대)는 규칙 파일에 적혀 있어 모드로는 바꾸지 않습니다.
+함께 달 수 없는 종류(짧은 총열↔하부 무기·총검·양각대)는 규칙 파일에 적혀 있어 모드로는 바꾸지 않습니다.
 
 예) 옆에만 붙는 레이저: `{ "op": "copy", "table": "items", "from": "att_laser", "id": "att_side_laser" }`, `{ "op": "set", "table": "items", "id": "att_side_laser", "field": "Attachment.Mounts", "value": "Left, Right" }`
 
