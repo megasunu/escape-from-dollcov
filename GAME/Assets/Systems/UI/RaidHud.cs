@@ -143,6 +143,8 @@ namespace Dollcov.Game
             if (GameInput.Help) { m_ShowHelp = !m_ShowHelp; m_HelpUntil = Time.unscaledTime + 30f; }
             if (GameInput.Map) m_MapOpen = !m_MapOpen;
             GameInput.MapShown = m_MapOpen && !m_InventoryOpen;
+            if (GameInput.MapShown && !GameInput.ThrowHeld && Mathf.Abs(GameInput.Scroll) > 0.01f)
+                m_MapZoom = Mathf.Clamp(m_MapZoom * (GameInput.Scroll > 0f ? 1.25f : 0.8f), 1f, 6f);
             if (!Player.IsDead && GameInput.ToggleInventory)
             {
                 if (m_InventoryOpen) CloseInventory();
@@ -893,12 +895,7 @@ namespace Dollcov.Game
             UiStyle.Fill(new Rect(r.x - 10, r.y - 44, r.width + 20, r.height + 54), new Color(0.05f, 0.06f, 0.07f, 0.92f));
             GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기 · 휠로 확대)</color>", UiStyle.Label);
             UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
-            // 휠로 확대: 주인공을 가운데 두되 지도 밖은 비추지 않는다
-            if (Event.current.type == EventType.ScrollWheel)
-            {
-                m_MapZoom = Mathf.Clamp(m_MapZoom * (Event.current.delta.y < 0f ? 1.25f : 0.8f), 1f, 6f);
-                Event.current.Use();
-            }
+            // 주인공을 가운데 두되 지도 밖은 비추지 않는다
             float half = RaidWorld.HalfSize, view = half / m_MapZoom;
             var me = Player.transform.position;
             float cx = Mathf.Clamp(me.x, view - half, half - view), cz = Mathf.Clamp(me.z, view - half, half - view);
@@ -913,6 +910,14 @@ namespace Dollcov.Game
                 if (q.width <= 0f || q.height <= 0f) return;
                 UiStyle.Fill(q, col);
                 if (edge) UiStyle.Frame(q, new Color(0, 0, 0, 0.5f));
+            }
+            // 이름표: 표시 아래에 적되, 지도 가장자리에서 잘리지 않게 안으로 민다
+            void Tag(Vector2 at, float below, string text)
+            {
+                if (at.x < 0f || at.y < 0f || at.x > r.width || at.y > r.height) return;
+                float w = UiStyle.Center.CalcSize(new GUIContent(text)).x + 8f;
+                float y = at.y + below + 24f > r.height ? at.y - below - 24f : at.y + below;
+                GUI.Label(new Rect(Mathf.Clamp(at.x - w / 2, 2f, Mathf.Max(2f, r.width - w - 2f)), y, w, 24), text, UiStyle.Center);
             }
             if (Event.current.type == EventType.Repaint) DrawMapMarks();
             GUI.EndGroup();
@@ -957,13 +962,13 @@ namespace Dollcov.Game
             {
                 var p = ToMap(e.transform.position);
                 UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), !e.Active ? UiStyle.Bad : e.Conditional ? new Color(1f, 0.8f, 0.35f) : UiStyle.Good);
-                GUI.Label(new Rect(p.x - 180, p.y + 8, 360, 24), e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""), UiStyle.Center);
+                Tag(p, 8f, e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""));
             }
             if (World.Drop != null)
             {
                 var dp = ToMap(World.Drop.transform.position);
                 UiStyle.Fill(new Rect(dp.x - 7, dp.y - 7, 14, 14), new Color(1f, 0.45f, 0.25f));
-                GUI.Label(new Rect(dp.x - 100, dp.y + 7, 200, 24), World.Drop.Landed ? "보급품" : "보급품 (낙하 중)", UiStyle.Center);
+                Tag(dp, 7f, World.Drop.Landed ? "보급품" : "보급품 (낙하 중)");
             }
             foreach (var rc in World.Rescues)
             {
@@ -971,13 +976,13 @@ namespace Dollcov.Game
                 var rp = ToMap(rc.transform.position);
                 bool done = rc.Grid.Items.Count == 0;
                 UiStyle.Fill(new Rect(rp.x - 6, rp.y - 6, 12, 12), done ? new Color(0.5f, 0.6f, 0.7f) : new Color(0.4f, 0.9f, 1f));
-                GUI.Label(new Rect(rp.x - 120, rp.y + 6, 240, 24), done ? "구조 신호 (회수함)" : "구조 신호: " + rc.DisplayName, UiStyle.Center);
+                Tag(rp, 6f, done ? "구조 신호 (회수함)" : "구조 신호: " + rc.DisplayName);
             }
             if (World.Cache != null)
             {
                 var cp = ToMap(World.Cache.transform.position);
                 UiStyle.Fill(new Rect(cp.x - 6, cp.y - 6, 12, 12), new Color(1f, 0.85f, 0.3f));
-                GUI.Label(new Rect(cp.x - 100, cp.y + 6, 200, 24), World.Cache.Locked ? "보급고 (잠김)" : "보급고", UiStyle.Center);
+                Tag(cp, 6f, World.Cache.Locked ? "보급고 (잠김)" : "보급고");
             }
             var pp = ToMap(Player.transform.position);
             UiStyle.Fill(new Rect(pp.x - 6, pp.y - 6, 12, 12), UiStyle.Accent);

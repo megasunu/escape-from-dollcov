@@ -355,14 +355,14 @@ namespace Dollcov.Game
                     {
                         // 석조 공공건물: 잿빛 돌벽
                         Wall = new WallStyle { Surf = Surf.Concrete, Body = new Color(0.72f, 0.69f, 0.62f), Band = new Color(0.5f, 0.48f, 0.44f), BandH = 1.1f, Trim = new Color(0.82f, 0.79f, 0.72f), Frame = new Color(0.3f, 0.29f, 0.27f), Windows = 2 },
-                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.72f, 0.69f, 0.64f),
+                        Roof = new RoofStyle { Metal = true, Surf = Surf.Concrete, Color = new Color(0.6f, 0.58f, 0.53f), Eave = new Color(0.4f, 0.38f, 0.35f), Edge = new Color(0.78f, 0.75f, 0.68f) }, FloorSurf = Surf.Concrete, Floor = new Color(0.72f, 0.69f, 0.64f),
                     };
                 case PlanLook.Glass:
                     return new HouseLook
                     {
                         // 도심 사무 건물: 푸른 잿빛 벽에 띠 창
                         Wall = new WallStyle { Surf = Surf.Metal, Body = new Color(0.42f, 0.5f, 0.57f), Band = new Color(0.24f, 0.27f, 0.31f), BandH = 0.8f, Trim = new Color(0.7f, 0.73f, 0.75f), Frame = new Color(0.2f, 0.22f, 0.25f), Windows = 1 },
-                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.56f, 0.57f, 0.58f),
+                        Roof = new RoofStyle { Metal = true, Surf = Surf.Concrete, Color = new Color(0.44f, 0.46f, 0.48f), Eave = new Color(0.24f, 0.27f, 0.31f), Edge = new Color(0.62f, 0.65f, 0.68f) }, FloorSurf = Surf.Concrete, Floor = new Color(0.56f, 0.57f, 0.58f),
                     };
                 case PlanLook.Metal:
                     return new HouseLook

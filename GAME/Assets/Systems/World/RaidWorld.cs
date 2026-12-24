@@ -1178,7 +1178,7 @@ namespace Dollcov.Game
             m_Meshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(rs.Metal ? Surf.Metal : rs.Surf);
+            mr.sharedMaterial = Surfaces.Painted(rs.Metal && rs.Surf == Surf.RoofTile ? Surf.Metal : rs.Surf);
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return go;

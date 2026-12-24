@@ -156,7 +156,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.FallenTree, 60, -340, 10, 340, 200);
             Scatter(m, rng, PlanProp.LogPile, 20, -340, 10, 340, 200);
             for (int i = 0; i < 7; i++)
-                for (int k = 0; k < 2; k++) m.Groves.Add(new PlanGrove(-348 + i * 99.4f, 4 + k * 98, -249 + i * 99.4f, 102 + k * 98, 72));
+                for (int k = 0; k < 2; k++) m.Groves.Add(new PlanGrove(-348 + i * 99.4f, 4 + k * 98, -249 + i * 99.4f, 102 + k * 98, 105));
             m.Groves.Add(new PlanGrove(-346, 202, -166, 346, 120));
             m.Groves.Add(new PlanGrove(222, 202, 346, 346, 70));
         }

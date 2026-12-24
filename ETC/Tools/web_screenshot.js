@@ -341,7 +341,7 @@ const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-2
 const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
 const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
-  ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['wheel', -300], ['wheel', -300], ['wheel', -300], ['wheel', -300], ['wait', 800], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
+  ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['zoom', 5], ['wait', 1500], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
   ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ['wait', 3500], ['shot', name + '_' + n],
     // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
     ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];

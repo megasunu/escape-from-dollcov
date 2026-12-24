@@ -68,7 +68,9 @@ namespace Dollcov.Data
             Rooms(m, "야영장 식당", PlanLook.Cabin, -110, -95, 0, "RrL", "KSB");
             // ── 채석장 (남서 끝) ──
             m.NoTrees.Add(new PlanRoad(-320, -320, -225, -230));
-            Scatter(m, rng, PlanProp.Rock, 34, -320, -320, -225, -230);
+            m.Paved.Add(new PlanRoad(-320, -320, -225, -230, false));   // 파헤친 돌바닥
+            Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230);
+            Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f);
             Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);
             Rooms(m, "채석장 숙소", PlanLook.Cabin, -120, -240, 2, "BLKR", "SBBB");
             // ── 남동 끝: 폐쇄 벙커 ──
@@ -91,7 +93,7 @@ namespace Dollcov.Data
                 for (int k = 0; k < 7; k++)
                 {
                     if (i == 3 && k == 3) continue;
-                    m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 40));
+                    m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 52));
                 }
             Scatter(m, rng, PlanProp.Rock, 110, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.FallenTree, 90, -340, -340, 340, 340);

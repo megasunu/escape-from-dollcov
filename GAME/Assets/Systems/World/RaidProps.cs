@@ -1181,9 +1181,25 @@ namespace Dollcov.Game
                         else if (roll < 0.74f) { r = 2.2f; make = q => BuildLog(q, yaw); }
                         else if (roll < 0.9f) { r = 1.2f; make = q => BuildRubbleRocks(q); }
                         else { r = 1.3f; make = BuildTrash; }
+                        // 연구소 마당처럼 포장된 곳에는 통나무·덤불 대신 짐과 드럼통
+                        if (OnPaving(p))
+                        {
+                            if (roll < 0.35f) { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                            else if (roll < 0.6f) { r = 1f; make = q => BuildDrums(q, yaw); }
+                            else if (roll < 0.8f) { r = 1.4f; make = q => BuildCargo(q, yaw); }
+                            else { r = 1.3f; make = BuildTrash; }
+                        }
                         break;
                     case MapLayout.Downtown:
-                        if (roll < 0.4f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
+                        // 공원 잔디에는 덤불과 바위, 드물게 버려진 것
+                        if (!OnPaving(p))
+                        {
+                            if (roll < 0.7f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.7f), yaw); }
+                            else if (roll < 0.9f) { r = 1.2f; make = q => BuildRubbleRocks(q); }
+                            else { r = 1.3f; make = BuildTrash; }
+                            break;
+                        }
+                        if (roll < 0.2f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
                         else if (roll < 0.62f) { r = 1.3f; make = BuildTrash; }
                         else if (roll < 0.78f) { r = 1.1f; make = BuildRubble; }
                         else if (roll < 0.9f) { r = 1.2f; make = q => BuildCrates(q, yaw); }
