@@ -156,6 +156,8 @@ namespace Dollcov.Game
         }
 
         static readonly Color s_Linen = new Color(0.82f, 0.84f, 0.82f), s_Steel = new Color(0.56f, 0.6f, 0.62f), s_Timber = new Color(0.45f, 0.33f, 0.23f);
+        /// <summary>탁자·책상 윗판: 나무 바닥에 묻히지 않게 밝은 칠.</summary>
+        static readonly Color s_PaleTop = new Color(0.72f, 0.72f, 0.62f);
 
         void BuildPlanItem(Transform root, PlanItem i)
         {
@@ -205,7 +207,7 @@ namespace Dollcov.Game
                     foreach (float x in new[] { -0.95f, 0.95f }) m_Kit.Box(f.W(x, 0.21f, 0), new Vector3(0.1f, 0.42f, d * 0.8f), f.R, s_Timber * 0.75f, Surf.Wood);
                     break;
                 case PlanProp.Desk:
-                    m_Kit.Box(f.W(0, 0.76f, 0), new Vector3(w, 0.07f, d), f.R, s_Timber * 1.15f, Surf.Wood);
+                    m_Kit.Box(f.W(0, 0.76f, 0), new Vector3(w, 0.07f, d), f.R, s_PaleTop, Surf.Plaster, 0.4f);
                     foreach (float x in new[] { -0.55f, 0.55f }) m_Kit.Box(f.W(x, 0.36f, 0), new Vector3(0.42f, 0.72f, d * 0.9f), f.R, s_Timber, Surf.Wood);
                     m_Kit.Box(f.W(D(-0.3f, 0.3f), 0.81f, 0), new Vector3(0.3f, 0.03f, 0.4f), f.R * Quaternion.Euler(0, D(-30, 30), 0), s_Linen, Surf.Plaster, 0f);
                     break;
@@ -231,7 +233,7 @@ namespace Dollcov.Game
                     m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
                     break;
                 case PlanProp.Table:
-                    m_Kit.Cyl(f.W(0, 0.74f, 0), f.R, 0.07f, 0.55f, 0.55f, 14, s_Timber * 1.2f, Surf.Wood);
+                    m_Kit.Cyl(f.W(0, 0.74f, 0), f.R, 0.07f, 0.55f, 0.55f, 14, s_PaleTop, Surf.Plaster, 0.4f);
                     m_Kit.Cyl(f.W(0, 0.36f, 0), f.R, 0.7f, 0.09f, 0.07f, 8, s_Timber * 0.7f, Surf.Wood);
                     for (int s = 0; s < 3; s++)
                     {
