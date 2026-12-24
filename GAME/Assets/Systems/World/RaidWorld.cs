@@ -1255,8 +1255,8 @@ namespace Dollcov.Game
             Darkness = DayClock.Darkness(Hour);
             SceneLighting.SetHour(Hour);
             if (was == IsNight || Player.IsDead) return;
-            if (IsNight) Notice.Show("날이 어두워졌습니다 — 적의 눈이 어두워지지만 손전등 불빛은 잘 보입니다 (손전등 " + GameInput.KeyName(GameInput.Key(GameInput.Action.Flashlight)) + ")", new Color(0.65f, 0.75f, 1f), 7f);
-            else Notice.Show("날이 밝았습니다 — 멀리서도 적의 눈에 띕니다", new Color(1f, 0.85f, 0.55f), 6f);
+            if (IsNight) Notice.Show("날이 어두워집니다 — 적의 눈도 어두워지지만 손전등 불빛은 잘 보입니다 (손전등 " + GameInput.KeyName(GameInput.Key(GameInput.Action.Flashlight)) + ")", new Color(0.65f, 0.75f, 1f), 7f);
+            else Notice.Show("날이 밝아 옵니다 — 이제 멀리서도 적의 눈에 띕니다", new Color(1f, 0.85f, 0.55f), 6f);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 시각을 바로 바꾼다.</summary>
