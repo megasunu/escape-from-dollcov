@@ -10,7 +10,8 @@ namespace Dollcov.Data
     /// </summary>
     public static class HospitalPlan
     {
-        public static MapPlan Create()
+        /// <summary>한 변 150m 구역 조각 (가운데가 0). 출발·탈출구는 큰 지도가 정한다.</summary>
+        internal static MapPlan District()
         {
             var m = new MapPlan { LookSeed = 4207 };
 
@@ -223,7 +224,7 @@ namespace Dollcov.Data
             foreach (var (x, z) in new[] { (-6f, -58f), (32f, 34f), (-46f, 20f), (70f, -34f) }) m.RescueSpots.Add(new PlanPoint(x, z));
 
             // ── 적 ──
-            m.EliteSpot = new PlanPoint(-7, 36.5f);
+            m.EliteSpots.Add(new PlanPoint(-7, 36.5f));
             foreach (var (x, z) in new[]
             {
                 (-14f, 18f), (-35f, 24f), (7f, 21f), (-22f, 30f), (4f, 30.5f), (-35f, 39f), (-21f, 40f), (9f, 42f),   // 본관
@@ -232,17 +233,6 @@ namespace Dollcov.Data
                 (42f, -13f), (59.5f, -2f), (22f, 52f), (22f, -46f), (52f, -22f), (-42f, -22f), (62f, 39f), (-20f, -48f), (33f, -40f), (32f, 24f),
             }) m.EnemySpots.Add(new PlanPoint(x, z));
 
-            // ── 탈출구 ── (자리는 고정, 출발 자리에 따라 열리는 곳이 정해져 있다)
-            Exit(m, "north", "북쪽 구급차 진입로", 22, 68);
-            Exit(m, "south", "남쪽 정문", 22, -68);
-            Exit(m, "east", "동쪽 검문소", 68, -22);
-            Exit(m, "west", "서쪽 산책로", -68, -22);
-            Exit(m, "chapel", "예배당 지하 통로", 64, -51).Toll = true;
-            Exit(m, "drain", "좁은 배수관", -67, 47).NoBackpack = true;
-            Spawn(m, -62, -65, "north", "east", "chapel");
-            Spawn(m, 62, -67, "north", "west", "drain");
-            Spawn(m, -62, 66, "south", "east", "chapel");
-            Spawn(m, 66, 60, "south", "west", "drain");
 
             m.Labels.Add(new PlanLabel("병원 본관", -14, 30));
             m.Labels.Add(new PlanLabel("기숙사", 49, 17));

@@ -67,6 +67,20 @@ namespace Dollcov.Game
                     AddEvent("dog", 1, 25f, 60f, 0.32f);
                     AddEvent("leaves", 1, 14f, 30f, 0.32f);
                     break;
+                case MapLayout.Resort:
+                    AddBed("wind", night ? 0.32f : 0.4f);
+                    AddBed("forest", night ? 0.2f : 0.3f);
+                    if (!night) AddEvent("bird", 3, 6f, 15f, 0.42f);
+                    AddEvent("bell", 1, 35f, 80f, 0.25f);
+                    AddEvent("leaves", 1, 10f, 24f, 0.35f);
+                    break;
+                case MapLayout.Downtown:
+                    AddBed("wind", night ? 0.45f : 0.55f);
+                    if (!night) AddEvent("crow", 2, 14f, 34f, 0.38f);
+                    AddEvent("clank", 2, 14f, 34f, 0.32f);
+                    AddEvent("bell", 1, 40f, 90f, 0.25f);
+                    AddEvent("leaves", 1, 16f, 34f, 0.3f);
+                    break;
                 case MapLayout.Hospital:
                     // 버려진 병원: 바람 소리 사이로 까마귀와 멀리서 우는 종, 이따금 삐걱대는 쇠
                     AddBed("wind", night ? 0.35f : 0.42f);
@@ -125,9 +139,22 @@ namespace Dollcov.Game
             m_Events.Add(new Ev { Snd = snd, MinGap = minGap, MaxGap = maxGap, Next = Time.time + Random.Range(minGap * 0.3f, maxGap) });
         }
 
+        float m_Level = 0f;
+        bool m_Leaving;
+
+        /// <summary>다른 구역으로 넘어갈 때: 천천히 줄어들다 사라진다.</summary>
+        public void FadeOut() => m_Leaving = true;
+
+        void OnDestroy()
+        {
+            foreach (var b in m_Beds) if (b.Src != null) Destroy(b.Src);
+        }
+
         void Update()
         {
-            float bus = GameSettings.AmbienceVolume;
+            m_Level = Mathf.MoveTowards(m_Level, m_Leaving ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
+            if (m_Leaving && m_Level <= 0f) { Destroy(this); return; }
+            float bus = GameSettings.AmbienceVolume * m_Level;
             float t = Time.unscaledTime;
             foreach (var b in m_Beds)
             {
@@ -136,7 +163,7 @@ namespace Dollcov.Game
                 float wobble = 0.72f + 0.28f * Mathf.PerlinNoise(t * 0.045f, b.Seed);
                 b.Src.volume = b.Volume * wobble * bus;
             }
-            if (Time.timeScale <= 0f) return;
+            if (Time.timeScale <= 0f || m_Leaving) return;
             Vector3 ear = Sfx.EarPos;
             foreach (var e in m_Events)
             {

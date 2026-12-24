@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using Dollcov.Core;
@@ -18,8 +20,8 @@ static class Program
 
     static void Check(bool cond, string name)
     {
-        if (cond) s_Pass++;
-        else { s_Fail++; Console.WriteLine("실패: " + name); }
+        if (cond) Interlocked.Increment(ref s_Pass);
+        else { Interlocked.Increment(ref s_Fail); Console.WriteLine("실패: " + name); }
     }
 
     static int Main()
@@ -955,9 +957,15 @@ static class Program
         Check(hd.RescueItem == "rescue_haedam" && ItemDatabase.Get(hd.RescueItem) != null && hd.JoinItems[0].Key == hd.RescueItem, "구조형 동료 핵심 장치");
         Check(!CompanionLogic.ShouldPlaceRescue(rs, hd, "residential"), "등급이 낮으면 구조 신호 없음");
         rs.Experience = PlayerProfile.XpForLevel(3);
-        Check(CompanionLogic.ShouldPlaceRescue(rs, hd, "residential") && !CompanionLogic.ShouldPlaceRescue(rs, hd, "port"), "맞는 지역에만 구조 신호");
+        Check(CompanionLogic.ShouldPlaceRescue(rs, hd, "residential") && !CompanionLogic.ShouldPlaceRescue(rs, hd, "factory"), "맞는 지역에만 구조 신호");
         rs.Stash.TryAdd(ItemDatabase.Create(hd.RescueItem));
         Check(!CompanionLogic.ShouldPlaceRescue(rs, hd, "residential"), "핵심 장치를 가졌으면 다시 놓지 않음");
+        // 합쳐진 지도의 옛 생환 기록은 새 이름표로 이어진다
+        var oldMaps = ProfileSerializer.ToSave(rs);
+        oldMaps.escapedMaps = new List<string> { "port", "hospital", "factory_night", "woods" };
+        var moved = ProfileSerializer.FromSave(oldMaps).Stats.EscapedMaps;
+        Check(moved.Count == 2 && moved.Contains("factory") && moved.Contains("woods"), "옛 지도 생환 기록 이어짐");
+        Check(MapDatabase.Renamed.All(kv => MapDatabase.Get(kv.Value) != null && MapDatabase.Get(kv.Value).Id == kv.Value), "옛 지도 이름표가 가리키는 지도 있음");
         rs.Stats.EscapedMaps.Add("residential");
         Stock(rs, "val_eye", 1); Stock(rs, "mat_wire", 2);
         Check(CompanionLogic.Join(rs, hd) == CompanionLogic.Result.Ok && rs.Stash.CountOf(hd.RescueItem) == 0, "핵심 장치로 고쳐 데려오기");
@@ -1144,7 +1152,7 @@ static class Program
     {
         // 기본 자료가 모두 등록되었는지
         Check(ItemDatabase.All.Count >= 60, "물건 60개 이상 등록");
-        Check(MapDatabase.All.Count == 6, "지도 6개 등록");
+        Check(MapDatabase.All.Count == 5, "지도 5개 등록");
         Check(QuestDatabase.All.Count == 19, "임무 19개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
         Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 62, "은신처 시설 11개·제작법 62개");
@@ -1183,7 +1191,7 @@ static class Program
         Check(EnemyDatabase.Get(EnemyKind.Rusher).PickWeapon(50) == null, "가위 인형은 맨손");
         // 다시 불러도 개수가 늘지 않는다
         BaseContent.Register();
-        Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 6, "다시 등록해도 중복 없음");
+        Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 5, "다시 등록해도 중복 없음");
     }
 
     static PlanPoint PlanCorner(PlanItem i, float x, float z)
@@ -1210,15 +1218,24 @@ static class Program
         return true;
     }
 
+    static float PlanReach(PlanItem i)
+    {
+        var (w, _, d) = PlanItem.SizeOf(i.Kind);
+        return (float)Math.Sqrt(w * w + d * d) * 0.5f;
+    }
+
     /// <summary>고정 지도 설계도: 겹친 물건, 막힌 길, 출발 자리마다 열리는 탈출구와 적 자리를 검사한다.</summary>
     static void PlanTests()
     {
-        foreach (var map in MapDatabase.All)
+        // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다
+        Parallel.ForEach(MapDatabase.All.ToList(), map =>
         {
             var m = map.Plan;
-            if (m == null) continue;
+            if (m == null) return;
             string N(string what, float x, float z) => $"{map.Id} {what} ({x}, {z})";
-            const float Half = 75f, Agent = 0.45f, Step = 0.25f;
+            const float Agent = 0.45f, Step = 0.25f;
+            float Half = m.Half;
+            Check(Half * 2f / 5.9f > 105f && Half * 2f / 5.9f < 135f, map.Id + " 끝에서 끝까지 달려서 약 2분");
             var trees = m.Trees();
             Check(trees.Count == m.Trees().Count && trees.Count > 0 && trees[0].To(m.Trees()[0]) == 0f, map.Id + " 나무 자리는 늘 같음");
 
@@ -1226,7 +1243,21 @@ static class Program
             void Free(string what, PlanPoint p, float r) => Check(Math.Abs(p.X) < Half - r && Math.Abs(p.Z) < Half - r && !m.Hits(p.X, p.Z, r), N(what, p.X, p.Z) + " 자리가 비어 있음");
             foreach (var c in m.Crates) Free("상자", new PlanPoint(c.X, c.Z), 0.45f);
             foreach (var p in m.EnemySpots) Free("적", p, Agent);
-            Free("정예", m.EliteSpot, Agent);
+            Check(m.EliteSpots.Count >= map.Elites && map.Elites > 0, map.Id + $" 정예 자리 수 {m.EliteSpots.Count}");
+            foreach (var p in m.EliteSpots) Free("정예", p, Agent);
+            // 건물끼리, 건물과 길·철로·물이 겹치지 않는지
+            for (int i = 0; i < m.Buildings.Count; i++)
+            {
+                var b = m.Buildings[i];
+                for (int j = i + 1; j < m.Buildings.Count; j++)
+                {
+                    var o = m.Buildings[j];
+                    Check(b.X0 >= o.X1 || o.X0 >= b.X1 || b.Z0 >= o.Z1 || o.Z0 >= b.Z1, $"{map.Id} {b.Name}·{o.Name} 건물 겹침");
+                }
+                foreach (var r in m.Roads.Concat(m.Rails).Concat(m.Waters))
+                    Check(b.X0 >= r.X1 - 0.6f || r.X0 >= b.X1 - 0.6f || b.Z0 >= r.Z1 - 0.6f || r.Z0 >= b.Z1 - 0.6f, $"{map.Id} {b.Name} 길·물과 겹침 ({r.X0},{r.Z0})~({r.X1},{r.Z1})");
+                Check(b.X0 > -Half + 2 && b.X1 < Half - 2 && b.Z0 > -Half + 2 && b.Z1 < Half - 2, $"{map.Id} {b.Name} 담장 안");
+            }
             foreach (var p in m.CacheSpots) Free("보급고", p, 1.2f);
             foreach (var p in m.RescueSpots) Free("구조", p, 1.2f);
             foreach (var p in m.Lamps) Free("가로등", p, 0.4f);
@@ -1249,7 +1280,12 @@ static class Program
                     }
                 Check(!wall, N(solid[i].Kind + " 벽에 박힘", solid[i].X, solid[i].Z));
                 for (int j = i + 1; j < solid.Count; j++)
+                {
+                    float dx = solid[i].X - solid[j].X, dz = solid[i].Z - solid[j].Z;
+                    float reach = PlanReach(solid[i]) + PlanReach(solid[j]);
+                    if (dx * dx + dz * dz > reach * reach) continue;
                     Check(!PlanOverlap(solid[i], solid[j]), N($"{solid[i].Kind}·{solid[j].Kind} 겹침", solid[i].X, solid[i].Z));
+                }
             }
             Check(PlanOverlap(new PlanItem(PlanProp.Bench, 0, 0), new PlanItem(PlanProp.Bench, 0, 1, 90)) && !PlanOverlap(new PlanItem(PlanProp.Bench, 0, 0), new PlanItem(PlanProp.Bench, 0, 1)), "겹침 판정");
 
@@ -1289,7 +1325,7 @@ static class Program
             foreach (var s in m.Spawns) Check(Reach(s.At, 0.5f), N("출발 닿음", s.At.X, s.At.Z));
             foreach (var e in m.Exits) Check(Reach(e.At, 0.5f), N("탈출구 닿음", e.At.X, e.At.Z));
             foreach (var p in m.EnemySpots) Check(Reach(p, 0.5f), N("적 닿음", p.X, p.Z));
-            Check(Reach(m.EliteSpot, 0.5f), map.Id + " 정예 닿음");
+            foreach (var p in m.EliteSpots) Check(Reach(p, 0.5f), N("정예 닿음", p.X, p.Z));
             foreach (var c in m.Crates) Check(Reach(new PlanPoint(c.X, c.Z), 1f), N("상자 닿음", c.X, c.Z));
             foreach (var p in m.CacheSpots.Concat(m.RescueSpots)) Check(Reach(p, 1f), N("보급고·구조 닿음", p.X, p.Z));
             // 모든 문이 막히지 않았는지
@@ -1301,17 +1337,17 @@ static class Program
                         Check(Reach(p, 0.3f), N(b.Name + " 문", p.X, p.Z));
                     }
 
-            // 출발 자리마다: 조건 없는 탈출구 둘과 조건부 하나가 멀리 열리고, 적을 놓을 자리가 넉넉하다
+            // 출발 자리마다: 조건 없는 탈출구 셋과 조건부 하나가 멀리 열리고, 적을 놓을 자리가 넉넉하다
             foreach (var s in m.Spawns)
             {
                 var exits = s.OpenExits.Select(m.Exit).ToList();
-                Check(exits.All(e => e != null) && exits.Count(e => !e.Conditional) == 2 && exits.Count(e => e.Conditional) == 1, N("열린 탈출구 구성", s.At.X, s.At.Z));
+                Check(exits.All(e => e != null) && exits.Count(e => !e.Conditional) == 3 && exits.Count(e => e.Conditional) == 1, N("열린 탈출구 구성", s.At.X, s.At.Z));
                 Check(exits.All(e => e != null && e.At.To(s.At) > 90f), N("열린 탈출구가 멂", s.At.X, s.At.Z));
                 Check(m.EnemySpots.Count(p => p.To(s.At) >= 52f) >= map.Enemies + 4, N("적 자리 수", s.At.X, s.At.Z));
                 Check(m.EnemySpots.Count(p => p.To(s.At) >= 70f) >= 8, N("먼 적 자리 수", s.At.X, s.At.Z));
-                Check(m.EliteSpot.To(s.At) >= 52f, N("정예가 멂", s.At.X, s.At.Z));
+                Check(m.EliteSpots.All(p => p.To(s.At) >= 52f), N("정예가 멂", s.At.X, s.At.Z));
             }
-        }
+        });
     }
 
     static void WeaponClassTests()

@@ -88,7 +88,7 @@ Mods/
 | table | id 예시 | 새로 더하기 | 원래 자료 위치 |
 |---|---|---|---|
 | `items` | `wpn_ar_t2`, `ammo_9`, `med_kit` | 가능 | `GAME/Assets/Data/Items/BaseItems.cs` |
-| `maps` | `factory`, `port`, `woods` | 가능 (모양은 기존 배치 방식 중 고름) | `Data/Maps/BaseMaps.cs` |
+| `maps` | `factory`, `resort`, `woods` | 가능 (모양은 기존 배치 방식 중 고름) | `Data/Maps/BaseMaps.cs` |
 | `quests` | `q_first_steps` | 가능 | `Data/Quests/BaseQuests.cs` |
 | `traders` | `mira`, `kasha` | 가능 | `Data/Traders/BaseTraders.cs` |
 | `recipes` | `r_ammo9` | 가능 | `Data/Hideout/BaseHideout.cs` |

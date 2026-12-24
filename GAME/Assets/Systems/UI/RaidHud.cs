@@ -881,43 +881,73 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>지도 배율. 1 은 전체, 휠을 올리면 주인공 둘레를 크게 본다.</summary>
+        float m_MapZoom = 1f;
+
         void DrawMap(float W, float H)
         {
             float size = Mathf.Min(W, H) - 200;
             var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
             UiStyle.Fill(new Rect(r.x - 10, r.y - 44, r.width + 20, r.height + 54), new Color(0.05f, 0.06f, 0.07f, 0.92f));
-            GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기)</color>", UiStyle.Label);
+            GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기 · 휠로 확대)</color>", UiStyle.Label);
             UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
-            float half = RaidWorld.HalfSize;
-            Vector2 ToMap(Vector3 p) => new Vector2(r.x + (p.x + half) / (half * 2) * r.width, r.y + (half - p.z) / (half * 2) * r.height);
+            // 휠로 확대: 주인공을 가운데 두되 지도 밖은 비추지 않는다
+            if (Event.current.type == EventType.ScrollWheel)
+            {
+                m_MapZoom = Mathf.Clamp(m_MapZoom * (Event.current.delta.y < 0f ? 1.25f : 0.8f), 1f, 6f);
+                Event.current.Use();
+            }
+            float half = RaidWorld.HalfSize, view = half / m_MapZoom;
+            var me = Player.transform.position;
+            float cx = Mathf.Clamp(me.x, view - half, half - view), cz = Mathf.Clamp(me.z, view - half, half - view);
+            var frame = r;
+            GUI.BeginGroup(frame);
+            r = new Rect(0, 0, frame.width, frame.height);
+            Vector2 ToMap(Vector3 p) => new Vector2((p.x - cx + view) / (view * 2) * r.width, (view - p.z + cz) / (view * 2) * r.height);
+            bool detail = half < 100f || m_MapZoom > 1.9f;
+            void Box(Vector2 a, Vector2 c, Color col, bool edge = false)
+            {
+                var q = Rect.MinMaxRect(Mathf.Max(a.x, 0f), Mathf.Max(a.y, 0f), Mathf.Min(c.x, r.width), Mathf.Min(c.y, r.height));
+                if (q.width <= 0f || q.height <= 0f) return;
+                UiStyle.Fill(q, col);
+                if (edge) UiStyle.Frame(q, new Color(0, 0, 0, 0.5f));
+            }
+            if (Event.current.type == EventType.Repaint) DrawMapMarks();
+            GUI.EndGroup();
+            GUI.Label(new Rect(frame.x + 8, frame.y + 4, 40, 24), "북", UiStyle.Label);
+            return;
+
+            void DrawMapMarks()
+            {
             if (World.Map.Plan != null)
             {
                 void Area(Core.Progress.PlanRoad q, Color col)
                 {
                     var a = ToMap(new Vector3(q.X0, 0, q.Z1));
                     var c = ToMap(new Vector3(q.X1, 0, q.Z0));
-                    UiStyle.Fill(new Rect(a.x, a.y, c.x - a.x, c.y - a.y), col);
+                    Box(a, c, col);
                 }
                 foreach (var q in World.Map.Plan.Paved) Area(q, new Color(0.3f, 0.31f, 0.31f));
-                foreach (var q in World.Map.Plan.Waters) Area(q, new Color(0.12f, 0.22f, 0.29f));
             }
             foreach (var b in World.MapRoads)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
                 var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
-                UiStyle.Fill(new Rect(a.x, a.y, c.x - a.x, c.y - a.y), new Color(0.19f, 0.2f, 0.2f));
+                Box(a, c, new Color(0.19f, 0.2f, 0.2f));
             }
+            if (World.Map.Plan != null)
+                foreach (var q in World.Map.Plan.Waters)
+                    Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.12f, 0.22f, 0.29f));
             foreach (var b in World.MapRects)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
                 var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
-                var rr = new Rect(a.x, a.y, c.x - a.x, c.y - a.y);
-                UiStyle.Fill(rr, new Color(0.5f, 0.48f, 0.44f));
-                UiStyle.Frame(rr, new Color(0, 0, 0, 0.5f));
+                Box(a, c, new Color(0.5f, 0.48f, 0.44f), true);
             }
             if (World.Map.Plan != null)
                 foreach (var l in World.Map.Plan.Labels)
                 {
+                    if (!detail && !l.Major) continue;   // 전체로 볼 때는 구역 이름만
                     var p = ToMap(new Vector3(l.At.X, 0, l.At.Z));
                     UiStyle.ShadowLabel(new Rect(p.x - 80, p.y - 12, 160, 24), l.Text, UiStyle.Center, Color.white);
                 }
@@ -952,7 +982,7 @@ namespace Dollcov.Game
             var f = Player.transform.forward;
             for (int i = 1; i <= 4; i++)
                 UiStyle.Fill(new Rect(pp.x + f.x * i * 5 - 2, pp.y - f.z * i * 5 - 2, 4, 4), UiStyle.Accent);
-            GUI.Label(new Rect(r.x + 8, r.y + 4, 40, 24), "북", UiStyle.Label);
+            }
         }
 
         void DrawCenter(float W, float H)

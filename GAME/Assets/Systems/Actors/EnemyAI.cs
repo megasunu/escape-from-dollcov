@@ -451,6 +451,9 @@ namespace Dollcov.Game
                 return;
             }
 
+            // 주인공에게서 아주 멀어졌고 싸우던 중도 아니면 쉰다 (큰 지도에서 보이지 않는 적의 계산을 아낀다)
+            if (Resting()) return;
+
             if (Time.time >= m_NextThink)
             {
                 m_NextThink = Time.time + 0.15f;
@@ -495,6 +498,26 @@ namespace Dollcov.Game
         }
 
         float m_StepTimer;
+        const float RestRange = 190f;
+        float m_NextRest;
+        bool m_Resting;
+
+        bool Resting()
+        {
+            if (Time.time < m_NextRest) return m_Resting;
+            m_NextRest = Time.time + 0.5f;
+            var world = RaidWorld.Current;
+            var player = world != null ? world.Player : null;
+            bool rest = player != null && Current == State.Patrol && (player.transform.position - transform.position).sqrMagnitude > RestRange * RestRange;
+            if (rest != m_Resting)
+            {
+                m_Resting = rest;
+                if (m_Agent.isOnNavMesh) m_Agent.isStopped = rest;
+                Visual.SetMoveVelocity(Vector3.zero);
+                Visual.gameObject.SetActive(!rest);
+            }
+            return rest;
+        }
 
         /// <summary>가까이 떨어진 수류탄에서 도망친다.</summary>
         void DodgeGrenades()
@@ -536,7 +559,10 @@ namespace Dollcov.Game
             {
                 // 분대장: 잠깐 멈췄다가 지도 다른 곳으로 이동
                 m_WaitUntil = Time.time + Random.Range(2f, 7f);
-                m_Home = new Vector3(Random.Range(-55f, 55f), 0, Random.Range(-55f, 55f));
+                // (큰 지도에서는 지금 자리에서 걸어갈 만한 곳. 끝없이 멀어지지 않게 담장 안으로)
+                float lim = RaidWorld.HalfSize - 20f;
+                m_Home = new Vector3(Mathf.Clamp(transform.position.x + Random.Range(-70f, 70f), -lim, lim), 0,
+                    Mathf.Clamp(transform.position.z + Random.Range(-70f, 70f), -lim, lim));
                 SetDestination(m_Home);
                 return;
             }

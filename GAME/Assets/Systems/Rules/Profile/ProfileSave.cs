@@ -246,7 +246,7 @@ namespace Dollcov.Core.Profile
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;
-            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) if (m != null) p.Stats.EscapedMaps.Add(m);
+            if (s.escapedMaps != null) foreach (var m in s.escapedMaps) if (m != null) p.Stats.EscapedMaps.Add(MapDatabase.Resolve(m));
             if (s.achievements != null) foreach (var a in s.achievements) if (a != null) p.Achievements.Add(a);
             p.RestockAt = s.restockAt;
             p.GeneratorSince = s.generatorSince;

@@ -6,14 +6,15 @@ using UnityEngine.Rendering;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 출격 지역 소품을 모아 그리는 도구. 소품은 지역을 3×3 칸으로 나눠 칸마다·겉면 종류마다 그물 하나로 합친다
+    /// 출격 지역 소품을 모아 그리는 도구. 소품은 지역을 50m 칸으로 나눠 칸마다·겉면 종류마다 그물 하나로 합친다
     /// (물체 수백 개 대신 칸 수 × 겉면 수만큼만 그린다). 충돌체는 따로 둔다.
     /// 질감 셰이더가 없으면 색별로 합치는 MeshBatch 로 그린다.
     /// </summary>
     public sealed class PropKit
     {
         const float Cell = 50f;
-        const int Cells = 3;
+        /// <summary>한 변의 칸 수 (홀수라야 가운데 칸이 원점을 감싸 작은 방이 한 칸에 들어간다). 15칸이면 750m.</summary>
+        const int Cells = 15;
 
         readonly Dictionary<int, SurfMesh> m_Parts = new Dictionary<int, SurfMesh>();
         readonly MeshBatch m_Fallback;
@@ -155,12 +156,13 @@ namespace Dollcov.Game
 
         // ── 색 ─────────────────────────────
 
-        Color[] LeafColors()
+        Color[] LeafColors(MapLayout layout)
         {
-            if (Map.Night) return new[] { new Color(0.2f, 0.32f, 0.2f), new Color(0.24f, 0.34f, 0.22f), new Color(0.18f, 0.3f, 0.22f) };
-            switch (Map.Layout)
+            if (IsNight) return new[] { new Color(0.2f, 0.32f, 0.2f), new Color(0.24f, 0.34f, 0.22f), new Color(0.18f, 0.3f, 0.22f) };
+            switch (layout)
             {
                 case MapLayout.Residential:
+                case MapLayout.Downtown:
                     return new[] { new Color(0.3f, 0.45f, 0.2f), new Color(0.36f, 0.46f, 0.18f), new Color(0.27f, 0.41f, 0.22f), new Color(0.5f, 0.48f, 0.2f), new Color(0.56f, 0.34f, 0.18f) };
                 case MapLayout.Woods:
                     return new[] { new Color(0.22f, 0.36f, 0.18f), new Color(0.27f, 0.39f, 0.17f), new Color(0.2f, 0.33f, 0.2f) };
@@ -190,8 +192,11 @@ namespace Dollcov.Game
             root.gameObject.AddComponent<SurfaceTag>().Surf = Surf.Bark;
             root.gameObject.AddComponent<Occluder>();
 
-            float coniferChance = Map.Layout == MapLayout.Woods ? 0.6f : Map.Layout == MapLayout.Residential ? 0.08f : 0.18f;
+            var layout = LayoutAt(p);
+            float coniferChance = layout == MapLayout.Woods ? 0.6f : layout == MapLayout.Residential || layout == MapLayout.Downtown ? 0.08f : 0.18f;
             bool conifer = DC(coniferChance);
+            // 큰 지도는 나무가 수천 그루라 그루마다 그물을 새로 굽지 않고, 구워 둔 모양을 돌려 가며 쓴다
+            if (HalfSize > 100f && m_Kit.Textured) { StampTree(root, p, s, conifer, layout); return; }
             m_Kit.At(p);
             var bark = Vary(Bark, 0.12f);
             float yaw = D(0, 360);
@@ -200,7 +205,7 @@ namespace Dollcov.Game
 
             if (conifer)
             {
-                var green = Vary(Map.Night ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
+                var green = Vary(IsNight ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
                 float H = s * D(1.7f, 2.2f);
                 float trunkH = H * 0.4f;
                 m_Kit.Cyl(p + Vector3.up * trunkH * 0.5f, Quaternion.identity, trunkH, 0.2f, 0.12f, 7, bark, Surf.Bark);
@@ -219,7 +224,7 @@ namespace Dollcov.Game
             }
             else
             {
-                var leaves = LeafColors();
+                var leaves = LeafColors(layout);
                 var green = Vary(PickD(leaves), 0.08f);
                 float k = s / 3.1f;
                 float trunkH = D(2.2f, 2.9f) * k;
@@ -274,6 +279,81 @@ namespace Dollcov.Game
             }
         }
 
+        struct TreeShape
+        {
+            public Mesh Crown;
+            public float Size;
+        }
+
+        const int TreeShapes = 10;
+        readonly Dictionary<int, TreeShape[]> m_TreeShapes = new Dictionary<int, TreeShape[]>();
+
+        /// <summary>구워 둔 잎 그물 하나를 골라 세운다. 줄기는 소품 그물에 합친다.</summary>
+        void StampTree(Transform root, Vector3 p, float s, bool conifer, MapLayout layout)
+        {
+            int key = (int)layout * 2 + (conifer ? 1 : 0);
+            if (!m_TreeShapes.TryGetValue(key, out var shapes))
+            {
+                m_TreeShapes[key] = shapes = new TreeShape[TreeShapes];
+                for (int i = 0; i < TreeShapes; i++) shapes[i] = BakeCrown(conifer, layout);
+            }
+            var shape = shapes[DI(0, TreeShapes)];
+            float k = s / shape.Size;
+            var bark = Vary(Bark, 0.12f);
+            m_Kit.At(p);
+            float trunk = conifer ? s * 0.8f : s * 0.95f;
+            m_Kit.Cyl(p + Vector3.up * trunk * 0.5f, Quaternion.identity, trunk, conifer ? 0.2f : 0.23f, 0.12f, 6, bark, Surf.Bark);
+            var crown = new GameObject("잎");
+            crown.transform.SetParent(root, false);
+            crown.transform.localRotation = Quaternion.Euler(0, D(0, 360), 0);
+            crown.transform.localScale = Vector3.one * k;
+            crown.AddComponent<MeshFilter>().sharedMesh = shape.Crown;
+            var mr = crown.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Surfaces.Painted(Surf.Leaf);
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        TreeShape BakeCrown(bool conifer, MapLayout layout)
+        {
+            float s = D(2.8f, 3.4f);
+            var crown = new SurfMesh();
+            if (conifer)
+            {
+                var green = Vary(IsNight ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
+                float H = s * D(1.7f, 2.2f);
+                int tiers = DI(3, 5);
+                for (int i = 0; i < tiers; i++)
+                {
+                    float t = i / (float)tiers;
+                    float h = H * (0.42f - t * 0.08f);
+                    crown.Cyl(Vector3.up * (H * 0.22f + H * 0.62f * t + h * 0.5f), Quaternion.Euler(D(-4, 4), i * 23f, D(-4, 4)), h,
+                        s * 0.58f * (1f - t * 0.72f) * D(0.92f, 1.08f), 0f, 9, Color.Lerp(green, green * 1.25f, t), 0.9f, null, true);
+                }
+            }
+            else
+            {
+                var leaves = LeafColors(layout);
+                var green = Vary(PickD(leaves), 0.08f);
+                int seed = DI(1, 100000);
+                var mid = Vector3.up * (s * 0.82f + s * 0.3f);
+                void Clump(Vector3 c, Vector3 size, Color col)
+                    => crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 0.65f, seed++, 0.18f, false, Color.Lerp(col, Color.black, 0.5f), 5, 9);
+                Clump(mid, new Vector3(s * 0.95f, s * 0.72f, s * 0.95f), green);
+                int n = DI(4, 7);
+                for (int i = 0; i < n; i++)
+                {
+                    float a = (i * 360f / n + D(-25, 25)) * Mathf.Deg2Rad, r = s * D(0.3f, 0.45f), sz = s * D(0.5f, 0.72f);
+                    Clump(mid + new Vector3(Mathf.Cos(a) * r, s * D(-0.22f, 0.25f), Mathf.Sin(a) * r), new Vector3(sz, sz * D(0.7f, 0.85f), sz),
+                        Vary(Color.Lerp(green, PickD(leaves), 0.3f), 0.1f));
+                }
+                Clump(mid + Vector3.up * s * 0.34f, new Vector3(s * 0.6f, s * 0.48f, s * 0.6f), green * 1.12f);
+            }
+            var mesh = crown.Bake("나무 잎");
+            m_Meshes.Add(mesh);
+            return new TreeShape { Crown = mesh, Size = s };
+        }
+
         // ── 바위·차량 잔해·방호벽 ─────────────────
 
         /// <summary>숲의 바위 (배치 난수는 예전과 같은 순서로 뽑는다).</summary>
@@ -289,7 +369,7 @@ namespace Dollcov.Game
             col.AddComponent<SphereCollider>();
             m_Kit.At(p);
             var stone = Vary(new Color(0.47f, 0.47f, 0.45f), 0.1f);
-            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), Map.Layout == MapLayout.Woods ? 0.45f : 0.15f);
+            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), LayoutAt(p) == MapLayout.Woods ? 0.45f : 0.15f);
             m_Kit.Blob(center, scale * 0.98f, rot, moss, Surf.Rock, 1f, DI(1, 99999), 0.24f, true, stone * 0.7f);
             for (int i = DI(1, 4); i > 0; i--)
             {
@@ -355,7 +435,7 @@ namespace Dollcov.Game
             m_Kit.Box(f.W(0, 0.83f, 0), new Vector3(2.38f, 0.42f, 0.27f), r, con * 1.04f, Surf.Concrete);
             // 지게차 구멍
             m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(2.42f, 0.1f, 0.3f), r, new Color(0.15f, 0.15f, 0.15f), Surf.Concrete, 0.2f);
-            if (Map.Layout != MapLayout.Woods && DC(0.4f))
+            if (LayoutAt(p) != MapLayout.Woods && DC(0.4f))
             {
                 // 붉은·흰 줄무늬
                 for (int i = 0; i < 4; i++)
@@ -373,13 +453,13 @@ namespace Dollcov.Game
             var f = new Fr(p, yaw);
             m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.3f, 3f, 0.3f), f.R, Surf.Metal);
             m_Kit.At(p);
-            var pole = Map.Layout == MapLayout.Port ? new Color(0.55f, 0.5f, 0.3f) : new Color(0.34f, 0.38f, 0.37f);
+            var pole = LayoutAt(p) == MapLayout.Port ? new Color(0.55f, 0.5f, 0.3f) : new Color(0.34f, 0.38f, 0.37f);
             m_Kit.Cyl(f.W(0, 0.25f, 0), Quaternion.identity, 0.5f, 0.2f, 0.17f, 8, m_Look.Concrete, Surf.Concrete);
             m_Kit.Cyl(f.W(0, 3.4f, 0), Quaternion.identity, 6.2f, 0.09f, 0.065f, 8, pole, Surf.Metal, 0.5f);
             var arm = f.R * Quaternion.Euler(80, 0, 0);
             m_Kit.Cyl(f.W(0, 6.55f, 0.7f), arm, 1.45f, 0.045f, 0.04f, 6, pole, Surf.Metal, 0.5f);
             m_Kit.Box(f.W(0, 6.62f, 1.45f), new Vector3(0.34f, 0.14f, 0.7f), f.R, pole * 0.8f, Surf.Metal, 0.4f);
-            var glow = Map.Night ? new Color(1f, 0.92f, 0.7f) : new Color(0.85f, 0.85f, 0.8f);
+            var glow = IsNight ? new Color(1f, 0.92f, 0.7f) : new Color(0.85f, 0.85f, 0.8f);
             m_Kit.Box(f.W(0, 6.54f, 1.45f), new Vector3(0.26f, 0.04f, 0.56f), f.R, glow, Surf.Metal, 0f);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
             m_LampHeads.Add(f.W(0, 6.5f, 1.45f));
@@ -661,7 +741,7 @@ namespace Dollcov.Game
         void BuildBush(Vector3 p, float size, float yaw, float stretch = 1f)
         {
             m_Kit.At(p);
-            var leaves = LeafColors();
+            var leaves = LeafColors(LayoutAt(p));
             var green = Vary(PickD(leaves), 0.1f);
             var f = new Fr(p, yaw);
             int n = DI(3, 6) + Mathf.RoundToInt(stretch - 1f) * 2;
@@ -823,9 +903,12 @@ namespace Dollcov.Game
             return false;
         }
 
+        bool OnPaving(Vector3 p) => Map.Plan != null && Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f));
+
         bool InBuilding(Vector3 p, float r)
         {
-            foreach (var b in m_Buildings)
+            if (Map.Plan != null) { if (Map.Plan.Indoors(p.x, p.z, r)) return true; }
+            else foreach (var b in m_Buildings)
                 if (Mathf.Abs(p.x - b.x) < b.z * 0.5f + r && Mathf.Abs(p.z - b.y) < b.w * 0.5f + r) return true;
             foreach (var c in m_Containers)
                 if (InBox(p, c, new Vector2(1.25f, 3f), r)) return true;
@@ -841,14 +924,47 @@ namespace Dollcov.Game
             if (Physics.CheckBox(new Vector3(p.x, 0.75f, p.z), new Vector3(r, 0.6f, r), Quaternion.identity, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return false;
             if (spot != Spot.Line && OnRoad(p, r)) return false;
             if (InBuilding(p, r + 0.2f)) return false;
-            foreach (var d in m_Doors)
-                if (new Vector2(p.x - d.x, p.z - d.z).magnitude < r + 2.8f) return false;
-            foreach (var k in m_Keep)
-                if (new Vector2(p.x - k.x, p.z - k.y).magnitude < r + k.z) return false;
-            foreach (var o in m_Props)
-                if (new Vector2(p.x - o.x, p.z - o.y).magnitude < r + o.z + 0.6f) return false;
-            return true;
+            return !m_Spots.Touches(this, p, r);
         }
+
+        /// <summary>문·비워 둘 자리·놓은 소품을 12m 칸에 나눠 담아, 가까운 것만 본다 (큰 지도에서 소품마다 전부 훑지 않게).</summary>
+        sealed class SpotGrid
+        {
+            const float Cell = 12f;
+            readonly Dictionary<long, List<Vector3>> m_Cells = new Dictionary<long, List<Vector3>>();
+            int m_Doors, m_Keep, m_Props;
+
+            static int C(float v) => Mathf.FloorToInt(v / Cell);
+
+            void Add(float x, float z, float r)
+            {
+                for (int cx = C(x - r); cx <= C(x + r); cx++)
+                    for (int cz = C(z - r); cz <= C(z + r); cz++)
+                    {
+                        long key = ((long)cx << 32) ^ (uint)cz;
+                        if (!m_Cells.TryGetValue(key, out var l)) m_Cells[key] = l = new List<Vector3>();
+                        l.Add(new Vector3(x, z, r));
+                    }
+            }
+
+            /// <summary>반지름 r 인 소품이 닿는 자리가 있는지. 세 목록에 새로 더해진 것을 먼저 담는다.</summary>
+            public bool Touches(RaidWorld w, Vector3 p, float r)
+            {
+                for (; m_Doors < w.m_Doors.Count; m_Doors++) Add(w.m_Doors[m_Doors].x, w.m_Doors[m_Doors].z, 2.8f);
+                for (; m_Keep < w.m_Keep.Count; m_Keep++) Add(w.m_Keep[m_Keep].x, w.m_Keep[m_Keep].y, w.m_Keep[m_Keep].z);
+                for (; m_Props < w.m_Props.Count; m_Props++) Add(w.m_Props[m_Props].x, w.m_Props[m_Props].y, w.m_Props[m_Props].z + 0.6f);
+                for (int cx = C(p.x - r); cx <= C(p.x + r); cx++)
+                    for (int cz = C(p.z - r); cz <= C(p.z + r); cz++)
+                    {
+                        if (!m_Cells.TryGetValue(((long)cx << 32) ^ (uint)cz, out var l)) continue;
+                        foreach (var s in l)
+                            if ((p.x - s.x) * (p.x - s.x) + (p.z - s.y) * (p.z - s.y) < (r + s.z) * (r + s.z)) return true;
+                    }
+                return false;
+            }
+        }
+
+        readonly SpotGrid m_Spots = new SpotGrid();
 
         void Placed(Vector3 p, float r) => m_Props.Add(new Vector3(p.x, p.z, r));
 
@@ -864,16 +980,16 @@ namespace Dollcov.Game
             foreach (var e in Extractions) m_Keep.Add(new Vector3(e.transform.position.x, e.transform.position.z, e.Radius + 1.5f));
             m_Keep.Add(new Vector3(spawn.x, spawn.z, 4f));
             foreach (var s in m_EnemySpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
-            m_Keep.Add(new Vector3(m_EliteSpot.x, m_EliteSpot.z, 1.2f));
+            foreach (var s in m_EliteSpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
 
             PlaceStreet();
             PlaceAlongWalls();
             PlaceCargo();
             PlaceField();
-            if (Map.Layout == MapLayout.Factory) PlaceMeadow();
+            PlaceMeadow();
             PlaceTufts();
             m_Kit.Bake(m_Meshes);
-            if (Map.Night && m_LampHeads.Count > 0) StreetLights.Create(transform, m_LampHeads);
+            if (IsNight && m_LampHeads.Count > 0) StreetLights.Create(transform, m_LampHeads);
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>
@@ -976,8 +1092,19 @@ namespace Dollcov.Game
             float roll = D(0, 1);
             PropMaker make;
             float r;
-            switch (Map.Layout)
+            switch (LayoutAt(wallPt))
             {
+                case MapLayout.Resort:
+                    if (roll < 0.65f) { make = (q, y) => { BuildBush(q, D(0.8f, 1.2f), y, 2f); return 1.2f; }; r = 1.1f; }
+                    else if (roll < 0.85f) { make = BuildBin; r = 0.8f; }
+                    else { make = BuildCrates; r = 1f; }
+                    break;
+                case MapLayout.Downtown:
+                    if (roll < 0.4f) { make = BuildBin; r = 0.8f; }
+                    else if (roll < 0.7f) { make = (q, y) => { BuildTrash(q); return 1.2f; }; r = 1.1f; }
+                    else if (roll < 0.85f) { make = BuildCrates; r = 1f; }
+                    else { make = (q, y) => { BuildRubble(q); return 1f; }; r = 1f; }
+                    break;
                 case MapLayout.Residential:
                     if (roll < 0.4f) { make = (q, y) => { BuildBush(q, D(0.8f, 1.1f), y, 2f); return 1.2f; }; r = 1.1f; }
                     else if (roll < 0.62f) { make = BuildBin; r = 0.8f; }
@@ -1039,14 +1166,29 @@ namespace Dollcov.Game
         void PlaceField()
         {
             int count = Map.Layout == MapLayout.Woods ? 120 : Map.Layout == MapLayout.Port ? 110 : Map.Layout == MapLayout.Residential ? 110 : 120;
-            for (int i = 0; i < count * 5 && count > 0; i++)
+            // 넓이만큼 다 늘리면 그물이 너무 커지므로 밀도를 절반쯤으로 낮춘다
+            if (HalfSize > 100f) count = (int)(count * HalfSize * HalfSize / (75f * 75f) * 0.5f);
+            for (int i = count * 3; i > 0 && count > 0; i--)
             {
                 var p = new Vector3(D(-HalfSize + 3, HalfSize - 3), 0, D(-HalfSize + 3, HalfSize - 3));
                 float roll = D(0, 1), yaw = D(0, 360);
                 float r;
                 System.Action<Vector3> make;
-                switch (Map.Layout)
+                switch (LayoutAt(p))
                 {
+                    case MapLayout.Resort:
+                        if (roll < 0.62f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
+                        else if (roll < 0.74f) { r = 2.2f; make = q => BuildLog(q, yaw); }
+                        else if (roll < 0.9f) { r = 1.2f; make = q => BuildRubbleRocks(q); }
+                        else { r = 1.3f; make = BuildTrash; }
+                        break;
+                    case MapLayout.Downtown:
+                        if (roll < 0.4f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
+                        else if (roll < 0.62f) { r = 1.3f; make = BuildTrash; }
+                        else if (roll < 0.78f) { r = 1.1f; make = BuildRubble; }
+                        else if (roll < 0.9f) { r = 1.2f; make = q => BuildCrates(q, yaw); }
+                        else { r = 1.1f; make = q => BuildTires(q, yaw); }
+                        break;
                     case MapLayout.Residential:
                         if (roll < 0.36f) { r = 1f; make = q => BuildBush(q, D(0.9f, 1.6f), yaw); }
                         else if (roll < 0.58f) { r = 2.3f; make = q => BuildFence(q, yaw); }
@@ -1094,11 +1236,15 @@ namespace Dollcov.Game
         /// </summary>
         void PlaceMeadow()
         {
-            const float Step = 8f;
+            // 넓은 지도는 성기게 놓는다 (칸마다 풀 포기가 십여 개라 그물이 커진다)
+            float Step = HalfSize > 100f ? 17f : 8f;
             for (float x = -HalfSize + 6f; x <= HalfSize - 6f; x += Step)
                 for (float z = -HalfSize + 6f; z <= HalfSize - 6f; z += Step)
                 {
                     var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
+                    var layout = LayoutAt(p);
+                    if (HalfSize > 100f && OnPaving(p)) continue;
+                    if (layout == MapLayout.Port || layout == MapLayout.Woods || (HalfSize <= 100f && layout != MapLayout.Factory)) continue;
                     // 둘레 3.5m 가 다 빈 넓은 자리만 (길·문·탈출 지점·상자·다른 소품에서 떨어진 곳)
                     if (!Clear(p, 3f, Spot.Field) || !DC(0.8f)) continue;
                     BuildMeadowPatch(p);
@@ -1157,9 +1303,8 @@ namespace Dollcov.Game
         void PlaceTufts()
         {
             int count = Map.Layout == MapLayout.Port ? 160 : Map.Layout == MapLayout.Woods ? 520 : Map.Layout == MapLayout.Residential ? 480 : 440;
-            var grass = Map.Layout == MapLayout.Port ? new Color(0.42f, 0.44f, 0.3f) : m_Look.Grass;
-            bool flowers = Map.Layout == MapLayout.Residential || Map.Layout == MapLayout.Woods;
-            for (int i = 0; i < count; i++)
+            if (HalfSize > 100f) count = (int)(count * HalfSize * HalfSize / (75f * 75f) * 0.4f);
+                        for (int i = 0; i < count; i++)
             {
                 Vector3 p;
                 if (DC(0.3f) && m_Props.Count > 0)
@@ -1184,7 +1329,12 @@ namespace Dollcov.Game
                 if ((Map.Layout == MapLayout.Factory || Map.Plan != null) && OnRoad(p, 0.1f)) continue;
                 if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 1.6f || Mathf.Abs(p.z - m_PathZ) < 1.6f)) continue;
                 // 몇 포기씩 모여 난다
-                var col = Vary(grass, 0.1f);
+                var layout = LayoutAt(p);
+                if (Map.Plan != null && layout == MapLayout.Port && !DC(0.35f)) continue;
+                // 포장된 땅에는 틈새 풀만 드문드문
+                if (HalfSize > 100f && layout != MapLayout.Port && OnPaving(p) && !DC(0.12f)) continue;
+                bool flowers = layout == MapLayout.Residential || layout == MapLayout.Woods || layout == MapLayout.Resort;
+                var col = Vary(layout == MapLayout.Port ? new Color(0.42f, 0.44f, 0.3f) : m_Look.Grass, 0.1f);
                 for (int k = DI(1, 4); k > 0; k--)
                 {
                     var q = p + new Vector3(D(-0.5f, 0.5f), 0, D(-0.5f, 0.5f));

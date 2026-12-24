@@ -561,7 +561,7 @@ namespace Dollcov.Game
             Sfx.StopWorld();
             Sfx.Play2D(Sfx.Deploy);
             m_World = RaidWorld.Build(seed, map, Profile, m_TopDown);
-            if (map.Night) m_World.Player.SetFlashlight(true);
+            if (m_World.IsNight) m_World.Player.SetFlashlight(true);
             m_World.Ended += OnRaidEnded;
             m_Hud = gameObject.AddComponent<RaidHud>();
             m_Hud.World = m_World;

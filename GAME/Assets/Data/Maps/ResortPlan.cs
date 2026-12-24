@@ -1,0 +1,194 @@
+using System;
+using Dollcov.Core.Loot;
+using Dollcov.Core.Progress;
+using static Dollcov.Data.PlanKit;
+using static Dollcov.Data.BuildingKit;
+
+namespace Dollcov.Data
+{
+    /// <summary>
+    /// 산속 휴양지 (700m). 남쪽에 고급 리조트(본관·객실동·연회장·수영장·별장·온천), 가운데에 깊은 숲,
+    /// 숲 너머 북쪽 끝에 담장을 두른 연구소가 숨어 있다.
+    /// </summary>
+    public static class ResortPlan
+    {
+        public static MapPlan Create()
+        {
+            var m = new MapPlan { LookSeed = 5150, Half = MapPlan.LargeHalf };
+            var rng = new Random(5150);
+            m.Zones.Add(new PlanZone(MapLayout.Woods, -350, 15, 350, 350));
+
+            m.Roads.Add(new PlanRoad(-4, -350, 4, -262));               // 진입로
+            m.Roads.Add(new PlanRoad(-350, -262, 350, -254));           // 리조트 앞길
+            m.Roads.Add(new PlanRoad(298, -254, 306, 272));             // 연구소 보급로
+            m.Roads.Add(new PlanRoad(150, 264, 298, 272));
+            m.Roads.Add(new PlanRoad(-306, -254, -298, -4));            // 별장길
+            Trail(m, -350, 95, 298, 100);
+            Trail(m, -62, -92, -57, 204);                               // 숲길 둘
+            Trail(m, 60, -92, 65, 204);
+            Trail(m, -350, -9, 298, -4);
+
+            Exit(m, "gate", "리조트 정문", 0, -338);
+            Exit(m, "west", "서쪽 산길", -338, -258);
+            Exit(m, "east", "동쪽 검문소", 338, -258);
+            Exit(m, "ridge", "산등성이 길", -338, 97.5f);
+            Exit(m, "heli", "연구소 이착륙장", 200, 320);
+            Exit(m, "valley", "북서쪽 골짜기", -300, 330);
+            Exit(m, "smuggler", "밀수꾼의 뒷길", 338, 130).Toll = true;
+            Exit(m, "drain", "온천 배수로", 338, -90).NoBackpack = true;
+            Spawn(m, -335, -335, "heli", "valley", "east", "smuggler");
+            Spawn(m, 335, -335, "heli", "valley", "ridge", "smuggler");
+            Spawn(m, 335, 335, "gate", "west", "ridge", "drain");
+            Spawn(m, -338, 220, "gate", "east", "heli", "drain");
+            Spawn(m, -338, -90, "east", "heli", "valley", "smuggler");
+
+            Hotel(m, rng);
+            Leisure(m, rng);
+            Forest(m, rng);
+            Laboratory(m, rng);
+
+            m.Labels.Add(new PlanLabel("리조트 본관", 0, -200, true));
+            m.Labels.Add(new PlanLabel("별장 단지", -200, -140, true));
+            m.Labels.Add(new PlanLabel("온천·놀이 시설", 190, -190, true));
+            m.Labels.Add(new PlanLabel("깊은 숲", 0, 120, true));
+            m.Labels.Add(new PlanLabel("숲 너머 연구소", 0, 285, true));
+
+            foreach (float x in new[] { -5.5f, 5.5f }) LampsAlong(m, false, x, -330, -275, 18);
+            LampsAlong(m, true, -252.5f, -330, 330, 26);
+            LampsAlong(m, false, 296.5f, -230, 250);
+            LampsAlong(m, false, -296.5f, -230, -20);
+            Scatter(m, rng, PlanProp.Car, 26, -340, -340, 340, -250, -1, true);
+            Scatter(m, rng, PlanProp.Hedge, 60, -290, -250, 290, -20, 0);
+            Scatter(m, rng, PlanProp.Hedge, 40, -290, -250, 290, -20, 90);
+            Scatter(m, rng, PlanProp.Bench, 34, -290, -250, 290, -20, 0);
+            Scatter(m, rng, PlanProp.Planter, 40, -290, -250, 290, -20, 0);
+            Scatter(m, rng, PlanProp.Boxes, 40, -340, -340, 340, 340);
+            Scatter(m, rng, PlanProp.Statue, 10, -290, -250, 290, -20, 0);
+            ScatterCrates(m, rng, 56, -340, -340, 340, 340);
+            ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
+            ScatterSpots(m, rng, 6, 6);
+            return m;
+        }
+
+        /// <summary>본관과 양 날개 객실동이 안뜰 수영장을 ㄷ자로 감싸고, 뒤쪽을 연회장이 막는다.</summary>
+        static void Hotel(MapPlan m, Random rng)
+        {
+            m.Roads.Add(new PlanRoad(-46, -254, 46, -232, false));      // 현관 앞 광장
+            m.Roads.Add(new PlanRoad(-42, -211, 42, -133, false));      // 안뜰
+            Rooms(m, "리조트 본관", PlanLook.Hotel, 0, -222, 0, "OTTRrLlRrTOS", "KBBCBLlBBBVS", 6.6f, 8f, 6f, 1.4f);
+            Rooms(m, "서쪽 객실동", PlanLook.Hotel, -54, -165, 3, "BBBLBBBBRr", "BSBBBKBBBB", height: 5.4f, rich: 1.2f);
+            Rooms(m, "동쪽 객실동", PlanLook.Hotel, 54, -165, 1, "RrBBBLBBBB", "BBKBBBBSBB", height: 5.4f, rich: 1.2f);
+            Big(m, "대연회장", PlanLook.Hotel, Use.Banquet, 0, -118, 0, 48, 28, 6f, true, 1.4f);
+            m.Waters.Add(new PlanRoad(-20, -198, 20, -180)); m.Waters.Add(new PlanRoad(-10, -180, 10, -164));
+            for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, -27, -199 + i * 7); Put(m, PlanProp.Bench, 90, 27, -199 + i * 7); }
+            Put(m, PlanProp.Table, 0, -18, -156, -8, -150, 8, -150, 18, -156, -18, -142, 18, -142);
+            Put(m, PlanProp.Planter, 0, -38, -208, 38, -208, -38, -136, 38, -136, -14, -160, 14, -160);
+            Put(m, PlanProp.Fountain, 0, -22, -243, 22, -243);
+            Put(m, PlanProp.Statue, 0, -36, -248, 36, -248);
+            Put(m, PlanProp.Hedge, 0, -42, -234.5f, -30, -234.5f, 30, -234.5f, 42, -234.5f);
+            Parking(m, rng, -70, -295, 90, 40);
+            Parking(m, rng, 70, -295, 90, 40);
+            Rooms(m, "정문 안내소", PlanLook.Villa, 25, -335, 2, "OLS", "BKO");
+            Rooms(m, "기념품점", PlanLook.Shop, -160, -300, 2, "TTLT", "SKOB");
+            Big(m, "차량 정비고", PlanLook.Metal, Use.Garage, 170, -300, 2, 32, 24, 4.8f);
+        }
+
+        static void Leisure(MapPlan m, Random rng)
+        {
+            // 서쪽 별장: 저마다 작은 수영장
+            int n = 1;
+            foreach (float z in new[] { -215f, -160f, -105f })
+                foreach (float x in new[] { -260f, -195f, -130f })
+                {
+                    Rooms(m, $"별장 {n}호", PlanLook.Villa, x, z, 0, n % 2 == 0 ? "RLBK" : "KRLB", n == 5 ? "BVBS" : "BBSO", rich: 1.25f);
+                    m.Roads.Add(new PlanRoad(x - 9, z - 23, x + 9, z - 10, false));
+                    m.Waters.Add(new PlanRoad(x - 6, z - 21, x + 6, z - 15));
+                    n++;
+                }
+            Rooms(m, "숲가 찻집", PlanLook.Cabin, -120, -45, 2, "LRr", "KSB");
+            Big(m, "마구간", PlanLook.Cabin, Use.Store, -230, -50, 2, 30, 20, 4.4f);
+
+            // 동쪽 온천과 놀이 시설
+            Rooms(m, "온천탕", PlanLook.Villa, 120, -220, 0, "RLCCKS", "BBCOMR", rich: 1.2f);
+            m.Roads.Add(new PlanRoad(98, -208, 142, -186, false));
+            m.Waters.Add(new PlanRoad(102, -204, 116, -192)); m.Waters.Add(new PlanRoad(122, -202, 138, -190));
+            Put(m, PlanProp.Rock, 0, 119, -188);
+            Big(m, "전망 식당", PlanLook.Villa, Use.Banquet, 190, -220, 0, 34, 24, 5f);
+            Big(m, "유희장", PlanLook.Hotel, Use.Banquet, 255, -220, 0, 40, 28, 5.4f, true, 1.4f);
+            foreach (float x in new[] { 105f, 140f })
+            {
+                m.Roads.Add(new PlanRoad(x - 12, -170, x + 12, -138, false));   // 테니스장
+                Put(m, PlanProp.GardenWall, 0, x - 6, -154, x - 2, -154, x + 2, -154, x + 6, -154);
+            }
+            m.NoTrees.Add(new PlanRoad(165, -180, 290, -80));               // 잔디 골프장
+            m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
+            Big(m, "결혼식 예배당", PlanLook.Chapel, Use.Chapel, 115, -98, 0, 20, 28, 5.5f);
+            Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "BBLBBK", "BSBRrB");
+            Big(m, "보일러동", PlanLook.Metal, Use.Works, 160, -45, 0, 28, 20, 4.8f);
+            m.Labels.Add(new PlanLabel("테니스장", 122, -162));
+            m.Labels.Add(new PlanLabel("잔디 골프장", 200, -110));
+
+            // 본관 뒤 정원: 생울타리 길
+            for (int i = 0; i < 5; i++) { Put(m, PlanProp.Hedge, 0, -40 + i * 20, -84, -30 + i * 20, -72, -40 + i * 20, -60); }
+            Put(m, PlanProp.Fountain, 0, 0, -45); Put(m, PlanProp.Bench, 0, 0, -38, 0, -52);
+            m.Labels.Add(new PlanLabel("생울타리 정원", 0, -66));
+            m.Groves.Add(new PlanGrove(-346, -346, -100, -264, 70));
+            m.Groves.Add(new PlanGrove(100, -346, 346, -264, 70));
+            m.Groves.Add(new PlanGrove(-294, -250, -72, -12, 90));
+            m.Groves.Add(new PlanGrove(72, -250, 294, -12, 70));
+            m.Groves.Add(new PlanGrove(-54, -96, 56, -12, 20));
+            m.Groves.Add(new PlanGrove(-346, -250, -310, -12, 30));
+            m.Groves.Add(new PlanGrove(310, -250, 346, -12, 30));
+        }
+
+        static void Forest(MapPlan m, Random rng)
+        {
+            m.Waters.Add(new PlanRoad(-210, 30, -140, 70)); m.Waters.Add(new PlanRoad(-195, 70, -155, 82)); m.Waters.Add(new PlanRoad(-222, 40, -210, 62));
+            Put(m, PlanProp.Boat, 30, -170, 50);
+            m.Labels.Add(new PlanLabel("숲속 호수", -175, 52));
+            Rooms(m, "산장", PlanLook.Cabin, 150, 50, 0, "BLRrK", "BBSOB");
+            foreach (var (x, z, f) in new[] { (-20f, 40f, false), (10f, 140f, true), (-120f, 140f, false), (-270f, 130f, true), (110f, 150f, false), (240f, 60f, true), (240f, 160f, false), (-270f, 40f, true) })
+                WoodsPlan.Cabin(m, "숲속 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
+            Put(m, PlanProp.WatchTower, 0, -80, 80, 85, 120, 200, 110, -220, 170, 30, 185);
+            for (int i = 0; i < 6; i++) Put(m, PlanProp.Tent, i * 50, 180 + i % 3 * 12, i < 3 ? 130 : 145);
+            Put(m, PlanProp.Campfire, 0, 186, 137.5f, 198, 137.5f);
+            Scatter(m, rng, PlanProp.Rock, 70, -340, 10, 340, 200);
+            Scatter(m, rng, PlanProp.FallenTree, 60, -340, 10, 340, 200);
+            Scatter(m, rng, PlanProp.LogPile, 20, -340, 10, 340, 200);
+            for (int i = 0; i < 7; i++)
+                for (int k = 0; k < 2; k++) m.Groves.Add(new PlanGrove(-348 + i * 99.4f, 4 + k * 98, -249 + i * 99.4f, 102 + k * 98, 72));
+            m.Groves.Add(new PlanGrove(-346, 202, -166, 346, 120));
+            m.Groves.Add(new PlanGrove(222, 202, 346, 346, 70));
+        }
+
+        /// <summary>담장을 두른 연구소 단지. 남쪽 숲길 둘과 동쪽 보급로로 드나든다.</summary>
+        static void Laboratory(MapPlan m, Random rng)
+        {
+            m.Paved.Add(new PlanRoad(-155, 204, 215, 340, false));
+            var old = new MapPlan();
+            WoodsPlan.Lab(old); WoodsPlan.Greenhouse(old);
+            old.Labels.Add(new PlanLabel("인형 연구소", 0, 10)); old.Labels.Add(new PlanLabel("온실", 24, 11));
+            Stamp(m, old, -8, 240, 0, true, 1.5f);
+            Rooms(m, "실험동", PlanLook.Lab, -95, 245, 0, "CCLOPpV", "PPpSOCM", height: 4.4f, rich: 1.5f);
+            Rooms(m, "배양동", PlanLook.Lab, 95, 240, 0, "OLCcPp", "SCCPpM", height: 4.4f, rich: 1.4f);
+            Rooms(m, "경비대 막사", PlanLook.Metal, -95, 305, 0, "BBLRrB", "SBOKBB");
+            Big(m, "배양 온실", PlanLook.Glasshouse, Use.Garden, -5, 305, 0, 26, 30, 3.6f);
+            Big(m, "발전실", PlanLook.Metal, Use.Works, 60, 308, 0, 30, 22, 5f);
+            Big(m, "시료 창고", PlanLook.Metal, Use.Store, 120, 308, 0, 28, 20, 4.8f, false, 1.3f);
+            Put(m, PlanProp.Tank, 0, 160, 230, 166, 230, 160, 236, 166, 236);
+            Put(m, PlanProp.WatchTower, 0, -148, 212, 148, 212, -148, 334, 175, 300);
+            Put(m, PlanProp.Container, 0, 185, 235, 188, 235, 200, 240);
+            Put(m, PlanProp.Ambulance, 90, 60, 215);
+            // 담장: 네 칸마다 무너진 틈
+            for (int i = 0; i < 74; i++)
+            {
+                float x = -153 + i * 4.1f;
+                if (i % 9 == 6 || (x > -66 && x < -53) || (x > 56 && x < 69)) continue;
+                Put(m, PlanProp.GardenWall, 0, x, 205);
+            }
+            for (int i = 0; i < 32; i++) if (i % 8 != 5) Put(m, PlanProp.GardenWall, 90, -156, 208.5f + i * 4.1f);
+            Put(m, PlanProp.Barrier, 0, -62, 209, 60, 209);
+            Put(m, PlanProp.Barrier, 90, 214, 262.5f, 220, 273.5f);
+        }
+    }
+}

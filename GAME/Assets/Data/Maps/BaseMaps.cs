@@ -11,39 +11,33 @@ namespace Dollcov.Data
         {
             R(new MapDefinition
             {
-                Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Plan = FactoryPlan.Create(), Danger = 2,
-                Description = "버려진 인형 공장과 창고, 가마실, 화물 철로. 건물과 길이 늘 그대로다. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
-                Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20, BossChance = 0.25f,
+                Id = "factory", Name = "공업 항만 지구", Layout = MapLayout.Factory, PlanSource = IndustrialPlan.Create, Danger = 2,
+                Description = "공장지대와 인형 병원, 녹슨 항구가 이어진 넓은 공업 도시. 조차장과 창고 줄, 노동자 주택가가 그 사이를 채운다. 공장·병원·관제동의 금고를 정예 인형이 지킨다.",
+                Enemies = 60, Elites = 9, Rushers = 12, Snipers = 7, DurationMinutes = 40, LootRichness = 1f, BossChance = 0.4f,
             });
             R(new MapDefinition
             {
-                Id = "hospital", Name = "폐쇄 인형 병원", Layout = MapLayout.Hospital, Plan = HospitalPlan.Create(), Danger = 2, RequiredLevel = 2,
-                Description = "고장 난 인형을 고치던 병원. 건물과 길이 늘 그대로라 익힐수록 유리하다. 본관 수술실에 정예 인형이 지키는 금고가 있다.",
-                Enemies = 14, Elites = 1, Rushers = 3, Snipers = 1, DurationMinutes = 22, LootRichness = 1.15f, BossChance = 0.35f,
+                Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, PlanSource = SuburbPlan.Create, Danger = 3, RequiredLevel = 3,
+                Description = "담장 두른 저택이 있는 옛 동네를 주택가와 아파트 단지, 상점가, 학교, 시장이 둘러쌌다. 가까운 거리 교전이 잦고 상자가 많다.",
+                Enemies = 64, Elites = 5, Rushers = 18, Snipers = 5, DurationMinutes = 40, LootRichness = 1.25f, BossChance = 0.45f,
             });
             R(new MapDefinition
             {
-                Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Plan = ResidentialPlan.Create(), Danger = 3, RequiredLevel = 3,
-                Description = "집이 빽빽한 동네. 건물과 길이 늘 그대로다. 가까운 거리 교전이 잦고 상자가 많다. 담장 두른 저택에 정예 인형이 지키는 금고가 있다.",
-                Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f, BossChance = 0.45f,
+                Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, PlanSource = ForestPlan.Create, Danger = 3, RequiredLevel = 4,
+                Description = "안개 짙은 넓은 숲. 가운데 버려진 연구소를 제재소, 폐마을, 큰 호수, 채석장, 통신 기지가 멀찍이 둘러싼다. 저격수를 조심할 것.",
+                Enemies = 50, Elites = 5, Rushers = 8, Snipers = 14, DurationMinutes = 40, LootRichness = 1.3f, BossChance = 0.45f,
             });
             R(new MapDefinition
             {
-                Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Plan = PortPlan.Create(), Danger = 3, RequiredLevel = 4,
-                Description = "화물선이 멈춰 선 부두. 컨테이너가 미로처럼 쌓였지만 길은 늘 그대로다. 관제실에 정예 인형이 지키는 금고가 있다. 모퉁이마다 조심할 것.",
-                Enemies = 15, Elites = 1, Rushers = 3, Snipers = 3, DurationMinutes = 24, LootRichness = 1.35f, BossChance = 0.5f,
+                Id = "resort", Name = "산속 리조트", Layout = MapLayout.Resort, PlanSource = ResortPlan.Create, Danger = 3, RequiredLevel = 5,
+                Description = "버려진 고급 리조트. 본관과 객실동이 수영장을 감싸고 별장과 온천이 늘어섰다. 뒤편 깊은 숲을 지나면 담장 두른 연구소가 숨어 있다.",
+                Enemies = 60, Elites = 6, Rushers = 12, Snipers = 9, DurationMinutes = 40, LootRichness = 1.45f, BossChance = 0.55f,
             });
             R(new MapDefinition
             {
-                Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, Plan = WoodsPlan.Create(), Danger = 3, RequiredLevel = 4,
-                Description = "나무가 빽빽한 숲. 안개가 짙지만 길과 오두막은 늘 그대로다. 가운데 버려진 연구소에 정예 인형이 지키는 금고가 있다. 저격수를 조심할 것.",
-                Enemies = 13, Elites = 1, Rushers = 2, Snipers = 4, DurationMinutes = 24, LootRichness = 1.3f, BossChance = 0.45f,
-            });
-            R(new MapDefinition
-            {
-                Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Plan = FactoryPlan.Create(), Night = true, Danger = 4, RequiredLevel = 5,
-                Description = "외곽 공장지대의 밤. 길은 낮과 똑같다. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
-                Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f, BossChance = 0.7f,
+                Id = "downtown", Name = "도심지", Layout = MapLayout.Downtown, PlanSource = DowntownPlan.Create, Danger = 4, RequiredLevel = 6,
+                Description = "호수와 저수지, 대잔디밭이 있는 큰 공원을 호텔과 미술관, 은행, 아파트가 둘러싼 도심. 트인 공원과 좁은 건물 속 싸움이 번갈아 벌어진다. 귀한 물건이 많다.",
+                Enemies = 75, Elites = 10, Rushers = 18, Snipers = 11, DurationMinutes = 45, LootRichness = 1.6f, BossChance = 0.7f,
             });
         }
     }

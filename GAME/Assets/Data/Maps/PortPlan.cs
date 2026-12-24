@@ -10,7 +10,8 @@ namespace Dollcov.Data
     /// </summary>
     public static class PortPlan
     {
-        public static MapPlan Create()
+        /// <summary>한 변 150m 구역 조각 (가운데가 0). 출발·탈출구는 큰 지도가 정한다.</summary>
+        internal static MapPlan District()
         {
             var m = new MapPlan { LookSeed = 3407, OpenSea = true };
 
@@ -110,17 +111,6 @@ namespace Dollcov.Data
                 (64f, 42f), (-54f, 44f), (40f, 54f), (-44f, 60f), (-8f, 56f), (-68f, 14f), (68f, 10f), (26f, 49f), (54f, 48f),
             }) m.EnemySpots.Add(new PlanPoint(x, z));
 
-            // ── 탈출구 ──
-            Exit(m, "north", "북쪽 화물 출입문", 4, 68);
-            Exit(m, "west", "서쪽 해안 도로", -68, -10);
-            Exit(m, "east", "동쪽 검문소", 68, -10);
-            Exit(m, "boat", "잔교의 작은 배", 36, -67);
-            Exit(m, "smuggler", "밀수꾼의 뒷길", -68, -44).Toll = true;
-            Exit(m, "drain", "좁은 배수관", 68, 34).NoBackpack = true;
-            Spawn(m, -66, 64, "east", "boat", "drain");
-            Spawn(m, 66, 64, "west", "boat", "smuggler");
-            Spawn(m, 68, -45, "north", "west", "smuggler");
-            Spawn(m, -46, -69, "north", "east", "drain");
 
             m.Labels.Add(new PlanLabel("관제동", -13, 8));
             m.Labels.Add(new PlanLabel("제1창고", 25, 9));
@@ -143,7 +133,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>부두 크레인: 다리 넷은 막고 그 사이로는 지나다닌다.</summary>
-        static void Crane(MapPlan m, float x, float z)
+        internal static void Crane(MapPlan m, float x, float z)
         {
             Put(m, PlanProp.Crane, 0, x, z);
             Put(m, PlanProp.CraneLeg, 0, x - 3.5f, z - 2.5f, x + 3.5f, z - 2.5f, x - 3.5f, z + 2.5f, x + 3.5f, z + 2.5f);
@@ -173,7 +163,7 @@ namespace Dollcov.Data
             Crate(m, ContainerKind.Weapons, -4.8f, 12, 90, 1f, 1.2f);
             Crate(m, ContainerKind.Medical, -11.3f, 8.8f, 0);
             Crate(m, ContainerKind.Junk, -4.8f, 1, 0);
-            m.EliteSpot = new PlanPoint(-17.5f, 11.8f);
+            m.EliteSpots.Add(new PlanPoint(-17.5f, 11.8f));
             foreach (var (x, z) in new[] { (-9f, 2.8f), (-18f, 3.6f), (-6f, 10.5f) }) m.EnemySpots.Add(new PlanPoint(x, z));
         }
 

@@ -28,22 +28,22 @@ namespace Dollcov.Data
             q3.RewardItems.Add(new KeyValuePair<string, int>("bag_tactical", 1));
             R(q3);
             R(Q("q_wires", "전선 보급", "구리 전선 4개를 가져와. 작업대 수리에 쓸 거야.", QuestGoal.Deliver, 4, 9000, 400, "q_first_steps", "mat_wire"));
-            var q5 = Q("q_foreman", "작업반장 해체", "공장지대의 정예 인형을 쓰러뜨려.", QuestGoal.KillElite, 1, 45000, 1500, "q_cull", map: "factory", level: 2);
+            var q5 = Q("q_foreman", "작업반장 해체", "공업 항만 지구의 정예 인형을 쓰러뜨려. 공장 작업실, 병원 수술실, 항구 관제동 같은 금고 곁을 지키고 있어.", QuestGoal.KillElite, 1, 45000, 1500, "q_cull", map: "factory", level: 2);
             q5.RewardItems.Add(new KeyValuePair<string, int>("arm_head_t1", 1));
             R(q5);
             R(Q("q_survivor", "살아남는 법", "생존 귀환 3회.", QuestGoal.Extract, 3, 25000, 900, "q_cull"));
-            R(Q("q_hospital", "병원 정찰", "폐쇄 인형 병원에서 살아 돌아와. 출발한 곳마다 열리는 탈출구가 정해져 있으니 외워 둬.", QuestGoal.Extract, 1, 30000, 1100, "q_cull", map: "hospital", level: 2));
+            R(Q("q_hospital", "병원 정찰", "공업 항만 지구 북동쪽의 인형 병원을 살펴보고 살아 돌아와. 두 번이면 돼. 출발한 곳마다 열리는 탈출구가 정해져 있으니 외워 둬.", QuestGoal.Extract, 2, 30000, 1100, "q_cull", map: "factory", level: 2));
             var q7 = Q("q_streets", "골목 청소", "주거 구역에서 인형 병사 8기를 쓰러뜨려.", QuestGoal.Kill, 8, 40000, 1500, "q_survivor", map: "residential", level: 3);
             q7.RewardItems.Add(new KeyValuePair<string, int>("thr_frag", 2));
             R(q7);
             var q8 = Q("q_cores", "심장 회수", "인형 동력 핵 2개를 가져와.", QuestGoal.Deliver, 2, 90000, 2500, "q_foreman", "val_core", level: 4);
             q8.RewardItems.Add(new KeyValuePair<string, int>("wpn_dmr_t2", 1));
             R(q8);
-            var qp = Q("q_port", "부두 정찰", "녹슨 항구에서 살아 돌아와. 컨테이너 사이를 조심해.", QuestGoal.Extract, 1, 50000, 2000, "q_streets", map: "port", level: 4);
+            var qp = Q("q_port", "부두 정찰", "공업 항만 지구 남쪽의 항구를 살펴보고 살아 돌아와. 세 번. 컨테이너 사이를 조심해.", QuestGoal.Extract, 3, 50000, 2000, "q_streets", map: "factory", level: 4);
             qp.RewardItems.Add(new KeyValuePair<string, int>("key_cache", 1));
             R(qp);
-            R(Q("q_port_hunt", "부두의 저격수", "녹슨 항구에서 인형 10기를 쓰러뜨려.", QuestGoal.Kill, 10, 70000, 2500, "q_port", map: "port", level: 4));
-            var q9 = Q("q_night", "어둠 속으로", "한밤의 공장지대에서 살아 돌아와.", QuestGoal.Extract, 1, 60000, 2500, "q_streets", map: "factory_night", level: 5);
+            R(Q("q_port_hunt", "부두의 저격수", "공업 항만 지구에서 인형 20기를 쓰러뜨려. 부두와 컨테이너 터미널에 특히 많아.", QuestGoal.Kill, 20, 70000, 2500, "q_port", map: "factory", level: 4));
+            var q9 = Q("q_night", "숲 너머의 불빛", "산속 리조트에서 살아 돌아와. 뒤편 숲 너머에 연구소가 있다는 소문이야.", QuestGoal.Extract, 1, 60000, 2500, "q_streets", map: "resort", level: 5);
             q9.RewardItems.Add(new KeyValuePair<string, int>("arm_body_t2", 1));
             R(q9);
             var qb = Q("q_boss", "인형사 사냥", "호위를 거느리고 다니는 우두머리 '인형사'를 쓰러뜨려. 어느 지역에나 나타날 수 있어.", QuestGoal.KillBoss, 1, 150000, 5000, "q_foreman", level: 4);
@@ -64,7 +64,7 @@ namespace Dollcov.Data
             var qw = Q("q_woods", "안개 속 연구소", "안개 숲 연구소에서 인형 8기를 쓰러뜨려. 나무 위 망루의 저격수를 조심해.", QuestGoal.Kill, 8, 75000, 2600, "q_streets", map: "woods", level: 4);
             qw.RewardItems.Add(new KeyValuePair<string, int>("wpn_sr_t2", 1));
             R(qw);
-            R(Q("q_final", "공장의 주인", "한밤의 공장지대에서 정예 인형 2기를 쓰러뜨려.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "factory_night", level: 6));
+            R(Q("q_final", "도심의 주인", "도심지에서 정예 인형 2기를 쓰러뜨려. 미술관과 은행의 금고를 지키고 있어.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "downtown", level: 6));
         }
     }
 }

@@ -53,12 +53,14 @@ namespace Dollcov.Game
         public Airdrop Drop { get; private set; }
         float m_DropAt = -1f;
 
-        public const float HalfSize = 75f;
+        /// <summary>지금 지도의 가운데에서 담장까지의 거리 (설계도가 정한다).</summary>
+        public static float HalfSize { get; private set; } = 75f;
         public const float ExtractSeconds = Core.Progress.Extraction.Seconds;
 
         public MapDefinition Map { get; private set; }
         public string MapName => Map.Name;
-        public bool IsNight => Map != null && Map.Night;
+        /// <summary>어두운 때인지. 지도의 성질이 아니라 출격한 시각의 성질이다 (시간 흐름이 들어가면 그 값을 넘긴다).</summary>
+        public bool IsNight { get; private set; }
         public float Duration = 20f * 60f;
         /// <summary>지도 화면에 그릴 건물·구역 사각형 (x, z 평면).</summary>
         public readonly List<Rect> MapRects = new List<Rect>();
@@ -87,26 +89,28 @@ namespace Dollcov.Game
         GroundLook m_Look;
         readonly List<Rect> m_Occupied = new List<Rect>();
         readonly List<Vector3> m_EnemySpots = new List<Vector3>();
-        Vector3 m_EliteSpot;
+        readonly List<Vector3> m_EliteSpots = new List<Vector3>();
         NavMeshDataInstance m_Nav;
         float m_ExtractTimer;
         float m_DeathTimer = -1f;
         int m_ValueIn;
         int m_LastBeep;
 
-        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam)
+        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam, bool night = false)
         {
             var go = new GameObject("전장");
             var w = go.AddComponent<RaidWorld>();
             Current = w;
             w.Map = map;
+            w.IsNight = night;
+            HalfSize = map.Plan != null ? map.Plan.Half : 75f;
             w.m_Rng = new System.Random(seed);
             // 고정 지도는 겉모습도 늘 같게 한다
             w.m_Deco = new System.Random(map.Plan != null ? map.Plan.LookSeed : seed * 31 + 7);
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             // 바닥 상자가 없는 곳의 발소리 (부두는 콘크리트 판이 깔려 있다)
-            Sfx.DefaultGround = map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
+            Sfx.DefaultGround = map.Plan == null && map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
             w.Generate(profile, cam);
             // 보급품 투하: 판의 30~60% 지점에서 (75% 확률)
             w.m_DropAt = w.m_Rng.NextDouble() < 0.75 ? w.Duration * w.R(0.3f, 0.6f) : -1f;
@@ -140,7 +144,7 @@ namespace Dollcov.Game
         void Generate(PlayerProfile profile, TopDownCamera cam)
         {
             var t = transform;
-            m_Look = GroundLook.For(Map);
+            m_Look = GroundLook.For(Map, IsNight);
             m_Kit = new PropKit(t) { SmallCaster = 0.4f };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
@@ -151,7 +155,7 @@ namespace Dollcov.Game
             // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음).
             // 안쪽 땅 밑에 통째로 깔면 화면 전체를 두 번 칠할 수 있으므로 안쪽 땅을 둘러싼 네 조각으로 깐다
             var outer = Color.Lerp(grass, Color.black, 0.35f);
-            const float OuterSize = 700f;
+            float OuterSize = HalfSize * 2f + 550f;
             float band = (OuterSize - inner) * 0.5f, mid = (OuterSize + inner) * 0.25f;
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, -mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
@@ -186,7 +190,8 @@ namespace Dollcov.Game
             BuildNavMesh();
 
             // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
-            SfxAmbience.Attach(gameObject, Map.Layout, Map.Night);
+            m_Zone = LayoutAt(spawn);
+            m_Ambience = SfxAmbience.Attach(gameObject, m_Zone, IsNight);
             // 출발점이 길찾기 바닥 위에 있도록 맞춘다. 못 찾으면 더 넓게 찾고, 그래도 없으면 바닥 높이로 올린다
             // (바닥 높이에 딱 붙여 세우면 바닥을 뚫고 떨어지는 일이 있었다)
             if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas) ||
@@ -196,10 +201,13 @@ namespace Dollcov.Game
             spawn += Vector3.up * 0.05f;
 
             // 철사 덫
-            int traps = Map.Danger >= 3 ? 6 : 3, placed = 0;
-            for (int tries = 0; tries < 80 && placed < traps; tries++)
+            // 넓은 지도는 넓이에 맞춰 늘리되, 사람이 다닐 만한 곳(적 자리 둘레)에 놓는다
+            bool wide = HalfSize > 100f;
+            int traps = (Map.Danger >= 3 ? 6 : 3) * (wide ? 6 : 1), placed = 0;
+            for (int tries = 0; tries < traps * 14 && placed < traps; tries++)
             {
-                var c = new Vector3(R(-HalfSize + 8, HalfSize - 8), 0, R(-HalfSize + 8, HalfSize - 8));
+                var c = wide ? m_EnemySpots[RI(0, m_EnemySpots.Count)] + new Vector3(R(-14, 14), 0, R(-14, 14))
+                    : new Vector3(R(-HalfSize + 8, HalfSize - 8), 0, R(-HalfSize + 8, HalfSize - 8));
                 if (Vector3.Distance(c, spawn) < 25f) continue;
                 if (!NavMesh.SamplePosition(c, out var ch, 2f, NavMesh.AllAreas)) continue;
                 var dir = Quaternion.Euler(0, R(0, 180), 0) * Vector3.forward;
@@ -224,7 +232,7 @@ namespace Dollcov.Game
             var kinds = new List<EnemyKind>();
             for (int i = 0; i < Map.Rushers; i++) kinds.Add(EnemyKind.Rusher);
             for (int i = 0; i < Map.Snipers; i++) kinds.Add(EnemyKind.Sniper);
-            for (int i = 0; i < (Map.Danger >= 3 ? 2 : 1); i++) kinds.Add(EnemyKind.Bomber);
+            for (int i = 0; i < (Map.Danger >= 3 ? 2 : 1) * (wide ? 3 : 1); i++) kinds.Add(EnemyKind.Bomber);
             while (kinds.Count < Map.Enemies) kinds.Add(EnemyKind.Soldier);
             Shuffle(kinds);
             int k = 0;
@@ -233,19 +241,19 @@ namespace Dollcov.Game
                 if (k >= kinds.Count) break;
                 // 출격 직후 바로 교전하지 않도록 시작 지점 근처는 비운다 (저격수는 더 멀리)
                 if (Vector3.Distance(p, spawn) < (kinds[k] == EnemyKind.Sniper ? 70f : 52f)) continue;
-                var e = EnemyAI.Spawn(t, p, m_Rng, kinds[k]);
-                if (e != null) { Enemies.Add(e); k++; }
+                Station(p, kinds[k]);
+                k++;
             }
             for (int i = 0; i < Map.Elites; i++)
             {
-                var spot = i == 0 ? m_EliteSpot : m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
-                if (i > 0 && Vector3.Distance(spot, spawn) < 52f) continue;
-                var boss = EnemyAI.Spawn(t, spot, m_Rng, EnemyKind.Elite);
-                if (boss != null) Enemies.Add(boss);
+                bool post = i < m_EliteSpots.Count;
+                var spot = post ? m_EliteSpots[i] : m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
+                if (!post && Vector3.Distance(spot, spawn) < 52f) continue;
+                Station(spot, EnemyKind.Elite);
             }
 
             // 떠돌이 분대: 분대장 하나와 대원 둘이 지도를 넓게 돌아다닌다
-            int squads = Map.Danger >= 3 ? 2 : 1;
+            int squads = (Map.Danger >= 3 ? 2 : 1) * (wide ? 3 : 1);
             for (int sq = 0; sq < squads; sq++)
             {
                 Vector3 at = spawn;
@@ -255,16 +263,7 @@ namespace Dollcov.Game
                     if (Vector3.Distance(c, spawn) > 55f) { at = c; break; }
                 }
                 if (at == spawn) continue;
-                var lead = EnemyAI.Spawn(t, at, m_Rng, EnemyKind.Soldier);
-                if (lead == null) continue;
-                lead.Roamer = true;
-                Enemies.Add(lead);
-                for (int g = 0; g < 2; g++)
-                {
-                    var off = Quaternion.Euler(0, g * 120f + 120f, 0) * Vector3.forward * 2f;
-                    var mate = EnemyAI.Spawn(t, at + off, m_Rng, g == 0 ? EnemyKind.Soldier : EnemyKind.Rusher);
-                    if (mate != null) { mate.Leader = lead; Enemies.Add(mate); }
-                }
+                Station(at, EnemyKind.Soldier, true, 2f, EnemyKind.Soldier, EnemyKind.Rusher);
             }
 
             // 우두머리 인형사와 호위 둘 (확률)
@@ -278,18 +277,54 @@ namespace Dollcov.Game
                 }
                 if (bossSpot != spawn)
                 {
-                    var leader = EnemyAI.Spawn(t, bossSpot, m_Rng, EnemyKind.Boss);
-                    if (leader != null)
-                    {
-                        Enemies.Add(leader);
-                        HasBoss = true;
-                        for (int g = 0; g < 2; g++)
-                        {
-                            var off = Quaternion.Euler(0, g * 180f + 90f, 0) * Vector3.forward * 2.5f;
-                            var guard = EnemyAI.Spawn(t, leader.transform.position + off, m_Rng, EnemyKind.Elite);
-                            if (guard != null) { guard.Leader = leader; Enemies.Add(guard); }
-                        }
-                    }
+                    HasBoss = true;
+                    Station(bossSpot, EnemyKind.Boss, false, 2.5f, EnemyKind.Elite, EnemyKind.Elite);
+                }
+            }
+            WakeNear();
+        }
+
+        // ── 적 깨우기: 큰 지도의 적을 한꺼번에 만들면 무거우므로, 주인공이 다가올 때 만든다 ──
+
+        /// <summary>
+        /// 이 거리 안으로 다가오면 적을 만든다. 안개가 끝나는 거리(최대 130m)보다 멀어 나타나는 순간이 보이지 않는다.
+        /// </summary>
+        const float WakeRange = 150f;
+
+        sealed class Post
+        {
+            public Vector3 At;
+            public EnemyKind Kind;
+            public bool Roamer;
+            public float Ring;
+            public EnemyKind[] Mates;
+        }
+
+        readonly List<Post> m_Posts = new List<Post>();
+        float m_NextWake;
+
+        void Station(Vector3 at, EnemyKind kind, bool roamer = false, float ring = 2f, params EnemyKind[] mates)
+            => m_Posts.Add(new Post { At = at, Kind = kind, Roamer = roamer, Ring = ring, Mates = mates });
+
+        /// <summary>가까워진 자리의 적을 만든다. limit 는 한 번에 만들 무리 수 (나눠 만들어 끊기지 않게).</summary>
+        void WakeNear(int limit = int.MaxValue)
+        {
+            var me = Player.transform.position;
+            for (int i = m_Posts.Count - 1; i >= 0 && limit > 0; i--)
+            {
+                var post = m_Posts[i];
+                if ((post.At - me).sqrMagnitude > WakeRange * WakeRange) continue;
+                m_Posts.RemoveAt(i);
+                limit--;
+                var lead = EnemyAI.Spawn(transform, post.At, m_Rng, post.Kind);
+                if (lead == null) continue;
+                lead.Roamer = post.Roamer;
+                Enemies.Add(lead);
+                for (int g = 0; g < post.Mates.Length; g++)
+                {
+                    var off = Quaternion.Euler(0, 360f * (g + 0.5f) / post.Mates.Length, 0) * Vector3.forward * post.Ring;
+                    var mate = EnemyAI.Spawn(transform, post.At + off, m_Rng, post.Mates[g]);
+                    if (mate != null) { mate.Leader = lead; Enemies.Add(mate); }
                 }
             }
         }
@@ -611,7 +646,7 @@ namespace Dollcov.Game
                 var kind = roll < 45 ? ContainerKind.Junk : roll < 70 ? ContainerKind.Medical : roll < 93 ? ContainerKind.Weapons : ContainerKind.Safe;
                 LootContainer.CreateCrate(root, p, R(0, 360), kind, m_Rng, Map.LootRichness);
             }
-            if (Map.Night)
+            if (IsNight)
             {
                 var lampGo = new GameObject("전등");
                 lampGo.transform.SetParent(root, false);
@@ -684,7 +719,7 @@ namespace Dollcov.Game
             LootContainer.CreateCrate(root, center + new Vector3(w / 2 - 2f, 0.1f, -d / 2 + 2f), 90, ContainerKind.Medical, m_Rng, 1.2f);
             LootContainer.CreateCrate(root, center + new Vector3(4f, 0.1f, 5f), 0, ContainerKind.Junk, m_Rng, 1.2f);
 
-            m_EliteSpot = center + new Vector3(-8f, 0, 7f);
+            m_EliteSpots.Add(center + new Vector3(-8f, 0, 7f));
             m_EnemySpots.Add(center + new Vector3(6f, 0, -4f));
             m_EnemySpots.Add(center + new Vector3(-6f, 0, -6f));
             m_EnemySpots.Add(center + new Vector3(10f, 0, 6f));
@@ -726,7 +761,7 @@ namespace Dollcov.Game
                 if (gx == 0 && gz == 0)
                 {
                     BuildHouse(center, 16f, 13f);
-                    m_EliteSpot = center;
+                    m_EliteSpots.Add(center);
                     // 중앙 집에는 금고
                     LootContainer.CreateCrate(transform, center + new Vector3(-5f, 0.1f, 4f), 0, ContainerKind.Safe, m_Rng, 1.5f);
                 }
@@ -759,7 +794,7 @@ namespace Dollcov.Game
 
             // 가운데 연구소: 큰 건물 + 금고 + 정예
             BuildHouse(Vector3.zero, 20f, 15f);
-            m_EliteSpot = Vector3.zero;
+            m_EliteSpots.Add(Vector3.zero);
             LootContainer.CreateCrate(t, new Vector3(-7f, 0.1f, 5f), 0, ContainerKind.Safe, m_Rng, 1.6f);
             LootContainer.CreateCrate(t, new Vector3(6f, 0.1f, -4.5f), 90, ContainerKind.Medical, m_Rng, 1.3f);
 
@@ -821,7 +856,7 @@ namespace Dollcov.Game
 
             // 관제실 (가운데)
             BuildHouse(Vector3.zero, 13f, 10f);
-            m_EliteSpot = Vector3.zero;
+            m_EliteSpots.Add(Vector3.zero);
             LootContainer.CreateCrate(t, new Vector3(-4.5f, 0.1f, 3.2f), 0, ContainerKind.Safe, m_Rng, 1.5f);
 
             // 창고 셋
@@ -908,7 +943,7 @@ namespace Dollcov.Game
         {
             public Color Grass, Asphalt, Dirt, Concrete, Pier;
 
-            public static GroundLook For(MapDefinition map)
+            public static GroundLook For(MapDefinition map, bool night)
             {
                 // 공장지대 (맑은 낮): 여름 풀밭, 회색 아스팔트
                 var k = new GroundLook
@@ -916,7 +951,7 @@ namespace Dollcov.Game
                     Grass = new Color(0.34f, 0.39f, 0.27f), Asphalt = new Color(0.25f, 0.25f, 0.27f), Dirt = new Color(0.45f, 0.37f, 0.27f),
                     Concrete = new Color(0.55f, 0.54f, 0.5f), Pier = new Color(0.47f, 0.47f, 0.46f),
                 };
-                if (map.Night)
+                if (night)
                 {
                     // 밤 공장: 빛바랜 풀, 차가운 콘크리트 (달빛 아래 푸르게 보이도록)
                     k.Grass = new Color(0.3f, 0.36f, 0.29f); k.Asphalt = new Color(0.23f, 0.24f, 0.27f); k.Concrete = new Color(0.5f, 0.51f, 0.52f);
@@ -935,6 +970,18 @@ namespace Dollcov.Game
                 {
                     // 숲: 짙은 이끼빛 땅, 젖은 흙길
                     k.Grass = new Color(0.27f, 0.34f, 0.22f); k.Dirt = new Color(0.4f, 0.33f, 0.24f); k.Concrete = new Color(0.5f, 0.5f, 0.47f);
+                }
+                else if (map.Layout == MapLayout.Resort)
+                {
+                    // 휴양지: 손질된 잔디, 밝은 돌바닥, 산길 흙
+                    k.Grass = new Color(0.31f, 0.41f, 0.24f); k.Dirt = new Color(0.43f, 0.35f, 0.25f);
+                    k.Concrete = new Color(0.66f, 0.63f, 0.56f); k.Pier = new Color(0.6f, 0.57f, 0.5f);
+                }
+                else if (map.Layout == MapLayout.Downtown)
+                {
+                    // 도심: 공원 잔디, 짙은 차도, 밝은 보도
+                    k.Grass = new Color(0.33f, 0.4f, 0.25f); k.Asphalt = new Color(0.23f, 0.23f, 0.25f);
+                    k.Concrete = new Color(0.57f, 0.56f, 0.54f); k.Pier = new Color(0.52f, 0.51f, 0.49f);
                 }
                 else if (map.Layout == MapLayout.Hospital)
                 {
@@ -1156,6 +1203,12 @@ namespace Dollcov.Game
             settings.agentRadius = 0.4f;
             settings.agentHeight = 1.7f;
             settings.agentClimb = 0.35f;
+            // 큰 지도는 칸을 넓혀 짓는 시간을 줄인다 (반지름 0.4m 가 두 칸으로 반올림되는 크기)
+            if (HalfSize > 100f)
+            {
+                settings.overrideVoxelSize = true;
+                settings.voxelSize = 0.22f;
+            }
             var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
             if (data != null) m_Nav = NavMesh.AddNavMeshData(data);
         }
@@ -1164,7 +1217,12 @@ namespace Dollcov.Game
         {
             for (int tries = 0; tries < 60; tries++)
             {
-                var p = new Vector3(R(-HalfSize + 12, HalfSize - 12), 0, R(-HalfSize + 12, HalfSize - 12));
+                // 넓은 지도에서는 연기가 보이고 달려갈 만한 거리 안에 떨어뜨린다
+                var me = Player.transform.position;
+                float lim = HalfSize - 12f;
+                var p = HalfSize > 100f
+                    ? new Vector3(Mathf.Clamp(me.x + R(-180, 180), -lim, lim), 0, Mathf.Clamp(me.z + R(-180, 180), -lim, lim))
+                    : new Vector3(R(-lim, lim), 0, R(-lim, lim));
                 if (!NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas)) continue;
                 if (Physics.Raycast(hit.position + Vector3.up * 0.5f, Vector3.up, 60f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) continue; // 지붕 아래 제외
                 if (Vector3.Distance(hit.position, Player.transform.position) < 25f) continue;
@@ -1173,6 +1231,25 @@ namespace Dollcov.Game
                 Sfx.Play2D(Sfx.Beep, 0.8f);
                 return;
             }
+        }
+
+        MapLayout m_Zone;
+        SfxAmbience m_Ambience;
+
+        /// <summary>그 자리의 구역 겉모습 (구역이 없는 지도는 지도의 Layout).</summary>
+        MapLayout LayoutAt(Vector3 p) => Map.Plan != null ? Map.Plan.LayoutAt(p.x, p.z, Map.Layout) : Map.Layout;
+
+        /// <summary>주인공이 선 구역에 맞춰 배경 소리와 맨땅의 발소리를 바꾼다.</summary>
+        void FollowZone()
+        {
+            if (Map.Plan == null) return;
+            var p = Player.transform.position;
+            Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
+            var zone = LayoutAt(p);
+            if (zone == m_Zone) return;
+            m_Zone = zone;
+            if (m_Ambience != null) m_Ambience.FadeOut();
+            m_Ambience = SfxAmbience.Attach(gameObject, zone, IsNight);
         }
 
         // ── 진행 관리 ────────────────────────────
@@ -1200,6 +1277,13 @@ namespace Dollcov.Game
             {
                 m_DropAt = -1f;
                 SpawnAirdrop();
+            }
+
+            if (Time.time >= m_NextWake)
+            {
+                m_NextWake = Time.time + 0.2f;
+                if (m_Posts.Count > 0) WakeNear(1);
+                FollowZone();
             }
 
             for (int i = 0; i < Tripwire.Live.Count; i++) Tripwire.Live[i].Check(Player.transform.position, Player.IsCrouching);

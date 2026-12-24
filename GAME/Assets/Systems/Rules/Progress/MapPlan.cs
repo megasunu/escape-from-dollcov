@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Dollcov.Core.Progress
 {
     /// <summary>건물 겉모습 갈래.</summary>
-    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office, CreamHouse, BlueHouse, GreenHouse, Manor, Shop, Cabin, Lab, Glasshouse }
+    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office, CreamHouse, BlueHouse, GreenHouse, Manor, Shop, Cabin, Lab, Glasshouse, Hotel, Villa, Stone, Glass }
 
     /// <summary>고정 지도에 놓는 물건. 크기는 <see cref="PlanItem.SizeOf"/>.</summary>
     public enum PlanProp
@@ -215,7 +215,18 @@ namespace Dollcov.Core.Progress
     {
         public readonly string Text;
         public readonly PlanPoint At;
-        public PlanLabel(string text, float x, float z) { Text = text; At = new PlanPoint(x, z); }
+        /// <summary>참이면 구역 이름: 지도를 확대하지 않아도 보인다.</summary>
+        public readonly bool Major;
+        public PlanLabel(string text, float x, float z, bool major = false) { Text = text; At = new PlanPoint(x, z); Major = major; }
+    }
+
+    /// <summary>한 지도 안에서 겉모습이 다른 구역.</summary>
+    public readonly struct PlanZone
+    {
+        public readonly MapLayout Layout;
+        public readonly float X0, Z0, X1, Z1;
+        public PlanZone(MapLayout layout, float x0, float z0, float x1, float z1) { Layout = layout; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; }
+        public bool Contains(float x, float z) => x >= X0 && x < X1 && z >= Z0 && z < Z1;
     }
 
     /// <summary>
@@ -227,7 +238,17 @@ namespace Dollcov.Core.Progress
     {
         /// <summary>나무 자리와 겉모습(색·잡동사니)을 정하는 씨앗. 바꾸면 모습이 달라진다.</summary>
         public int LookSeed = 1;
+        /// <summary>지도 가운데에서 담장까지의 거리 (m). 큰 지도는 <see cref="LargeHalf"/>, 구역 조각은 75.</summary>
+        public float Half = 75f;
+        /// <summary>
+        /// 출격 지도의 기본 크기: 한 변 700m. 장애물 없이 달려서(초속 5.9m) 끝에서 끝까지 약 2분 걸린다.
+        /// </summary>
+        public const float LargeHalf = 350f;
+        /// <summary>겉모습·소품·소리가 다른 구역 (먼저 적은 것이 이긴다). 어느 구역도 아니면 지도의 Layout 을 따른다.</summary>
+        public readonly List<PlanZone> Zones = new List<PlanZone>();
         public readonly List<PlanRoad> Roads = new List<PlanRoad>();
+        /// <summary>나무가 나지 않는 풀밭·운동장.</summary>
+        public readonly List<PlanRoad> NoTrees = new List<PlanRoad>();
         /// <summary>철로가 지나는 띠 (긴 쪽을 따라 놓는다. 막지 않는다).</summary>
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
         /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
@@ -246,7 +267,8 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanCrate> Crates = new List<PlanCrate>();
         public readonly List<PlanPoint> Lamps = new List<PlanPoint>();
         public readonly List<PlanPoint> EnemySpots = new List<PlanPoint>();
-        public PlanPoint EliteSpot;
+        /// <summary>금고를 지키는 정예 인형 자리들. 정예 수(<see cref="MapDefinition.Elites"/>)만큼 앞에서부터 쓴다.</summary>
+        public readonly List<PlanPoint> EliteSpots = new List<PlanPoint>();
         /// <summary>잠긴 보급고가 놓일 수 있는 자리 (판마다 하나).</summary>
         public readonly List<PlanPoint> CacheSpots = new List<PlanPoint>();
         /// <summary>쓰러진 동료 인형 자리.</summary>
@@ -263,10 +285,72 @@ namespace Dollcov.Core.Progress
 
         public bool InWater(float x, float z, float r) => Waters.Exists(w => w.Contains(x, z, r));
 
+        /// <summary>(x, z) 가 속한 구역의 겉모습. 구역이 없으면 def.</summary>
+        public MapLayout LayoutAt(float x, float z, MapLayout def)
+        {
+            foreach (var q in Zones) if (q.Contains(x, z)) return q.Layout;
+            return def;
+        }
+
+        // ── 칸별 찾아보기: 큰 지도에서 자리마다 모든 벽과 물건을 훑지 않도록 16m 칸에 나눠 담는다 ──
+
+        const float CellSize = 16f;
+        /// <summary>칸에 담을 때 두는 여유. 이보다 큰 반지름으로 물으면 전부 훑는다.</summary>
+        const float CellPad = 4f;
+
+        sealed class Cell
+        {
+            public readonly List<PlanItem> Items = new List<PlanItem>();
+            public readonly List<PlanBuilding> Buildings = new List<PlanBuilding>();
+        }
+
+        Dictionary<long, Cell> m_Cells;
+        int m_CellItems = -1, m_CellBuildings = -1;
+
+        static int CellOf(float v) => (int)Math.Floor(v / CellSize);
+        static long KeyOf(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+
+        /// <summary>물건이나 건물이 늘었으면 늘어난 것만 칸에 담는다 (설계도는 더하기만 한다).</summary>
+        Cell CellAt(float x, float z)
+        {
+            if (m_Cells == null || m_CellItems > Items.Count || m_CellBuildings > Buildings.Count)
+            {
+                m_Cells = new Dictionary<long, Cell>();
+                m_CellItems = m_CellBuildings = 0;
+            }
+            for (; m_CellItems < Items.Count; m_CellItems++)
+            {
+                var i = Items[m_CellItems];
+                var (w, h, d) = PlanItem.SizeOf(i.Kind);
+                if (h <= 0f) continue;
+                float reach = (float)Math.Sqrt(w * w + d * d) * 0.5f;
+                Fill(i.X - reach, i.Z - reach, i.X + reach, i.Z + reach, c => c.Items.Add(i));
+            }
+            for (; m_CellBuildings < Buildings.Count; m_CellBuildings++)
+            {
+                var b = Buildings[m_CellBuildings];
+                Fill(b.X0, b.Z0, b.X1, b.Z1, c => c.Buildings.Add(b));
+            }
+            return m_Cells.TryGetValue(KeyOf(CellOf(x), CellOf(z)), out var cell) ? cell : null;
+        }
+
+        void Fill(float x0, float z0, float x1, float z1, Action<Cell> add)
+        {
+            for (int cx = CellOf(x0 - CellPad); cx <= CellOf(x1 + CellPad); cx++)
+                for (int cz = CellOf(z0 - CellPad); cz <= CellOf(z1 + CellPad); cz++)
+                {
+                    if (!m_Cells.TryGetValue(KeyOf(cx, cz), out var c)) m_Cells[KeyOf(cx, cz)] = c = new Cell();
+                    add(c);
+                }
+        }
+
         public bool HitsWall(float x, float z, float r)
         {
+            var cell = CellAt(x, z);
+            var buildings = r > CellPad ? Buildings : cell?.Buildings;
+            if (buildings == null) return false;
             const float t = PlanBuilding.WallThickness * 0.5f;
-            foreach (var b in Buildings)
+            foreach (var b in buildings)
                 foreach (var w in b.Walls)
                 {
                     float across = w.AlongX ? z : x, along = w.AlongX ? x : z;
@@ -277,9 +361,12 @@ namespace Dollcov.Core.Progress
             return false;
         }
 
-        bool HitsItem(float x, float z, float r)
+        public bool HitsItem(float x, float z, float r)
         {
-            foreach (var i in Items)
+            var cell = CellAt(x, z);
+            var items = r > CellPad ? Items : cell?.Items;
+            if (items == null) return false;
+            foreach (var i in items)
             {
                 var (w, h, d) = PlanItem.SizeOf(i.Kind);
                 if (h <= 0f) continue;
@@ -294,7 +381,10 @@ namespace Dollcov.Core.Progress
 
         public bool Indoors(float x, float z, float r)
         {
-            foreach (var b in Buildings)
+            var cell = CellAt(x, z);
+            var buildings = r > CellPad ? Buildings : cell?.Buildings;
+            if (buildings == null) return false;
+            foreach (var b in buildings)
                 if (x > b.X0 - r && x < b.X1 + r && z > b.Z0 - r && z < b.Z1 + r) return true;
             return false;
         }
@@ -312,6 +402,19 @@ namespace Dollcov.Core.Progress
             foreach (var c in Crates) keep.Add((new PlanPoint(c.X, c.Z), 2f));
             foreach (var l in Lamps) keep.Add((l, 2.5f));
             var trees = new List<PlanPoint>();
+            // 가까운 나무와 비워 둘 자리만 보도록 8m 칸에 나눠 담는다
+            const float T = 8f;
+            var near = new Dictionary<long, List<(PlanPoint p, float r)>>();
+            void Mark(PlanPoint p, float rad)
+            {
+                for (int cx = (int)Math.Floor((p.X - rad) / T); cx <= (int)Math.Floor((p.X + rad) / T); cx++)
+                    for (int cz = (int)Math.Floor((p.Z - rad) / T); cz <= (int)Math.Floor((p.Z + rad) / T); cz++)
+                    {
+                        if (!near.TryGetValue(KeyOf(cx, cz), out var l)) near[KeyOf(cx, cz)] = l = new List<(PlanPoint, float)>();
+                        l.Add((p, rad));
+                    }
+            }
+            foreach (var k in keep) Mark(k.p, k.r);
             foreach (var g in Groves)
             {
                 int left = g.Count;
@@ -320,8 +423,10 @@ namespace Dollcov.Core.Progress
                     var p = new PlanPoint(g.X0 + (float)rng.NextDouble() * (g.X1 - g.X0), g.Z0 + (float)rng.NextDouble() * (g.Z1 - g.Z0));
                     if (Indoors(p.X, p.Z, 3f) || Hits(p.X, p.Z, 1.5f)) continue;
                     if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f)) || Rails.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
-                    if (keep.Exists(k => k.p.To(p) < k.r) || trees.Exists(t => t.To(p) < 3.2f)) continue;
+                    if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f))) continue;
+                    if (near.TryGetValue(KeyOf((int)Math.Floor(p.X / T), (int)Math.Floor(p.Z / T)), out var close) && close.Exists(k => k.p.To(p) < k.r)) continue;
                     trees.Add(p);
+                    Mark(p, 3.2f);
                     left--;
                 }
             }

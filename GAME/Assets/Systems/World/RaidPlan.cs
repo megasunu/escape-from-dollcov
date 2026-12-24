@@ -25,7 +25,7 @@ namespace Dollcov.Game
             items.SetParent(t, false);
             foreach (var i in plan.Items) BuildPlanItem(items, i);
             foreach (var p in plan.Trees()) BuildTree(V(p));
-            if (Map.Night) foreach (var p in plan.NightLamps) BuildNightLamp(V(p));
+            if (IsNight) foreach (var p in plan.NightLamps) BuildNightLamp(V(p));
             m_Rng = raidRng;
 
             foreach (var c in plan.Crates)
@@ -44,7 +44,7 @@ namespace Dollcov.Game
             }
 
             foreach (var p in plan.EnemySpots) m_EnemySpots.Add(V(p));
-            m_EliteSpot = V(plan.EliteSpot);
+            foreach (var p in plan.EliteSpots) m_EliteSpots.Add(V(p));
 
             var spawn = plan.Spawns[RI(0, plan.Spawns.Count)];
             foreach (var x in plan.Exits)
@@ -70,10 +70,10 @@ namespace Dollcov.Game
                 var c = new Vector3((r.X0 + r.X1) * 0.5f, 0, (r.Z0 + r.Z1) * 0.5f);
                 var col = r.Dirt ? m_Look.Dirt : r.Asphalt ? m_Look.Asphalt : m_Look.Pier;
                 // 겹치는 길이 깜빡이지 않도록 조금씩 높이를 달리한다
-                Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * (0.008f + i * 0.002f), new Vector3(w, 0.02f, d), col, false, "길"), r.Dirt ? Surf.Dirt : r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
+                Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * RoadLift(plan, i), new Vector3(w, 0.02f, d), col, false, "길"), r.Dirt ? Surf.Dirt : r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
                 MapRoads.Add(new Rect(r.X0, r.Z0, w, d));
                 // 지도를 가로지르는 큰길에만 가운데 선
-                if (r.Dirt || !r.Asphalt || Mathf.Max(w, d) < HalfSize * 1.5f) continue;
+                if (r.Dirt || !r.Asphalt || Mathf.Max(w, d) < 90f || Mathf.Min(w, d) < 6f) continue;
                 bool alongX = w > d;
                 float half = Mathf.Max(w, d) * 0.5f;
                 for (float s = -half + 3f; s < half; s += 7f)
@@ -84,6 +84,23 @@ namespace Dollcov.Game
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
         }
 
+        /// <summary>
+        /// 겹치는 길끼리 깜빡이지 않게 두는 높이. 길이 많은 지도에서 끝없이 높아지지 않도록, 앞서 깐 길 가운데 겹치는 것보다만 높인다.
+        /// </summary>
+        float RoadLift(MapPlan plan, int index)
+        {
+            var r = plan.Roads[index];
+            int level = 0;
+            for (int i = 0; i < index; i++)
+            {
+                var o = plan.Roads[i];
+                if (o.X0 < r.X1 && o.X1 > r.X0 && o.Z0 < r.Z1 && o.Z1 > r.Z0) level = Mathf.Max(level, m_RoadLevels[i] + 1);
+            }
+            m_RoadLevels.Add(level);
+            return 0.008f + Mathf.Min(level, 12) * 0.002f;
+        }
+
+        readonly List<int> m_RoadLevels = new List<int>();
         Transform m_Sea;
 
         /// <summary>바다: 물결 무늬를 얹은 수면, 부두 가장자리의 턱, 걸어 들어가지 못하게 막는 낮은 상자.</summary>
@@ -93,8 +110,15 @@ namespace Dollcov.Game
             m_Sea = new GameObject("바다").transform;
             m_Sea.SetParent(transform, false);
             var deep = new Color(0.12f, 0.23f, 0.28f);
+            var pool = new Color(0.25f, 0.6f, 0.68f);
             void Surface(float x0, float z0, float x1, float z1)
-                => Flat(Surfaces.Paint(Prim.Box(m_Sea, new Vector3((x0 + x1) * 0.5f, 0.035f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.02f, z1 - z0), deep, false, "수면"), Surf.Plaster, deep));
+            {
+                // 휴양지의 포장된 바닥 위 물은 맑은 수영장·온천이다
+                float mx = (x0 + x1) * 0.5f, mz = (z0 + z1) * 0.5f;
+                bool clear = Map.Layout == MapLayout.Resort && plan.Roads.Exists(q => q.Contains(mx, mz, 0f));
+                var col = clear ? pool : deep;
+                Flat(Surfaces.Paint(Prim.Box(m_Sea, new Vector3(mx, 0.035f, mz), new Vector3(x1 - x0, 0.02f, z1 - z0), col, false, "수면"), Surf.Plaster, col));
+            }
             float shore = -HalfSize;
             foreach (var w in plan.Waters)
             {
@@ -116,12 +140,12 @@ namespace Dollcov.Game
                 return;
             }
             // 지도 밖으로 이어지는 바다
-            const float Far = 340f;
+            float Far = HalfSize + 275f;
             Surface(-Far, -Far, Far, -HalfSize);
             Surface(-Far, -HalfSize, -HalfSize, shore);
             Surface(HalfSize, -HalfSize, Far, shore);
 
-            for (int i = 0; i < 420; i++)
+            for (int i = 0; i < (int)(HalfSize * 5.6f); i++)
             {
                 var p = new Vector3(D(-HalfSize - 25, HalfSize + 25), 0.05f, D(-HalfSize - 35, shore));
                 if (Mathf.Abs(p.x) < HalfSize && p.z > -HalfSize && !plan.InWater(p.x, p.z, -1.6f)) continue;
@@ -312,6 +336,34 @@ namespace Dollcov.Game
                         Roof = new RoofStyle { Metal = true, Color = new Color(0.6f, 0.72f, 0.69f), Eave = new Color(0.45f, 0.52f, 0.5f), Edge = new Color(0.84f, 0.86f, 0.82f) },
                         FloorSurf = Surf.Dirt, Floor = new Color(0.46f, 0.4f, 0.32f),
                     };
+                case PlanLook.Hotel:
+                    return new HouseLook
+                    {
+                        // 고급 숙박 건물: 상앗빛 벽에 짙은 밤색 띠, 나무 바닥
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.9f, 0.86f, 0.76f), Band = new Color(0.42f, 0.27f, 0.2f), BandH = 1f, Trim = new Color(0.78f, 0.66f, 0.42f), Frame = new Color(0.36f, 0.26f, 0.2f), Windows = 1 },
+                        Roof = flat, FloorSurf = Surf.Wood, Floor = new Color(0.5f, 0.34f, 0.25f),
+                    };
+                case PlanLook.Villa:
+                {
+                    var villa = Home(new Color(0.88f, 0.87f, 0.83f), new Color(0.34f, 0.3f, 0.28f));
+                    villa.Wall.Band = new Color(0.55f, 0.42f, 0.3f);
+                    villa.Wall.BandH = 0.9f;
+                    return villa;
+                }
+                case PlanLook.Stone:
+                    return new HouseLook
+                    {
+                        // 석조 공공건물: 잿빛 돌벽
+                        Wall = new WallStyle { Surf = Surf.Concrete, Body = new Color(0.72f, 0.69f, 0.62f), Band = new Color(0.5f, 0.48f, 0.44f), BandH = 1.1f, Trim = new Color(0.82f, 0.79f, 0.72f), Frame = new Color(0.3f, 0.29f, 0.27f), Windows = 2 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.72f, 0.69f, 0.64f),
+                    };
+                case PlanLook.Glass:
+                    return new HouseLook
+                    {
+                        // 도심 사무 건물: 푸른 잿빛 벽에 띠 창
+                        Wall = new WallStyle { Surf = Surf.Metal, Body = new Color(0.42f, 0.5f, 0.57f), Band = new Color(0.24f, 0.27f, 0.31f), BandH = 0.8f, Trim = new Color(0.7f, 0.73f, 0.75f), Frame = new Color(0.2f, 0.22f, 0.25f), Windows = 1 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.56f, 0.57f, 0.58f),
+                    };
                 case PlanLook.Metal:
                     return new HouseLook
                     {
@@ -358,12 +410,12 @@ namespace Dollcov.Game
                 {
                     int levels = i.Kind == PlanProp.ContainerStack ? 2 : 1;
                     for (int lv = 0; lv < levels; lv++)
-                        Tall(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), w, 2.6f, d, PickD(Map.Layout == MapLayout.Port ? s_PortCargo : s_Cargo), Surf.Metal, "화물 컨테이너");
+                        Tall(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), w, 2.6f, d, PickD(LayoutAt(p) == MapLayout.Port ? s_PortCargo : s_Cargo), Surf.Metal, "화물 컨테이너");
                     m_Containers.Add(new Vector4(p.x, 0, p.z, i.Yaw));
                     // 창고 안의 것은 지도에서 창고 그림과 겹치므로 뺀다
-                    if (Map.Layout == MapLayout.Port && !Map.Plan.Indoors(p.x, p.z, 0f))
+                    if (LayoutAt(p) == MapLayout.Port && !Map.Plan.Indoors(p.x, p.z, 0f))
                     {
-                        bool turned = Mathf.Abs(i.Yaw - 90f) < 1f;
+                        bool turned = Mathf.Abs(i.Yaw % 180f - 90f) < 1f;
                         float mw = turned ? d : w, md = turned ? w : d;
                         MapRects.Add(new Rect(p.x - mw * 0.5f, p.z - md * 0.5f, mw, md));
                     }
@@ -382,6 +434,7 @@ namespace Dollcov.Game
                 case PlanProp.Capsule: BuildCapsule(root, f); return;
                 case PlanProp.Ship:
                     BuildShip(root, f);
+                    if (Mathf.Abs(i.Yaw % 180f - 90f) < 1f) (w, d) = (d, w);
                     MapRects.Add(new Rect(p.x - w * 0.5f, p.z - d * 0.5f, w, d));
                     return;
                 case PlanProp.Crane: BuildCrane(root, f); return;
@@ -1003,7 +1056,7 @@ namespace Dollcov.Game
                     yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                 }
                 // 항구는 높은 투광등
-                if (Map.Layout == MapLayout.Port) BuildMastLight(p, yaw);
+                if (LayoutAt(p) == MapLayout.Port) BuildMastLight(p, yaw);
                 else BuildLamp(p, yaw);
             }
         }

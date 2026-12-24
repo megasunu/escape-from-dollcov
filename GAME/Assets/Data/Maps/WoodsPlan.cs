@@ -10,7 +10,8 @@ namespace Dollcov.Data
     /// </summary>
     public static class WoodsPlan
     {
-        public static MapPlan Create()
+        /// <summary>한 변 150m 구역 조각 (가운데가 0). 출발·탈출구는 큰 지도가 정한다.</summary>
+        internal static MapPlan District()
         {
             var m = new MapPlan { LookSeed = 6113 };
 
@@ -96,17 +97,6 @@ namespace Dollcov.Data
                 (-44f, 16f), (-66f, 4f), (46f, 40f), (62f, 0f), (-18f, 44f), (8f, 58f), (-48f, 36f), (16f, -46f), (30f, -40f), (-24f, 4f), (24f, 24f), (-4f, 26f),
             }) m.EnemySpots.Add(new PlanPoint(x, z));
 
-            // ── 탈출구 ──
-            Exit(m, "west", "서쪽 산길", -69, -9.5f);
-            Exit(m, "east", "동쪽 산길", 69, -9.5f);
-            Exit(m, "north", "북쪽 벌목로", 34.5f, 69);
-            Exit(m, "south", "남쪽 등산로", 6.5f, -69);
-            Exit(m, "hunter", "사냥꾼의 샛길", -31.5f, 69).Toll = true;
-            Exit(m, "drain", "저수지 배수로", 69, -37).NoBackpack = true;
-            Spawn(m, -67, 67, "east", "south", "drain");
-            Spawn(m, 67, 67, "west", "south", "drain");
-            Spawn(m, 67, -67, "west", "north", "hunter");
-            Spawn(m, -67, -67, "east", "north", "hunter");
 
             m.Labels.Add(new PlanLabel("인형 연구소", 0, 10));
             m.Labels.Add(new PlanLabel("온실", 24, 11));
@@ -124,10 +114,8 @@ namespace Dollcov.Data
             return m;
         }
 
-        static void Trail(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
-
         /// <summary>연구소: 현관과 사무실, 뒤로 실험실(금고와 정예)·격리실·표본실.</summary>
-        static void Lab(MapPlan m)
+        internal static void Lab(MapPlan m)
         {
             m.Buildings.Add(new PlanBuilding("인형 연구소", PlanLook.Lab, -14, 0, 14, 20, 3.8f)
                 .Outside(south: At(new PlanDoor(0, 3f)), north: At(10), west: At(3.5f), east: At(3.5f))
@@ -158,11 +146,11 @@ namespace Dollcov.Data
             Crate(m, ContainerKind.Weapons, 13.1f, 19, 0, 1f, 1.2f);
             Crate(m, ContainerKind.Medical, 6, 8.2f, 0);
             Crate(m, ContainerKind.Junk, 10, 0.9f, 0);
-            m.EliteSpot = new PlanPoint(-7.4f, 11);
+            m.EliteSpots.Add(new PlanPoint(-7.4f, 11));
             foreach (var (x, z) in new[] { (-9f, 3.6f), (2.4f, 15.6f), (10.2f, 10.4f), (3.2f, 3.6f) }) m.EnemySpots.Add(new PlanPoint(x, z));
         }
 
-        static void Greenhouse(MapPlan m)
+        internal static void Greenhouse(MapPlan m)
         {
             m.Buildings.Add(new PlanBuilding("온실", PlanLook.Glasshouse, 19, 4, 29, 18, 3.4f)
                 .Outside(south: At(24), north: At(24), west: At(8)));
@@ -186,7 +174,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>오두막 (11x9): 한 칸 방과 침대 놓인 구석. flip 이면 좌우를 뒤집고, shop 이면 가구 만드는 작업장으로 꾸민다.</summary>
-        static void Cabin(MapPlan m, string name, float x0, float z0, bool flip, ContainerKind best, bool shop = false)
+        internal static void Cabin(MapPlan m, string name, float x0, float z0, bool flip, ContainerKind best, bool shop = false)
         {
             float X(float u) => x0 + (flip ? 11 - u : u);
             void P(PlanProp k, float yaw, float u, float v) => Put(m, k, flip ? -yaw : yaw, X(u), z0 + v);

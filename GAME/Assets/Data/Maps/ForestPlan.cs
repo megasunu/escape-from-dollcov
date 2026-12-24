@@ -1,0 +1,108 @@
+using System;
+using Dollcov.Core.Loot;
+using Dollcov.Core.Progress;
+using static Dollcov.Data.PlanKit;
+using static Dollcov.Data.BuildingKit;
+
+namespace Dollcov.Data
+{
+    /// <summary>
+    /// 안개 숲 연구소 (700m). 연구소가 있는 옛 숲(<see cref="WoodsPlan"/>)을 한가운데 두고,
+    /// 둘레로 제재소, 폐마을, 호수, 채석장, 통신 기지가 흙길로 이어진다.
+    /// </summary>
+    public static class ForestPlan
+    {
+        public static MapPlan Create()
+        {
+            var m = new MapPlan { LookSeed = 6113, Half = MapPlan.LargeHalf };
+            var rng = new Random(6113);
+            Trail(m, -350, -12, 350, -7);
+            Trail(m, -34, -7, -29, 350);
+            Trail(m, 32, -7, 37, 350);
+            Trail(m, 4, -350, 9, -12);
+            Trail(m, -205, -350, -200, 350);
+            Trail(m, 200, -350, 205, 350);
+            Trail(m, -350, 195, 350, 200);
+            Trail(m, -350, -205, 350, -200);
+            Stamp(m, WoodsPlan.District(), 0, 0, 0, false);
+
+            Exit(m, "west", "서쪽 산길", -338, -9.5f);
+            Exit(m, "east", "동쪽 산길", 338, -9.5f);
+            Exit(m, "north", "북쪽 벌목로", 34.5f, 338);
+            Exit(m, "south", "남쪽 등산로", 6.5f, -338);
+            Exit(m, "quarry", "채석장 길", -202.5f, -338);
+            Exit(m, "village", "폐마을 뒷길", 202.5f, 338);
+            Exit(m, "hunter", "사냥꾼의 샛길", -202.5f, 338).Toll = true;
+            Exit(m, "drain", "호수 배수로", 338, -202.5f).NoBackpack = true;
+            Spawn(m, -335, 335, "east", "south", "quarry", "drain");
+            Spawn(m, 335, 335, "west", "south", "quarry", "drain");
+            Spawn(m, 335, -335, "west", "north", "village", "hunter");
+            Spawn(m, -335, -335, "east", "north", "village", "hunter");
+            Spawn(m, -338, 120, "east", "south", "village", "drain");
+
+            // ── 제재소 (북서) ──
+            Big(m, "제재소", PlanLook.Metal, Use.Works, -120, 145, 0, 36, 26, 5f);
+            Big(m, "목재 창고", PlanLook.Metal, Use.Store, -165, 145, 0, 26, 20, 4.8f);
+            Rooms(m, "벌목꾼 숙소", PlanLook.Cabin, -125, 235, 2, "BBLRr", "BSBKB");
+            for (int i = 0; i < 6; i++) Put(m, PlanProp.LogPile, 0, -150 + i * 7, 172, -150 + i * 7, 176);
+            // ── 폐마을 (북동) ──
+            foreach (var (x, z, f) in new[] { (110f, 170f, false), (140f, 170f, true), (170f, 170f, false), (110f, 212f, true), (140f, 212f, false), (170f, 212f, true), (220f, 212f, false), (220f, 170f, true) })
+                WoodsPlan.Cabin(m, "마을 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
+            Big(m, "마을 예배당", PlanLook.Chapel, Use.Chapel, 270, 235, 0, 20, 28, 5f, true, 1.2f);
+            Put(m, PlanProp.Fountain, 0, 155, 190);
+            // ── 통신 기지 (서쪽) ──
+            Rooms(m, "통신 기지", PlanLook.Lab, -270, 40, 0, "OLMmO", "VSOBK", rich: 1.3f);
+            Rooms(m, "경비 막사", PlanLook.Metal, -270, 80, 0, "BLRB", "KBSB");
+            Put(m, PlanProp.WatchTower, 0, -300, 55, -240, 60, -300, 15);
+            // ── 산림 관리소 (동쪽) ──
+            Rooms(m, "산림 관리소", PlanLook.Cabin, 150, 40, 0, "OLRr", "KSBO");
+            Rooms(m, "별관 연구동", PlanLook.Lab, 270, 50, 0, "CCLPpS", "OVCRKM", rich: 1.4f);
+            Big(m, "약초 온실", PlanLook.Glasshouse, Use.Garden, 270, 85, 0, 26, 16, 3.4f);
+            // ── 호수 (남동) ──
+            m.Waters.Add(new PlanRoad(70, -165, 170, -110)); m.Waters.Add(new PlanRoad(90, -110, 150, -98)); m.Waters.Add(new PlanRoad(80, -180, 140, -165)); m.Waters.Add(new PlanRoad(170, -150, 184, -120));
+            Put(m, PlanProp.Boat, 20, 90, -120, 160, -140);
+            Rooms(m, "낚시꾼 산장", PlanLook.Cabin, 120, -70, 2, "BLRr", "BKSB");
+            // ── 야영장 (남서) ──
+            for (int i = 0; i < 8; i++) Put(m, PlanProp.Tent, i * 40, -130 + i % 4 * 14, i < 4 ? -120 : -160);
+            Put(m, PlanProp.Campfire, 0, -122, -140, -102, -140);
+            Rooms(m, "야영장 식당", PlanLook.Cabin, -110, -95, 0, "RrL", "KSB");
+            // ── 채석장 (남서 끝) ──
+            m.NoTrees.Add(new PlanRoad(-320, -320, -225, -230));
+            Scatter(m, rng, PlanProp.Rock, 34, -320, -320, -225, -230);
+            Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);
+            Rooms(m, "채석장 숙소", PlanLook.Cabin, -120, -240, 2, "BLKR", "SBBB");
+            // ── 남동 끝: 폐쇄 벙커 ──
+            Rooms(m, "폐쇄 연구 벙커", PlanLook.Factory, 270, -260, 0, "SOLPpC", "VMCPpB", rich: 1.4f);
+            Put(m, PlanProp.WatchTower, 0, 240, -235, 300, -235);
+            foreach (var (x, z, f) in new[] { (90f, 280f, false), (-90f, 300f, true), (-290f, 270f, true), (-290f, -80f, false), (270f, -100f, true), (90f, -270f, false), (-60f, -300f, true), (270f, 140f, false), (110f, -30f, true), (-120f, 30f, false) })
+                WoodsPlan.Cabin(m, "외딴 오두막", x, z, f, ContainerKind.Weapons);
+
+            m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
+            m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
+            m.Labels.Add(new PlanLabel("폐마을", 150, 235, true));
+            m.Labels.Add(new PlanLabel("통신 기지", -270, 100, true));
+            m.Labels.Add(new PlanLabel("큰 호수", 120, -135, true));
+            m.Labels.Add(new PlanLabel("야영장", -110, -140, true));
+            m.Labels.Add(new PlanLabel("채석장", -270, -275, true));
+            m.Labels.Add(new PlanLabel("벙커", 270, -235, true));
+
+            // 옛 숲(±75) 바깥을 나무로 채운다
+            for (int i = 0; i < 7; i++)
+                for (int k = 0; k < 7; k++)
+                {
+                    if (i == 3 && k == 3) continue;
+                    m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 40));
+                }
+            Scatter(m, rng, PlanProp.Rock, 110, -340, -340, 340, 340);
+            Scatter(m, rng, PlanProp.FallenTree, 90, -340, -340, 340, 340);
+            Scatter(m, rng, PlanProp.LogPile, 40, -340, -340, 340, 340);
+            Scatter(m, rng, PlanProp.WatchTower, 14, -320, -320, 320, 320);
+            Scatter(m, rng, PlanProp.Tent, 14, -320, -320, 320, 320);
+            Scatter(m, rng, PlanProp.Car, 14, -330, -330, 330, 330, -1, true);
+            ScatterCrates(m, rng, 60, -340, -340, 340, 340);
+            ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
+            ScatterSpots(m, rng, 6, 6);
+            return m;
+        }
+    }
+}

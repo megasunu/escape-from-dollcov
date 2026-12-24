@@ -1,0 +1,139 @@
+using System;
+using Dollcov.Core.Loot;
+using Dollcov.Core.Progress;
+using static Dollcov.Data.PlanKit;
+using static Dollcov.Data.BuildingKit;
+
+namespace Dollcov.Data
+{
+    /// <summary>
+    /// 폐쇄 주거 구역 (700m). 저택과 놀이터가 있는 옛 동네(<see cref="ResidentialPlan"/>)를 한가운데 두고,
+    /// 둘레로 주택가, 아파트 단지, 상점가, 학교, 묘지, 텃밭이 이어진다.
+    /// </summary>
+    public static class SuburbPlan
+    {
+        public static MapPlan Create()
+        {
+            var m = new MapPlan { LookSeed = 2719, Half = MapPlan.LargeHalf };
+            var rng = new Random(2719);
+            m.Roads.Add(new PlanRoad(-350, -4, 350, 4));
+            m.Roads.Add(new PlanRoad(-42, -350, -36, 350));
+            m.Roads.Add(new PlanRoad(34, -350, 40, 350));
+            foreach (float x in new[] { -204f, 198f }) m.Roads.Add(new PlanRoad(x, -350, x + 6, 350));
+            foreach (float z in new[] { 118f, -124f, 220f, -226f }) m.Roads.Add(new PlanRoad(-350, z, 350, z + 6));
+            Stamp(m, ResidentialPlan.District(), 0, 0, 0, false);
+
+            Exit(m, "west", "서쪽 산책로", -338, 0);
+            Exit(m, "east", "동쪽 검문소", 338, 0);
+            Exit(m, "north", "북쪽 터널", 37, 338);
+            Exit(m, "south", "남쪽 정류장", -39, -338);
+            Exit(m, "school", "학교 뒷문", 201, 338);
+            Exit(m, "market", "시장 화물로", -201, -338);
+            Exit(m, "smuggler", "밀수꾼의 뒷길", 338, -223).Toll = true;
+            Exit(m, "drain", "좁은 배수관", -338, 223).NoBackpack = true;
+            Spawn(m, -335, 335, "east", "south", "market", "smuggler");
+            Spawn(m, 335, 335, "west", "south", "market", "drain");
+            Spawn(m, 335, -335, "west", "north", "school", "drain");
+            Spawn(m, -335, -335, "north", "east", "school", "smuggler");
+            Spawn(m, 338, 90, "west", "south", "market", "drain");
+            Spawn(m, -338, -90, "north", "east", "school", "smuggler");
+
+            Houses(m);
+
+            // ── 북쪽: 학교와 아파트 단지 ──
+            Rooms(m, "초등학교 본관", PlanLook.Brick, 120, 275, 0, "OOLRrOOCS", "BOOOKOOOM", 6.6f, 7f);
+            Big(m, "학교 강당", PlanLook.Metal, Use.Chapel, 170, 315, 0, 26, 28, 5.5f);
+            m.NoTrees.Add(new PlanRoad(72, 292, 150, 340));
+            Put(m, PlanProp.Swing, 0, 80, 300, 80, 308); Put(m, PlanProp.Slide, 0, 90, 304);
+            for (int i = 0; i < 4; i++) Rooms(m, $"푸른 아파트 {i + 1}동", PlanLook.Office, i % 2 == 0 ? -160 : -90, i < 2 ? 260 : 310, 0, "BBLBBK", "KBBSBR");
+            Rooms(m, "새마을 아파트 1동", PlanLook.Hospital, 290, 262, 0, "BBLBBK", "SBBKBB");
+            Rooms(m, "새마을 아파트 2동", PlanLook.Hospital, 290, 305, 0, "KBLBBB", "BBRBBS");
+            Big(m, "언덕 교회", PlanLook.Chapel, Use.Chapel, -270, 285, 0, 22, 32, 5.5f, true, 1.2f);
+            for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++) Put(m, PlanProp.Grave, 0, -320 + i * 5, 290 + k * 6);
+
+            // ── 서쪽: 상점가 ──
+            Big(m, "대형 상점", PlanLook.Shop, Use.Market, -270, -45, 2, 48, 32, 4.8f, true, 1.2f);
+            Parking(m, rng, -270, -95, 50, 32);
+            Rooms(m, "서쪽 상가", PlanLook.Shop, -130, -35, 2, "TTLTTRr", "SSKSOMB");
+            Rooms(m, "동네 의원", PlanLook.Hospital, -125, -85, 0, "RLCCO", "CBBKS", rich: 1.2f);
+            Rooms(m, "우체국", PlanLook.Brick, -270, 35, 0, "OLOS", "SKBO");
+            Rooms(m, "파출소", PlanLook.Office, -130, 35, 0, "OLV", "SBK", rich: 1.2f);
+            // ── 동쪽: 공동 시설 ──
+            Big(m, "동네 도서관", PlanLook.Manor, Use.Library, 130, -45, 2, 36, 26, 4.6f);
+            Rooms(m, "노인정", PlanLook.CreamHouse, 125, -90, 0, "RLBB", "KBSB");
+            Big(m, "버스 차고", PlanLook.Metal, Use.Garage, 275, -45, 2, 44, 30, 5f);
+            Rooms(m, "빈 호텔", PlanLook.Manor, 270, 40, 0, "BBRLlRBBS", "BBKBBBBVB", rich: 1.2f);
+            Rooms(m, "동쪽 상가", PlanLook.Shop, 130, 35, 0, "TTLTT", "SKROS");
+            // ── 남쪽: 시장과 텃밭 ──
+            Big(m, "재래시장", PlanLook.Metal, Use.Market, -130, -285, 0, 60, 34, 5f);
+            Big(m, "농기구 창고", PlanLook.Metal, Use.Store, 110, -275, 0, 28, 20, 4.6f);
+            Big(m, "비닐 온실", PlanLook.Glasshouse, Use.Garden, 165, -285, 0, 18, 30, 3.4f);
+            Big(m, "작은 온실", PlanLook.Glasshouse, Use.Garden, 75, -300, 0, 16, 24, 3.4f);
+            Rooms(m, "농가", PlanLook.Cabin, 270, -285, 0, "BLRK", "SBBS");
+            Big(m, "마을 체육관", PlanLook.Metal, Use.Banquet, -1, 285, 0, 40, 30, 5f);
+            Big(m, "목공소", PlanLook.Metal, Use.Works, -1, -280, 0, 36, 26, 4.8f);
+            foreach (float x in new[] { -270f, -120f, 118f, 275f })
+                foreach (float z in new[] { 172f, -172f })
+                {
+                    // 집 뒤 공터: 작은 쉼터와 텃밭
+                    Put(m, PlanProp.Fountain, 0, x, z); Put(m, PlanProp.Bench, 0, x - 5, z + 6, x + 5, z + 6, x - 5, z - 6, x + 5, z - 6);
+                    Put(m, PlanProp.Swing, 0, x + 15, z); Put(m, PlanProp.Slide, 0, x - 15, z);
+                }
+            m.Waters.Add(new PlanRoad(-300, -310, -245, -265)); m.Waters.Add(new PlanRoad(-290, -265, -262, -255)); // 연못
+
+            m.Labels.Add(new PlanLabel("옛 동네", 0, 50, true));
+            m.Labels.Add(new PlanLabel("아파트 단지", -125, 285, true));
+            m.Labels.Add(new PlanLabel("초등학교", 120, 300, true));
+            m.Labels.Add(new PlanLabel("상점가", -200, -60, true));
+            m.Labels.Add(new PlanLabel("시장", -130, -262, true));
+            m.Labels.Add(new PlanLabel("텃밭", 130, -262, true));
+            m.Labels.Add(new PlanLabel("묘지", -308, 296));
+
+            m.Groves.Add(new PlanGrove(-348, 230, -212, 348, 90));
+            m.Groves.Add(new PlanGrove(-190, 230, -46, 348, 40));
+            m.Groves.Add(new PlanGrove(44, 230, 194, 348, 40));
+            m.Groves.Add(new PlanGrove(210, 230, 348, 348, 50));
+            m.Groves.Add(new PlanGrove(-348, -348, -212, -230, 80));
+            m.Groves.Add(new PlanGrove(-194, -348, 194, -230, 70));
+            m.Groves.Add(new PlanGrove(208, -348, 348, -230, 80));
+            m.Groves.Add(new PlanGrove(-348, 8, -78, 116, 70));
+            m.Groves.Add(new PlanGrove(78, 8, 348, 116, 70));
+            m.Groves.Add(new PlanGrove(-348, -118, -78, -8, 50));
+            m.Groves.Add(new PlanGrove(78, -118, 348, -8, 50));
+            m.Groves.Add(new PlanGrove(-348, 126, 348, 218, 90));
+            m.Groves.Add(new PlanGrove(-348, -218, 348, -126, 90));
+            foreach (float z in new[] { 5.5f, 125.5f, -117f, 227f, -219f }) LampsAlong(m, true, z, -330, 330);
+            foreach (float x in new[] { -205.5f, 205.5f }) LampsAlong(m, false, x, -320, 320);
+            foreach (float x in new[] { -43.5f, 41.5f }) { LampsAlong(m, false, x, 90, 330); LampsAlong(m, false, x, -330, -90); }
+            Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
+            Scatter(m, rng, PlanProp.Hedge, 110, -340, -340, 340, 340, 0);
+            Scatter(m, rng, PlanProp.Hedge, 60, -340, -340, 340, 340, 90);
+            Scatter(m, rng, PlanProp.GardenWall, 80, -340, -340, 340, 340, 0);
+            Scatter(m, rng, PlanProp.Boxes, 50, -340, -340, 340, 340);
+            Scatter(m, rng, PlanProp.Bench, 40, -340, -340, 340, 340, 0);
+            Scatter(m, rng, PlanProp.Barrier, 40, -340, -340, 340, 340, -1, true);
+            ScatterCrates(m, rng, 60, -340, -340, 340, 340);
+            ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
+            ScatterSpots(m, rng, 6, 6);
+            return m;
+        }
+
+        /// <summary>동서 길 두 줄을 따라 마주 보는 작은 집들.</summary>
+        static void Houses(MapPlan m)
+        {
+            var looks = new[] { PlanLook.CreamHouse, PlanLook.BlueHouse, PlanLook.Brick, PlanLook.GreenHouse };
+            var kinds = new[] { ContainerKind.Junk, ContainerKind.Medical, ContainerKind.Weapons };
+            int n = 0;
+            foreach (var (z, back) in new[] { (130f, false), (204f, true), (-218f, false), (-140f, true) })
+                foreach (float x in new[] { -330f, -296f, -262f, -228f, -186f, -152f, -118f, -84f, -30f, 8f, 54f, 88f, 122f, 156f, 214f, 248f, 282f, 316f })
+                {
+                    if ((n * 7 + 3) % 5 == 0) { n++; continue; }   // 빈터
+                    var look = looks[(n * 3 + (back ? 1 : 0)) % looks.Length];
+                    var a = kinds[n % 3]; var b = kinds[(n + 1) % 3];
+                    if (n % 2 == 0) ResidentialPlan.HouseA(m, "주택", look, x, z, n % 4 == 0, back, a, b);
+                    else ResidentialPlan.HouseB(m, "주택", look, x, z, n % 4 == 1, back, a, b);
+                    n++;
+                }
+        }
+    }
+}

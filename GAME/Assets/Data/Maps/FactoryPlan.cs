@@ -9,7 +9,8 @@ namespace Dollcov.Data
     /// </summary>
     public static class FactoryPlan
     {
-        public static MapPlan Create()
+        /// <summary>한 변 150m 구역 조각 (가운데가 0). 출발·탈출구는 큰 지도가 정한다.</summary>
+        internal static MapPlan District()
         {
             var m = new MapPlan { LookSeed = 1138 };
 
@@ -177,7 +178,7 @@ namespace Dollcov.Data
             foreach (var (x, z) in new[] { (-32f, 9f), (46f, -66f), (66f, 0f), (20f, 40f) }) m.RescueSpots.Add(new PlanPoint(x, z));
 
             // ── 적 ──
-            m.EliteSpot = new PlanPoint(-11, 8);
+            m.EliteSpots.Add(new PlanPoint(-11, 8));
             foreach (var (x, z) in new[]
             {
                 (7f, -4.5f), (17f, -5f), (4f, 10.5f), (14f, 8f), (-12f, -9.5f), (-37f, 41f), (-7f, 41f), (50f, 17f), (49.5f, -8f), (58.5f, -12f),
@@ -186,17 +187,6 @@ namespace Dollcov.Data
                 (-30f, 57f), (14f, -42f), (-28f, -62f), (43f, 60f), (67f, -8f), (-5f, -34f),
             }) m.EnemySpots.Add(new PlanPoint(x, z));
 
-            // ── 탈출구 ──
-            Exit(m, "rail", "서쪽 철로", -62, 64);
-            Exit(m, "east", "동쪽 검문소", 68, -26);
-            Exit(m, "sewer", "북쪽 하수구", 8, 67);
-            Exit(m, "gate", "남쪽 정문", 32, -68);
-            Exit(m, "smuggler", "밀수꾼의 뒷길", 67, 46).Toll = true;
-            Exit(m, "drain", "좁은 배수관", -69, -47).NoBackpack = true;
-            Spawn(m, -36, -67, "sewer", "east", "smuggler");
-            Spawn(m, 62, -66, "sewer", "rail", "drain");
-            Spawn(m, 64, 67, "rail", "gate", "drain");
-            Spawn(m, -69, -4, "gate", "east", "smuggler");
 
             m.Labels.Add(new PlanLabel("인형 공장", 2, 0));
             m.Labels.Add(new PlanLabel("작업실", -11, 8.5f));

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
 
@@ -26,5 +28,153 @@ namespace Dollcov.Data
 
         internal static void Spawn(MapPlan m, float x, float z, params string[] exits)
             => m.Spawns.Add(new PlanSpawn { At = new PlanPoint(x, z), OpenExits = exits });
+
+        // ── 설계도 조각을 큰 지도에 옮겨 찍기 ──
+
+        /// <summary>
+        /// 조각 설계도 src 를 (dx, dz) 로 옮기고 시계 방향으로 90도씩 turns 번 돌려 m 에 더한다.
+        /// 출발·탈출구는 옮기지 않는다. roads 가 거짓이면 조각을 끝에서 끝까지 가로지르는 길·철로는 뺀다 (큰 지도가 이어서 다시 깐다).
+        /// </summary>
+        internal static void Stamp(MapPlan m, MapPlan src, float dx, float dz, int turns = 0, bool roads = true, float rich = 1f)
+        {
+            turns = (turns % 4 + 4) % 4;
+            PlanPoint P(PlanPoint p)
+            {
+                float x = p.X, z = p.Z;
+                for (int i = 0; i < turns; i++) (x, z) = (z, -x);
+                return new PlanPoint(x + dx, z + dz);
+            }
+            (float x0, float z0, float x1, float z1) R(float x0, float z0, float x1, float z1)
+            {
+                PlanPoint a = P(new PlanPoint(x0, z0)), b = P(new PlanPoint(x1, z1));
+                return (Math.Min(a.X, b.X), Math.Min(a.Z, b.Z), Math.Max(a.X, b.X), Math.Max(a.Z, b.Z));
+            }
+            PlanRoad Road(PlanRoad r)
+            {
+                var q = R(r.X0, r.Z0, r.X1, r.Z1);
+                return new PlanRoad(q.x0, q.z0, q.x1, q.z1, r.Asphalt, r.Dirt);
+            }
+            bool Through(PlanRoad r) => !roads && (r.X1 - r.X0 >= src.Half * 2f || r.Z1 - r.Z0 >= src.Half * 2f);
+
+            foreach (var r in src.Roads) if (!Through(r)) m.Roads.Add(Road(r));
+            foreach (var r in src.Rails) if (!Through(r)) m.Rails.Add(Road(r));
+            foreach (var r in src.Paved) m.Paved.Add(Road(r));
+            foreach (var r in src.Waters) m.Waters.Add(Road(r));
+            foreach (var r in src.NoTrees) m.NoTrees.Add(Road(r));
+            foreach (var b in src.Buildings)
+            {
+                var q = R(b.X0, b.Z0, b.X1, b.Z1);
+                var n = new PlanBuilding(b.Name, b.Look, q.x0, q.z0, q.x1, q.z1, b.Height);
+                foreach (var w in b.Walls)
+                {
+                    PlanPoint At2(float along) => P(w.AlongX ? new PlanPoint(along, w.Line) : new PlanPoint(w.Line, along));
+                    bool alongX = turns % 2 == 0 ? w.AlongX : !w.AlongX;
+                    float Along(float v) => alongX ? At2(v).X : At2(v).Z;
+                    var doors = new PlanDoor[w.Doors.Length];
+                    for (int i = 0; i < doors.Length; i++) doors[i] = new PlanDoor(Along(w.Doors[i].At), w.Doors[i].Width);
+                    n.Walls.Add(new PlanWall
+                    {
+                        AlongX = alongX, Outer = w.Outer, Line = alongX ? At2(w.From).Z : At2(w.From).X,
+                        From = Math.Min(Along(w.From), Along(w.To)), To = Math.Max(Along(w.From), Along(w.To)), Doors = doors,
+                    });
+                }
+                m.Buildings.Add(n);
+            }
+            foreach (var i in src.Items) { var p = P(new PlanPoint(i.X, i.Z)); m.Items.Add(new PlanItem(i.Kind, p.X, p.Z, (i.Yaw + turns * 90f + 360f) % 360f)); }
+            foreach (var g in src.Groves) { var q = R(g.X0, g.Z0, g.X1, g.Z1); m.Groves.Add(new PlanGrove(q.x0, q.z0, q.x1, q.z1, g.Count)); }
+            foreach (var c in src.Crates) { var p = P(new PlanPoint(c.X, c.Z)); m.Crates.Add(new PlanCrate(c.Kind, p.X, p.Z, c.Yaw + turns * 90f, c.Chance, c.Richness * rich)); }
+            foreach (var p in src.Lamps) m.Lamps.Add(P(p));
+            foreach (var p in src.NightLamps) m.NightLamps.Add(P(p));
+            foreach (var p in src.EnemySpots) m.EnemySpots.Add(P(p));
+            foreach (var p in src.EliteSpots) m.EliteSpots.Add(P(p));
+            foreach (var p in src.CacheSpots) m.CacheSpots.Add(P(p));
+            foreach (var p in src.RescueSpots) m.RescueSpots.Add(P(p));
+            foreach (var (a, b) in src.PoleLines) m.PoleLines.Add((P(a), P(b)));
+            foreach (var l in src.Labels) { var p = P(l.At); m.Labels.Add(new PlanLabel(l.Text, p.X, p.Z, l.Major)); }
+        }
+
+        // ── 큰 지도의 빈 땅 채우기: 고정 난수로 늘 같은 자리에 뿌린다 ──
+
+        /// <summary>바깥에 새로 놓을 수 있는 자리인지: 벽·물건·물·문앞·이미 정한 자리를 피한다.</summary>
+        internal static bool Free(MapPlan m, float x, float z, float r, bool onRoad = false)
+        {
+            float lim = m.Half - 4f - r;
+            if (Math.Abs(x) > lim || Math.Abs(z) > lim) return false;
+            if (m.Indoors(x, z, r + 2.2f) || m.Hits(x, z, r + 1f)) return false;
+            if (!onRoad && (m.Roads.Exists(q => q.Contains(x, z, r)) || m.Rails.Exists(q => q.Contains(x, z, r)))) return false;
+            var p = new PlanPoint(x, z);
+            bool Near(List<PlanPoint> l, float d) => l.Exists(q => q.To(p) < d + r);
+            if (Near(m.EnemySpots, 1f) || Near(m.EliteSpots, 1f) || Near(m.CacheSpots, 2f) || Near(m.RescueSpots, 2f) || Near(m.Lamps, 1f)) return false;
+            if (m.Crates.Exists(c => new PlanPoint(c.X, c.Z).To(p) < 1.4f + r)) return false;
+            return !m.Exits.Exists(e => e.At.To(p) < 5f + r) && !m.Spawns.Exists(s => s.At.To(p) < 5f + r);
+        }
+
+        /// <summary>네모 안에 물건을 count 개까지 뿌린다. yaw 가 음수면 아무 방향이나.</summary>
+        internal static void Scatter(MapPlan m, Random rng, PlanProp kind, int count, float x0, float z0, float x1, float z1, float yaw = -1f, bool onRoad = false)
+        {
+            var (w, _, d) = PlanItem.SizeOf(kind);
+            float r = (float)Math.Sqrt(w * w + d * d) * 0.5f;
+            Tries(rng, count, x0, z0, x1, z1, (x, z) =>
+            {
+                if (!Free(m, x, z, Math.Min(r, 2.9f), onRoad)) return false;
+                m.Items.Add(new PlanItem(kind, x, z, yaw < 0f ? rng.Next(24) * 15f : yaw));
+                return true;
+            });
+        }
+
+        internal static void ScatterEnemies(MapPlan m, Random rng, int count, float x0, float z0, float x1, float z1)
+            => Tries(rng, count, x0, z0, x1, z1, (x, z) =>
+            {
+                if (!Free(m, x, z, 0.6f, true) || m.EnemySpots.Exists(p => p.To(new PlanPoint(x, z)) < 14f)) return false;
+                m.EnemySpots.Add(new PlanPoint(x, z));
+                return true;
+            });
+
+        internal static void ScatterCrates(MapPlan m, Random rng, int count, float x0, float z0, float x1, float z1)
+        {
+            var kinds = new[] { ContainerKind.Junk, ContainerKind.Junk, ContainerKind.Weapons, ContainerKind.Medical };
+            Tries(rng, count, x0, z0, x1, z1, (x, z) =>
+            {
+                if (!Free(m, x, z, 0.8f)) return false;
+                Crate(m, kinds[rng.Next(kinds.Length)], x, z, rng.Next(12) * 30f, 0.6f);
+                return true;
+            });
+        }
+
+        static void Tries(Random rng, int count, float x0, float z0, float x1, float z1, Func<float, float, bool> put)
+        {
+            for (int tries = count * 25; tries > 0 && count > 0; tries--)
+            {
+                float x = x0 + (float)rng.NextDouble() * (x1 - x0), z = z0 + (float)rng.NextDouble() * (z1 - z0);
+                if (put((float)Math.Round(x, 1), (float)Math.Round(z, 1))) count--;
+            }
+        }
+
+        /// <summary>길을 따라 가로등을 세운다. 건물·물건·다른 길에 걸리는 자리는 건너뛴다.</summary>
+        internal static void LampsAlong(MapPlan m, bool alongX, float line, float from, float to, float gap = 34f)
+        {
+            for (float s = from; s <= to; s += gap)
+            {
+                float x = alongX ? s : line, z = alongX ? line : s;
+                if (Free(m, x, z, 0.5f)) m.Lamps.Add(new PlanPoint(x, z));
+            }
+        }
+
+        /// <summary>큰 지도의 보급고·구조 자리 후보를 고르게 뿌린다.</summary>
+        internal static void ScatterSpots(MapPlan m, Random rng, int caches, int rescues)
+        {
+            float lim = m.Half - 20f;
+            void Add(List<PlanPoint> l, int n) => Tries(rng, n * 4, -lim, -lim, lim, lim, (x, z) =>
+            {
+                if (n <= 0 || !Free(m, x, z, 1.4f) || l.Exists(p => p.To(new PlanPoint(x, z)) < 110f)) return false;
+                l.Add(new PlanPoint(x, z));
+                n--;
+                return true;
+            });
+            Add(m.CacheSpots, caches);
+            Add(m.RescueSpots, rescues);
+        }
+
+        internal static void Trail(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
     }
 }

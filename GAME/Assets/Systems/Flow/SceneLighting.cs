@@ -137,10 +137,10 @@ namespace Dollcov.Game
         }
 
         /// <summary>출격 지역 조명. 지도마다 시간대·날씨가 다르다.</summary>
-        public static void Raid(MapDefinition map, Light sun, Camera cam)
+        public static void Raid(MapDefinition map, Light sun, Camera cam, bool night = false)
         {
             Look k;
-            if (map.Night)
+            if (night)
             {
                 // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다). 바닥·벽 무늬가 읽힐 만큼은 달빛과 주변광을 둔다
                 var fog = new Color(0.05f, 0.065f, 0.1f);
@@ -184,6 +184,28 @@ namespace Dollcov.Game
                     Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 120f, Background = fog,
                 };
             }
+            else if (map.Layout == MapLayout.Resort)
+            {
+                // 산속 휴양지의 맑은 오전: 밝은 해, 숲에서 번지는 옅은 푸른 안개
+                var fog = new Color(0.7f, 0.77f, 0.78f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(48f, -48f, 0f), Sun = new Color(1f, 0.95f, 0.85f), SunIntensity = 1.1f, ShadowStrength = 0.78f,
+                    Sky = new Color(0.5f, 0.59f, 0.7f), Equator = new Color(0.45f, 0.49f, 0.46f), Ground = new Color(0.23f, 0.25f, 0.2f),
+                    Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 120f, Background = fog,
+                };
+            }
+            else if (map.Layout == MapLayout.Downtown)
+            {
+                // 도심: 먼지 낀 희뿌연 하늘, 빌딩 사이로 비스듬한 해
+                var fog = new Color(0.7f, 0.71f, 0.72f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(52f, 28f, 0f), Sun = new Color(1f, 0.95f, 0.88f), SunIntensity = 1.02f, ShadowStrength = 0.74f,
+                    Sky = new Color(0.52f, 0.56f, 0.64f), Equator = new Color(0.46f, 0.46f, 0.46f), Ground = new Color(0.24f, 0.23f, 0.22f),
+                    Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 125f, Background = fog,
+                };
+            }
             else if (map.Layout == MapLayout.Hospital)
             {
                 // 비 갠 흐린 아침: 옅은 해, 서늘한 청록빛 그늘과 안개
@@ -207,13 +229,16 @@ namespace Dollcov.Game
                 };
             }
             Apply(k, sun, cam);
+            // 안개가 다 덮는 거리 너머는 그리지 않는다 (큰 지도에서 보이지 않는 물체를 거른다)
+            cam.farClipPlane = k.FogEnd + 40f;
             // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
-            SetShadowRange(45f, map.Night ? 2 : 0);
+            SetShadowRange(45f, night ? 2 : 0);
         }
 
         /// <summary>은신처 방과 시작 화면: 따뜻한 등불 같은 해, 부드러운 그림자.</summary>
         public static void Hideout(Light sun, Camera cam)
         {
+            cam.farClipPlane = 400f;
             Apply(new Look
             {
                 SunAngle = new Vector3(34f, 148f, 0f), Sun = new Color(1f, 0.86f, 0.7f), SunIntensity = 0.85f, ShadowStrength = 0.72f,

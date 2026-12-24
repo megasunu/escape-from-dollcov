@@ -14,6 +14,10 @@ namespace Dollcov.Core.Progress
         Woods,
         /// <summary>인형 병원과 별채들 (고정 배치)</summary>
         Hospital,
+        /// <summary>고급 휴양지: 큰 숙박 건물, 별장, 수영장</summary>
+        Resort,
+        /// <summary>빌딩 숲과 큰 공원</summary>
+        Downtown,
     }
 
     public sealed class MapDefinition
@@ -23,8 +27,18 @@ namespace Dollcov.Core.Progress
         public string Description;
         public MapLayout Layout;
         /// <summary>고정 배치 설계도. 있으면 Layout 은 겉모습·소리만 정하고 배치는 늘 이 설계도를 따른다.</summary>
-        public MapPlan Plan;
-        public bool Night;
+        public MapPlan Plan
+        {
+            get
+            {
+                if (m_Plan == null && PlanSource != null) m_Plan = PlanSource();
+                return m_Plan;
+            }
+            set => m_Plan = value;
+        }
+        MapPlan m_Plan;
+        /// <summary>설계도를 만드는 함수. 큰 지도는 만드는 데 시간이 걸리므로 처음 쓸 때 한 번만 만든다.</summary>
+        public System.Func<MapPlan> PlanSource;
         public float DurationMinutes = 20f;
         public int Enemies = 13;
         public int Elites = 1;
@@ -42,6 +56,14 @@ namespace Dollcov.Core.Progress
     public static class MapDatabase
     {
         static readonly List<MapDefinition> s_Maps = new List<MapDefinition>();
+
+        /// <summary>합쳐지거나 없어진 지도의 옛 이름표 → 지금 이름표 (예전 저장 파일의 생환 기록을 이어 준다).</summary>
+        public static readonly Dictionary<string, string> Renamed = new Dictionary<string, string>
+        {
+            { "hospital", "factory" }, { "port", "factory" }, { "factory_night", "factory" },
+        };
+
+        public static string Resolve(string id) => id != null && Renamed.TryGetValue(id, out var now) ? now : id;
 
         public static IReadOnlyList<MapDefinition> All => s_Maps;
 

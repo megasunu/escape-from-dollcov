@@ -10,7 +10,8 @@ namespace Dollcov.Data
     /// </summary>
     public static class ResidentialPlan
     {
-        public static MapPlan Create()
+        /// <summary>한 변 150m 구역 조각 (가운데가 0). 출발·탈출구는 큰 지도가 정한다.</summary>
+        internal static MapPlan District()
         {
             var m = new MapPlan { LookSeed = 2719 };
 
@@ -54,17 +55,6 @@ namespace Dollcov.Data
             foreach (var (x, z) in new[] { (-68f, 48f), (68f, -20f), (-10f, -68f), (55f, 46f) }) m.CacheSpots.Add(new PlanPoint(x, z));
             foreach (var (x, z) in new[] { (-9f, -27f), (68f, 24f), (-54f, 46f), (52f, -48f) }) m.RescueSpots.Add(new PlanPoint(x, z));
 
-            // ── 탈출구 ──
-            Exit(m, "west", "서쪽 산책로", -68, 0);
-            Exit(m, "east", "동쪽 검문소", 68, 0);
-            Exit(m, "north", "북쪽 터널", 37, 66);
-            Exit(m, "south", "남쪽 정류장", -39, -66);
-            Exit(m, "smuggler", "밀수꾼의 뒷길", 66, -40).Toll = true;
-            Exit(m, "drain", "좁은 배수관", -69, 40).NoBackpack = true;
-            Spawn(m, -62, 64, "east", "south", "smuggler");
-            Spawn(m, 64, 64, "west", "south", "drain");
-            Spawn(m, 62, -64, "west", "north", "drain");
-            Spawn(m, -64, -62, "north", "east", "smuggler");
 
             m.Labels.Add(new PlanLabel("저택", -2, 25));
             m.Labels.Add(new PlanLabel("연립주택", -25, -21));
@@ -106,7 +96,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>거실 하나에 침실과 서재가 붙은 집.</summary>
-        static void HouseA(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
+        internal static void HouseA(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
         {
             var l = new Lot { M = m, X = x, Z = z, FlipX = flipX, FlipZ = flipZ };
             var side = l.SpanX(7, 12);
@@ -128,7 +118,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>앞쪽 거실에 뒤쪽 침실과 부엌이 붙은 집.</summary>
-        static void HouseB(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
+        internal static void HouseB(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
         {
             var l = new Lot { M = m, X = x, Z = z, FlipX = flipX, FlipZ = flipZ };
             var back = l.SpanZ(5.5f, 10);
@@ -186,7 +176,7 @@ namespace Dollcov.Data
             Crate(m, ContainerKind.Weapons, -13.2f, 33.2f, 0, 1f, 1.2f);
             Crate(m, ContainerKind.Medical, 9.2f, 22.8f, 0);
             Crate(m, ContainerKind.Junk, -13.2f, 14.8f, 0);
-            m.EliteSpot = new PlanPoint(2.5f, 28);
+            m.EliteSpots.Add(new PlanPoint(2.5f, 28));
             foreach (var (x, z) in new[] { (-2f, 20f), (-6f, 27f), (-12f, 11f), (6f, 36f) }) m.EnemySpots.Add(new PlanPoint(x, z));
 
             // 담장: 앞문·뒷문과 양옆 틈으로 드나든다
