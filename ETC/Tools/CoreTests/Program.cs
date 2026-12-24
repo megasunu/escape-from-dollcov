@@ -1186,6 +1186,30 @@ static class Program
         Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 6, "다시 등록해도 중복 없음");
     }
 
+    static PlanPoint PlanCorner(PlanItem i, float x, float z)
+    {
+        double a = i.Yaw * Math.PI / 180.0;
+        return new PlanPoint(i.X + (float)(x * Math.Cos(a) + z * Math.Sin(a)), i.Z + (float)(-x * Math.Sin(a) + z * Math.Cos(a)));
+    }
+
+    /// <summary>돌아간 두 상자가 겹치는지 (네 축 어느 쪽으로도 갈라지지 않으면 겹침).</summary>
+    static bool PlanOverlap(PlanItem a, PlanItem b)
+    {
+        PlanPoint[] C(PlanItem i)
+        {
+            var (w, _, d) = PlanItem.SizeOf(i.Kind);
+            return new[] { PlanCorner(i, -w / 2, -d / 2), PlanCorner(i, w / 2, -d / 2), PlanCorner(i, w / 2, d / 2), PlanCorner(i, -w / 2, d / 2) };
+        }
+        PlanPoint[] p = C(a), q = C(b);
+        foreach (float yaw in new[] { a.Yaw, a.Yaw + 90f, b.Yaw, b.Yaw + 90f })
+        {
+            double r = yaw * Math.PI / 180.0;
+            float On(PlanPoint v) => (float)(v.X * Math.Cos(r) - v.Z * Math.Sin(r));
+            if (p.Max(On) <= q.Min(On) + 0.01f || q.Max(On) <= p.Min(On) + 0.01f) return false;
+        }
+        return true;
+    }
+
     /// <summary>고정 지도 설계도: 겹친 물건, 막힌 길, 출발 자리마다 열리는 탈출구와 적 자리를 검사한다.</summary>
     static void PlanTests()
     {
@@ -1211,11 +1235,23 @@ static class Program
             foreach (var b in m.Buildings)
                 foreach (var w in b.Walls)
                     foreach (var (from, to) in w.Solids()) Check(to - from > 0.1f, $"{map.Id} {b.Name} 벽 구간 길이 ({w.Line}, {from}~{to})");
-            for (int i = 0; i < m.Items.Count; i++)
+            // 물건끼리 겹치거나 벽에 박히지 않는지 (깔개는 뺀다)
+            var solid = m.Items.Where(i => PlanItem.SizeOf(i.Kind).h > 0f).ToList();
+            for (int i = 0; i < solid.Count; i++)
             {
-                var a = m.Items[i];
-                for (int j = i + 1; j < m.Items.Count; j++) Check(new PlanPoint(a.X, a.Z).To(new PlanPoint(m.Items[j].X, m.Items[j].Z)) > 0.9f, N("물건 겹침", a.X, a.Z));
+                var (w, _, d) = PlanItem.SizeOf(solid[i].Kind);
+                bool wall = false;
+                for (float u = -0.48f; u < 0.5f; u += 0.06f)
+                    for (float v = -0.48f; v < 0.5f; v += 0.06f)
+                    {
+                        var p = PlanCorner(solid[i], u * w, v * d);
+                        wall |= m.HitsWall(p.X, p.Z, 0f);
+                    }
+                Check(!wall, N(solid[i].Kind + " 벽에 박힘", solid[i].X, solid[i].Z));
+                for (int j = i + 1; j < solid.Count; j++)
+                    Check(!PlanOverlap(solid[i], solid[j]), N($"{solid[i].Kind}·{solid[j].Kind} 겹침", solid[i].X, solid[i].Z));
             }
+            Check(PlanOverlap(new PlanItem(PlanProp.Bench, 0, 0), new PlanItem(PlanProp.Bench, 0, 1, 90)) && !PlanOverlap(new PlanItem(PlanProp.Bench, 0, 0), new PlanItem(PlanProp.Bench, 0, 1)), "겹침 판정");
 
             // 첫 출발 자리에서 걸어서 닿는 곳을 격자로 채운다
             int n = (int)(Half * 2 / Step);

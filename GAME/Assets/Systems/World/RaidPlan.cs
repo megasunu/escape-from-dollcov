@@ -178,11 +178,16 @@ namespace Dollcov.Game
                 case PlanProp.Pillar: Tall(root, f, w, h, d, new Color(0.78f, 0.81f, 0.78f), Surf.Plaster, "기둥"); return;
                 case PlanProp.Tank: Tall(root, f, w, h, d, new Color(0.5f, 0.33f, 0.25f), Surf.Metal, "보일러"); return;
                 case PlanProp.Ambulance: BuildAmbulance(root, f); Placed(p, 2.7f); return;
+                case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
+                case PlanProp.Screen: BuildScreen(root, f); return;
+                case PlanProp.DollRack: BuildDollRack(root, f); return;
+                case PlanProp.Rug: BuildRug(f, w, d); return;
                 case PlanProp.Statue: BuildStatue(root, f); Placed(p, 1.4f); return;
             }
 
             // 낮은 물건: 소품 그물에 합친다
-            var surf = i.Kind == PlanProp.Grave ? Surf.Rock : i.Kind == PlanProp.Bench || i.Kind == PlanProp.Desk || i.Kind == PlanProp.Counter ? Surf.Wood : Surf.Metal;
+            var surf = i.Kind == PlanProp.Grave ? Surf.Rock : i.Kind == PlanProp.Bench || i.Kind == PlanProp.Desk || i.Kind == PlanProp.Counter || i.Kind == PlanProp.Table || i.Kind == PlanProp.Sofa || i.Kind == PlanProp.Boxes ? Surf.Wood
+                : i.Kind == PlanProp.Planter ? Surf.Concrete : Surf.Metal;
             m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             m_Kit.At(p);
             switch (i.Kind)
@@ -225,6 +230,55 @@ namespace Dollcov.Game
                     m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);
                     m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
                     break;
+                case PlanProp.Table:
+                    m_Kit.Cyl(f.W(0, 0.74f, 0), f.R, 0.07f, 0.55f, 0.55f, 14, s_Timber * 1.2f, Surf.Wood);
+                    m_Kit.Cyl(f.W(0, 0.36f, 0), f.R, 0.7f, 0.09f, 0.07f, 8, s_Timber * 0.7f, Surf.Wood);
+                    for (int s = 0; s < 3; s++)
+                    {
+                        var r = f.R * Quaternion.Euler(0, s * 120f + D(-15, 15), 0);
+                        m_Kit.Cyl(p + r * new Vector3(0, 0.22f, 0.56f), r, 0.44f, 0.15f, 0.17f, 10, new Color(0.4f, 0.55f, 0.53f), Surf.Plaster, 0.3f);
+                    }
+                    m_Kit.Cyl(f.W(D(-0.2f, 0.2f), 0.82f, D(-0.2f, 0.2f)), f.R, 0.1f, 0.05f, 0.05f, 8, s_Linen, Surf.Plaster, 0f);
+                    break;
+                case PlanProp.Sofa:
+                {
+                    var cloth = PickD(new[] { new Color(0.36f, 0.5f, 0.48f), new Color(0.55f, 0.36f, 0.34f), new Color(0.56f, 0.5f, 0.36f) });
+                    m_Kit.Box(f.W(0, 0.22f, 0), new Vector3(w, 0.4f, d), f.R, cloth * 0.75f, Surf.Plaster, 0.4f);
+                    foreach (float x in new[] { -0.46f, 0.46f }) m_Kit.Box(f.W(x, 0.47f, -0.1f), new Vector3(0.88f, 0.14f, 0.66f), f.R, cloth * 1.1f, Surf.Plaster, 0.3f);
+                    m_Kit.Box(f.W(0, 0.6f, d * 0.5f - 0.11f), new Vector3(w, 0.5f, 0.22f), f.R, cloth, Surf.Plaster, 0.4f);
+                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x, 0.45f, 0), new Vector3(0.2f, 0.5f, d), f.R, cloth * 0.9f, Surf.Plaster, 0.4f);
+                    break;
+                }
+                case PlanProp.Wheelchair:
+                    m_Kit.Box(f.W(0, 0.48f, 0.05f), new Vector3(0.48f, 0.07f, 0.48f), f.R, new Color(0.2f, 0.32f, 0.34f), Surf.Plaster, 0f);
+                    m_Kit.Box(f.W(0, 0.74f, -0.2f), new Vector3(0.48f, 0.46f, 0.05f), f.R * Quaternion.Euler(-8, 0, 0), new Color(0.2f, 0.32f, 0.34f), Surf.Plaster, 0f);
+                    m_Kit.Box(f.W(0, 0.12f, 0.45f), new Vector3(0.4f, 0.04f, 0.18f), f.R, s_Steel * 0.7f, Surf.Metal, 0.2f);
+                    foreach (float x in new[] { -0.3f, 0.3f })
+                    {
+                        m_Kit.Cyl(f.W(x, 0.3f, -0.1f), f.R * Quaternion.Euler(0, 0, 90), 0.05f, 0.3f, 0.3f, 14, Rubber, Surf.Metal, 0f, s_Steel, true);
+                        m_Kit.Box(f.W(x, 0.7f, 0.05f), new Vector3(0.05f, 0.05f, 0.46f), f.R, s_Steel, Surf.Metal, 0.2f);
+                        m_Kit.Box(f.W(x, 0.3f, 0.32f), new Vector3(0.04f, 0.5f, 0.04f), f.R, s_Steel, Surf.Metal, 0.2f);
+                    }
+                    break;
+                case PlanProp.Planter:
+                    m_Kit.Cyl(f.W(0, 0.24f, 0), f.R, 0.48f, 0.24f, 0.32f, 10, new Color(0.62f, 0.42f, 0.33f), Surf.Concrete, 0.5f, new Color(0.22f, 0.17f, 0.13f));
+                    // 시든 잎
+                    for (int s = 0; s < 9; s++)
+                    {
+                        float a = s * 40f * Mathf.Deg2Rad;
+                        var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                        m_Kit.Blade(f.W(0, 0.46f, 0) + dir * 0.06f, f.W(0, D(0.8f, 1.15f), 0) + dir * D(0.2f, 0.42f), new Vector3(-dir.z, 0, dir.x) * 0.09f, new Color(0.28f, 0.34f, 0.18f), new Color(0.5f, 0.46f, 0.24f), Surf.Leaf, 0.5f);
+                    }
+                    break;
+                case PlanProp.Boxes:
+                {
+                    var card = new Color(0.66f, 0.52f, 0.36f);
+                    m_Kit.Box(f.W(-0.26f, 0.3f, 0), new Vector3(0.62f, 0.6f, 1.1f), f.R, Vary(card, 0.08f), Surf.Plaster, 0.4f);
+                    m_Kit.Box(f.W(0.33f, 0.26f, -0.22f), new Vector3(0.5f, 0.52f, 0.66f), f.R, Vary(card, 0.08f), Surf.Plaster, 0.4f);
+                    m_Kit.Box(f.W(-0.2f, 0.84f, 0.12f), new Vector3(0.62f, 0.48f, 0.62f), f.R * Quaternion.Euler(0, D(-18, 18), 0), Vary(card, 0.08f), Surf.Plaster, 0.4f);
+                    m_Kit.Box(f.W(-0.26f, 0.605f, 0), new Vector3(0.08f, 0.02f, 1.12f), f.R, s_Linen * 0.9f, Surf.Plaster, 0f);
+                    break;
+                }
                 case PlanProp.Sign:
                     // 병원 표지판: 흰 판에 붉은 십자
                     foreach (float x in new[] { -0.75f, 0.75f }) m_Kit.Box(f.W(x, 1.1f, 0), new Vector3(0.12f, 2.2f, 0.12f), f.R, s_Steel * 0.7f, Surf.Metal, 0.4f);
@@ -260,6 +314,68 @@ namespace Dollcov.Game
             g.SetPositionAndRotation(f.P, f.R);
             g.gameObject.AddComponent<Occluder>();
             return g;
+        }
+
+        /// <summary>사물함 앞면의 문 틈과 손잡이 (앞은 물건 기준 -z, 양쪽 모두 그려 어느 쪽 벽에 붙여도 보인다).</summary>
+        void LockerDoors(Fr f, float w, float d)
+        {
+            m_Kit.At(f.P);
+            foreach (float z in new[] { -d * 0.5f - 0.005f, d * 0.5f + 0.005f })
+                for (int k = 0; k < 3; k++)
+                {
+                    float x = (k - 1) * w / 3f;
+                    m_Kit.Box(f.W(x + w / 6f, 0.95f, z), new Vector3(0.025f, 1.75f, 0.01f), f.R, new Color(0.18f, 0.22f, 0.22f), Surf.Metal, 0f);
+                    m_Kit.Box(f.W(x + 0.18f, 1f, z), new Vector3(0.05f, 0.16f, 0.04f), f.R, s_Steel * 1.2f, Surf.Metal, 0f);
+                }
+        }
+
+        /// <summary>병상 사이 천 칸막이. 시야만 가리는 얇은 가림막이지만 충돌은 있다.</summary>
+        void BuildScreen(Transform root, Fr f)
+        {
+            var g = Group(root, f, "칸막이");
+            for (int k = 0; k < 3; k++)
+                Part(g, new Vector3((k - 1) * 0.65f, 0.98f, 0), new Vector3(0.62f, 1.4f, 0.04f), k == 1 ? new Color(0.62f, 0.74f, 0.71f) : new Color(0.7f, 0.79f, 0.76f), Surf.Plaster, false);
+            for (int k = 0; k < 4; k++)
+                Part(g, new Vector3(-0.98f + k * 0.653f, 0.88f, 0), new Vector3(0.05f, 1.75f, 0.12f), s_Steel, Surf.Metal, false);
+            var box = g.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 0.875f, 0);
+            box.size = new Vector3(2f, 1.75f, 0.12f);
+        }
+
+        /// <summary>인형 머리와 팔이 놓인 선반.</summary>
+        void BuildDollRack(Transform root, Fr f)
+        {
+            var g = Group(root, f, "인형 부품 선반");
+            foreach (float x in new[] { -1.17f, 1.17f }) Part(g, new Vector3(x, 0.95f, 0), new Vector3(0.06f, 1.9f, 0.6f), s_Timber * 0.8f, Surf.Wood, false);
+            foreach (float y in new[] { 0.12f, 0.72f, 1.32f, 1.87f }) Part(g, new Vector3(0, y, 0), new Vector3(2.3f, 0.06f, 0.58f), s_Timber, Surf.Wood, false);
+            Color[] hair = { new Color(0.32f, 0.22f, 0.18f), new Color(0.75f, 0.62f, 0.38f), new Color(0.6f, 0.34f, 0.36f), new Color(0.28f, 0.3f, 0.4f) };
+            var skin = new Color(0.92f, 0.82f, 0.76f);
+            foreach (float y in new[] { 0.75f, 1.35f, 1.9f })
+                for (int k = 0; k < 5; k++)
+                {
+                    if (DC(0.3f)) continue;
+                    float x = -0.9f + k * 0.45f, z = D(-0.1f, 0.1f);
+                    if (DC(0.65f))
+                    {
+                        Prim.Make(PrimitiveType.Sphere, g, new Vector3(x, y + 0.13f, z), new Vector3(0.24f, 0.26f, 0.24f), skin, false, "인형 머리");
+                        Prim.Make(PrimitiveType.Sphere, g, new Vector3(x, y + 0.18f, z), new Vector3(0.27f, 0.22f, 0.27f), PickD(hair), false, "인형 머리카락");
+                    }
+                    else Part(g, new Vector3(x, y + 0.05f, z), new Vector3(0.09f, 0.09f, 0.42f), skin, Surf.Plaster, false);
+                }
+            var box = g.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0, 0.95f, 0);
+            box.size = new Vector3(2.4f, 1.9f, 0.6f);
+        }
+
+        void BuildRug(Fr f, float w, float d)
+        {
+            m_Kit.At(f.P);
+            m_Kit.Shadow = false;
+            var red = new Color(0.46f, 0.2f, 0.2f);
+            m_Kit.Box(f.W(0, 0.108f, 0), new Vector3(w, 0.016f, d), f.R, new Color(0.7f, 0.6f, 0.42f), Surf.Plaster, 0.5f);
+            m_Kit.Box(f.W(0, 0.116f, 0), new Vector3(w - 0.3f, 0.016f, d - 0.3f), f.R, red, Surf.Plaster, 0.6f);
+            m_Kit.Box(f.W(0, 0.122f, 0), new Vector3(w * 0.5f, 0.016f, d * 0.45f), f.R, red * 1.35f, Surf.Plaster, 0.6f);
+            m_Kit.Shadow = true;
         }
 
         void BuildAmbulance(Transform root, Fr f)

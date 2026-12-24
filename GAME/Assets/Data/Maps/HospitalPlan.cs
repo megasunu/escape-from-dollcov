@@ -62,6 +62,50 @@ namespace Dollcov.Data
             Put(m, PlanProp.Bed, 90, -30, 31.7f, -12, 28.4f);                                     // 복도에 버려진 침대
             Put(m, PlanProp.Bench, 0, 2, 28.1f);
 
+            // 대기실
+            Put(m, PlanProp.Planter, 0, -41.3f, 14.8f, -28.7f, 14.8f);
+            Put(m, PlanProp.Table, 0, -30, 25.6f);
+            Put(m, PlanProp.Sofa, 0, -38.6f, 25.9f);
+            Put(m, PlanProp.Locker, 90, -41.4f, 22);
+            // 로비
+            Put(m, PlanProp.Rug, 0, -14, 18);
+            Put(m, PlanProp.Shelf, 0, -14, 26.9f);
+            Put(m, PlanProp.Sofa, 0, -24.5f, 25.9f);
+            Put(m, PlanProp.Boxes, 0, -26.8f, 26.5f);
+            Put(m, PlanProp.Planter, 0, -17, 14.9f, -11, 14.9f, -27.2f, 14.8f, -0.8f, 14.8f);
+            Put(m, PlanProp.Table, 0, -4, 23);
+            Put(m, PlanProp.Wheelchair, 30, -18.5f, 21.3f);
+            Put(m, PlanProp.Wheelchair, 200, -9.8f, 17);
+            // 약제실
+            Put(m, PlanProp.Counter, 90, 2.8f, 23.6f);
+            Put(m, PlanProp.Desk, 90, 12.9f, 18);
+            Put(m, PlanProp.Boxes, 0, 12.9f, 21);
+            Put(m, PlanProp.Locker, 0, 10.3f, 27);
+            // 병동 둘
+            Put(m, PlanProp.Screen, 90, -38, 44.6f, -35, 44.6f, -32, 44.6f);
+            Put(m, PlanProp.Locker, 90, -41.4f, 42);
+            Put(m, PlanProp.Table, 0, -38, 38.5f);
+            Put(m, PlanProp.Wheelchair, 60, -32.5f, 38);
+            Put(m, PlanProp.Screen, 0, -15.4f, 36.5f, -15.4f, 39.5f, -15.4f, 42.5f, -26.6f, 36.5f);
+            Put(m, PlanProp.Locker, 0, -24.5f, 45.5f);
+            Put(m, PlanProp.Table, 0, -22, 36.8f);
+            Put(m, PlanProp.Wheelchair, 340, -18.3f, 44.2f);
+            // 수술실과 부품 보관실: 인형 머리와 팔다리가 놓인 선반
+            Put(m, PlanProp.DollRack, 90, -13.4f, 40);
+            Put(m, PlanProp.OpTable, 0, -10.3f, 41.5f);
+            Put(m, PlanProp.Screen, 90, -4.2f, 40);
+            Put(m, PlanProp.Desk, 0, -2.5f, 33.4f);
+            Put(m, PlanProp.Locker, 90, -0.5f, 39);
+            Put(m, PlanProp.DollRack, 0, 5, 42.4f);
+            Put(m, PlanProp.DollRack, 90, 2.6f, 34.3f);
+            Put(m, PlanProp.Boxes, 0, 13.1f, 37.2f, 13.1f, 42.6f);
+            // 복도
+            Put(m, PlanProp.Planter, 0, -41.2f, 28.1f, 13.2f, 28.1f);
+            Put(m, PlanProp.Wheelchair, 100, -25, 28.5f);
+            Put(m, PlanProp.Locker, 0, 1, 32.1f);
+            Put(m, PlanProp.Boxes, 0, -38.9f, 31.6f);
+            Put(m, PlanProp.Sofa, 0, -14, 31.9f);
+
             // ── 별채 안 ──
             Put(m, PlanProp.Bed, 0, 39, 19, 47.5f, 24.6f, 51, 24.6f, 54, 24.6f, 57, 24.6f, 39, 9.3f);
             Put(m, PlanProp.Desk, 0, 42, 9, 58.5f, 9, 53, 12.5f);
@@ -77,6 +121,40 @@ namespace Dollcov.Data
             Put(m, PlanProp.Bench, 0, 45.6f, -41, 45.6f, -44, 45.6f, -47, 52.4f, -41, 52.4f, -44, 52.4f, -47);
             Put(m, PlanProp.Desk, 0, 49, -53.5f, 10, -65.2f);
 
+            // 기숙사: 북서 침실, 북동 공동 침실, 남서 부엌, 남동 거실
+            Put(m, PlanProp.Rug, 0, 44, 21);
+            Put(m, PlanProp.Bed, 0, 39, 22.2f);
+            Put(m, PlanProp.Locker, 0, 39.4f, 25.5f);
+            Put(m, PlanProp.Table, 0, 46.7f, 19.2f);
+            Put(m, PlanProp.Rug, 0, 55, 21);
+            Put(m, PlanProp.Table, 0, 52, 19.4f);
+            Put(m, PlanProp.Sofa, 180, 58, 17.9f);
+            Put(m, PlanProp.Planter, 0, 59.2f, 24.9f);
+            Put(m, PlanProp.Machine, 0, 44.5f, 9, 47.2f, 9);
+            Put(m, PlanProp.Table, 0, 41.5f, 14.4f);
+            Put(m, PlanProp.Sofa, 0, 52, 16.2f);
+            Put(m, PlanProp.Shelf, 0, 52, 8.6f);
+            Put(m, PlanProp.Planter, 0, 59.3f, 12);
+            // 보일러실
+            Put(m, PlanProp.Locker, 90, 36.6f, 53);
+            Put(m, PlanProp.Shelf, 0, 44.5f, 61.4f);
+            Put(m, PlanProp.Boxes, 0, 46.6f, 60.9f);
+            // 차고
+            Put(m, PlanProp.Ambulance, 0, -58.4f, 32);
+            Put(m, PlanProp.Boxes, 0, -65, 36.8f, -51, 36.8f);
+            Put(m, PlanProp.Locker, 90, -65.5f, 27);
+            Put(m, PlanProp.Bed, 90, -53.5f, 33.8f);
+            // 세탁동
+            Put(m, PlanProp.Boxes, 0, -61, -38, -54.1f, -37.1f);
+            Put(m, PlanProp.Table, 0, -51, -44.3f);
+            Put(m, PlanProp.Locker, 0, -51.6f, -49.5f);
+            Put(m, PlanProp.Bench, 180, -59, -49.4f);
+            // 예배당과 경비실
+            Put(m, PlanProp.Rug, 90, 49, -41.3f, 49, -46.5f);
+            Put(m, PlanProp.Pillar, 0, 43.3f, -49, 54.7f, -49, 43.3f, -38.5f, 54.7f, -38.5f);
+            Put(m, PlanProp.Planter, 0, 46.8f, -54.8f, 51.2f, -54.8f);
+            Put(m, PlanProp.Locker, 90, 8.6f, -62);
+
             // ── 바깥 엄폐물 ──
             Put(m, PlanProp.Car, 0, -33, 4.5f, -29, 4.5f, 0, 4.5f, 4, 4.5f, -31, -10.5f, -23, -10.5f, -3, -10.5f, 5, -10.5f);
             Put(m, PlanProp.Ambulance, 78, -8, 10.5f);
@@ -91,6 +169,12 @@ namespace Dollcov.Data
             Put(m, PlanProp.Statue, 0, -57, 1);
             Put(m, PlanProp.Grave, 0, -67, -8, -63, -8, -59, -8, -55, -8, -51, -8, -47, -8, -67, 10, -63, 10, -59, 10, -55, 10, -51, 10, -47, 10);
             Put(m, PlanProp.Bench, 90, -64, 1, -50, 1);
+
+            // 격리 구역과 정원
+            Put(m, PlanProp.Boxes, 0, 52, -4.8f, 60, -7.5f);
+            Put(m, PlanProp.Screen, 0, 60.2f, 1.2f, 41, -13.9f);
+            Put(m, PlanProp.Planter, 0, -59, 3, -55, 3, -59, -1, -55, -1);
+            Put(m, PlanProp.Wheelchair, 250, -20, 12.3f);
 
             m.Groves.Add(new PlanGrove(-74, -73, -44, -53, 16));
             m.Groves.Add(new PlanGrove(-41, -73, 4, -29, 34));

@@ -11,6 +11,9 @@ namespace Dollcov.Core.Progress
     {
         Bed, Bench, Desk, Counter, Shelf, OpTable, Machine, Tank, Pillar,
         Car, Ambulance, Barrier, Container, Statue, Grave, Sign,
+        Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
+        /// <summary>바닥 깔개 (막지 않는다).</summary>
+        Rug,
     }
 
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>
@@ -104,6 +107,15 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Container: return (2.45f, 2.6f, 6f);
                 case PlanProp.Statue: return (2f, 3f, 2f);
                 case PlanProp.Grave: return (0.9f, 0.9f, 0.3f);
+                case PlanProp.Locker: return (1.8f, 1.9f, 0.5f);
+                case PlanProp.Table: return (1.4f, 0.8f, 1.4f);
+                case PlanProp.Sofa: return (2.2f, 0.85f, 0.9f);
+                case PlanProp.Screen: return (2f, 1.75f, 0.12f);
+                case PlanProp.Wheelchair: return (0.7f, 0.95f, 1f);
+                case PlanProp.DollRack: return (2.4f, 1.9f, 0.6f);
+                case PlanProp.Planter: return (0.7f, 1.1f, 0.7f);
+                case PlanProp.Boxes: return (1.2f, 1.2f, 1.2f);
+                case PlanProp.Rug: return (5f, 0f, 3f);
                 default: return (1.8f, 3f, 0.3f);
             }
         }
@@ -194,7 +206,9 @@ namespace Dollcov.Core.Progress
         public PlanExit Exit(string id) => Exits.Find(e => e.Id == id);
 
         /// <summary>(x, z) 가운데 반지름 r 인 자리가 벽이나 물건에 닿는지 (나무는 빼고).</summary>
-        public bool Hits(float x, float z, float r)
+        public bool Hits(float x, float z, float r) => HitsWall(x, z, r) || HitsItem(x, z, r);
+
+        public bool HitsWall(float x, float z, float r)
         {
             const float t = PlanBuilding.WallThickness * 0.5f;
             foreach (var b in Buildings)
@@ -205,9 +219,15 @@ namespace Dollcov.Core.Progress
                     foreach (var (from, to) in w.Solids())
                         if (along > from - r && along < to + r) return true;
                 }
+            return false;
+        }
+
+        bool HitsItem(float x, float z, float r)
+        {
             foreach (var i in Items)
             {
-                var (w, _, d) = PlanItem.SizeOf(i.Kind);
+                var (w, h, d) = PlanItem.SizeOf(i.Kind);
+                if (h <= 0f) continue;
                 double a = i.Yaw * Math.PI / 180.0;
                 float dx = x - i.X, dz = z - i.Z;
                 // 방향만큼 거꾸로 돌려 물건 기준 좌표로 본다
