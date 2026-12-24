@@ -2,14 +2,14 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, night: 밤 지도 길 위, nightfight: 밤 지도 교전, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 여섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, industry·factory·hospital·port·residential·woods·resort·downtown: 지도별 장소, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
 require('fs').mkdirSync(out, { recursive: true });
 
-// 지도 고르기 화면의 칸마다 출격 단추 가로 자리: 0 공장, 1 병원, 2 주택가, 3 항구, 4 숲, 5 밤 공장 (지도 수가 바뀌면 칸 너비도 바뀐다)
-const MAP_X = [168, 421, 674, 926, 1179, 1432];
+// 지도 고르기 화면의 칸마다 출격 단추 가로 자리: 0 공업 항만 지구, 1 주거 구역, 2 숲, 3 리조트, 4 도심지 (지도 수가 바뀌면 칸 너비도 바뀐다)
+const MAP_X = [293, 547, 800, 1053, 1307];
 
 const STEPS = [
   ['shot', '1_title'],
@@ -18,7 +18,7 @@ const STEPS = [
   ['click', 965, 29], ['wait', 1500], ['shot', '2c_records'],   // 기록 탭
   ['click', 393, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
   ['click', 1475, 29], ['wait', 2000], ['shot', '3_maps'],      // 출격 ▶
-  ['click', MAP_X[0], 731], ['wait', 20000], ['shot', '4_raid'],     // 외곽 공장지대로 출격
+  ['click', MAP_X[0], 731], ['wait', 20000], ['shot', '4_raid'],     // 공업 항만 지구로 출격
   ['press', 'Tab'], ['wait', 2000], ['shot', '6_inventory'], ['press', 'Tab'], ['wait', 500],
   ['rhold', 1350, 300, 1500, '7_aim'],                          // 우클릭 정조준 (오른쪽 위를 겨눔)
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
@@ -299,7 +299,7 @@ const SOUND_STEPS = [
 // 프레임 점검 (perf): 지도마다 출격해 화질 낮음·보통·높음에서 프레임 간격(requestAnimationFrame)을 잰다.
 // 처음 한 번 공장으로 출격해(출격할 때 저장된다) 저장 파일을 만든 뒤 경험치를 크게 올려(모든 지도 열림) 다시 불러온다. 지도마다 처음부터 다시 불러온다.
 // 소프트웨어 그리기라 절대값보다 같은 조건끼리의 비교가 중요하다. 'fps' 단계가 [이름, 잴 시간(ms)] 결과를 출력한다.
-const PERF_CARDS = [[0, '공장'], [1, '병원'], [2, '주택가'], [3, '항구'], [4, '숲'], [5, '밤 공장']];
+const PERF_CARDS = [[0, '공업 항만'], [1, '주거'], [2, '숲'], [3, '리조트'], [4, '도심지']];
 const PERF_STEPS = [['fps', '시작 화면 (보통)', 8000], ['click', 241, 376], ['wait', 4000]];
 for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', '은신처 ' + gn, 10000]);
 PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload']);
@@ -310,50 +310,45 @@ for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process
   PERF_STEPS.push(['gfx', 1], ['kdown', 'w'], ['fps', n + ' 보통 걷기', 6000], ['kup', 'w'], ['reload']);
 }
 
-// 밤 지도 (night): 경험치를 올려 밤 공장에 출격해 길 위를 가까이·멀리 찍는다 (가로등 둘레, 길 위 붉은 조각 확인용).
-const NIGHT_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload'],
-  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[5], 731], ['wait', 22000], ['shot', 'night_01'],
-  ['zoom', -6], ['wait', 1500], ['shot', 'night_02_far'], ['key', 'w', 3000], ['wait', 1000], ['shot', 'night_03_walk'],
-  ['key', 'd', 3000], ['wait', 1000], ['shot', 'night_04_walk'], ['zoom', 9], ['wait', 1500], ['shot', 'night_05_near'],
-  ['key', 's', 4000], ['wait', 1000], ['shot', 'night_06_near'], ['zoom', -9], ['key', 'a', 5000], ['wait', 1000], ['shot', 'night_07'],
-  ['key', 'w', 5000], ['wait', 1000], ['shot', 'night_08']];
-// 폐쇄 인형 병원 (hospital): 고정 지도의 여러 장소로 옮겨 다니며 찍는다 (좌표는 HospitalPlan.cs 와 같다).
-const HOSPITAL_STEPS = [...NIGHT_STEPS.slice(0, 8), ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['shot', 'hospital_00_maps'],
-  ['click', MAP_X[1], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'hospital_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', 'hospital_02_map'], ['press', 'm'], ['zoom', -6]];
-for (const [n, at] of [['entrance', '-14,9'], ['lobby', '-14,18'], ['corridor', '-22,30'], ['ward', '-35,39'], ['surgery', '-7,36'], ['storage', '8,42'], ['parking', '-14,-6'],
-  ['dorm', '45,13'], ['boiler', '44,55'], ['garage', '-55,27'], ['laundry', '-56,-40'], ['chapel', '49,-50'], ['garden', '-57,-4'], ['quarantine', '52,-6'], ['crossroad', '22,-22'], ['north', '22,62'], ['drain', '-63,47']])
-  HOSPITAL_STEPS.push(['tp', at], ['wait', 3500], ['shot', 'hospital_' + n]);
+// 모든 지도를 여는 준비: 한 번 출격해 저장 파일을 만든 뒤 경험치를 올리고 다시 불러온다.
+const PREP = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload']];
+// 구역 조각의 좌표(HospitalPlan.cs 등)를 큰 지도 좌표로 옮긴다.
+const moved = (dx, dz, spots) => spots.map(([n, at]) => { const [x, z] = at.split(',').map(Number); return [n, `${x + dx},${z + dz}`]; });
+// 인형 병원 (공업 항만 지구 북동쪽)
+const HOSPITAL_SPOTS = moved(200, 190, [['entrance', '-14,9'], ['lobby', '-14,18'], ['corridor', '-22,30'], ['ward', '-35,39'], ['surgery', '-7,36'], ['storage', '8,42'], ['parking', '-14,-6'],
+  ['dorm', '45,13'], ['boiler', '44,55'], ['garage', '-55,27'], ['laundry', '-56,-40'], ['chapel', '49,-50'], ['garden', '-57,-4'], ['quarantine', '52,-6'], ['crossroad', '22,-22'], ['north', '22,62'], ['drain', '-63,47']]);
 
-// 외곽 공장지대 (factory / factorynight): 고정 지도의 여러 장소를 찍는다 (좌표는 FactoryPlan.cs 와 같다).
-const FACTORY_SPOTS = [['assembly', '4,-6'], ['packing', '4,10'], ['workshop', '-11,9'], ['paint', '16,9'], ['office', '-12,-10'], ['store1', '-37,41'], ['store2', '-7,42'], ['kiln', '50,14'], ['admin', '50,-8'],
-  ['canteen', '-39,-6'], ['power', '50,41'], ['garage', '-12,-46'], ['guard', '23,-62'], ['yard', '57,-45'], ['scrap', '-41,-45'], ['rails', '-57,16'], ['crossroad', '32,-20'], ['dock', '25,-2']];
+// 공장지대 (공업 항만 지구 북서쪽, 좌표는 FactoryPlan.cs 와 같다).
+const FACTORY_SPOTS = moved(-190, 150, [['assembly', '4,-6'], ['packing', '4,10'], ['workshop', '-11,9'], ['paint', '16,9'], ['office', '-12,-10'], ['store1', '-37,41'], ['store2', '-7,42'], ['kiln', '50,14'], ['admin', '50,-8'],
+  ['canteen', '-39,-6'], ['power', '50,41'], ['garage', '-12,-46'], ['guard', '23,-62'], ['yard', '57,-45'], ['scrap', '-41,-45'], ['rails', '-57,16'], ['crossroad', '32,-20'], ['dock', '25,-2']]);
 // 폐쇄 주거 구역 (residential): 좌표는 ResidentialPlan.cs 와 같다.
 const TOWN_SPOTS = [['manor_hall', '-2,20'], ['manor_safe', '1,28'], ['manor_gate', '-2,8'], ['apartment', '-25,-23'], ['shop', '21,-13'], ['kinder', '-56,-18'], ['hall', '53,-20'], ['garage', '1,-56'],
   ['playground', '-3,-23'], ['house_a', '-29,14.5'], ['house_b', '24,13.5'], ['houses_w', '-49,25'], ['houses_e', '42,25'], ['bus', '-22,1'], ['north', '12,49'], ['south', '-14,-48']];
-// 녹슨 항구 (port): 좌표는 PortPlan.cs 와 같다.
-const PORT_SPOTS = [['control', '-17,11'], ['lobby', '-13,2.5'], ['store1', '20,6'], ['store2', '-46,6'], ['cold', '49,8'], ['substation', '-60,33'], ['arcade', '25,60'], ['dorm', '-25,52'],
-  ['quay', '-5,-46'], ['crane', '10,-40'], ['pier', '36,-60'], ['yard_s', '1,-26.5'], ['yard_n', '33,33'], ['guard', '-61,-18'], ['road', '4,-10'], ['north', '4,50']];
+// 항구 (공업 항만 지구 남쪽, 좌표는 PortPlan.cs 와 같다).
+const PORT_SPOTS = moved(0, -275, [['control', '-17,11'], ['lobby', '-13,2.5'], ['store1', '20,6'], ['store2', '-46,6'], ['cold', '49,8'], ['substation', '-60,33'], ['arcade', '25,60'], ['dorm', '-25,52'],
+  ['quay', '-5,-46'], ['crane', '10,-40'], ['pier', '36,-60'], ['yard_s', '1,-26.5'], ['yard_n', '33,33'], ['guard', '-61,-18'], ['road', '4,-10'], ['north', '4,50']]);
+// 공업 항만 지구의 새 구역
+const INDUSTRY_SPOTS = [['yard', '-240,-180'], ['smelter', '-300,0'], ['tanks', '-190,60'], ['quarter', '-90,-25'], ['terminal', '170,-150'], ['shipyard', '285,-240'], ['coast', '-200,-318'], ['bank', '165,30'], ['bridge_road', '4,100'], ['pharma', '290,60'], ['north', '-60,240']];
+// 폐쇄 주거 구역의 새 구역 (SuburbPlan.cs)
+const SUBURB_SPOTS = [['houses', '-180,122'], ['apts', '-125,285'], ['school', '120,305'], ['mart', '-270,-45'], ['market', '-130,-285'], ['hotel', '270,40'], ['church', '-270,285'], ['green', '165,-285']];
+// 산속 리조트 (ResortPlan.cs)
+const RESORT_SPOTS = [['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
+  ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labyard', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305']];
+// 도심지 (DowntownPlan.cs)
+const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
+  ['museum', '88,3'], ['reservoir', '0,51'], ['north_field', '-20,195'], ['garden', '89,243'], ['north_wood', '-60,250'], ['west_ave', '-144,60'], ['east_ave', '144,-140'], ['bank', '162,-150'], ['nat_museum', '-209,3'], ['station', '-300,-305'], ['south_hotel', '75,-285']];
 // 안개 숲 연구소 (woods): 좌표는 WoodsPlan.cs 와 같다.
 const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
-  ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20']];
-const spotSteps = (name, map, spots) => [...NIGHT_STEPS.slice(0, 8), ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
-  ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['press', 'm'], ['zoom', -6],
+  ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
+const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
+  ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['wheel', -300], ['wheel', -300], ['wheel', -300], ['wheel', -300], ['wait', 800], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
   ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ['wait', 3500], ['shot', name + '_' + n],
     // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
     ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];
 
-// 밤 교전 (nightfight): 밤 공장에서 적 무리를 세워 주인공을 쏘게 하고 느린 화면으로 여러 장 찍는다 (길 위 붉은 조각이 무엇인지 보기).
-const NIGHTFIGHT_STEPS = NIGHT_STEPS.slice(0, 15).concat([['zoom', -4], ['wait', 1000], ['slow', 0.25], ['squad', 0.3, 0.3, 3], ['wait', 3000],
-  ['shot', 'nf_01'], ['wait', 1500], ['shot', 'nf_02'], ['wait', 1500], ['shot', 'nf_03'], ['wait', 1500], ['shot', 'nf_04'], ['wait', 2500], ['shot', 'nf_05'],
-  ['wait', 2500], ['shot', 'nf_06'], ['slow', 1]]);
-// 밤 교전 가려내기 (nfx): 붉은 조각이 보일 때 효과·인형·지역을 하나씩 꺼서 어느 쪽에 속하는지 본다.
-const NFX_STEPS = NIGHT_STEPS.slice(0, 15).concat([['zoom', -4], ['wait', 1000], ['slow', 0.25], ['squad', 0.3, 0.3, 3], ['wait', 4000]]);
-for (let i = 0; i < 3; i++) NFX_STEPS.push(['slow', 0], ['shot', `nfx_${i}_a`], ['toggle', 'fx=0'], ['wait', 600], ['shot', `nfx_${i}_fx`], ['toggle', 'fx=1,actors=0'], ['wait', 600],
-  ['shot', `nfx_${i}_actors`], ['toggle', 'actors=1,world=0'], ['wait', 600], ['shot', `nfx_${i}_world`], ['toggle', 'world=1'], ['slow', 0.25], ['wait', 2500]);
-
 // 항목별 비용 (perfx): 공장(또는 PERF_MAP 번호의 지도)에 출격해 화질 보통에서 그리기 항목을 하나씩 끄며 잰다 (개발용 TestToggle).
 // 저장 파일이 없으면 공장만 열려 있으므로 PERF_MAP 을 쓰려면 먼저 perf 를 한 번 돌려 둔다 (같은 브라우저 저장소가 아니면 다시 열어야 함).
-const PERFX_STEPS = [...(Number(process.env.PERF_MAP || 0) > 0 ? NIGHT_STEPS.slice(0, 8) : []), ['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
+const PERFX_STEPS = [...(Number(process.env.PERF_MAP || 0) > 0 ? PREP : []), ['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
   ['click', MAP_X[Number(process.env.PERF_MAP || 0)], 731], ['wait', 22000], ['fps', '그대로', 10000]];
 for (const t of ['shadow', 'aa', 'lights', 'props', 'actors', 'fx', 'hud', 'world'])
   PERFX_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 10000], ['toggle', 'reset'], ['wait', 1500]);
@@ -372,7 +367,7 @@ for (const t of ['hud', 'room', 'doll', 'pointshadow', 'shadow', 'aa', 'lights']
   PERFH_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 8000], ['toggle', 'reset'], ['wait', 1500]);
 PERFH_STEPS.push(['gfx', 0], ['wait', 2000], ['fps', '은신처 낮음', 8000], ['gfx', 2], ['wait', 2000], ['fps', '은신처 높음', 8000]);
 
-// 마무리 점검 (final): 시작 화면, 은신처 탭 8개, 출격 지도 고르기, 지도 여섯 곳마다 출격 장면과 짧은 교전(개발용 TestSpawnEnemy)을 찍는다.
+// 마무리 점검 (final): 시작 화면, 은신처 탭 8개, 출격 지도 고르기, 지도 다섯 곳마다 출격 장면과 짧은 교전(개발용 TestSpawnEnemy)을 찍는다.
 // 공장에 한 번 출격해 저장 파일을 만든 뒤 경험치를 올려(모든 지도 열림) 지도마다 처음부터 다시 불러온다. 출격 전에 창고 첫 칸 무기를 Ctrl+클릭으로 장착한다.
 const FINAL_STEPS = [['shot', 'final_01_title'], ['click', 241, 376], ['wait', 4000]];
 ROOM_TABS.forEach(([t, x], i) => FINAL_STEPS.push(['click', x, 29], ['wait', 2500], ['shot', 'final_' + String(i + 2).padStart(2, '0') + '_' + t]));
@@ -459,7 +454,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'hospital' ? HOSPITAL_STEPS : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'factorynight' ? spotSteps('factorynight', 5, FACTORY_SPOTS) : process.argv[3] === 'woods' ? spotSteps('woods', 4, WOODS_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 3, PORT_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 2, TOWN_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'night' ? NIGHT_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'nightfight' ? NIGHTFIGHT_STEPS : process.argv[3] === 'nfx' ? NFX_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });

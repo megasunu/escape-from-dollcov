@@ -89,8 +89,10 @@ namespace Dollcov.Game
         public static bool RotateDragHeld => Input.GetMouseButton(2);
         /// <summary>우클릭을 누르고 있음 (투척 조준).</summary>
         public static bool AimHeld => Input.GetMouseButton(1);
-        /// <summary>카메라 확대. 투척 키를 누르고 있는 동안은 투척물 고르기에 쓰므로 0.</summary>
-        public static float Zoom => ThrowHeld ? 0f : Input.mouseScrollDelta.y;
+        /// <summary>출격 지도를 펼쳐 놓았는지 (휠이 카메라 대신 지도를 확대한다).</summary>
+        public static bool MapShown;
+        /// <summary>카메라 확대. 투척 키를 누르고 있거나 지도를 펼친 동안은 0.</summary>
+        public static float Zoom => ThrowHeld || MapShown ? 0f : Input.mouseScrollDelta.y;
         public static float Scroll => Input.mouseScrollDelta.y;
         public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
         public static bool Help => Input.GetKeyDown(KeyCode.F1);

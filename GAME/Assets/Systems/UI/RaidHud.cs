@@ -90,6 +90,7 @@ namespace Dollcov.Game
         void OnDestroy()
         {
             Cursor.visible = true;
+            GameInput.MapShown = false;
             Time.timeScale = 1f;
         }
 
@@ -141,6 +142,7 @@ namespace Dollcov.Game
 
             if (GameInput.Help) { m_ShowHelp = !m_ShowHelp; m_HelpUntil = Time.unscaledTime + 30f; }
             if (GameInput.Map) m_MapOpen = !m_MapOpen;
+            GameInput.MapShown = m_MapOpen && !m_InventoryOpen;
             if (!Player.IsDead && GameInput.ToggleInventory)
             {
                 if (m_InventoryOpen) CloseInventory();
