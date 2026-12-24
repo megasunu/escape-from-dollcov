@@ -35,8 +35,8 @@ namespace Dollcov.Data
             });
             R(new MapDefinition
             {
-                Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, Danger = 3, RequiredLevel = 4,
-                Description = "나무가 빽빽한 숲. 사냥꾼 오두막이 흩어져 있고, 가운데 버려진 인형 연구소가 있다. 저격수를 조심할 것.",
+                Id = "woods", Name = "안개 숲 연구소", Layout = MapLayout.Woods, Plan = WoodsPlan.Create(), Danger = 3, RequiredLevel = 4,
+                Description = "나무가 빽빽한 숲. 안개가 짙지만 길과 오두막은 늘 그대로다. 가운데 버려진 연구소에 정예 인형이 지키는 금고가 있다. 저격수를 조심할 것.",
                 Enemies = 13, Elites = 1, Rushers = 2, Snipers = 4, DurationMinutes = 24, LootRichness = 1.3f, BossChance = 0.45f,
             });
             R(new MapDefinition

@@ -68,12 +68,12 @@ namespace Dollcov.Game
                 var r = plan.Roads[i];
                 float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
                 var c = new Vector3((r.X0 + r.X1) * 0.5f, 0, (r.Z0 + r.Z1) * 0.5f);
-                var col = r.Asphalt ? m_Look.Asphalt : m_Look.Pier;
+                var col = r.Dirt ? m_Look.Dirt : r.Asphalt ? m_Look.Asphalt : m_Look.Pier;
                 // 겹치는 길이 깜빡이지 않도록 조금씩 높이를 달리한다
-                Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * (0.008f + i * 0.002f), new Vector3(w, 0.02f, d), col, false, "길"), r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
+                Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * (0.008f + i * 0.002f), new Vector3(w, 0.02f, d), col, false, "길"), r.Dirt ? Surf.Dirt : r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
                 MapRoads.Add(new Rect(r.X0, r.Z0, w, d));
                 // 지도를 가로지르는 큰길에만 가운데 선
-                if (Mathf.Max(w, d) < HalfSize * 1.5f) continue;
+                if (r.Dirt || !r.Asphalt || Mathf.Max(w, d) < HalfSize * 1.5f) continue;
                 bool alongX = w > d;
                 float half = Mathf.Max(w, d) * 0.5f;
                 for (float s = -half + 3f; s < half; s += 7f)
@@ -99,7 +99,7 @@ namespace Dollcov.Game
             foreach (var w in plan.Waters)
             {
                 Surface(w.X0, w.Z0, w.X1, w.Z1);
-                shore = Mathf.Max(shore, w.Z1);
+                if (plan.OpenSea) shore = Mathf.Max(shore, w.Z1);
                 var stop = new GameObject("바다 막음");
                 stop.transform.SetParent(m_Sea, false);
                 stop.transform.position = new Vector3((w.X0 + w.X1) * 0.5f, 0.25f, (w.Z0 + w.Z1) * 0.5f);
@@ -108,20 +108,32 @@ namespace Dollcov.Game
                 Quay(plan, w.X0, w.X1, true, w.Z0, -1f); Quay(plan, w.X0, w.X1, true, w.Z1, 1f);
                 Quay(plan, w.Z0, w.Z1, false, w.X0, -1f); Quay(plan, w.Z0, w.Z1, false, w.X1, 1f);
             }
+            if (!plan.OpenSea)
+            {
+                foreach (var w in plan.Waters)
+                    for (int i = (int)((w.X1 - w.X0) * (w.Z1 - w.Z0) / 24f); i > 0; i--)
+                        Ripple(new Vector3(D(w.X0 + 1.6f, w.X1 - 1.6f), 0.05f, D(w.Z0 + 1f, w.Z1 - 1f)));
+                return;
+            }
             // 지도 밖으로 이어지는 바다
             const float Far = 340f;
             Surface(-Far, -Far, Far, -HalfSize);
             Surface(-Far, -HalfSize, -HalfSize, shore);
             Surface(HalfSize, -HalfSize, Far, shore);
 
-            m_Kit.Shadow = false;
             for (int i = 0; i < 420; i++)
             {
                 var p = new Vector3(D(-HalfSize - 25, HalfSize + 25), 0.05f, D(-HalfSize - 35, shore));
                 if (Mathf.Abs(p.x) < HalfSize && p.z > -HalfSize && !plan.InWater(p.x, p.z, -1.6f)) continue;
-                m_Kit.At(p);
-                m_Kit.Box(p, new Vector3(D(0.8f, 2.8f), 0.006f, D(0.04f, 0.1f)), Quaternion.Euler(0, D(-14, 14), 0), Vary(new Color(0.3f, 0.45f, 0.49f), 0.15f), Surf.Plaster, 0f);
+                Ripple(p);
             }
+        }
+
+        void Ripple(Vector3 p)
+        {
+            m_Kit.Shadow = false;
+            m_Kit.At(p);
+            m_Kit.Box(p, new Vector3(D(0.8f, 2.8f), 0.006f, D(0.04f, 0.1f)), Quaternion.Euler(0, D(-14, 14), 0), Vary(new Color(0.3f, 0.45f, 0.49f), 0.15f), Surf.Plaster, 0f);
             m_Kit.Shadow = true;
         }
 
@@ -136,7 +148,7 @@ namespace Dollcov.Game
                 var c = alongX ? new Vector3(mid, 0.22f, inside) : new Vector3(inside, 0.22f, mid);
                 m_Kit.At(c);
                 m_Kit.Box(c, alongX ? new Vector3(len, 0.46f, 0.44f) : new Vector3(0.44f, 0.46f, len), Quaternion.identity,
-                    Mathf.RoundToInt(mid / 2f) % 2 == 0 ? new Color(0.72f, 0.58f, 0.24f) : m_Look.Concrete, Surf.Concrete);
+                    plan.OpenSea && Mathf.RoundToInt(mid / 2f) % 2 == 0 ? new Color(0.72f, 0.58f, 0.24f) : m_Look.Concrete, Surf.Concrete);
             }
         }
 
@@ -276,6 +288,30 @@ namespace Dollcov.Game
                     shop.Floor = new Color(0.64f, 0.62f, 0.57f);
                     return shop;
                 }
+                case PlanLook.Cabin:
+                {
+                    // 오두막: 판자벽에 돌 받침, 어두운 지붕
+                    var cabin = Home(Vary(new Color(0.5f, 0.37f, 0.27f), 0.1f), PickD(new[] { new Color(0.3f, 0.27f, 0.23f), new Color(0.25f, 0.32f, 0.26f), new Color(0.4f, 0.27f, 0.2f) }));
+                    cabin.Wall.Surf = Surf.Wood;
+                    cabin.Wall.Band = new Color(0.42f, 0.41f, 0.38f);
+                    cabin.Wall.BandH = 0.5f;
+                    cabin.Wall.Trim = new Color(0.36f, 0.27f, 0.2f);
+                    return cabin;
+                }
+                case PlanLook.Lab:
+                    return new HouseLook
+                    {
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.8f, 0.82f, 0.8f), Band = new Color(0.42f, 0.5f, 0.56f), BandH = 0.6f, Trim = new Color(0.6f, 0.62f, 0.62f), Frame = steel, Windows = 2 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.62f, 0.63f, 0.62f),
+                    };
+                case PlanLook.Glasshouse:
+                    return new HouseLook
+                    {
+                        // 온실: 뿌연 유리벽과 흙바닥
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.62f, 0.76f, 0.72f), Band = new Color(0.45f, 0.44f, 0.4f), BandH = 0.7f, Trim = new Color(0.84f, 0.86f, 0.82f), Frame = new Color(0.84f, 0.86f, 0.82f), Windows = 1 },
+                        Roof = new RoofStyle { Metal = true, Color = new Color(0.6f, 0.72f, 0.69f), Eave = new Color(0.45f, 0.52f, 0.5f), Edge = new Color(0.84f, 0.86f, 0.82f) },
+                        FloorSurf = Surf.Dirt, Floor = new Color(0.46f, 0.4f, 0.32f),
+                    };
                 case PlanLook.Metal:
                     return new HouseLook
                     {
@@ -341,6 +377,9 @@ namespace Dollcov.Game
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
                 case PlanProp.Screen: BuildScreen(root, f); return;
                 case PlanProp.DollRack: BuildDollRack(root, f); return;
+                case PlanProp.Rock: BuildRock(p, 2.2f); Placed(p, 1.7f); return;
+                case PlanProp.WatchTower: BuildWatchTower(root, f); Placed(p, 1.8f); return;
+                case PlanProp.Capsule: BuildCapsule(root, f); return;
                 case PlanProp.Ship:
                     BuildShip(root, f);
                     MapRects.Add(new Rect(p.x - w * 0.5f, p.z - d * 0.5f, w, d));
@@ -364,7 +403,7 @@ namespace Dollcov.Game
 
             // 낮은 물건: 소품 그물에 합친다
             var surf = i.Kind == PlanProp.Grave ? Surf.Rock : i.Kind == PlanProp.Bench || i.Kind == PlanProp.Desk || i.Kind == PlanProp.Counter || i.Kind == PlanProp.Table || i.Kind == PlanProp.Sofa || i.Kind == PlanProp.Boxes ? Surf.Wood
-                : i.Kind == PlanProp.Kitchen ? Surf.Wood : i.Kind == PlanProp.GardenWall ? Surf.Brick : i.Kind == PlanProp.Hedge ? Surf.Leaf
+                : i.Kind == PlanProp.Kitchen ? Surf.Wood : i.Kind == PlanProp.LogPile || i.Kind == PlanProp.FallenTree ? Surf.Bark : i.Kind == PlanProp.Tent ? Surf.Plaster : i.Kind == PlanProp.Campfire ? Surf.Rock : i.Kind == PlanProp.GardenWall ? Surf.Brick : i.Kind == PlanProp.Hedge ? Surf.Leaf
                 : i.Kind == PlanProp.Planter || i.Kind == PlanProp.Fountain ? Surf.Concrete : Surf.Metal;
             m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             m_Kit.At(p);
@@ -407,6 +446,41 @@ namespace Dollcov.Game
                 case PlanProp.Grave:
                     m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);
                     m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
+                    break;
+                case PlanProp.LogPile:
+                    for (int row = 0; row < 3; row++)
+                        for (int k = 0; k < 4 - row; k++)
+                            m_Kit.Cyl(f.W(D(-0.08f, 0.08f), 0.22f + row * 0.38f, -0.63f + row * 0.21f + k * 0.42f), f.R * Quaternion.Euler(0, 0, 90), 3.9f, 0.22f, 0.2f, 8, Vary(Bark, 0.12f), Surf.Bark, 1f, EndGrain, true);
+                    foreach (float x in new[] { -1.3f, 1.3f })
+                        foreach (float z in new[] { -0.88f, 0.88f }) m_Kit.Box(f.W(x, 0.6f, z), new Vector3(0.1f, 1.2f, 0.1f), f.R, s_Timber, Surf.Wood);
+                    break;
+                case PlanProp.FallenTree:
+                {
+                    var bark = Vary(Bark, 0.12f);
+                    m_Kit.Cyl(f.W(0, 0.42f, 0), f.R * Quaternion.Euler(0, 0, 90), 6f, 0.44f, 0.34f, 9, bark, Surf.Bark, 1f, EndGrain, true);
+                    m_Kit.Box(f.W(0.4f, 0.82f, 0), new Vector3(2.6f, 0.06f, 0.4f), f.R, new Color(0.3f, 0.4f, 0.2f), Surf.Leaf);
+                    foreach (float x in new[] { -1.7f, 1.2f, 2.3f })
+                        m_Kit.Cyl(f.W(x, 0.95f, 0), f.R * Quaternion.Euler(D(-35, 35), 0, D(-30, 30)), 0.7f, 0.08f, 0.04f, 6, bark, Surf.Bark);
+                    break;
+                }
+                case PlanProp.Tent:
+                {
+                    var cloth = PickD(new[] { new Color(0.42f, 0.45f, 0.3f), new Color(0.6f, 0.42f, 0.24f), new Color(0.33f, 0.43f, 0.48f) });
+                    float lean = Mathf.Atan2(1.25f, 1.6f) * Mathf.Rad2Deg, len = Mathf.Sqrt(1.25f * 1.25f + 1.6f * 1.6f);
+                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x * 0.63f, 0.82f, 0), new Vector3(0.05f, len, 3.4f), f.R * Quaternion.Euler(0, 0, x * lean), cloth * (x < 0 ? 0.9f : 1f), Surf.Plaster, 0.5f);
+                    m_Kit.Box(f.W(0, 0.04f, 0), new Vector3(2.4f, 0.05f, 3.3f), f.R, cloth * 0.6f, Surf.Plaster, 0.4f);
+                    m_Kit.Box(f.W(0.1f, 0.14f, 0), new Vector3(0.8f, 0.16f, 2f), f.R, new Color(0.5f, 0.3f, 0.27f), Surf.Plaster, 0.4f);
+                    foreach (float z in new[] { -1.68f, 1.68f }) m_Kit.Box(f.W(0, 0.84f, z), new Vector3(0.07f, 1.68f, 0.07f), f.R, s_Timber, Surf.Wood);
+                    break;
+                }
+                case PlanProp.Campfire:
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * Mathf.PI / 4f;
+                        m_Kit.Blob(f.W(Mathf.Cos(a) * 0.55f, 0.1f, Mathf.Sin(a) * 0.55f), new Vector3(0.34f, 0.26f, 0.3f), Quaternion.Euler(0, k * 45f, 0), Vary(new Color(0.46f, 0.46f, 0.44f), 0.1f), Surf.Rock, 1f, DI(1, 99999), 0.25f, true, new Color(0.3f, 0.3f, 0.29f));
+                    }
+                    m_Kit.Box(f.W(0, 0.03f, 0), new Vector3(0.8f, 0.04f, 0.8f), f.R, new Color(0.12f, 0.11f, 0.1f), Surf.Dirt);
+                    for (int k = 0; k < 3; k++) m_Kit.Cyl(f.W(0, 0.16f, 0), f.R * Quaternion.Euler(80, k * 60f, 0), 0.8f, 0.06f, 0.05f, 6, new Color(0.2f, 0.15f, 0.12f), Surf.Bark);
                     break;
                 case PlanProp.Boat:
                 {
@@ -662,6 +736,40 @@ namespace Dollcov.Game
             foreach (float x in new[] { -0.28f, 0.28f }) Part(g, new Vector3(x, 0.14f, 0.9f), new Vector3(0.14f, 0.06f, 0.9f), s_Steel, Surf.Metal, false);
             foreach (float x in new[] { -0.55f, 0.55f })
                 foreach (float z in new[] { -0.95f, 0.15f }) Part(g, new Vector3(x, 0.27f, z), new Vector3(0.2f, 0.54f, 0.54f), Rubber, Surf.Metal, false);
+        }
+
+        /// <summary>사냥꾼 망루: 판자로 막은 밑동은 엄폐물이 되고, 위에 지붕 얹은 발판이 있다.</summary>
+        void BuildWatchTower(Transform root, Fr f)
+        {
+            var g = Group(root, f, "망루");
+            var wood = new Color(0.44f, 0.33f, 0.23f);
+            foreach (float x in new[] { -1.15f, 1.15f })
+                foreach (float z in new[] { -1.15f, 1.15f }) Part(g, new Vector3(x, 2.6f, z), new Vector3(0.2f, 5.2f, 0.2f), wood * 0.85f, Surf.Wood, true);
+            Part(g, new Vector3(0, 0.6f, 0), new Vector3(2.5f, 1.2f, 2.5f), wood, Surf.Wood, true);
+            Part(g, new Vector3(0, 3.2f, 0), new Vector3(2.8f, 0.14f, 2.8f), wood * 1.1f, Surf.Wood, false);
+            foreach (float s in new[] { -1.3f, 1.3f })
+            {
+                Part(g, new Vector3(s, 3.7f, 0), new Vector3(0.08f, 0.8f, 2.6f), wood * 0.95f, Surf.Wood, false);
+                Part(g, new Vector3(0, 3.7f, s), new Vector3(2.6f, 0.8f, 0.08f), wood * 0.95f, Surf.Wood, false);
+            }
+            Part(g, new Vector3(0, 5.25f, 0), new Vector3(3f, 0.14f, 3f), new Color(0.27f, 0.32f, 0.26f), Surf.Wood, false);
+            // 사다리
+            foreach (float x in new[] { -0.3f, 0.3f }) Part(g, new Vector3(x, 1.7f, -1.36f), new Vector3(0.07f, 3.4f, 0.07f), wood * 1.2f, Surf.Wood, false);
+            for (int k = 0; k < 8; k++) Part(g, new Vector3(0, 0.3f + k * 0.4f, -1.36f), new Vector3(0.6f, 0.06f, 0.06f), wood * 1.2f, Surf.Wood, false);
+        }
+
+        /// <summary>격리 장치: 푸른 유리통 안에 인형 그림자가 서 있다.</summary>
+        void BuildCapsule(Transform root, Fr f)
+        {
+            var g = Group(root, f, "격리 장치");
+            Part(g, new Vector3(0, 0.2f, 0), new Vector3(1.3f, 0.4f, 1.2f), s_Steel * 0.8f, Surf.Metal, true);
+            Part(g, new Vector3(0, 1.2f, 0.05f), new Vector3(1f, 1.6f, 0.9f), new Color(0.36f, 0.62f, 0.64f), Surf.Plaster, true);
+            // 유리 너머 인형 그림자
+            Part(g, new Vector3(0, 1.62f, -0.41f), new Vector3(0.3f, 0.3f, 0.02f), new Color(0.2f, 0.34f, 0.38f), Surf.Plaster, false);
+            Part(g, new Vector3(0, 0.98f, -0.41f), new Vector3(0.4f, 0.9f, 0.02f), new Color(0.2f, 0.34f, 0.38f), Surf.Plaster, false);
+            foreach (float x in new[] { -0.55f, 0.55f }) Part(g, new Vector3(x, 1.2f, -0.35f), new Vector3(0.1f, 1.6f, 0.1f), s_Steel, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.15f, 0), new Vector3(1.3f, 0.3f, 1.2f), s_Steel * 0.8f, Surf.Metal, true);
+            Part(g, new Vector3(0.4f, 2.15f, -0.61f), new Vector3(0.16f, 0.1f, 0.03f), new Color(0.85f, 0.25f, 0.2f), Surf.Plaster, false);
         }
 
         /// <summary>멈춰 선 화물선. 뱃머리는 동쪽(+x), 선교는 서쪽.</summary>

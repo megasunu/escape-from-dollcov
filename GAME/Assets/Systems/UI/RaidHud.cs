@@ -925,7 +925,7 @@ namespace Dollcov.Game
             {
                 var p = ToMap(e.transform.position);
                 UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), !e.Active ? UiStyle.Bad : e.Conditional ? new Color(1f, 0.8f, 0.35f) : UiStyle.Good);
-                GUI.Label(new Rect(p.x - 100, p.y + 8, 200, 24), e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""), UiStyle.Center);
+                GUI.Label(new Rect(p.x - 180, p.y + 8, 360, 24), e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""), UiStyle.Center);
             }
             if (World.Drop != null)
             {

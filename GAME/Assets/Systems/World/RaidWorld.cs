@@ -427,7 +427,7 @@ namespace Dollcov.Game
             var st = new WallStyle { Surf = Surf.Concrete, Body = c, Band = c * 0.82f, BandH = 0.6f, Trim = Color.Lerp(c, Color.white, 0.15f), Posts = true };
             // 바다가 있는 지도는 남쪽을 틔우고 바다가 시작하는 곳까지만 담장을 두른다
             float south = -HalfSize - 1;
-            if (Map.Plan != null && Map.Plan.Waters.Count > 0)
+            if (Map.Plan != null && Map.Plan.OpenSea)
             {
                 foreach (var w in Map.Plan.Waters) south = Mathf.Max(south, w.Z1);
             }

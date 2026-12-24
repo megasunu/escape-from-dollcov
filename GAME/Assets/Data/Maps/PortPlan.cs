@@ -12,7 +12,7 @@ namespace Dollcov.Data
     {
         public static MapPlan Create()
         {
-            var m = new MapPlan { LookSeed = 3407 };
+            var m = new MapPlan { LookSeed = 3407, OpenSea = true };
 
             // ── 바다와 부두 바닥 ──
             m.Paved.Add(new PlanRoad(-75, -75, 75, 46, false));

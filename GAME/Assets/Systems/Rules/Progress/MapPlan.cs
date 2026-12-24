@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Dollcov.Core.Progress
 {
     /// <summary>건물 겉모습 갈래.</summary>
-    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office, CreamHouse, BlueHouse, GreenHouse, Manor, Shop }
+    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office, CreamHouse, BlueHouse, GreenHouse, Manor, Shop, Cabin, Lab, Glasshouse }
 
     /// <summary>고정 지도에 놓는 물건. 크기는 <see cref="PlanItem.SizeOf"/>.</summary>
     public enum PlanProp
@@ -18,6 +18,9 @@ namespace Dollcov.Core.Progress
         ContainerStack,
         /// <summary>크레인의 몸체 (다리는 CraneLeg 로 따로 놓는다. 막지 않는다).</summary>
         Crane,
+        Rock, WatchTower, LogPile, FallenTree, Tent, Campfire,
+        /// <summary>인형을 가두는 격리 장치.</summary>
+        Capsule,
         Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
         /// <summary>바닥 깔개 (막지 않는다).</summary>
         Rug,
@@ -136,6 +139,13 @@ namespace Dollcov.Core.Progress
                 case PlanProp.CraneLeg: return (0.8f, 12f, 0.8f);
                 case PlanProp.ContainerStack: return (2.45f, 5.2f, 6f);
                 case PlanProp.Crane: return (9f, 0f, 6f);
+                case PlanProp.Rock: return (3.3f, 1.5f, 3.3f);
+                case PlanProp.WatchTower: return (2.8f, 5.6f, 2.8f);
+                case PlanProp.LogPile: return (4f, 1.3f, 1.7f);
+                case PlanProp.FallenTree: return (6f, 0.9f, 0.9f);
+                case PlanProp.Tent: return (2.6f, 1.7f, 3.4f);
+                case PlanProp.Campfire: return (1.4f, 0.4f, 1.4f);
+                case PlanProp.Capsule: return (1.3f, 2.3f, 1.2f);
                 case PlanProp.Locker: return (1.8f, 1.9f, 0.5f);
                 case PlanProp.Table: return (1.4f, 0.8f, 1.4f);
                 case PlanProp.Sofa: return (2.2f, 0.85f, 0.9f);
@@ -188,7 +198,9 @@ namespace Dollcov.Core.Progress
         public readonly float X0, Z0, X1, Z1;
         /// <summary>참이면 아스팔트, 거짓이면 콘크리트.</summary>
         public readonly bool Asphalt;
-        public PlanRoad(float x0, float z0, float x1, float z1, bool asphalt = true) { X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; Asphalt = asphalt; }
+        /// <summary>흙길 (Asphalt 보다 먼저 본다).</summary>
+        public readonly bool Dirt;
+        public PlanRoad(float x0, float z0, float x1, float z1, bool asphalt = true, bool dirt = false) { Dirt = dirt; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; Asphalt = asphalt; }
         public bool Contains(float x, float z, float r) => x > X0 - r && x < X1 + r && z > Z0 - r && z < Z1 + r;
     }
 
@@ -220,8 +232,10 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
         /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
         public readonly List<PlanRoad> Paved = new List<PlanRoad>();
-        /// <summary>바다. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
+        /// <summary>바다나 저수지. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
         public readonly List<PlanRoad> Waters = new List<PlanRoad>();
+        /// <summary>참이면 물이 남쪽 바다다: 남쪽 담장을 틔우고 수평선까지 물을 깐다.</summary>
+        public bool OpenSea;
         /// <summary>전봇대 줄의 시작과 끝.</summary>
         public readonly List<(PlanPoint from, PlanPoint to)> PoleLines = new List<(PlanPoint, PlanPoint)>();
         /// <summary>밤에만 켜지는 실내 전등.</summary>
