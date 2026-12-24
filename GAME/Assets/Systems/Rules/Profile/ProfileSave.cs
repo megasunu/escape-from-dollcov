@@ -103,6 +103,8 @@ namespace Dollcov.Core.Profile
         public List<int> stockCounts = new List<int>();
         public long xp;
         public long operatorReady;
+        /// <summary>출격 지역의 시각 (0~24).</summary>
+        public float worldHour = DayClock.FirstHour;
         public int[] skills = new int[4];
         public List<KitSave> kit = new List<KitSave>();
         public List<string> traderIds = new List<string>();
@@ -149,7 +151,7 @@ namespace Dollcov.Core.Profile
                 escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
                 dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
                 dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0),
-                restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt,
+                restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt, worldHour = p.WorldHour,
                 stations = (int[])p.StationLevels.Clone(),
                 skills = (int[])p.SkillXp.Clone(),
                 body = p.Body.ToText(),
@@ -266,6 +268,7 @@ namespace Dollcov.Core.Profile
             }
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
+            p.WorldHour = DayClock.Wrap(s.worldHour);
             if (s.kit != null)
                 foreach (var k in s.kit)
                 {

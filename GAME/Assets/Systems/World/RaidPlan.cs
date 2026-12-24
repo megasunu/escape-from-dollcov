@@ -25,7 +25,21 @@ namespace Dollcov.Game
             items.SetParent(t, false);
             foreach (var i in plan.Items) BuildPlanItem(items, i);
             foreach (var p in plan.Trees()) BuildTree(V(p));
-            if (IsNight) foreach (var p in plan.NightLamps) BuildNightLamp(V(p));
+            foreach (var p in plan.NightLamps) AddRoomLamp(V(p) + Vector3.up * 2.9f, 10f);
+            // 설계도에 전등을 적지 않은 건물은 셋 가운데 둘쯤에 불이 들어온다 (어느 건물인지는 늘 같다)
+            var lit = new System.Random(plan.LookSeed + 77);
+            foreach (var b in plan.Buildings)
+            {
+                bool on = lit.NextDouble() < 0.65;
+                if (!on || plan.NightLamps.Exists(q => q.X > b.X0 && q.X < b.X1 && q.Z > b.Z0 && q.Z < b.Z1)) continue;
+                float w = b.X1 - b.X0, d = b.Z1 - b.Z0, y = Mathf.Min(b.Height - 0.4f, 3.4f);
+                var c = new Vector3((b.X0 + b.X1) * 0.5f, y, (b.Z0 + b.Z1) * 0.5f);
+                // 긴 건물은 양쪽에 하나씩
+                if (Mathf.Max(w, d) < 24f) { AddRoomLamp(c, Mathf.Clamp(Mathf.Max(w, d) * 0.7f, 8f, 14f)); continue; }
+                var off = w > d ? new Vector3(w * 0.25f, 0, 0) : new Vector3(0, 0, d * 0.25f);
+                AddRoomLamp(c - off, 13f);
+                AddRoomLamp(c + off, 13f);
+            }
             m_Rng = raidRng;
 
             foreach (var c in plan.Crates)
@@ -206,17 +220,7 @@ namespace Dollcov.Game
         }
 
         /// <summary>밤 지도의 실내 전등.</summary>
-        void BuildNightLamp(Vector3 p)
-        {
-            var go = new GameObject("전등");
-            go.transform.SetParent(transform, false);
-            go.transform.position = p + Vector3.up * 2.9f;
-            var l = go.AddComponent<Light>();
-            l.type = LightType.Point;
-            l.color = new Color(1f, 0.75f, 0.45f);
-            l.range = 10f;
-            l.intensity = 1.2f;
-        }
+        void AddRoomLamp(Vector3 p, float range) => m_RoomLamps.Add(new Vector4(p.x, p.y, p.z, range));
 
         void BuildPlanBuilding(PlanBuilding b)
         {

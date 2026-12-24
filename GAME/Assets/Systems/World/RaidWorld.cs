@@ -59,8 +59,13 @@ namespace Dollcov.Game
 
         public MapDefinition Map { get; private set; }
         public string MapName => Map.Name;
-        /// <summary>어두운 때인지. 지도의 성질이 아니라 출격한 시각의 성질이다 (시간 흐름이 들어가면 그 값을 넘긴다).</summary>
-        public bool IsNight { get; private set; }
+        /// <summary>지금 시각 (0~24). 출격하는 동안 흐른다.</summary>
+        public float Hour { get; private set; } = DayClock.FirstHour;
+        /// <summary>어두운 정도 (0 한낮, 1 한밤).</summary>
+        public float Darkness { get; private set; }
+        /// <summary>어두운 때인지. 지도가 아니라 지금 시각의 성질이라 판 도중에 바뀐다.</summary>
+        public bool IsNight => Darkness > 0.5f;
+        float m_NextSky;
         public float Duration = 20f * 60f;
         /// <summary>지도 화면에 그릴 건물·구역 사각형 (x, z 평면).</summary>
         public readonly List<Rect> MapRects = new List<Rect>();
@@ -96,13 +101,14 @@ namespace Dollcov.Game
         int m_ValueIn;
         int m_LastBeep;
 
-        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam, bool night = false)
+        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam, float hour)
         {
             var go = new GameObject("전장");
             var w = go.AddComponent<RaidWorld>();
             Current = w;
             w.Map = map;
-            w.IsNight = night;
+            w.Hour = DayClock.Wrap(hour);
+            w.Darkness = DayClock.Darkness(hour);
             HalfSize = map.Plan != null ? map.Plan.Half : 75f;
             w.m_Rng = new System.Random(seed);
             // 고정 지도는 겉모습도 늘 같게 한다
@@ -144,7 +150,7 @@ namespace Dollcov.Game
         void Generate(PlayerProfile profile, TopDownCamera cam)
         {
             var t = transform;
-            m_Look = GroundLook.For(Map, IsNight);
+            m_Look = GroundLook.For(Map);
             m_Kit = new PropKit(t) { SmallCaster = 0.4f };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
@@ -191,6 +197,7 @@ namespace Dollcov.Game
 
             // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
             m_Zone = LayoutAt(spawn);
+            m_NightSound = IsNight;
             m_Ambience = SfxAmbience.Attach(gameObject, m_Zone, IsNight);
             // 출발점이 길찾기 바닥 위에 있도록 맞춘다. 못 찾으면 더 넓게 찾고, 그래도 없으면 바닥 높이로 올린다
             // (바닥 높이에 딱 붙여 세우면 바닥을 뚫고 떨어지는 일이 있었다)
@@ -646,19 +653,7 @@ namespace Dollcov.Game
                 var kind = roll < 45 ? ContainerKind.Junk : roll < 70 ? ContainerKind.Medical : roll < 93 ? ContainerKind.Weapons : ContainerKind.Safe;
                 LootContainer.CreateCrate(root, p, R(0, 360), kind, m_Rng, Map.LootRichness);
             }
-            if (IsNight)
-            {
-                var lampGo = new GameObject("전등");
-                lampGo.transform.SetParent(root, false);
-                lampGo.transform.position = center + Vector3.up * (h - 0.4f);
-                var lamp = lampGo.AddComponent<Light>();
-                lamp.type = LightType.Point;
-                lamp.color = new Color(1f, 0.75f, 0.45f);
-                lamp.range = Mathf.Max(w, d) * 0.6f;
-                lamp.intensity = Chance(0.5f) ? 1.2f : 0f;
-                // 꺼진 전등은 화소 조명 자리를 차지하지 않게 끈다
-                lamp.enabled = lamp.intensity > 0f;
-            }
+            if (Chance(0.5f)) AddRoomLamp(center + Vector3.up * (h - 0.4f), Mathf.Max(w, d) * 0.6f);
 
             m_EnemySpots.Add(center + new Vector3(R(-w / 4, w / 4), 0, R(-d / 4, d / 4)));
             m_EnemySpots.Add(center + new Vector3(w / 2 + 3f, 0, R(-d / 2, d / 2)));
@@ -943,7 +938,7 @@ namespace Dollcov.Game
         {
             public Color Grass, Asphalt, Dirt, Concrete, Pier;
 
-            public static GroundLook For(MapDefinition map, bool night)
+            public static GroundLook For(MapDefinition map)
             {
                 // 공장지대 (맑은 낮): 여름 풀밭, 회색 아스팔트
                 var k = new GroundLook
@@ -951,12 +946,7 @@ namespace Dollcov.Game
                     Grass = new Color(0.34f, 0.39f, 0.27f), Asphalt = new Color(0.25f, 0.25f, 0.27f), Dirt = new Color(0.45f, 0.37f, 0.27f),
                     Concrete = new Color(0.55f, 0.54f, 0.5f), Pier = new Color(0.47f, 0.47f, 0.46f),
                 };
-                if (night)
-                {
-                    // 밤 공장: 빛바랜 풀, 차가운 콘크리트 (달빛 아래 푸르게 보이도록)
-                    k.Grass = new Color(0.3f, 0.36f, 0.29f); k.Asphalt = new Color(0.23f, 0.24f, 0.27f); k.Concrete = new Color(0.5f, 0.51f, 0.52f);
-                }
-                else if (map.Layout == MapLayout.Residential)
+                if (map.Layout == MapLayout.Residential)
                 {
                     // 주택가: 손질된 잔디, 따뜻한 담장
                     k.Grass = new Color(0.36f, 0.42f, 0.25f); k.Concrete = new Color(0.6f, 0.56f, 0.5f);
@@ -1234,6 +1224,7 @@ namespace Dollcov.Game
         }
 
         MapLayout m_Zone;
+        bool m_NightSound;
         SfxAmbience m_Ambience;
 
         /// <summary>그 자리의 구역 겉모습 (구역이 없는 지도는 지도의 Layout).</summary>
@@ -1242,14 +1233,37 @@ namespace Dollcov.Game
         /// <summary>주인공이 선 구역에 맞춰 배경 소리와 맨땅의 발소리를 바꾼다.</summary>
         void FollowZone()
         {
-            if (Map.Plan == null) return;
             var p = Player.transform.position;
-            Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
+            if (Map.Plan != null) Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
             var zone = LayoutAt(p);
-            if (zone == m_Zone) return;
+            if (zone == m_Zone && m_NightSound == IsNight) return;
             m_Zone = zone;
+            m_NightSound = IsNight;
             if (m_Ambience != null) m_Ambience.FadeOut();
             m_Ambience = SfxAmbience.Attach(gameObject, zone, IsNight);
+        }
+
+        // ── 시간 ────────────────────────────────
+
+        /// <summary>시간을 흘려보내고 해·하늘·안개를 맞춘다. 한 번에 바뀌는 양이 아주 작아 1초에 네 번이면 매끄럽다.</summary>
+        void PassTime(float dt)
+        {
+            Hour = DayClock.Advance(Hour, dt);
+            if (Time.time < m_NextSky) return;
+            m_NextSky = Time.time + 0.25f;
+            bool was = IsNight;
+            Darkness = DayClock.Darkness(Hour);
+            SceneLighting.SetHour(Hour);
+            if (was == IsNight || Player.IsDead) return;
+            if (IsNight) Notice.Show("날이 어두워졌습니다 — 적의 눈이 어두워지지만 손전등 불빛은 잘 보입니다 (손전등 " + GameInput.KeyName(GameInput.Key(GameInput.Action.Flashlight)) + ")", new Color(0.65f, 0.75f, 1f), 7f);
+            else Notice.Show("날이 밝았습니다 — 멀리서도 적의 눈에 띕니다", new Color(1f, 0.85f, 0.55f), 6f);
+        }
+
+        /// <summary>개발용 (화면 찍기 도구): 시각을 바로 바꾼다.</summary>
+        public void TestHour(float hour)
+        {
+            Hour = DayClock.Wrap(hour);
+            m_NextSky = 0f;
         }
 
         // ── 진행 관리 ────────────────────────────
@@ -1264,6 +1278,8 @@ namespace Dollcov.Game
                 End(false, "시간 초과 — 실종 처리");
                 return;
             }
+
+            PassTime(dt);
 
             if (Player.IsDead)
             {

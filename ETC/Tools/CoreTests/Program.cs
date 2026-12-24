@@ -73,6 +73,7 @@ static class Program
         AccuracyHeatTests();
         AmmoKindTests();
         PlanTests();
+        DayClockTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1225,6 +1226,45 @@ static class Program
     }
 
     /// <summary>고정 지도 설계도: 겹친 물건, 막힌 길, 출발 자리마다 열리는 탈출구와 적 자리를 검사한다.</summary>
+    static void DayClockTests()
+    {
+        Check(DayClock.Darkness(12f) == 0f && DayClock.Darkness(0f) == 1f && DayClock.Darkness(23.9f) == 1f, "한낮은 밝고 한밤은 어두움");
+        Check(!DayClock.IsNight(DayClock.FirstHour), "첫 출격은 낮");
+        // 한 바퀴를 촘촘히 돌며 밝기·노을이 튀지 않고 낮밤이 꼭 두 번 바뀌는지
+        int flips = 0;
+        bool smooth = true, inRange = true, sky = true;
+        for (int i = 0; i < 2400; i++)
+        {
+            float a = i / 100f, b = (i + 1) / 100f;
+            if (DayClock.IsNight(a) != DayClock.IsNight(b)) flips++;
+            if (Math.Abs(DayClock.Darkness(a) - DayClock.Darkness(b)) > 0.01f || Math.Abs(DayClock.Glow(a) - DayClock.Glow(b)) > 0.02f) smooth = false;
+            if (DayClock.Darkness(a) < 0f || DayClock.Darkness(a) > 1f || DayClock.Glow(a) < 0f || DayClock.Glow(a) > 1f) inRange = false;
+            float p = DayClock.SkyPath(a);
+            if (p < 0f || p > 1f) inRange = false;
+            // 해와 달이 자리를 바꿀 때는 둘 다 빛이 거의 없어야 한다
+            if (Math.Abs(p - DayClock.SkyPath(b)) > 0.5f && Math.Abs(DayClock.Darkness(b) - 0.5f) > 0.02f) sky = false;
+        }
+        Check(flips == 2 && smooth && inRange && sky, $"하루의 흐름 (바뀜 {flips}번, 매끄러움 {smooth}, 범위 {inRange}, 해달 교대 {sky})");
+        Check(Math.Abs(DayClock.Advance(20f, DayClock.SecondsPerDay / 4f) - 2f) < 0.001f, "자정을 넘겨 흐름");
+        float h = 9f;
+        for (int i = 0; i < 36000; i++) h = DayClock.Advance(h, 0.1f);
+        Check(Math.Abs(h - 9f) < 0.1f, "잘게 나눠 흘려도 하루에 한 바퀴 " + h);
+        foreach (float at in new[] { 0f, 5f, 9f, 19f, 23f })
+        {
+            float s = DayClock.SecondsToChange(at);
+            Check(DayClock.IsNight(DayClock.Advance(at, s - 20f)) == DayClock.IsNight(at) && DayClock.IsNight(DayClock.Advance(at, s + 20f)) != DayClock.IsNight(at), "낮밤이 바뀔 때까지 남은 시간 " + at);
+        }
+        foreach (var m in MapDatabase.All)
+            for (float at = 0f; at < 24f; at += 1f)
+                Check(DayClock.SecondsToChange(at) < m.DurationMinutes * 60f, m.Name + " 한 판 안에 낮밤이 바뀜 " + at);
+        Check(DayClock.Wrap(-1f) == 23f && DayClock.Wrap(24f) == 0f && DayClock.Wrap(float.NaN) == DayClock.FirstHour, "시각 바로잡기");
+        Check(DayClock.Text(20.75f) == "20:40 밤" && DayClock.Text(9f) == "09:00 아침", "시각 글 " + DayClock.Text(20.75f) + ", " + DayClock.Text(9f));
+        var pr = PlayerProfile.CreateNew();
+        pr.WorldHour = 21.5f;
+        Check(ProfileSerializer.FromSave(ProfileSerializer.ToSave(pr)).WorldHour == 21.5f, "시각 저장");
+        Check(ProfileSerializer.FromSave(new ProfileSave()).WorldHour == DayClock.FirstHour, "시각이 없는 예전 저장은 아침");
+    }
+
     static void PlanTests()
     {
         // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다

@@ -593,6 +593,8 @@ namespace Dollcov.Game
             float pw = Mathf.Min(W - 60, 300f * maps.Count + 40f);
             var r = new Rect(W / 2 - pw / 2, H / 2 - 270, pw, 540);
             UiStyle.PanelBox(r, "출격할 지역을 고르세요");
+            float left0 = DayClock.SecondsToChange(P.WorldHour);
+            GUI.Label(new Rect(r.xMax - 520, r.y + 4, 500, 26), $"<color=#fd8>현지 시각 {DayClock.Text(P.WorldHour)}</color>  <color=#aaa>출격 약 {Mathf.Max(1, Mathf.RoundToInt(left0 / 60f))}분 뒤 {(DayClock.IsNight(P.WorldHour) ? "해가 뜹니다" : "해가 집니다")}</color>", UiStyle.Small);
             float cw = (r.width - 40 - 20 * (maps.Count - 1)) / maps.Count;
             for (int i = 0; i < maps.Count; i++)
             {

@@ -14,9 +14,9 @@ namespace Dollcov.Game
         static float s_ShadowRange = 45f;
         static Light s_Sun;
         /// <summary>
-        /// 해(달) 그림자를 켜는 가장 낮은 화질 단계. 은신처 방·시작 화면과 밤 지도는 높음(2)에서만 켠다
+        /// 해(달) 그림자를 켜는 가장 낮은 화질 단계. 은신처 방·시작 화면과 밤은 높음(2)에서만 켠다
         /// (방은 바닥 등 그림자, 밤은 손전등 그림자가 있다). 브라우저판에서 해 그림자는 장면 깊이를 한 번 더 그려
-        /// 그림자를 모으므로, 은신처에서는 그것만으로 프레임 시간이 두 배 넘게, 밤 지도 보통에서는 약 40% 늘었다.
+        /// 그림자를 모으므로, 은신처에서는 그것만으로 프레임 시간이 두 배 넘게, 밤 보통에서는 약 40% 늘었다.
         /// </summary>
         static int s_SunShadowFrom;
 
@@ -136,22 +136,96 @@ namespace Dollcov.Game
             cam.backgroundColor = k.Background;
         }
 
-        /// <summary>출격 지역 조명. 지도마다 시간대·날씨가 다르다.</summary>
-        public static void Raid(MapDefinition map, Light sun, Camera cam, bool night = false)
+        static Look s_Day;
+        static Camera s_Cam;
+        static float s_FogStart, s_FogEnd, s_FogClear = 1f;
+        static bool s_Night;
+
+        /// <summary>안개를 이 배수만큼 멀리 물린다 (배율 조준경). 시간이 흘러 안개가 바뀌어도 함께 지켜진다.</summary>
+        public static float FogClear
         {
-            Look k;
+            get => s_FogClear;
+            set
+            {
+                if (Mathf.Approximately(s_FogClear, value)) return;
+                s_FogClear = value;
+                ApplyFog();
+            }
+        }
+
+        static void ApplyFog()
+        {
+            if (s_Cam == null) return;
+            RenderSettings.fogStartDistance = s_FogStart * s_FogClear;
+            RenderSettings.fogEndDistance = s_FogEnd * s_FogClear;
+            // 안개가 다 덮는 거리 너머는 그리지 않는다 (큰 지도에서 보이지 않는 물체를 거른다)
+            s_Cam.farClipPlane = s_FogEnd * s_FogClear + 40f;
+        }
+
+        /// <summary>출격 지역 조명을 그 시각으로 맞춘다. 흐르는 시간은 <see cref="SetHour"/> 가 이어 간다.</summary>
+        public static void Raid(MapDefinition map, Light sun, Camera cam, float hour)
+        {
+            s_Day = DayLook(map);
+            s_Cam = cam;
+            s_FogClear = 1f;
+            Apply(s_Day, sun, cam);
+            s_Night = DayClock.IsNight(hour);
+            // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
+            SetShadowRange(45f, s_Night ? 2 : 0);
+            SetHour(hour);
+        }
+
+        // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다). 바닥·벽 무늬가 읽힐 만큼은 달빛과 주변광을 둔다
+        static readonly Color s_MoonLight = new Color(0.6f, 0.7f, 1f), s_NightFog = new Color(0.05f, 0.065f, 0.1f);
+        static readonly Color s_NightSky = new Color(0.2f, 0.22f, 0.32f), s_NightEquator = new Color(0.15f, 0.165f, 0.23f), s_NightGround = new Color(0.07f, 0.07f, 0.095f);
+
+        /// <summary>
+        /// 시각에 따라 해·달의 자리와 빛, 하늘빛, 안개를 바꾼다. 한낮은 지도마다 정한 모습 그대로이고,
+        /// 해가 낮아질수록 노을빛이 섞이며, 어두워지면 모든 지도가 같은 달밤으로 모인다.
+        /// 해와 달은 등 하나를 나눠 쓴다: 바뀌는 순간에는 둘 다 빛이 없어 그림자가 튀지 않는다.
+        /// </summary>
+        public static void SetHour(float hour)
+        {
+            if (s_Sun == null || s_Cam == null) return;
+            float dark = DayClock.Darkness(hour), glow = DayClock.Glow(hour), path = DayClock.SkyPath(hour);
+            bool night = DayClock.IsNight(hour);
+            if (night != s_Night)
+            {
+                s_Night = night;
+                SetShadowRange(s_ShadowRange, night ? 2 : 0);
+            }
+            float high = Mathf.Sin(path * Mathf.PI), yaw = Mathf.Lerp(-100f, 100f, path);
             if (night)
             {
-                // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다). 바닥·벽 무늬가 읽힐 만큼은 달빛과 주변광을 둔다
-                var fog = new Color(0.05f, 0.065f, 0.1f);
-                k = new Look
-                {
-                    SunAngle = new Vector3(55f, -120f, 0f), Sun = new Color(0.6f, 0.7f, 1f), SunIntensity = 0.42f, ShadowStrength = 0.6f,
-                    Sky = new Color(0.2f, 0.22f, 0.32f), Equator = new Color(0.15f, 0.165f, 0.23f), Ground = new Color(0.07f, 0.07f, 0.095f),
-                    Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 90f, Background = fog,
-                };
+                s_Sun.transform.rotation = Quaternion.Euler(32f + 26f * high, yaw, 0f);
+                s_Sun.color = s_MoonLight;
+                s_Sun.intensity = 0.42f * (dark * 2f - 1f);
+                s_Sun.shadowStrength = 0.6f;
             }
-            else if (map.Layout == MapLayout.Woods)
+            else
+            {
+                s_Sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(21f, Mathf.Max(58f, s_Day.SunAngle.x), high), yaw, 0f);
+                s_Sun.color = Color.Lerp(s_Day.Sun, new Color(1f, 0.6f, 0.34f), glow * 0.85f);
+                s_Sun.intensity = s_Day.SunIntensity * (1f - dark * 2f);
+                s_Sun.shadowStrength = s_Day.ShadowStrength;
+            }
+            Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.6f), deep, dark);
+            RenderSettings.ambientSkyColor = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
+            RenderSettings.ambientEquatorColor = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_NightEquator);
+            RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_NightGround);
+            var fog = Mix(s_Day.FogColor, new Color(0.76f, 0.55f, 0.44f), s_NightFog);
+            RenderSettings.fogColor = fog;
+            s_Cam.backgroundColor = fog;
+            s_FogStart = s_Day.FogStart;
+            s_FogEnd = Mathf.Lerp(s_Day.FogEnd, Mathf.Min(s_Day.FogEnd, 90f), dark);
+            ApplyFog();
+        }
+
+        /// <summary>지도마다 다른 한낮의 날씨.</summary>
+        static Look DayLook(MapDefinition map)
+        {
+            Look k;
+            if (map.Layout == MapLayout.Woods)
             {
                 // 안개 낀 숲: 흐린 빛, 짙은 초록빛 안개
                 var fog = new Color(0.6f, 0.66f, 0.62f);
@@ -228,16 +302,14 @@ namespace Dollcov.Game
                     Fog = true, FogColor = fog, FogStart = 30f, FogEnd = 130f, Background = fog,
                 };
             }
-            Apply(k, sun, cam);
-            // 안개가 다 덮는 거리 너머는 그리지 않는다 (큰 지도에서 보이지 않는 물체를 거른다)
-            cam.farClipPlane = k.FogEnd + 40f;
-            // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
-            SetShadowRange(45f, night ? 2 : 0);
+            return k;
         }
 
         /// <summary>은신처 방과 시작 화면: 따뜻한 등불 같은 해, 부드러운 그림자.</summary>
         public static void Hideout(Light sun, Camera cam)
         {
+            s_Cam = null;   // 출격 시각을 더 따르지 않는다
+            s_FogClear = 1f;
             cam.farClipPlane = 400f;
             Apply(new Look
             {

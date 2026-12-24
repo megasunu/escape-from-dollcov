@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 밤 지도의 가로등 불빛. 모든 가로등 밑에 빛 웅덩이(바닥에 깐 둥근 빛)와 등 둘레 빛무리를
+    /// 어두워지면 켜지는 가로등과 건물 안 전등. 모든 가로등 밑에 빛 웅덩이(바닥에 깐 둥근 빛)와 등 둘레 빛무리를
     /// 그물 하나로 합쳐 한 번에 그리고, 진짜 점 조명은 주인공 가까운 몇 개에만 켠다
-    /// (점 조명은 닿는 물체를 다시 그려야 해서 브라우저판에서 비싸다).
+    /// (점 조명은 닿는 물체를 다시 그려야 해서 브라우저판에서 비싸다). 낮에는 아무것도 그리지 않는다.
     /// </summary>
     public class StreetLights : MonoBehaviour
     {
@@ -22,13 +22,22 @@ namespace Dollcov.Game
         static Shader s_Shader;
         static bool s_Tried;
 
-        /// <summary>가로등 머리(전구) 자리 목록으로 만든다. 셰이더가 없으면 점 조명만 쓴다.</summary>
-        public static StreetLights Create(Transform parent, List<Vector3> heads)
+        /// <summary>건물 안 전등: 자리와 닿는 거리(w).</summary>
+        readonly List<Vector4> m_Rooms = new List<Vector4>();
+        Light[] m_RoomLights;
+        MeshRenderer m_Renderer;
+        /// <summary>불빛 세기 (0 꺼짐, 1 한밤).</summary>
+        float m_Level = -1f;
+        const float PoolMul = 1.5f, PoolAdd = 0.09f, HaloAdd = 0.9f, HeadLight = 1.3f, RoomLight = 1.2f;
+
+        /// <summary>가로등 머리(전구)와 건물 안 전등 자리 목록으로 만든다. 셰이더가 없으면 점 조명만 쓴다.</summary>
+        public static StreetLights Create(Transform parent, List<Vector3> heads, List<Vector4> rooms)
         {
             var go = new GameObject("가로등 불빛");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<StreetLights>();
             s.m_Heads.AddRange(heads);
+            s.m_Rooms.AddRange(rooms);
             s.BuildMesh();
             s.MakeLights();
             return s;
@@ -64,14 +73,15 @@ namespace Dollcov.Game
             m_Mesh.RecalculateBounds();
 
             m_PoolMat = new Material(s_Shader) { name = "빛 웅덩이" };
-            m_PoolMat.SetFloat("_Mul", 1.5f);
-            m_PoolMat.SetFloat("_Add", 0.09f);
+            m_PoolMat.SetFloat("_Mul", PoolMul);
+            m_PoolMat.SetFloat("_Add", PoolAdd);
             m_HaloMat = new Material(s_Shader) { name = "등 빛무리" };
             m_HaloMat.SetFloat("_Mul", 0f);
-            m_HaloMat.SetFloat("_Add", 0.9f);
+            m_HaloMat.SetFloat("_Add", HaloAdd);
             var mf = gameObject.AddComponent<MeshFilter>();
             mf.sharedMesh = m_Mesh;
-            var mr = gameObject.AddComponent<MeshRenderer>();
+            var mr = m_Renderer = gameObject.AddComponent<MeshRenderer>();
+            mr.enabled = false;
             mr.sharedMaterials = new[] { m_PoolMat, m_HaloMat };
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
@@ -99,32 +109,62 @@ namespace Dollcov.Game
             int n = GameSettings.Graphics == 0 ? 0 : GameSettings.Graphics == 1 ? 2 : 3;
             if (s_Shader == null) n = Mathf.Max(n, 2); // 웅덩이를 못 그리면 점 조명이라도
             m_Lights = new Light[n];
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < n; i++) m_Lights[i] = MakeLight("가로등 조명", Warm);
+            // 건물 안 전등은 지붕 아래라 둘이면 주인공이 있는 건물과 옆 건물이 밝다
+            m_RoomLights = new Light[GameSettings.Graphics == 0 ? 1 : 2];
+            for (int i = 0; i < m_RoomLights.Length; i++) m_RoomLights[i] = MakeLight("전등", new Color(1f, 0.75f, 0.45f));
+        }
+
+        Light MakeLight(string name, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.range = 9f;
+            l.intensity = 0f;
+            l.shadows = LightShadows.None;
+            // 화소 조명 자리가 모자라 정점 조명으로 밀리면 넓은 도로 그물 전체가 네모나게 밝아진다. 개수가 적으니 늘 화소 단위로
+            l.renderMode = LightRenderMode.ForcePixel;
+            l.enabled = false;
+            return l;
+        }
+
+        /// <summary>해 질 녘에 서서히 켜지고 동틀 녘에 서서히 꺼진다.</summary>
+        void SetLevel(float level)
+        {
+            if (Mathf.Abs(level - m_Level) < 0.004f && (level > 0f || m_Level == 0f)) return;
+            m_Level = level;
+            if (m_Renderer != null) m_Renderer.enabled = level > 0f;
+            if (m_PoolMat != null)
             {
-                var go = new GameObject("가로등 조명");
-                go.transform.SetParent(transform, false);
-                var l = go.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = Warm;
-                l.range = 9f;
-                l.intensity = 1.3f;
-                l.shadows = LightShadows.None;
-                // 화소 조명 자리가 모자라 정점 조명으로 밀리면 넓은 도로 그물 전체가 네모나게 밝아진다. 개수가 적으니 늘 화소 단위로
-                l.renderMode = LightRenderMode.ForcePixel;
-                l.enabled = false;
-                m_Lights[i] = l;
+                m_PoolMat.SetFloat("_Mul", PoolMul * level);
+                m_PoolMat.SetFloat("_Add", PoolAdd * level);
+                m_HaloMat.SetFloat("_Add", HaloAdd * level);
             }
+            foreach (var l in m_Lights) l.intensity = HeadLight * level;
+            foreach (var l in m_RoomLights) l.intensity = RoomLight * level;
         }
 
         readonly List<int> m_Near = new List<int>();
 
         void Update()
         {
-            if (m_Lights == null || m_Lights.Length == 0 || Time.time < m_NextCheck) return;
+            if (m_Lights == null || Time.time < m_NextCheck) return;
             m_NextCheck = Time.time + CheckEvery;
             var world = RaidWorld.Current;
             var player = world != null ? world.Player : null;
             if (player == null) return;
+            // 하늘이 꽤 어두워진 뒤에 켜지기 시작한다
+            SetLevel(Mathf.Clamp01((world.Darkness - 0.25f) / 0.6f));
+            if (m_Level <= 0f)
+            {
+                foreach (var l in m_Lights) l.enabled = false;
+                foreach (var l in m_RoomLights) l.enabled = false;
+                return;
+            }
+            LightRooms(player.transform.position);
             // 주인공에게 가까운 등부터 (멀리 있는 등은 빛 웅덩이로 충분하다)
             Vector3 me = player.transform.position;
             m_Near.Clear();
@@ -144,6 +184,29 @@ namespace Dollcov.Game
                     l.enabled = true;
                 }
                 else l.enabled = false;
+            }
+        }
+
+        /// <summary>가까운 건물 안 전등부터 켠다.</summary>
+        void LightRooms(Vector3 me)
+        {
+            int taken = -1;
+            for (int k = 0; k < m_RoomLights.Length; k++)
+            {
+                int best = -1;
+                float bestD = 34f * 34f;
+                for (int i = 0; i < m_Rooms.Count; i++)
+                {
+                    if (i == taken) continue;
+                    float dx = m_Rooms[i].x - me.x, dz = m_Rooms[i].z - me.z, d = dx * dx + dz * dz;
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+                var l = m_RoomLights[k];
+                l.enabled = best >= 0;
+                if (best < 0) continue;
+                l.transform.position = m_Rooms[best];
+                l.range = m_Rooms[best].w;
+                taken = best;
             }
         }
 

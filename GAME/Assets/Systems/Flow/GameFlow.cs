@@ -88,6 +88,7 @@ namespace Dollcov.Game
             // 출격 중에 게임을 끄면 그 판은 실종 처리 (편집기에서 재생을 멈출 때는 제외)
             if (!Application.isEditor && m_World != null && !m_World.HasEnded)
             {
+                Profile.WorldHour = DayClock.AfterRaid(m_World.Hour);
                 if (m_Held == null) Profile.Loadout.LoseOnDeath();
                 Profile.Stats.Raids++;
                 Profile.Stats.Deaths++;
@@ -233,6 +234,13 @@ namespace Dollcov.Game
         public void TestGraphics(string level)
         {
             if (int.TryParse(level, out int g)) GameSettings.SetGraphics(g, GameSettings.VSync);
+        }
+
+        /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
+        public void TestHour(string hour)
+        {
+            if (RaidWorld.Current != null && float.TryParse(hour, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float h))
+                RaidWorld.Current.TestHour(h);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 주인공을 지역 좌표 "x,z" 로 옮긴다 (밤 가로등 같은 자리를 찍으려고).</summary>
@@ -538,7 +546,7 @@ namespace Dollcov.Game
             m_HideoutRoot = null;
             Notice.Clear();
 
-            SceneLighting.Raid(map, m_Sun, m_Cam);
+            SceneLighting.Raid(map, m_Sun, m_Cam, Profile.WorldHour);
             if (asOperator)
             {
                 // 원래 장비가 그대로인 상태로 대기 시간만 먼저 저장한다 (도중에 꺼져도 장비는 안전)
@@ -560,7 +568,7 @@ namespace Dollcov.Game
             int seed = Random.Range(int.MinValue, int.MaxValue);
             Sfx.StopWorld();
             Sfx.Play2D(Sfx.Deploy);
-            m_World = RaidWorld.Build(seed, map, Profile, m_TopDown);
+            m_World = RaidWorld.Build(seed, map, Profile, m_TopDown, Profile.WorldHour);
             if (m_World.IsNight) m_World.Player.SetFlashlight(true);
             m_World.Ended += OnRaidEnded;
             m_Hud = gameObject.AddComponent<RaidHud>();
@@ -572,6 +580,7 @@ namespace Dollcov.Game
 
         void OnRaidEnded(RaidOutcome o)
         {
+            if (m_World != null) Profile.WorldHour = DayClock.AfterRaid(m_World.Hour);
             // 경험치: 처치 + 생존 보너스 + 가치 보너스, 훈련실 배율
             long xp = o.KillXp;
             if (o.Survived) xp += (m_Held != null ? 200 : 400) + System.Math.Max(0, o.ValueOut - o.ValueIn) / 200;

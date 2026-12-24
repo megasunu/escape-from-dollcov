@@ -782,7 +782,7 @@ namespace Dollcov.Game
                 if (pc.IsSprinting) errDeg *= 1.4f;
                 if (pc.IsCrouching) errDeg *= 1.15f;
             }
-            if (RaidWorld.Current != null && RaidWorld.Current.IsNight) errDeg *= 1.3f;
+            if (RaidWorld.Current != null) errDeg *= Mathf.Lerp(1f, 1.3f, RaidWorld.Current.Darkness);
             if (Dazzled) errDeg *= 2.2f; // 전술 손전등에 눈이 부심
             float errMeters = Mathf.Tan(errDeg * Mathf.Deg2Rad) * dist;
             aim += Random.insideUnitSphere * errMeters;

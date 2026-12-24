@@ -138,6 +138,8 @@ namespace Dollcov.Game
         readonly List<Vector3> m_Props = new List<Vector3>();
         /// <summary>가로등 전구 자리 (밤 지도의 불빛용).</summary>
         readonly List<Vector3> m_LampHeads = new List<Vector3>();
+        /// <summary>어두워지면 켜지는 건물 안 전등 (자리, 닿는 거리).</summary>
+        readonly List<Vector4> m_RoomLamps = new List<Vector4>();
 
         // 겉모습 전용 난수 (지도 배치 난수와 따로)
         float D(float a, float b) => a + (float)m_Deco.NextDouble() * (b - a);
@@ -158,7 +160,6 @@ namespace Dollcov.Game
 
         Color[] LeafColors(MapLayout layout)
         {
-            if (IsNight) return new[] { new Color(0.2f, 0.32f, 0.2f), new Color(0.24f, 0.34f, 0.22f), new Color(0.18f, 0.3f, 0.22f) };
             switch (layout)
             {
                 case MapLayout.Residential:
@@ -205,7 +206,7 @@ namespace Dollcov.Game
 
             if (conifer)
             {
-                var green = Vary(IsNight ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
+                var green = Vary(PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
                 float H = s * D(1.7f, 2.2f);
                 float trunkH = H * 0.4f;
                 m_Kit.Cyl(p + Vector3.up * trunkH * 0.5f, Quaternion.identity, trunkH, 0.2f, 0.12f, 7, bark, Surf.Bark);
@@ -320,7 +321,7 @@ namespace Dollcov.Game
             var crown = new SurfMesh();
             if (conifer)
             {
-                var green = Vary(IsNight ? new Color(0.15f, 0.26f, 0.2f) : PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
+                var green = Vary(PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
                 float H = s * D(1.7f, 2.2f);
                 int tiers = DI(3, 5);
                 for (int i = 0; i < tiers; i++)
@@ -459,7 +460,7 @@ namespace Dollcov.Game
             var arm = f.R * Quaternion.Euler(80, 0, 0);
             m_Kit.Cyl(f.W(0, 6.55f, 0.7f), arm, 1.45f, 0.045f, 0.04f, 6, pole, Surf.Metal, 0.5f);
             m_Kit.Box(f.W(0, 6.62f, 1.45f), new Vector3(0.34f, 0.14f, 0.7f), f.R, pole * 0.8f, Surf.Metal, 0.4f);
-            var glow = IsNight ? new Color(1f, 0.92f, 0.7f) : new Color(0.85f, 0.85f, 0.8f);
+            var glow = new Color(0.88f, 0.86f, 0.78f);
             m_Kit.Box(f.W(0, 6.54f, 1.45f), new Vector3(0.26f, 0.04f, 0.56f), f.R, glow, Surf.Metal, 0f);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
             m_LampHeads.Add(f.W(0, 6.5f, 1.45f));
@@ -989,7 +990,7 @@ namespace Dollcov.Game
             PlaceMeadow();
             PlaceTufts();
             m_Kit.Bake(m_Meshes);
-            if (IsNight && m_LampHeads.Count > 0) StreetLights.Create(transform, m_LampHeads);
+            StreetLights.Create(transform, m_LampHeads, m_RoomLamps);
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>

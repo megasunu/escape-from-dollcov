@@ -97,13 +97,13 @@ namespace Dollcov.Game
         public override Vector3 EyePosition => transform.position + Vector3.up * 1.47f * BodyScale;
         public override Vector3 ChestPosition => transform.position + Vector3.up * 1.1f * BodyScale;
 
-        /// <summary>적에게 보이는 정도: 웅크리면 덜 보이고, 밤에는 손전등을 켜면 잘 보인다.</summary>
+        /// <summary>적에게 보이는 정도: 웅크리면 덜 보이고, 어두울수록 덜 보이지만 손전등을 켜면 잘 보인다.</summary>
         public override float Visibility
         {
             get
             {
                 float v = IsCrouching ? 0.7f : 1f;
-                if (RaidWorld.Current != null && RaidWorld.Current.IsNight) v *= FlashlightOn ? 0.95f : 0.55f;
+                if (RaidWorld.Current != null) v *= Mathf.Lerp(1f, FlashlightOn ? 0.95f : 0.55f, RaidWorld.Current.Darkness);
                 // 레이저 빛, 켠 전술 손전등은 눈에 더 띈다
                 var w = CurrentGun?.Stats;
                 if (w != null)

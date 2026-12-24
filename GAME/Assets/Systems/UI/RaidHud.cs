@@ -1,3 +1,4 @@
+using Dollcov.Core.Progress;
 using System.Collections.Generic;
 using Dollcov.Core.Health;
 using Dollcov.Core.Items;
@@ -356,6 +357,9 @@ namespace Dollcov.Game
             var col = t < 120 ? UiStyle.Bad : Color.white;
             UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 6, 200, 32), m_TimeText.Same(m * 60 + s) ? m_TimeText.Text : m_TimeText.Set($"{m:00}:{s:00}"), UiStyle.Large, col);
             GUI.Label(new Rect(r.x + 120, r.y + 10, 260, 26), World.MapName, UiStyle.Small);
+            int now = DayClock.Minutes(World.Hour);
+            GUI.Label(new Rect(r.x + 236, r.y + 42, 136, 24), m_ClockText.Same(now) ? m_ClockText.Text
+                : m_ClockText.Set($"<color={(World.IsNight ? "#9bf" : "#fd8")}>{DayClock.Text(World.Hour)}</color>"), UiStyle.Small);
             GUI.Label(new Rect(r.x + 14, r.y + 42, 360, 24), m_KillText.Same(Player.Kills) ? m_KillText.Text : m_KillText.Set($"처치 {Player.Kills}   ·   F1 조작법"), UiStyle.Small);
 
             // 탈출 지점 목록
@@ -380,7 +384,7 @@ namespace Dollcov.Game
         static readonly string[] s_Dirs = { "북", "북동", "동", "남동", "남", "남서", "서", "북서" };
 
         // 글 기억 (OnGUI 마다 글을 새로 합치지 않게)
-        readonly TextCache m_TimeText = new TextCache(), m_KillText = new TextCache(), m_PainText = new TextCache(), m_TotalText = new TextCache(),
+        readonly TextCache m_ClockText = new TextCache(), m_TimeText = new TextCache(), m_KillText = new TextCache(), m_PainText = new TextCache(), m_TotalText = new TextCache(),
             m_UseText = new TextCache(), m_ReserveText = new TextCache(), m_AmmoName = new TextCache(), m_JamText = new TextCache(),
             m_StanceText = new TextCache(), m_LeftText = new TextCache(), m_PromptText = new TextCache(),
             m_MeleeText = new TextCache(), m_QuickText = new TextCache();

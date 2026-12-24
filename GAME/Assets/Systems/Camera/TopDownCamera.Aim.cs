@@ -26,7 +26,7 @@ namespace Dollcov.Game
 
         // 바꿔 둔 카메라·안개 값 (끝나면 되돌린다. 다른 곳에서 바꿨으면 건드리지 않는다)
         bool m_Lens;
-        float m_BaseFov, m_BaseNear, m_SetFov, m_BaseFogStart, m_BaseFogEnd, m_SetFogEnd;
+        float m_BaseFov, m_BaseNear, m_SetFov;
 
         /// <summary>정조준 시점으로 들어가는 중이거나 들어가 있다.</summary>
         public bool AimOn => m_AimOn;
@@ -140,8 +140,6 @@ namespace Dollcov.Game
                 m_Lens = true;
                 m_BaseFov = Camera.fieldOfView;
                 m_BaseNear = Camera.nearClipPlane;
-                m_BaseFogStart = RenderSettings.fogStartDistance;
-                m_BaseFogEnd = RenderSettings.fogEndDistance;
             }
             float e = Smooth(m_AimBlend);
             pos = Vector3.Lerp(pos, m_Eye, e);
@@ -150,9 +148,7 @@ namespace Dollcov.Game
             Camera.fieldOfView = m_SetFov = Mathf.Lerp(m_BaseFov, WeaponRules.ZoomedFov(FirstPersonFov, mag), e);
             Camera.nearClipPlane = e > 0.5f ? 0.03f : m_BaseNear;
             // 배율이 높을수록 안개가 물러나 먼 곳이 보인다 (2배 1.2, 4배 1.6, 8배 2.4, 16배 3배)
-            float clear = Mathf.Min(3f, 1f + 0.2f * (mag - 1f));
-            RenderSettings.fogStartDistance = m_BaseFogStart * clear;
-            RenderSettings.fogEndDistance = m_SetFogEnd = m_BaseFogEnd * clear;
+            SceneLighting.FogClear = Mathf.Min(3f, 1f + 0.2f * (mag - 1f));
         }
 
         void RestoreLens()
@@ -164,11 +160,7 @@ namespace Dollcov.Game
                 if (Mathf.Approximately(Camera.fieldOfView, m_SetFov)) Camera.fieldOfView = m_BaseFov;
                 Camera.nearClipPlane = m_BaseNear;
             }
-            if (Mathf.Approximately(RenderSettings.fogEndDistance, m_SetFogEnd))
-            {
-                RenderSettings.fogStartDistance = m_BaseFogStart;
-                RenderSettings.fogEndDistance = m_BaseFogEnd;
-            }
+            SceneLighting.FogClear = 1f;
         }
     }
 }

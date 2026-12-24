@@ -294,6 +294,8 @@ namespace Dollcov.Core.Profile
         public long Experience;
         /// <summary>임시 대원으로 다시 나갈 수 있는 시각 (유닉스 초).</summary>
         public long OperatorReadyAt;
+        /// <summary>출격 지역의 시각 (0~24). 판이 끝난 때에서 이어진다.</summary>
+        public float WorldHour = DayClock.FirstHour;
         public readonly List<QuestState> Quests = new List<QuestState>();
         public readonly int[] StationLevels = new int[HideoutLogic.StationCount];
         /// <summary>동료 인형들의 합류·신뢰도 상태.</summary>
