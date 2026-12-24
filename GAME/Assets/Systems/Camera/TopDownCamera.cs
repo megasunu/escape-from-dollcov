@@ -193,6 +193,9 @@ namespace Dollcov.Game
                 {
                     var ray = new Ray(camPos, dir / len);
                     if (roof.Area.IntersectRay(ray, out float d) && d < len) hide = true;
+                    // 높은 건물 바로 뒤에 서면 머리는 보여도 몸이 지붕에 가린다: 발까지도 본다
+                    Vector3 low = Target.position + Vector3.up * 0.1f - camPos;
+                    if (!hide && roof.Area.IntersectRay(new Ray(camPos, low.normalized), out d) && d < low.magnitude) hide = true;
                 }
                 if (m_Zoom < 0.3f && !roof.Contains(Target.position)) hide = false;
                 roof.SetHidden(hide);
