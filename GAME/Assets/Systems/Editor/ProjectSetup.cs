@@ -65,7 +65,7 @@ namespace Dollcov.EditorTools
             var so = new SerializedObject(settings);
             var list = so.FindProperty("m_AlwaysIncludedShaders");
             if (list == null) return;
-            bool changed = false;
+            bool changed = KeepFog(so);
             foreach (var name in RuntimeShaders)
             {
                 var sh = Shader.Find(name);
@@ -82,8 +82,32 @@ namespace Dollcov.EditorTools
             {
                 so.ApplyModifiedProperties();
                 AssetDatabase.SaveAssets();
-                Debug.Log("[돌코프] 빌드에 넣을 셰이더를 등록했습니다.");
+                Debug.Log("[돌코프] 빌드에 넣을 셰이더와 안개를 등록했습니다.");
             }
+        }
+
+        /// <summary>
+        /// 안개 그리기를 빌드에 남긴다. 안개는 출격할 때 코드로 켜는데 장면에는 꺼져 있어서,
+        /// 그냥 두면 유니티가 안 쓰는 기능으로 보고 셰이더에서 빼 버린다 (SceneLighting 은 거리에 비례하는 안개만 쓴다).
+        /// </summary>
+        static bool KeepFog(SerializedObject so)
+        {
+            bool changed = false;
+            void Set(string name, int value)
+            {
+                var p = so.FindProperty(name);
+                if (p == null) { Debug.LogWarning("[돌코프] 그래픽 설정을 찾지 못함: " + name); return; }
+                bool isBool = p.propertyType == SerializedPropertyType.Boolean;
+                if ((isBool ? (p.boolValue ? 1 : 0) : p.intValue) == value) return;
+                if (isBool) p.boolValue = value != 0;
+                else p.intValue = value;
+                changed = true;
+            }
+            Set("m_FogStripping", 1); // 0 자동, 1 직접 고름
+            Set("m_FogKeepLinear", 1);
+            Set("m_FogKeepExp", 0);
+            Set("m_FogKeepExp2", 0);
+            return changed;
         }
 
         static void EnsurePlayerSettings()

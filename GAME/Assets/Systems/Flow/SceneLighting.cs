@@ -159,7 +159,7 @@ namespace Dollcov.Game
                 {
                     SunAngle = new Vector3(58f, -40f, 0f), Sun = new Color(0.95f, 0.97f, 0.9f), SunIntensity = 0.8f, ShadowStrength = 0.6f,
                     Sky = new Color(0.5f, 0.56f, 0.55f), Equator = new Color(0.42f, 0.46f, 0.43f), Ground = new Color(0.2f, 0.23f, 0.19f),
-                    Fog = true, FogColor = fog, FogStart = 16f, FogEnd = 80f, Background = fog,
+                    Fog = true, FogColor = fog, FogStart = 14f, FogEnd = 66f, Background = fog,
                 };
             }
             else if (map.Layout == MapLayout.Port)

@@ -338,7 +338,9 @@ const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20']];
 const spotSteps = (name, map, spots) => [...NIGHT_STEPS.slice(0, 8), ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
   ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['press', 'm'], ['zoom', -6],
-  ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ['wait', 3500], ['shot', name + '_' + n]])];
+  ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ['wait', 3500], ['shot', name + '_' + n],
+    // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
+    ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];
 
 // 밤 교전 (nightfight): 밤 공장에서 적 무리를 세워 주인공을 쏘게 하고 느린 화면으로 여러 장 찍는다 (길 위 붉은 조각이 무엇인지 보기).
 const NIGHTFIGHT_STEPS = NIGHT_STEPS.slice(0, 15).concat([['zoom', -4], ['wait', 1000], ['slow', 0.25], ['squad', 0.3, 0.3, 3], ['wait', 3000],
