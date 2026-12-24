@@ -324,7 +324,8 @@ namespace Dollcov.Game
                     for (int lv = 0; lv < levels; lv++)
                         Tall(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), w, 2.6f, d, PickD(Map.Layout == MapLayout.Port ? s_PortCargo : s_Cargo), Surf.Metal, "화물 컨테이너");
                     m_Containers.Add(new Vector4(p.x, 0, p.z, i.Yaw));
-                    if (Map.Layout == MapLayout.Port)
+                    // 창고 안의 것은 지도에서 창고 그림과 겹치므로 뺀다
+                    if (Map.Layout == MapLayout.Port && !Map.Plan.Indoors(p.x, p.z, 0f))
                     {
                         bool turned = Mathf.Abs(i.Yaw - 90f) < 1f;
                         float mw = turned ? d : w, md = turned ? w : d;
@@ -340,7 +341,10 @@ namespace Dollcov.Game
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
                 case PlanProp.Screen: BuildScreen(root, f); return;
                 case PlanProp.DollRack: BuildDollRack(root, f); return;
-                case PlanProp.Ship: BuildShip(root, f); return;
+                case PlanProp.Ship:
+                    BuildShip(root, f);
+                    MapRects.Add(new Rect(p.x - w * 0.5f, p.z - d * 0.5f, w, d));
+                    return;
                 case PlanProp.Crane: BuildCrane(root, f); return;
                 case PlanProp.CraneLeg: Placed(p, 0.6f); return; // 모양과 충돌은 크레인이 만든다
                 case PlanProp.Fridge: BuildFridge(root, f); return;
