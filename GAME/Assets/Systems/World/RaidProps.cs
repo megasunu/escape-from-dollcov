@@ -808,12 +808,16 @@ namespace Dollcov.Game
 
         bool OnRoad(Vector3 p, float r)
         {
-            if (Map.Layout == MapLayout.Factory)
+            if (Map.Layout == MapLayout.Factory && Map.Plan == null)
                 foreach (float c in new[] { -23f, 23f })
                     if (Mathf.Abs(p.x - c) < 4f + r || Mathf.Abs(p.z - c) < 4f + r) return true;
             if (Map.Plan != null)
+            {
                 foreach (var road in Map.Plan.Roads)
                     if (road.Contains(p.x, p.z, r)) return true;
+                foreach (var rail in Map.Plan.Rails)
+                    if (rail.Contains(p.x, p.z, r)) return true;
+            }
             if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 2.5f + r || Mathf.Abs(p.z - m_PathZ) < 2.5f + r)) return true;
             return false;
         }
@@ -874,6 +878,7 @@ namespace Dollcov.Game
         /// <summary>길가: 가로등과 전봇대·전선.</summary>
         void PlaceStreet()
         {
+            if (Map.Plan != null) { PlacePlanLamps(Map.Plan); return; }
             switch (Map.Layout)
             {
                 case MapLayout.Factory:
@@ -912,9 +917,6 @@ namespace Dollcov.Game
                             var p = new Vector3(x + D(-1f, 1f), 0, z + D(-1f, 1f));
                             if (Clear(p, 0.6f, Spot.Line)) BuildMastLight(p, D(0, 360));
                         }
-                    break;
-                case MapLayout.Hospital:
-                    if (Map.Plan != null) PlacePlanLamps(Map.Plan);
                     break;
                 case MapLayout.Woods:
                     PoleLine(new Vector3(m_PathX + 3.4f, 0, -70f), Vector3.forward, 140f, 18f);

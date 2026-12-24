@@ -24,6 +24,7 @@ namespace Dollcov.Game
             items.SetParent(t, false);
             foreach (var i in plan.Items) BuildPlanItem(items, i);
             foreach (var p in plan.Trees()) BuildTree(V(p));
+            if (Map.Night) foreach (var p in plan.NightLamps) BuildNightLamp(V(p));
             m_Rng = raidRng;
 
             foreach (var c in plan.Crates)
@@ -75,8 +76,51 @@ namespace Dollcov.Game
                 for (float s = -half + 3f; s < half; s += 7f)
                     lanes.Box(c + new Vector3(alongX ? s : 0, 0.042f, alongX ? 0 : s), alongX ? new Vector3(2.5f, 0.01f, 0.2f) : new Vector3(0.2f, 0.01f, 2.5f), new Color(0.82f, 0.8f, 0.7f));
             }
+            for (int i = 0; i < plan.Rails.Count; i++) BuildRails(plan.Rails[i], 0.006f - i * 0.001f);
             var go = lanes.Bake(transform, "차선", false);
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
+        }
+
+        /// <summary>철로: 자갈 띠 위에 침목과 레일 두 줄 (밟고 지나갈 수 있다).</summary>
+        void BuildRails(PlanRoad r, float y)
+        {
+            float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
+            bool alongX = w > d;
+            var c = new Vector3((r.X0 + r.X1) * 0.5f, 0, (r.Z0 + r.Z1) * 0.5f);
+            var gravel = new Color(0.42f, 0.4f, 0.37f);
+            Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * y, new Vector3(w, 0.02f, d), gravel, false, "자갈"), Surf.Dirt, gravel));
+            MapRoads.Add(new Rect(r.X0, r.Z0, w, d));
+            float half = Mathf.Max(w, d) * 0.5f;
+            var rot = Quaternion.Euler(0, alongX ? 90f : 0f, 0);
+            Vector3 P(float across, float h, float s) => c + rot * new Vector3(across, h, s);
+            m_Kit.Shadow = false;
+            for (float s = -half + 0.5f; s < half; s += 1.3f)
+            {
+                m_Kit.At(P(0, 0, s));
+                m_Kit.Box(P(0, 0.06f, s), new Vector3(2.5f, 0.08f, 0.3f), rot, Vary(new Color(0.32f, 0.25f, 0.2f), 0.12f), Surf.Wood);
+            }
+            // 레일은 칸마다 나눠 그려야 그물이 그 칸 안에 머문다
+            for (float s = -half; s < half; s += 10f)
+            {
+                float len = Mathf.Min(10f, half - s);
+                m_Kit.At(P(0, 0, s + len * 0.5f));
+                foreach (float x in new[] { -0.75f, 0.75f })
+                    m_Kit.Box(P(x, 0.14f, s + len * 0.5f), new Vector3(0.09f, 0.1f, len), rot, new Color(0.45f, 0.36f, 0.3f), Surf.Metal, 0.4f);
+            }
+            m_Kit.Shadow = true;
+        }
+
+        /// <summary>밤 지도의 실내 전등.</summary>
+        void BuildNightLamp(Vector3 p)
+        {
+            var go = new GameObject("전등");
+            go.transform.SetParent(transform, false);
+            go.transform.position = p + Vector3.up * 2.9f;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = new Color(1f, 0.75f, 0.45f);
+            l.range = 10f;
+            l.intensity = 1.2f;
         }
 
         void BuildPlanBuilding(PlanBuilding b)
@@ -134,6 +178,19 @@ namespace Dollcov.Game
                         Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.82f, 0.85f, 0.82f), Band = new Color(0.38f, 0.56f, 0.53f), BandH = 0.9f, Trim = new Color(0.62f, 0.66f, 0.64f), Frame = steel, Windows = 1 },
                         Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.66f, 0.7f, 0.67f),
                     };
+                case PlanLook.Factory:
+                    return new HouseLook
+                    {
+                        // 본 공장: 높은 골함석 벽에 콘크리트 밑단
+                        Wall = new WallStyle { Surf = Surf.Metal, Body = new Color(0.55f, 0.52f, 0.46f), Band = m_Look.Concrete * 0.9f, BandH = 1.1f, Trim = new Color(0.38f, 0.36f, 0.33f), Frame = new Color(0.26f, 0.27f, 0.28f), Windows = 2 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.52f, 0.52f, 0.5f),
+                    };
+                case PlanLook.Office:
+                    return new HouseLook
+                    {
+                        Wall = new WallStyle { Surf = Surf.Plaster, Body = new Color(0.74f, 0.72f, 0.65f), Band = band, Trim = new Color(0.55f, 0.54f, 0.5f), Frame = steel, Windows = 1 },
+                        Roof = flat, FloorSurf = Surf.Concrete, Floor = new Color(0.58f, 0.57f, 0.53f),
+                    };
                 case PlanLook.Metal:
                     return new HouseLook
                     {
@@ -183,6 +240,11 @@ namespace Dollcov.Game
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
                 case PlanProp.Screen: BuildScreen(root, f); return;
                 case PlanProp.DollRack: BuildDollRack(root, f); return;
+                case PlanProp.Press: BuildPress(root, f); return;
+                case PlanProp.Kiln: BuildKiln(root, f); return;
+                case PlanProp.Chimney: BuildChimney(root, f, h); return;
+                case PlanProp.Boxcar: BuildBoxcar(root, f); return;
+                case PlanProp.Forklift: BuildForklift(root, f); Placed(p, 1.5f); return;
                 case PlanProp.Rug: BuildRug(f, w, d); return;
                 case PlanProp.Statue: BuildStatue(root, f); Placed(p, 1.4f); return;
             }
@@ -231,6 +293,19 @@ namespace Dollcov.Game
                 case PlanProp.Grave:
                     m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);
                     m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
+                    break;
+                case PlanProp.Conveyor:
+                    m_Kit.Box(f.W(0, 0.78f, 0), new Vector3(w, 0.14f, d * 0.8f), f.R, new Color(0.16f, 0.17f, 0.18f), Surf.Metal, 0.2f);
+                    foreach (float z in new[] { -d * 0.45f, d * 0.45f }) m_Kit.Box(f.W(0, 0.82f, z), new Vector3(w, 0.2f, 0.09f), f.R, new Color(0.72f, 0.56f, 0.2f), Surf.Metal, 0.5f);
+                    for (float x = -w * 0.5f + 0.3f; x < w * 0.5f; x += 1.8f) m_Kit.Box(f.W(x, 0.36f, 0), new Vector3(0.12f, 0.72f, d * 0.8f), f.R, s_Steel * 0.6f, Surf.Metal, 0.4f);
+                    // 만들다 만 인형 몸통과 머리
+                    for (float x = -w * 0.5f + 0.7f; x < w * 0.5f - 0.3f; x += 1.1f)
+                    {
+                        if (DC(0.35f)) continue;
+                        var skin = new Color(0.9f, 0.8f, 0.74f);
+                        if (DC(0.5f)) m_Kit.Blob(f.W(x, 0.98f, D(-0.1f, 0.1f)), new Vector3(0.27f, 0.28f, 0.27f), f.R, skin, Surf.Plaster, 0f, 5, 0f, false);
+                        else m_Kit.Box(f.W(x, 0.93f, D(-0.1f, 0.1f)), new Vector3(0.45f, 0.16f, 0.28f), f.R * Quaternion.Euler(0, D(-30, 30), 0), skin, Surf.Plaster, 0f);
+                    }
                     break;
                 case PlanProp.Table:
                     m_Kit.Cyl(f.W(0, 0.74f, 0), f.R, 0.07f, 0.55f, 0.55f, 14, s_PaleTop, Surf.Plaster, 0.4f);
@@ -369,6 +444,67 @@ namespace Dollcov.Game
             box.size = new Vector3(2.4f, 1.9f, 0.6f);
         }
 
+        void BuildPress(Transform root, Fr f)
+        {
+            var g = Group(root, f, "찍는 기계");
+            var green = new Color(0.32f, 0.44f, 0.38f);
+            Part(g, new Vector3(0, 0.45f, 0), new Vector3(2.2f, 0.9f, 1.8f), green, Surf.Metal, true);
+            foreach (float x in new[] { -0.9f, 0.9f }) Part(g, new Vector3(x, 1.35f, 0), new Vector3(0.35f, 0.9f, 1.2f), green * 0.85f, Surf.Metal, true);
+            Part(g, new Vector3(0, 2.05f, 0), new Vector3(2.2f, 0.5f, 1.4f), green, Surf.Metal, true);
+            Part(g, new Vector3(0, 1.55f, 0), new Vector3(0.6f, 0.5f, 0.6f), s_Steel, Surf.Metal, false);
+            Part(g, new Vector3(0, 0.95f, 0), new Vector3(1.1f, 0.1f, 1f), s_Steel * 0.8f, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.05f, -0.72f), new Vector3(1.2f, 0.2f, 0.04f), new Color(0.78f, 0.62f, 0.2f), Surf.Metal, false);
+        }
+
+        void BuildKiln(Transform root, Fr f)
+        {
+            var g = Group(root, f, "가마");
+            var brick = new Color(0.62f, 0.36f, 0.27f);
+            Part(g, new Vector3(0, 1f, 0), new Vector3(3.2f, 2f, 3.2f), brick, Surf.Brick, true);
+            Part(g, new Vector3(0, 2.25f, 0), new Vector3(2.4f, 0.5f, 2.4f), brick * 0.85f, Surf.Brick, true);
+            // 아궁이는 서쪽(-x)을 본다
+            Part(g, new Vector3(-1.6f, 0.75f, 0), new Vector3(0.08f, 1.1f, 1.1f), new Color(0.08f, 0.06f, 0.06f), Surf.Rock, false);
+            Part(g, new Vector3(-1.62f, 0.3f, 0), new Vector3(0.08f, 0.2f, 0.9f), new Color(0.75f, 0.32f, 0.12f), Surf.Rock, false);
+            Part(g, new Vector3(-1.62f, 1.38f, 0), new Vector3(0.14f, 0.16f, 1.4f), s_Steel * 0.6f, Surf.Metal, false);
+        }
+
+        void BuildChimney(Transform root, Fr f, float h)
+        {
+            var g = Group(root, f, "굴뚝");
+            var brick = new Color(0.58f, 0.34f, 0.27f);
+            Part(g, new Vector3(0, 0.8f, 0), new Vector3(2.6f, 1.6f, 2.6f), brick * 0.85f, Surf.Brick, true);
+            Part(g, new Vector3(0, h * 0.5f, 0), new Vector3(1.8f, h, 1.8f), brick, Surf.Brick, true);
+            Part(g, new Vector3(0, h - 1.2f, 0), new Vector3(1.86f, 0.9f, 1.86f), new Color(0.78f, 0.76f, 0.7f), Surf.Brick, false);
+            Part(g, new Vector3(0, h, 0), new Vector3(2.1f, 0.35f, 2.1f), brick * 0.7f, Surf.Brick, false);
+        }
+
+        void BuildBoxcar(Transform root, Fr f)
+        {
+            var g = Group(root, f, "화물 열차");
+            var c = PickD(new[] { new Color(0.5f, 0.28f, 0.22f), new Color(0.3f, 0.4f, 0.36f) });
+            Part(g, new Vector3(0, 2.2f, 0), new Vector3(2.8f, 2.5f, 9.6f), c, Surf.Metal, true);
+            Part(g, new Vector3(0, 3.5f, 0), new Vector3(2.9f, 0.16f, 9.8f), c * 0.7f, Surf.Metal, false);
+            Part(g, new Vector3(0, 0.8f, 0), new Vector3(2.4f, 0.4f, 10f), new Color(0.2f, 0.2f, 0.21f), Surf.Metal, true);
+            foreach (float z in new[] { -3.4f, 3.4f }) Part(g, new Vector3(0, 0.42f, z), new Vector3(1.8f, 0.7f, 2f), new Color(0.15f, 0.15f, 0.16f), Surf.Metal, true);
+            foreach (float x in new[] { -1.42f, 1.42f }) Part(g, new Vector3(x, 2.15f, 0.2f), new Vector3(0.06f, 2.2f, 2.4f), c * 1.2f, Surf.Metal, false);
+        }
+
+        void BuildForklift(Transform root, Fr f)
+        {
+            var g = Group(root, f, "지게차");
+            var yellow = new Color(0.78f, 0.6f, 0.18f);
+            var dark = new Color(0.17f, 0.18f, 0.19f);
+            Part(g, new Vector3(0, 0.65f, -0.45f), new Vector3(1.2f, 0.8f, 1.6f), yellow, Surf.Metal, true);
+            Part(g, new Vector3(0, 1.15f, -0.3f), new Vector3(0.55f, 0.25f, 0.5f), dark, Surf.Metal, false);
+            foreach (float x in new[] { -0.52f, 0.52f })
+                foreach (float z in new[] { -1f, 0.25f }) Part(g, new Vector3(x, 1.55f, z), new Vector3(0.07f, 1f, 0.07f), dark, Surf.Metal, false);
+            Part(g, new Vector3(0, 2.05f, -0.4f), new Vector3(1.2f, 0.08f, 1.5f), yellow * 0.9f, Surf.Metal, false);
+            Part(g, new Vector3(0, 1.05f, 0.45f), new Vector3(0.9f, 1.9f, 0.12f), dark, Surf.Metal, true);
+            foreach (float x in new[] { -0.28f, 0.28f }) Part(g, new Vector3(x, 0.14f, 0.9f), new Vector3(0.14f, 0.06f, 0.9f), s_Steel, Surf.Metal, false);
+            foreach (float x in new[] { -0.55f, 0.55f })
+                foreach (float z in new[] { -0.95f, 0.15f }) Part(g, new Vector3(x, 0.27f, z), new Vector3(0.2f, 0.54f, 0.54f), Rubber, Surf.Metal, false);
+        }
+
         void BuildRug(Fr f, float w, float d)
         {
             m_Kit.At(f.P);
@@ -420,6 +556,7 @@ namespace Dollcov.Game
         /// <summary>가로등은 가까운 큰길 쪽으로 고개를 숙인다.</summary>
         void PlacePlanLamps(MapPlan plan)
         {
+            foreach (var (from, to) in plan.PoleLines) PoleLine(V(from), (V(to) - V(from)).normalized, from.To(to), 16f);
             foreach (var l in plan.Lamps)
             {
                 var p = V(l);

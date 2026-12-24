@@ -1,5 +1,6 @@
 using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
+using static Dollcov.Data.PlanKit;
 
 namespace Dollcov.Data
 {
@@ -9,8 +10,6 @@ namespace Dollcov.Data
     /// </summary>
     public static class HospitalPlan
     {
-        static PlanDoor[] At(params PlanDoor[] doors) => doors;
-
         public static MapPlan Create()
         {
             var m = new MapPlan { LookSeed = 4207 };
@@ -257,24 +256,5 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("주차장", -14, -4));
             return m;
         }
-
-        /// <summary>같은 물건을 여러 자리에 놓는다 (x, z 를 번갈아 적는다).</summary>
-        static void Put(MapPlan m, PlanProp kind, float yaw, params float[] xz)
-        {
-            for (int i = 0; i + 1 < xz.Length; i += 2) m.Items.Add(new PlanItem(kind, xz[i], xz[i + 1], yaw));
-        }
-
-        static void Crate(MapPlan m, ContainerKind kind, float x, float z, float yaw, float chance = 0.85f, float richness = 1f)
-            => m.Crates.Add(new PlanCrate(kind, x, z, yaw, chance, richness));
-
-        static PlanExit Exit(MapPlan m, string id, string name, float x, float z)
-        {
-            var e = new PlanExit { Id = id, Name = name, At = new PlanPoint(x, z) };
-            m.Exits.Add(e);
-            return e;
-        }
-
-        static void Spawn(MapPlan m, float x, float z, params string[] exits)
-            => m.Spawns.Add(new PlanSpawn { At = new PlanPoint(x, z), OpenExits = exits });
     }
 }

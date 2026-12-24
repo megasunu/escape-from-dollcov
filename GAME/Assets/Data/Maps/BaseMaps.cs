@@ -11,8 +11,8 @@ namespace Dollcov.Data
         {
             R(new MapDefinition
             {
-                Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Danger = 2,
-                Description = "버려진 인형 공장과 창고들. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
+                Id = "factory", Name = "외곽 공장지대", Layout = MapLayout.Factory, Plan = FactoryPlan.Create(), Danger = 2,
+                Description = "버려진 인형 공장과 창고, 가마실, 화물 철로. 건물과 길이 늘 그대로다. 공장 작업실에 정예 인형이 지키는 금고가 있다.",
                 Enemies = 12, Elites = 1, Rushers = 2, Snipers = 1, DurationMinutes = 20, BossChance = 0.25f,
             });
             R(new MapDefinition
@@ -41,8 +41,8 @@ namespace Dollcov.Data
             });
             R(new MapDefinition
             {
-                Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Night = true, Danger = 4, RequiredLevel = 5,
-                Description = "어둠 속 공장. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
+                Id = "factory_night", Name = "한밤의 공장지대", Layout = MapLayout.Factory, Plan = FactoryPlan.Create(), Night = true, Danger = 4, RequiredLevel = 5,
+                Description = "외곽 공장지대의 밤. 길은 낮과 똑같다. 시야가 좁지만 적도 나를 잘 보지 못한다. 귀한 물건이 더 많이 나온다.",
                 Enemies = 14, Elites = 2, Rushers = 4, Snipers = 2, DurationMinutes = 25, LootRichness = 1.6f, BossChance = 0.7f,
             });
         }

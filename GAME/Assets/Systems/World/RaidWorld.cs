@@ -158,8 +158,8 @@ namespace Dollcov.Game
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(-mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
 
-            // 도로 (칸 사이) — 공장 지도만
-            if (Map.Layout == MapLayout.Factory)
+            // 도로 (칸 사이) — 무작위로 배치하는 공장 지도만
+            if (Map.Layout == MapLayout.Factory && Map.Plan == null)
             {
                 // 차선 조각은 그물 하나로 합치고 그림자를 끈다 (예전에는 조각마다 따로 그렸다)
                 var lanes = new MeshBatch();
@@ -413,7 +413,7 @@ namespace Dollcov.Game
             var r = new Rect(p.x - half, p.z - half, half * 2, half * 2);
             foreach (var o in m_Occupied) if (o.Overlaps(r)) return true;
             // 도로 위는 비워 둔다
-            if (Map.Layout == MapLayout.Factory)
+            if (Map.Layout == MapLayout.Factory && Map.Plan == null)
             foreach (float c in new[] { -23f, 23f })
                 if (Mathf.Abs(p.x - c) < 4f + half || Mathf.Abs(p.z - c) < 4f + half) return true;
             return false;

@@ -4,13 +4,14 @@ using System.Collections.Generic;
 namespace Dollcov.Core.Progress
 {
     /// <summary>건물 겉모습 갈래.</summary>
-    public enum PlanLook { Hospital, Brick, Metal, Chapel }
+    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office }
 
     /// <summary>고정 지도에 놓는 물건. 크기는 <see cref="PlanItem.SizeOf"/>.</summary>
     public enum PlanProp
     {
         Bed, Bench, Desk, Counter, Shelf, OpTable, Machine, Tank, Pillar,
         Car, Ambulance, Barrier, Container, Statue, Grave, Sign,
+        Conveyor, Press, Kiln, Chimney, Boxcar, Forklift,
         Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
         /// <summary>바닥 깔개 (막지 않는다).</summary>
         Rug,
@@ -107,6 +108,12 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Container: return (2.45f, 2.6f, 6f);
                 case PlanProp.Statue: return (2f, 3f, 2f);
                 case PlanProp.Grave: return (0.9f, 0.9f, 0.3f);
+                case PlanProp.Conveyor: return (6f, 1f, 0.9f);
+                case PlanProp.Press: return (2.2f, 2.3f, 1.8f);
+                case PlanProp.Kiln: return (3.2f, 2.5f, 3.2f);
+                case PlanProp.Chimney: return (2.6f, 14f, 2.6f);
+                case PlanProp.Boxcar: return (2.9f, 3.6f, 10f);
+                case PlanProp.Forklift: return (1.3f, 2.1f, 2.6f);
                 case PlanProp.Locker: return (1.8f, 1.9f, 0.5f);
                 case PlanProp.Table: return (1.4f, 0.8f, 1.4f);
                 case PlanProp.Sofa: return (2.2f, 0.85f, 0.9f);
@@ -187,6 +194,12 @@ namespace Dollcov.Core.Progress
         /// <summary>나무 자리와 겉모습(색·잡동사니)을 정하는 씨앗. 바꾸면 모습이 달라진다.</summary>
         public int LookSeed = 1;
         public readonly List<PlanRoad> Roads = new List<PlanRoad>();
+        /// <summary>철로가 지나는 띠 (긴 쪽을 따라 놓는다. 막지 않는다).</summary>
+        public readonly List<PlanRoad> Rails = new List<PlanRoad>();
+        /// <summary>전봇대 줄의 시작과 끝.</summary>
+        public readonly List<(PlanPoint from, PlanPoint to)> PoleLines = new List<(PlanPoint, PlanPoint)>();
+        /// <summary>밤에만 켜지는 실내 전등.</summary>
+        public readonly List<PlanPoint> NightLamps = new List<PlanPoint>();
         public readonly List<PlanBuilding> Buildings = new List<PlanBuilding>();
         public readonly List<PlanItem> Items = new List<PlanItem>();
         public readonly List<PlanGrove> Groves = new List<PlanGrove>();
@@ -264,7 +277,7 @@ namespace Dollcov.Core.Progress
                 {
                     var p = new PlanPoint(g.X0 + (float)rng.NextDouble() * (g.X1 - g.X0), g.Z0 + (float)rng.NextDouble() * (g.Z1 - g.Z0));
                     if (Indoors(p.X, p.Z, 3f) || Hits(p.X, p.Z, 1.5f)) continue;
-                    if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
+                    if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f)) || Rails.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
                     if (keep.Exists(k => k.p.To(p) < k.r) || trees.Exists(t => t.To(p) < 3.2f)) continue;
                     trees.Add(p);
                     left--;
