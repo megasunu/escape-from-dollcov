@@ -425,10 +425,16 @@ namespace Dollcov.Game
             var root = new GameObject("담장").transform;
             root.SetParent(t, false);
             var st = new WallStyle { Surf = Surf.Concrete, Body = c, Band = c * 0.82f, BandH = 0.6f, Trim = Color.Lerp(c, Color.white, 0.15f), Posts = true };
-            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, -HalfSize - 1), h, 1f, st);
+            // 바다가 있는 지도는 남쪽을 틔우고 바다가 시작하는 곳까지만 담장을 두른다
+            float south = -HalfSize - 1;
+            if (Map.Plan != null && Map.Plan.Waters.Count > 0)
+            {
+                foreach (var w in Map.Plan.Waters) south = Mathf.Max(south, w.Z1);
+            }
+            else Wall(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(HalfSize + 1, 0, south), h, 1f, st);
             Wall(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
-            Wall(root, new Vector3(-HalfSize - 1, 0, -HalfSize - 1), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, st);
-            Wall(root, new Vector3(HalfSize + 1, 0, -HalfSize - 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
+            Wall(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, st);
+            Wall(root, new Vector3(HalfSize + 1, 0, south), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
         }
 
         /// <summary>a에서 b까지 벽 한 토막. 질감 셰이더가 있으면 벽 아래 띠·윗면 테두리·창문을 한 그물로 만든다.</summary>
@@ -1143,6 +1149,8 @@ namespace Dollcov.Game
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
             var bounds = new Bounds(Vector3.zero, new Vector3(HalfSize * 2 + 10, 20f, HalfSize * 2 + 10));
+            // 바다를 막는 상자 위가 걸을 수 있는 섬이 되지 않게 한다
+            if (m_Sea != null) markups.Add(new NavMeshBuildMarkup { root = m_Sea, overrideArea = true, area = 1 });
             NavMeshBuilder.CollectSources(bounds, Layers.ShotMask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
             var settings = NavMesh.GetSettingsByID(0);
             settings.agentRadius = 0.4f;

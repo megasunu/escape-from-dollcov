@@ -815,6 +815,7 @@ namespace Dollcov.Game
             {
                 foreach (var road in Map.Plan.Roads)
                     if (road.Contains(p.x, p.z, r)) return true;
+                if (Map.Plan.InWater(p.x, p.z, r)) return true;
                 foreach (var rail in Map.Plan.Rails)
                     if (rail.Contains(p.x, p.z, r)) return true;
             }

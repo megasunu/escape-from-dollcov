@@ -890,6 +890,17 @@ namespace Dollcov.Game
             UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
             float half = RaidWorld.HalfSize;
             Vector2 ToMap(Vector3 p) => new Vector2(r.x + (p.x + half) / (half * 2) * r.width, r.y + (half - p.z) / (half * 2) * r.height);
+            if (World.Map.Plan != null)
+            {
+                void Area(Core.Progress.PlanRoad q, Color col)
+                {
+                    var a = ToMap(new Vector3(q.X0, 0, q.Z1));
+                    var c = ToMap(new Vector3(q.X1, 0, q.Z0));
+                    UiStyle.Fill(new Rect(a.x, a.y, c.x - a.x, c.y - a.y), col);
+                }
+                foreach (var q in World.Map.Plan.Paved) Area(q, new Color(0.3f, 0.31f, 0.31f));
+                foreach (var q in World.Map.Plan.Waters) Area(q, new Color(0.12f, 0.22f, 0.29f));
+            }
             foreach (var b in World.MapRoads)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));

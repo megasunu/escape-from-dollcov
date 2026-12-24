@@ -19,6 +19,7 @@ namespace Dollcov.Game
             var raidRng = m_Rng;
             m_Rng = new System.Random(plan.LookSeed);
             BuildPlanRoads(plan);
+            BuildSea(plan);
             foreach (var b in plan.Buildings) BuildPlanBuilding(b);
             var items = new GameObject("고정 물건").transform;
             items.SetParent(t, false);
@@ -59,6 +60,8 @@ namespace Dollcov.Game
 
         void BuildPlanRoads(MapPlan plan)
         {
+            foreach (var q in plan.Paved)
+                Flat(Surfaces.Paint(Prim.Box(transform, new Vector3((q.X0 + q.X1) * 0.5f, 0.002f, (q.Z0 + q.Z1) * 0.5f), new Vector3(q.X1 - q.X0, 0.02f, q.Z1 - q.Z0), m_Look.Pier, false, "부두 바닥"), Surf.Concrete, m_Look.Pier));
             var lanes = new MeshBatch();
             for (int i = 0; i < plan.Roads.Count; i++)
             {
@@ -79,6 +82,62 @@ namespace Dollcov.Game
             for (int i = 0; i < plan.Rails.Count; i++) BuildRails(plan.Rails[i], 0.006f - i * 0.001f);
             var go = lanes.Bake(transform, "차선", false);
             foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
+        }
+
+        Transform m_Sea;
+
+        /// <summary>바다: 물결 무늬를 얹은 수면, 부두 가장자리의 턱, 걸어 들어가지 못하게 막는 낮은 상자.</summary>
+        void BuildSea(MapPlan plan)
+        {
+            if (plan.Waters.Count == 0) return;
+            m_Sea = new GameObject("바다").transform;
+            m_Sea.SetParent(transform, false);
+            var deep = new Color(0.12f, 0.23f, 0.28f);
+            void Surface(float x0, float z0, float x1, float z1)
+                => Flat(Surfaces.Paint(Prim.Box(m_Sea, new Vector3((x0 + x1) * 0.5f, 0.035f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.02f, z1 - z0), deep, false, "수면"), Surf.Plaster, deep));
+            float shore = -HalfSize;
+            foreach (var w in plan.Waters)
+            {
+                Surface(w.X0, w.Z0, w.X1, w.Z1);
+                shore = Mathf.Max(shore, w.Z1);
+                var stop = new GameObject("바다 막음");
+                stop.transform.SetParent(m_Sea, false);
+                stop.transform.position = new Vector3((w.X0 + w.X1) * 0.5f, 0.25f, (w.Z0 + w.Z1) * 0.5f);
+                stop.AddComponent<BoxCollider>().size = new Vector3(w.X1 - w.X0, 0.5f, w.Z1 - w.Z0);
+                // 부두와 맞닿은 가장자리에만 턱을 두른다
+                Quay(plan, w.X0, w.X1, true, w.Z0, -1f); Quay(plan, w.X0, w.X1, true, w.Z1, 1f);
+                Quay(plan, w.Z0, w.Z1, false, w.X0, -1f); Quay(plan, w.Z0, w.Z1, false, w.X1, 1f);
+            }
+            // 지도 밖으로 이어지는 바다
+            const float Far = 340f;
+            Surface(-Far, -Far, Far, -HalfSize);
+            Surface(-Far, -HalfSize, -HalfSize, shore);
+            Surface(HalfSize, -HalfSize, Far, shore);
+
+            m_Kit.Shadow = false;
+            for (int i = 0; i < 420; i++)
+            {
+                var p = new Vector3(D(-HalfSize - 25, HalfSize + 25), 0.05f, D(-HalfSize - 35, shore));
+                if (Mathf.Abs(p.x) < HalfSize && p.z > -HalfSize && !plan.InWater(p.x, p.z, -1.6f)) continue;
+                m_Kit.At(p);
+                m_Kit.Box(p, new Vector3(D(0.8f, 2.8f), 0.006f, D(0.04f, 0.1f)), Quaternion.Euler(0, D(-14, 14), 0), Vary(new Color(0.3f, 0.45f, 0.49f), 0.15f), Surf.Plaster, 0f);
+            }
+            m_Kit.Shadow = true;
+        }
+
+        void Quay(MapPlan plan, float from, float to, bool alongX, float line, float outward)
+        {
+            for (float s = from; s < to - 0.01f; s += 2f)
+            {
+                float len = Mathf.Min(2f, to - s), mid = s + len * 0.5f;
+                float ox = alongX ? mid : line + outward * 0.4f, oz = alongX ? line + outward * 0.4f : mid;
+                if (Mathf.Abs(ox) > HalfSize || Mathf.Abs(oz) > HalfSize || plan.InWater(ox, oz, 0f)) continue;
+                float inside = line - outward * 0.22f;
+                var c = alongX ? new Vector3(mid, 0.22f, inside) : new Vector3(inside, 0.22f, mid);
+                m_Kit.At(c);
+                m_Kit.Box(c, alongX ? new Vector3(len, 0.46f, 0.44f) : new Vector3(0.44f, 0.46f, len), Quaternion.identity,
+                    Mathf.RoundToInt(mid / 2f) % 2 == 0 ? new Color(0.72f, 0.58f, 0.24f) : m_Look.Concrete, Surf.Concrete);
+            }
         }
 
         /// <summary>철로: 자갈 띠 위에 침목과 레일 두 줄 (밟고 지나갈 수 있다).</summary>
@@ -242,6 +301,13 @@ namespace Dollcov.Game
         /// <summary>탁자·책상 윗판: 나무 바닥에 묻히지 않게 밝은 칠.</summary>
         static readonly Color s_PaleTop = new Color(0.72f, 0.72f, 0.62f);
 
+        static readonly Color[] s_Cargo = { new Color(0.6f, 0.62f, 0.6f), new Color(0.3f, 0.48f, 0.46f), new Color(0.62f, 0.5f, 0.24f) };
+        static readonly Color[] s_PortCargo =
+        {
+            new Color(0.62f, 0.24f, 0.18f), new Color(0.18f, 0.34f, 0.55f), new Color(0.28f, 0.45f, 0.3f),
+            new Color(0.75f, 0.56f, 0.18f), new Color(0.55f, 0.55f, 0.58f), new Color(0.4f, 0.22f, 0.4f),
+        };
+
         void BuildPlanItem(Transform root, PlanItem i)
         {
             var p = new Vector3(i.X, 0, i.Z);
@@ -252,10 +318,18 @@ namespace Dollcov.Game
                 case PlanProp.Car: BuildCar(p, i.Yaw); Placed(p, 2.2f); return;
                 case PlanProp.Barrier: BuildBarrier(p, i.Yaw); Placed(p, 1.2f); return;
                 case PlanProp.Container:
+                case PlanProp.ContainerStack:
                 {
-                    var col = PickD(new[] { new Color(0.6f, 0.62f, 0.6f), new Color(0.3f, 0.48f, 0.46f), new Color(0.62f, 0.5f, 0.24f) });
-                    Tall(root, f, w, h, d, col, Surf.Metal, "화물 컨테이너");
+                    int levels = i.Kind == PlanProp.ContainerStack ? 2 : 1;
+                    for (int lv = 0; lv < levels; lv++)
+                        Tall(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), w, 2.6f, d, PickD(Map.Layout == MapLayout.Port ? s_PortCargo : s_Cargo), Surf.Metal, "화물 컨테이너");
                     m_Containers.Add(new Vector4(p.x, 0, p.z, i.Yaw));
+                    if (Map.Layout == MapLayout.Port)
+                    {
+                        bool turned = Mathf.Abs(i.Yaw - 90f) < 1f;
+                        float mw = turned ? d : w, md = turned ? w : d;
+                        MapRects.Add(new Rect(p.x - mw * 0.5f, p.z - md * 0.5f, mw, md));
+                    }
                     return;
                 }
                 // 키 큰 물건은 사람을 가리면 숨도록 따로 만든다
@@ -266,6 +340,9 @@ namespace Dollcov.Game
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
                 case PlanProp.Screen: BuildScreen(root, f); return;
                 case PlanProp.DollRack: BuildDollRack(root, f); return;
+                case PlanProp.Ship: BuildShip(root, f); return;
+                case PlanProp.Crane: BuildCrane(root, f); return;
+                case PlanProp.CraneLeg: Placed(p, 0.6f); return; // 모양과 충돌은 크레인이 만든다
                 case PlanProp.Fridge: BuildFridge(root, f); return;
                 case PlanProp.Wardrobe: BuildWardrobe(root, f); return;
                 case PlanProp.Bookshelf: BuildBookshelf(root, f); return;
@@ -326,6 +403,21 @@ namespace Dollcov.Game
                 case PlanProp.Grave:
                     m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);
                     m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(0.95f, 0.12f, 0.34f), f.R, new Color(0.45f, 0.46f, 0.44f), Surf.Rock);
+                    break;
+                case PlanProp.Boat:
+                {
+                    var hull = PickD(new[] { new Color(0.35f, 0.48f, 0.52f), new Color(0.6f, 0.36f, 0.26f), new Color(0.7f, 0.68f, 0.6f) });
+                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x, 0.4f, -0.5f), new Vector3(0.16f, 0.75f, 4.6f), f.R, hull, Surf.Wood, 0.6f);
+                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x * 0.5f, 0.42f, 2.3f), new Vector3(0.16f, 0.75f, 1.6f), f.R * Quaternion.Euler(0, -x * 40f, 0), hull, Surf.Wood, 0.6f);
+                    m_Kit.Box(f.W(0, 0.4f, -2.75f), new Vector3(2.1f, 0.75f, 0.16f), f.R, hull * 0.85f, Surf.Wood, 0.6f);
+                    m_Kit.Box(f.W(0, 0.16f, -0.4f), new Vector3(1.9f, 0.1f, 4.6f), f.R, s_Timber, Surf.Wood);
+                    foreach (float z in new[] { -1.6f, 0.4f }) m_Kit.Box(f.W(0, 0.5f, z), new Vector3(1.9f, 0.08f, 0.4f), f.R, s_Timber * 1.25f, Surf.Wood);
+                    m_Kit.Box(f.W(0, 0.75f, -3f), new Vector3(0.36f, 0.6f, 0.34f), f.R, new Color(0.2f, 0.21f, 0.22f), Surf.Metal, 0.3f);
+                    break;
+                }
+                case PlanProp.Bollard:
+                    m_Kit.Cyl(f.W(0, 0.28f, 0), f.R, 0.56f, 0.2f, 0.16f, 10, new Color(0.22f, 0.22f, 0.24f), Surf.Metal, 0.5f);
+                    m_Kit.Cyl(f.W(0, 0.6f, 0), f.R, 0.16f, 0.25f, 0.25f, 10, new Color(0.55f, 0.36f, 0.22f), Surf.Metal, 0.5f);
                     break;
                 case PlanProp.Kitchen:
                     // 앞은 -z: 개수대와 화덕
@@ -568,6 +660,68 @@ namespace Dollcov.Game
                 foreach (float z in new[] { -0.95f, 0.15f }) Part(g, new Vector3(x, 0.27f, z), new Vector3(0.2f, 0.54f, 0.54f), Rubber, Surf.Metal, false);
         }
 
+        /// <summary>멈춰 선 화물선. 뱃머리는 동쪽(+x), 선교는 서쪽.</summary>
+        void BuildShip(Transform root, Fr f)
+        {
+            var g = Group(root, f, "화물선");
+            var hull = new Color(0.24f, 0.28f, 0.33f);
+            var rust = new Color(0.5f, 0.26f, 0.18f);
+            var white = new Color(0.78f, 0.77f, 0.71f);
+            Part(g, new Vector3(-2.5f, 0.5f, 0), new Vector3(39f, 1f, 9.8f), rust, Surf.Metal, true);
+            Part(g, new Vector3(-2.5f, 2.2f, 0), new Vector3(39f, 2.5f, 10f), hull, Surf.Metal, true);
+            // 뱃머리: 모로 돌린 상자의 앞 모서리
+            foreach (var (y, h, s, c) in new[] { (0.5f, 1f, 6.7f, rust), (2.35f, 2.8f, 7f, hull) })
+            {
+                var bow = Prim.Box(g, new Vector3(17f, y, 0), new Vector3(s, h, s), c, true, "뱃머리");
+                bow.transform.localRotation = Quaternion.Euler(0, 45, 0);
+                Surfaces.Paint(bow, Surf.Metal, c);
+            }
+            Part(g, new Vector3(-2.5f, 3.47f, 0), new Vector3(38.6f, 0.06f, 9.6f), new Color(0.42f, 0.33f, 0.28f), Surf.Metal, false);
+            foreach (float z in new[] { -4.9f, 4.9f }) Part(g, new Vector3(-2.5f, 3.75f, z), new Vector3(39f, 0.55f, 0.14f), white * 0.85f, Surf.Metal, false);
+            // 선교와 굴뚝
+            Part(g, new Vector3(-17f, 5f, 0), new Vector3(7f, 3f, 8f), white, Surf.Metal, true);
+            Part(g, new Vector3(-16.6f, 7.4f, 0), new Vector3(5f, 1.9f, 9.4f), white, Surf.Metal, true);
+            Part(g, new Vector3(-14.05f, 7.6f, 0), new Vector3(0.1f, 0.8f, 8.8f), new Color(0.12f, 0.17f, 0.2f), Surf.Metal, false);
+            foreach (float z in new[] { -4.02f, 4.02f })
+                for (int k = 0; k < 3; k++) Part(g, new Vector3(-19f + k * 2f, 5.4f, z), new Vector3(0.8f, 0.8f, 0.08f), new Color(0.12f, 0.17f, 0.2f), Surf.Metal, false);
+            Part(g, new Vector3(-19.6f, 8.2f, 0), new Vector3(1.6f, 2.6f, 2f), rust, Surf.Metal, false);
+            Part(g, new Vector3(-19.6f, 9f, 0), new Vector3(1.66f, 0.5f, 2.06f), white, Surf.Metal, false);
+            // 갑판의 짐과 돛대
+            for (int k = 0; k < 6; k++)
+                foreach (float z in new[] { -2.4f })
+                {
+                    if (k == 3) continue;
+                    Part(g, new Vector3(-10.5f + k * 3.6f, 4.8f, z), new Vector3(2.45f, 2.6f, 4.6f), PickD(s_PortCargo), Surf.Metal, true);
+                    if (DC(0.6f)) Part(g, new Vector3(-10.5f + k * 3.6f, 4.8f, 2.4f), new Vector3(2.45f, 2.6f, 4.6f), PickD(s_PortCargo), Surf.Metal, true);
+                }
+            Part(g, new Vector3(12.6f, 6f, 0), new Vector3(0.3f, 5f, 0.3f), rust, Surf.Metal, false);
+            Part(g, new Vector3(12.6f, 7.4f, 0), new Vector3(0.18f, 0.18f, 5f), rust, Surf.Metal, false);
+        }
+
+        /// <summary>부두 크레인. 팔은 바다(-z) 쪽으로 뻗는다.</summary>
+        void BuildCrane(Transform root, Fr f)
+        {
+            var g = Group(root, f, "크레인");
+            var yellow = new Color(0.8f, 0.6f, 0.17f);
+            foreach (float x in new[] { -3.5f, 3.5f })
+            {
+                foreach (float z in new[] { -2.5f, 2.5f })
+                {
+                    Part(g, new Vector3(x, 6f, z), new Vector3(0.6f, 12f, 0.6f), yellow, Surf.Metal, true);
+                    Part(g, new Vector3(x, 0.3f, z), new Vector3(0.8f, 0.6f, 0.8f), new Color(0.22f, 0.22f, 0.24f), Surf.Metal, true);
+                }
+                Part(g, new Vector3(x, 5f, 0), new Vector3(0.35f, 0.35f, 5f), yellow * 0.9f, Surf.Metal, false);
+            }
+            Part(g, new Vector3(0, 12.4f, 0), new Vector3(9f, 0.9f, 6f), yellow * 0.9f, Surf.Metal, false);
+            Part(g, new Vector3(0, 13.2f, -7f), new Vector3(1.2f, 0.8f, 26f), yellow, Surf.Metal, false);
+            Part(g, new Vector3(2.6f, 13.7f, 1f), new Vector3(2.4f, 1.8f, 2.6f), new Color(0.6f, 0.62f, 0.6f), Surf.Metal, false);
+            // 늘어뜨린 갈고리
+            Part(g, new Vector3(0, 10.4f, -13f), new Vector3(0.08f, 5f, 0.08f), s_Steel * 0.6f, Surf.Metal, false);
+            Part(g, new Vector3(0, 7.7f, -13f), new Vector3(0.8f, 0.6f, 0.8f), s_Rust, Surf.Metal, false);
+        }
+
+        static readonly Color s_Rust = new Color(0.5f, 0.26f, 0.18f);
+
         void BuildFridge(Transform root, Fr f)
         {
             var g = Group(root, f, "냉장고");
@@ -736,7 +890,9 @@ namespace Dollcov.Game
                     best = to.magnitude;
                     yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                 }
-                BuildLamp(p, yaw);
+                // 항구는 높은 투광등
+                if (Map.Layout == MapLayout.Port) BuildMastLight(p, yaw);
+                else BuildLamp(p, yaw);
             }
         }
     }

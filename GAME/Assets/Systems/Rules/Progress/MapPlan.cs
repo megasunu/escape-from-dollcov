@@ -13,6 +13,11 @@ namespace Dollcov.Core.Progress
         Car, Ambulance, Barrier, Container, Statue, Grave, Sign,
         Conveyor, Press, Kiln, Chimney, Boxcar, Forklift,
         Kitchen, Fridge, Wardrobe, Bookshelf, GardenWall, Hedge, Swing, Slide, Fountain, BusStop,
+        Ship, Boat, Bollard, CraneLeg,
+        /// <summary>두 층으로 쌓은 화물 컨테이너.</summary>
+        ContainerStack,
+        /// <summary>크레인의 몸체 (다리는 CraneLeg 로 따로 놓는다. 막지 않는다).</summary>
+        Crane,
         Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
         /// <summary>바닥 깔개 (막지 않는다).</summary>
         Rug,
@@ -125,6 +130,12 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Slide: return (1f, 2.2f, 4f);
                 case PlanProp.Fountain: return (3f, 1.6f, 3f);
                 case PlanProp.BusStop: return (3.6f, 2.5f, 1.4f);
+                case PlanProp.Ship: return (44f, 9f, 10f);
+                case PlanProp.Boat: return (2.4f, 1.2f, 6f);
+                case PlanProp.Bollard: return (0.5f, 0.7f, 0.5f);
+                case PlanProp.CraneLeg: return (0.8f, 12f, 0.8f);
+                case PlanProp.ContainerStack: return (2.45f, 5.2f, 6f);
+                case PlanProp.Crane: return (9f, 0f, 6f);
                 case PlanProp.Locker: return (1.8f, 1.9f, 0.5f);
                 case PlanProp.Table: return (1.4f, 0.8f, 1.4f);
                 case PlanProp.Sofa: return (2.2f, 0.85f, 0.9f);
@@ -207,6 +218,10 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Roads = new List<PlanRoad>();
         /// <summary>철로가 지나는 띠 (긴 쪽을 따라 놓는다. 막지 않는다).</summary>
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
+        /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
+        public readonly List<PlanRoad> Paved = new List<PlanRoad>();
+        /// <summary>바다. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
+        public readonly List<PlanRoad> Waters = new List<PlanRoad>();
         /// <summary>전봇대 줄의 시작과 끝.</summary>
         public readonly List<(PlanPoint from, PlanPoint to)> PoleLines = new List<(PlanPoint, PlanPoint)>();
         /// <summary>밤에만 켜지는 실내 전등.</summary>
@@ -229,8 +244,10 @@ namespace Dollcov.Core.Progress
 
         public PlanExit Exit(string id) => Exits.Find(e => e.Id == id);
 
-        /// <summary>(x, z) 가운데 반지름 r 인 자리가 벽이나 물건에 닿는지 (나무는 빼고).</summary>
-        public bool Hits(float x, float z, float r) => HitsWall(x, z, r) || HitsItem(x, z, r);
+        /// <summary>(x, z) 가운데 반지름 r 인 자리가 벽이나 물건, 바다에 닿는지 (나무는 빼고).</summary>
+        public bool Hits(float x, float z, float r) => HitsWall(x, z, r) || HitsItem(x, z, r) || InWater(x, z, r);
+
+        public bool InWater(float x, float z, float r) => Waters.Exists(w => w.Contains(x, z, r));
 
         public bool HitsWall(float x, float z, float r)
         {

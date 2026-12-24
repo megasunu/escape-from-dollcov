@@ -29,8 +29,8 @@ namespace Dollcov.Data
             });
             R(new MapDefinition
             {
-                Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Danger = 3, RequiredLevel = 4,
-                Description = "컨테이너가 미로처럼 쌓인 부두. 창고 세 곳과 관제실이 있다. 모퉁이마다 조심할 것.",
+                Id = "port", Name = "녹슨 항구", Layout = MapLayout.Port, Plan = PortPlan.Create(), Danger = 3, RequiredLevel = 4,
+                Description = "화물선이 멈춰 선 부두. 컨테이너가 미로처럼 쌓였지만 길은 늘 그대로다. 관제실에 정예 인형이 지키는 금고가 있다. 모퉁이마다 조심할 것.",
                 Enemies = 15, Elites = 1, Rushers = 3, Snipers = 3, DurationMinutes = 24, LootRichness = 1.35f, BossChance = 0.5f,
             });
             R(new MapDefinition
