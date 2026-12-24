@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Dollcov.Core.Progress
 {
     /// <summary>건물 겉모습 갈래.</summary>
-    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office }
+    public enum PlanLook { Hospital, Brick, Metal, Chapel, Factory, Office, CreamHouse, BlueHouse, GreenHouse, Manor, Shop }
 
     /// <summary>고정 지도에 놓는 물건. 크기는 <see cref="PlanItem.SizeOf"/>.</summary>
     public enum PlanProp
@@ -12,6 +12,7 @@ namespace Dollcov.Core.Progress
         Bed, Bench, Desk, Counter, Shelf, OpTable, Machine, Tank, Pillar,
         Car, Ambulance, Barrier, Container, Statue, Grave, Sign,
         Conveyor, Press, Kiln, Chimney, Boxcar, Forklift,
+        Kitchen, Fridge, Wardrobe, Bookshelf, GardenWall, Hedge, Swing, Slide, Fountain, BusStop,
         Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
         /// <summary>바닥 깔개 (막지 않는다).</summary>
         Rug,
@@ -114,6 +115,16 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Chimney: return (2.6f, 14f, 2.6f);
                 case PlanProp.Boxcar: return (2.9f, 3.6f, 10f);
                 case PlanProp.Forklift: return (1.3f, 2.1f, 2.6f);
+                case PlanProp.Kitchen: return (2.4f, 0.95f, 0.7f);
+                case PlanProp.Fridge: return (0.8f, 1.85f, 0.7f);
+                case PlanProp.Wardrobe: return (1.6f, 2f, 0.6f);
+                case PlanProp.Bookshelf: return (1.8f, 1.9f, 0.4f);
+                case PlanProp.GardenWall: return (4f, 1.4f, 0.3f);
+                case PlanProp.Hedge: return (3.8f, 1.2f, 0.9f);
+                case PlanProp.Swing: return (3.4f, 2.3f, 1.4f);
+                case PlanProp.Slide: return (1f, 2.2f, 4f);
+                case PlanProp.Fountain: return (3f, 1.6f, 3f);
+                case PlanProp.BusStop: return (3.6f, 2.5f, 1.4f);
                 case PlanProp.Locker: return (1.8f, 1.9f, 0.5f);
                 case PlanProp.Table: return (1.4f, 0.8f, 1.4f);
                 case PlanProp.Sofa: return (2.2f, 0.85f, 0.9f);

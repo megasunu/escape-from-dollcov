@@ -23,8 +23,8 @@ namespace Dollcov.Data
             });
             R(new MapDefinition
             {
-                Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Danger = 3, RequiredLevel = 3,
-                Description = "좁은 골목과 집이 빽빽하다. 가까운 거리 교전이 잦고 상자가 많다.",
+                Id = "residential", Name = "폐쇄 주거 구역", Layout = MapLayout.Residential, Plan = ResidentialPlan.Create(), Danger = 3, RequiredLevel = 3,
+                Description = "집이 빽빽한 동네. 건물과 길이 늘 그대로다. 가까운 거리 교전이 잦고 상자가 많다. 담장 두른 저택에 정예 인형이 지키는 금고가 있다.",
                 Enemies = 16, Elites = 1, Rushers = 5, Snipers = 1, DurationMinutes = 22, LootRichness = 1.25f, BossChance = 0.45f,
             });
             R(new MapDefinition
