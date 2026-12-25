@@ -24,9 +24,16 @@ static class Program
         else { Interlocked.Increment(ref s_Fail); Console.WriteLine("실패: " + name); }
     }
 
-    static int Main()
+    static int Main(string[] args)
     {
         BaseContent.Register();
+        // 지도만 고칠 때 빨리 돌려 보는 용도
+        if (args.Length > 0 && args[0] == "maps")
+        {
+            PlanTests();
+            Console.WriteLine($"지도 검사만: 통과 {s_Pass}, 실패 {s_Fail}");
+            return s_Fail > 0 ? 1 : 0;
+        }
         GridTests();
         StackTests();
         HealthTests();

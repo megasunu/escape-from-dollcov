@@ -101,7 +101,6 @@ namespace Dollcov.Game
         {
             foreach (var q in plan.Paved)
                 Flat(Surfaces.Paint(Prim.Box(transform, new Vector3((q.X0 + q.X1) * 0.5f, 0.002f, (q.Z0 + q.Z1) * 0.5f), new Vector3(q.X1 - q.X0, 0.02f, q.Z1 - q.Z0), m_Look.Pier, false, "부두 바닥"), Surf.Concrete, m_Look.Pier));
-            var lanes = new MeshBatch();
             for (int i = 0; i < plan.Roads.Count; i++)
             {
                 var r = plan.Roads[i];
@@ -111,16 +110,9 @@ namespace Dollcov.Game
                 // 겹치는 길이 깜빡이지 않도록 조금씩 높이를 달리한다
                 Flat(Surfaces.Paint(Prim.Box(transform, c + Vector3.up * RoadLift(plan, i), new Vector3(w, 0.02f, d), col, false, "길"), r.Dirt ? Surf.Dirt : r.Asphalt ? Surf.Asphalt : Surf.Concrete, col));
                 MapRoads.Add(new Rect(r.X0, r.Z0, w, d));
-                // 지도를 가로지르는 큰길에만 가운데 선
-                if (r.Dirt || !r.Asphalt || Mathf.Max(w, d) < 90f || Mathf.Min(w, d) < 6f) continue;
-                bool alongX = w > d;
-                float half = Mathf.Max(w, d) * 0.5f;
-                for (float s = -half + 3f; s < half; s += 7f)
-                    lanes.Box(c + new Vector3(alongX ? s : 0, 0.042f, alongX ? 0 : s), alongX ? new Vector3(2.5f, 0.01f, 0.2f) : new Vector3(0.2f, 0.01f, 2.5f), new Color(0.82f, 0.8f, 0.7f));
             }
             for (int i = 0; i < plan.Rails.Count; i++) BuildRails(plan.Rails[i], 0.006f - i * 0.001f);
-            var go = lanes.Bake(transform, "차선", false);
-            foreach (var mf in go.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
+            DressStreets(plan);
         }
 
         /// <summary>
@@ -154,7 +146,7 @@ namespace Dollcov.Game
             {
                 // 휴양지의 포장된 바닥 위 물은 맑은 수영장·온천이다
                 float mx = (x0 + x1) * 0.5f, mz = (z0 + z1) * 0.5f;
-                bool clear = Map.Layout == MapLayout.Resort && plan.Roads.Exists(q => q.Contains(mx, mz, 0f));
+                bool clear = IsPool(plan, mx, mz);
                 var col = clear ? pool : deep;
                 Flat(Surfaces.Paint(Prim.Box(m_Sea, new Vector3(mx, 0.035f, mz), new Vector3(x1 - x0, 0.02f, z1 - z0), col, false, "수면"), Surf.Plaster, col));
             }
@@ -167,6 +159,7 @@ namespace Dollcov.Game
                 stop.transform.SetParent(m_Sea, false);
                 stop.transform.position = new Vector3((w.X0 + w.X1) * 0.5f, 0.25f, (w.Z0 + w.Z1) * 0.5f);
                 stop.AddComponent<BoxCollider>().size = new Vector3(w.X1 - w.X0, 0.5f, w.Z1 - w.Z0);
+                if (IsNatural(plan, w)) { DressShore(plan, w); continue; }
                 // 부두와 맞닿은 가장자리에만 턱을 두른다
                 Quay(plan, w.X0, w.X1, true, w.Z0, -1f); Quay(plan, w.X0, w.X1, true, w.Z1, 1f);
                 Quay(plan, w.Z0, w.Z1, false, w.X0, -1f); Quay(plan, w.Z0, w.Z1, false, w.X1, 1f);
@@ -430,6 +423,7 @@ namespace Dollcov.Game
             var p = new Vector3(i.X, 0, i.Z);
             var (w, h, d) = PlanItem.SizeOf(i.Kind);
             var f = new Fr(p, i.Yaw);
+            if (BuildMolded(root, i, f)) return;
             switch (i.Kind)
             {
                 case PlanProp.Car: BuildCar(p, i.Yaw); Placed(p, 2.2f); return;
@@ -453,7 +447,6 @@ namespace Dollcov.Game
                 // 키 큰 물건은 사람을 가리면 숨도록 따로 만든다
                 case PlanProp.Shelf: Tall(root, f, w, h, d, new Color(0.5f, 0.56f, 0.55f), Surf.Metal, "선반"); return;
                 case PlanProp.Pillar: Tall(root, f, w, h, d, new Color(0.78f, 0.81f, 0.78f), Surf.Plaster, "기둥"); return;
-                case PlanProp.Tank: Tall(root, f, w, h, d, new Color(0.5f, 0.33f, 0.25f), Surf.Metal, "보일러"); return;
                 case PlanProp.Ambulance: BuildAmbulance(root, f); Placed(p, 2.7f); return;
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
                 case PlanProp.Screen: BuildScreen(root, f); return;
@@ -518,12 +511,6 @@ namespace Dollcov.Game
                     // 고치다 만 인형
                     m_Kit.Box(f.W(0, 1f, 0), new Vector3(0.36f, 0.16f, 0.7f), f.R, new Color(0.88f, 0.78f, 0.72f), Surf.Plaster, 0f);
                     m_Kit.Blob(f.W(0, 1.06f, 0.56f), new Vector3(0.27f, 0.27f, 0.27f), f.R, new Color(0.92f, 0.83f, 0.77f), Surf.Plaster, 0f, 5, 0f, false);
-                    break;
-                case PlanProp.Machine:
-                    m_Kit.Box(f.W(0, 0.7f, 0), new Vector3(w, 1.4f, d), f.R, new Color(0.62f, 0.66f, 0.65f), Surf.Metal, 0.5f);
-                    m_Kit.Box(f.W(0, 1.45f, 0), new Vector3(w * 0.9f, 0.1f, d * 0.9f), f.R, new Color(0.34f, 0.38f, 0.39f), Surf.Metal, 0.4f);
-                    foreach (float x in new[] { -0.48f, 0.48f })
-                        m_Kit.Cyl(f.W(x, 0.75f, d * 0.5f + 0.02f), f.R * Quaternion.Euler(90, 0, 0), 0.06f, 0.32f, 0.32f, 12, new Color(0.16f, 0.2f, 0.23f), Surf.Metal, 0f);
                     break;
                 case PlanProp.Grave:
                     m_Kit.Box(f.W(0, 0.43f, 0), new Vector3(0.8f, 0.86f, 0.2f), f.R * Quaternion.Euler(D(-5, 5), 0, D(-5, 5)), Vary(new Color(0.55f, 0.56f, 0.54f), 0.1f), Surf.Rock);

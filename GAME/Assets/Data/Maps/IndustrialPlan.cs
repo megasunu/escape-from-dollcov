@@ -2,6 +2,7 @@ using System;
 using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
+using static Dollcov.Data.SceneKit;
 
 namespace Dollcov.Data
 {
@@ -67,6 +68,11 @@ namespace Dollcov.Data
             foreach (float z in new[] { -279f, -72f, -60f }) LampsAlong(m, true, z, -330, 330);
             LampsAlong(m, true, 130, -330, -20); LampsAlong(m, true, 174, 30, 330);
             foreach (float x in new[] { -152f, 10f, 228f }) LampsAlong(m, false, x, -260, 330);
+            Walkways(m);
+            Fill(m, rng, IndustryPool, -345, -60, 345, 120);
+            Fill(m, rng, IndustryPool, -245, 128, 345, 345);
+            Fill(m, rng, WildPool, -345, 128, -258, 345);
+            Fill(m, rng, QuayPool, -345, -278, 345, -72, 24, 70);
             Scatter(m, rng, PlanProp.Car, 60, -340, -285, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Boxes, 90, -340, -280, 340, 340);
             Scatter(m, rng, PlanProp.Container, 34, -340, -275, 340, 110);
@@ -75,7 +81,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Rock, 40, -340, 130, -264, 340);
             Scatter(m, rng, PlanProp.FallenTree, 24, -340, 130, 340, 340);
             Scatter(m, rng, PlanProp.LogPile, 16, -340, -60, 340, 340);
-            ScatterCrates(m, rng, 60, -340, -280, 340, 340);
+            ScatterCrates(m, rng, 24, -340, -280, 340, 340);
             ScatterEnemies(m, rng, 110, -335, -315, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             return m;

@@ -3,6 +3,7 @@ using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
+using static Dollcov.Data.SceneKit;
 
 namespace Dollcov.Data
 {
@@ -95,13 +96,15 @@ namespace Dollcov.Data
                     if (i == 3 && k == 3) continue;
                     m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 52));
                 }
+            Walkways(m, true, 70f);
+            Fill(m, rng, WildPool, -345, -345, 345, 345, 38, 70);
             Scatter(m, rng, PlanProp.Rock, 110, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.FallenTree, 90, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.LogPile, 40, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.WatchTower, 14, -320, -320, 320, 320);
             Scatter(m, rng, PlanProp.Tent, 14, -320, -320, 320, 320);
             Scatter(m, rng, PlanProp.Car, 14, -330, -330, 330, 330, -1, true);
-            ScatterCrates(m, rng, 60, -340, -340, 340, 340);
+            ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             return m;

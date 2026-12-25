@@ -497,6 +497,21 @@ namespace Dollcov.Game
             m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
         }
 
+        /// <summary>바닥에 깔린 울퉁불퉁한 얼룩 (윗면만). 흙·풀 가장자리, 웅덩이, 기름 자국.</summary>
+        public void Patch(Vector3 center, float rx, float rz, float yaw, int sides, float jitter, Color color, float tex, int seed)
+        {
+            var col = Lin(color, tex);
+            var rot = Quaternion.Euler(0, yaw, 0);
+            int b = m_V.Count;
+            m_V.Add(center); m_N.Add(Vector3.up); m_C.Add(col);
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides, k = 1f + Jit(i, seed) * jitter * 2f;
+                m_V.Add(center + rot * new Vector3(Mathf.Cos(a) * rx * k, 0, Mathf.Sin(a) * rz * k)); m_N.Add(Vector3.up); m_C.Add(col);
+            }
+            for (int i = 0; i < sides; i++) { m_T.Add(b); m_T.Add(b + 1 + (i + 1) % sides); m_T.Add(b + 1 + i); }
+        }
+
         public int VertexCount => m_V.Count;
 
         static Color Lin(Color c, float tex)

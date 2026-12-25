@@ -24,6 +24,14 @@ namespace Dollcov.Core.Progress
         Locker, Table, Sofa, Screen, Wheelchair, DollRack, Planter, Boxes,
         /// <summary>바닥 깔개 (막지 않는다).</summary>
         Rug,
+        // 거리·마당·들판에 놓는 것
+        TrafficLight, RoadSign, Dumpster, Vending, PhoneBooth, Bus, Truck, Mailbox, Hydrant, Stall, Sandbags, BarbedWire,
+        Billboard, PowerBox, Generator, WaterTower, RadioTower, PalletStack, PipeStack, Excavator, Tractor, HayBale, Shed, ClothesLine, GardenBed,
+        Sandbox, Seesaw, JungleGym, Goalpost, Hoop, PicnicTable, Well, Scarecrow, BikeRack, StoneLantern, Flagpole, CableReel,
+        /// <summary>나무 울타리와 철망 (걸어서는 못 넘지만 총알은 지나간다).</summary>
+        PicketFence, WireFence,
+        // 집 안에 놓는 것
+        Toilet, Sink, Bathtub, Washer, Piano, Television, SchoolDesk, ServerRack, Billiard, Arcade, CashDesk, Mannequin, SewingTable, Crib, Aquarium, GrandClock, Workbench, BunkBed,
     }
 
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>
@@ -155,6 +163,63 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Planter: return (0.7f, 1.1f, 0.7f);
                 case PlanProp.Boxes: return (1.2f, 1.2f, 1.2f);
                 case PlanProp.Rug: return (5f, 0f, 3f);
+                case PlanProp.PicketFence: return (4f, 1.15f, 0.2f);
+                case PlanProp.WireFence: return (4f, 1.65f, 0.2f);
+                case PlanProp.TrafficLight: return (0.5f, 4.8f, 0.5f);
+                case PlanProp.RoadSign: return (0.3f, 2.6f, 0.3f);
+                case PlanProp.Dumpster: return (2.2f, 1.35f, 1.3f);
+                case PlanProp.Vending: return (1.1f, 1.95f, 0.85f);
+                case PlanProp.PhoneBooth: return (1.1f, 2.4f, 1.1f);
+                case PlanProp.Bus: return (2.6f, 3, 9.6f);
+                case PlanProp.Truck: return (2.4f, 3, 7.2f);
+                case PlanProp.Mailbox: return (0.6f, 1.2f, 0.5f);
+                case PlanProp.Hydrant: return (0.4f, 0.8f, 0.4f);
+                case PlanProp.Stall: return (3, 2.5f, 1.8f);
+                case PlanProp.Sandbags: return (2.6f, 1, 0.8f);
+                case PlanProp.BarbedWire: return (3, 0.9f, 0.9f);
+                case PlanProp.Billboard: return (5, 5, 0.5f);
+                case PlanProp.PowerBox: return (1.6f, 1.8f, 1.1f);
+                case PlanProp.Generator: return (2, 1.3f, 1.1f);
+                case PlanProp.WaterTower: return (4, 9, 4);
+                case PlanProp.RadioTower: return (3, 16, 3);
+                case PlanProp.PalletStack: return (1.3f, 0.95f, 1.3f);
+                case PlanProp.PipeStack: return (3.2f, 1.35f, 6);
+                case PlanProp.Excavator: return (2.8f, 2.9f, 5.4f);
+                case PlanProp.Tractor: return (1.9f, 2.2f, 3.6f);
+                case PlanProp.HayBale: return (1.6f, 1.4f, 1.4f);
+                case PlanProp.Shed: return (2.6f, 2.4f, 2.2f);
+                case PlanProp.ClothesLine: return (4, 1.9f, 0.3f);
+                case PlanProp.GardenBed: return (3, 0.45f, 1.4f);
+                case PlanProp.Sandbox: return (3, 0.35f, 3);
+                case PlanProp.Seesaw: return (3.2f, 0.9f, 0.5f);
+                case PlanProp.JungleGym: return (2.6f, 2.3f, 2.6f);
+                case PlanProp.Goalpost: return (5, 2.2f, 1.5f);
+                case PlanProp.Hoop: return (0.4f, 3.6f, 0.4f);
+                case PlanProp.PicnicTable: return (2, 0.8f, 1.8f);
+                case PlanProp.Well: return (1.8f, 2.3f, 1.8f);
+                case PlanProp.Scarecrow: return (0.4f, 2, 0.4f);
+                case PlanProp.BikeRack: return (2.2f, 1, 1.8f);
+                case PlanProp.StoneLantern: return (0.8f, 1.7f, 0.8f);
+                case PlanProp.Flagpole: return (0.4f, 8, 0.4f);
+                case PlanProp.CableReel: return (1.4f, 1.4f, 1);
+                case PlanProp.Toilet: return (0.6f, 0.9f, 0.8f);
+                case PlanProp.Sink: return (1.4f, 1.2f, 0.55f);
+                case PlanProp.Bathtub: return (1, 0.65f, 2);
+                case PlanProp.Washer: return (0.75f, 0.95f, 0.7f);
+                case PlanProp.Piano: return (1.6f, 1.3f, 0.7f);
+                case PlanProp.Television: return (1.6f, 1.2f, 0.5f);
+                case PlanProp.SchoolDesk: return (0.8f, 0.8f, 1.1f);
+                case PlanProp.ServerRack: return (0.9f, 2.1f, 0.9f);
+                case PlanProp.Billiard: return (1.6f, 0.9f, 2.9f);
+                case PlanProp.Arcade: return (0.8f, 1.8f, 0.85f);
+                case PlanProp.CashDesk: return (1.8f, 1.1f, 0.8f);
+                case PlanProp.Mannequin: return (0.6f, 1.8f, 0.6f);
+                case PlanProp.SewingTable: return (1.4f, 1.1f, 0.75f);
+                case PlanProp.Crib: return (1.3f, 1.1f, 0.8f);
+                case PlanProp.Aquarium: return (1.6f, 1.5f, 0.55f);
+                case PlanProp.GrandClock: return (0.6f, 2.1f, 0.4f);
+                case PlanProp.Workbench: return (2.2f, 1.15f, 0.85f);
+                case PlanProp.BunkBed: return (1, 1.8f, 2.1f);
                 default: return (1.8f, 3f, 0.3f);
             }
         }

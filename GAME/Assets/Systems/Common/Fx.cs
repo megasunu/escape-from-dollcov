@@ -149,7 +149,8 @@ namespace Dollcov.Game
             p = default;
             p.Mode = Mode.Flat;
             p.Cell = (byte)cell;
-            p.Pos = pos + normal * 0.012f;
+            // 맨땅 위에는 길·인도가 몇 센티미터 두께로 깔려 있다 (충돌은 땅만). 그 위로 올려야 자국이 묻히지 않는다
+            p.Pos = pos + normal * (normal.y > 0.95f && Mathf.Abs(pos.y) < 0.02f ? 0.07f : 0.012f);
             p.Axis = normal;
             p.Size0 = p.Size1 = size;
             p.Rot = Random.Range(0f, 360f);

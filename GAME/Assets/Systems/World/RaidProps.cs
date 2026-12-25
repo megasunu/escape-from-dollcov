@@ -80,6 +80,12 @@ namespace Dollcov.Game
             if (m_Fallback == null) Part(s).Blade(root, tip, side, rootCol, tipCol, tex);
         }
 
+        /// <summary>바닥에 깔린 얼룩 (윗면만, 그림자 없음).</summary>
+        public void Patch(Vector3 c, float rx, float rz, float yaw, int sides, float jitter, Color col, Surf s, float tex, int seed)
+        {
+            if (m_Fallback == null) Part(s, 0f).Patch(c, rx, rz, yaw, sides, jitter, col, tex, seed);
+        }
+
         /// <summary>그리지 않는 상자 충돌체 (총알·길찾기 그물 장애물). surf 는 맞은 자리 소리의 겉면.</summary>
         public void Solid(Vector3 c, Vector3 size, Quaternion r, Surf surf = Surf.Concrete)
         {

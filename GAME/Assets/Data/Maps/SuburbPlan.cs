@@ -3,6 +3,7 @@ using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
+using static Dollcov.Data.SceneKit;
 
 namespace Dollcov.Data
 {
@@ -105,6 +106,8 @@ namespace Dollcov.Data
             foreach (float z in new[] { 5.5f, 125.5f, -117f, 227f, -219f }) LampsAlong(m, true, z, -330, 330);
             foreach (float x in new[] { -205.5f, 205.5f }) LampsAlong(m, false, x, -320, 320);
             foreach (float x in new[] { -43.5f, 41.5f }) { LampsAlong(m, false, x, 90, 330); LampsAlong(m, false, x, -330, -90); }
+            Walkways(m);
+            Fill(m, rng, TownPool, -345, -345, 345, 345, 25);
             Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Hedge, 110, -340, -340, 340, 340, 0);
             Scatter(m, rng, PlanProp.Hedge, 60, -340, -340, 340, 340, 90);
@@ -112,7 +115,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Boxes, 50, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.Bench, 40, -340, -340, 340, 340, 0);
             Scatter(m, rng, PlanProp.Barrier, 40, -340, -340, 340, 340, -1, true);
-            ScatterCrates(m, rng, 60, -340, -340, 340, 340);
+            ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             return m;
@@ -132,8 +135,38 @@ namespace Dollcov.Data
                     var a = kinds[n % 3]; var b = kinds[(n + 1) % 3];
                     if (n % 2 == 0) ResidentialPlan.HouseA(m, "주택", look, x, z, n % 4 == 0, back, a, b);
                     else ResidentialPlan.HouseB(m, "주택", look, x, z, n % 4 == 1, back, a, b);
+                    Yard(m, x + 6f, z + 5f, back, z == -218f ? 2f : 6f, n);
                     n++;
                 }
+        }
+
+        /// <summary>집 한 채의 마당: 앞 울타리와 차 대는 길, 뒷마당 울타리 안의 텃밭·빨랫줄·헛간·놀이 기구.</summary>
+        static void Yard(MapPlan m, float cx, float cz, bool back, float front, int n)
+        {
+            var t = new MapPlan();
+            // 차 대는 길 (집 오른쪽)
+            t.Roads.Add(new PlanRoad(6.6f, -5 - front, 9.8f, 3, false));
+            if (n % 3 != 1) Put(t, PlanProp.Car, n % 2 * 180 + n % 5 - 2, 8.2f, 0.4f);
+            if (front > 4f)
+            {
+                Put(t, n % 2 == 0 ? PlanProp.PicketFence : PlanProp.Hedge, 0, -7.4f, -8.4f);
+                Put(t, PlanProp.Mailbox, 0, 5.4f, -9.6f);
+                if (n % 4 != 2) Put(t, PlanProp.Planter, 0, 3.4f, -6.2f);
+            }
+            // 뒷마당 울타리: 집 옆으로 돌아 들어간다
+            Put(t, PlanProp.PicketFence, 0, -7.4f, 17.6f, -3.3f, 17.6f, 0.8f, 17.6f, 4.9f, 17.6f);
+            Put(t, PlanProp.PicketFence, 90, -9.6f, 15.4f, -9.6f, 11.3f, 9.4f, 11.3f, 9.4f, 15.4f);
+            switch (n % 6)
+            {
+                case 0: Put(t, PlanProp.GardenBed, 0, -5.6f, 14.8f, -5.6f, 12.4f, -1.8f, 14.8f); Put(t, PlanProp.Shed, 0, 6, 14.6f); Put(t, PlanProp.ClothesLine, 0, 2.2f, 11.4f); break;
+                case 1: Put(t, PlanProp.Swing, 0, -5.6f, 13.8f); Put(t, PlanProp.Sandbox, 0, -0.6f, 14.4f); Put(t, PlanProp.PicnicTable, 0, 5.4f, 13.4f); break;
+                case 2: Put(t, PlanProp.ClothesLine, 0, -4.6f, 14.6f, -4.6f, 12.6f); Put(t, PlanProp.Workbench, 0, 1.6f, 15.8f); Put(t, PlanProp.PalletStack, 0, 4.6f, 15); Put(t, PlanProp.Dumpster, 90, 7.4f, 12.6f); break;
+                case 3: Put(t, PlanProp.Well, 0, -5.6f, 13.6f); Put(t, PlanProp.GardenBed, 90, -1.4f, 13.4f, 1.4f, 13.4f, 4.2f, 13.4f); Put(t, PlanProp.Scarecrow, 0, 6.6f, 14); break;
+                case 4: Put(t, PlanProp.Shed, 90, -7, 14); Put(t, PlanProp.LogPile, 0, -1.8f, 15.6f); Put(t, PlanProp.PicnicTable, 20, 3, 13); Put(t, PlanProp.BikeRack, 0, 6.8f, 15.2f); break;
+                default: Put(t, PlanProp.JungleGym, 0, -5.4f, 13.6f); Put(t, PlanProp.Seesaw, 0, -0.4f, 14.4f); Put(t, PlanProp.Bench, 0, 4.4f, 15.8f); Put(t, PlanProp.StoneLantern, 0, 6.8f, 12.4f); break;
+            }
+            if (n % 2 == 1) Crate(t, ContainerKind.Junk, -7.8f, 11.2f, 0, 0.35f);
+            Stamp(m, t, cx, cz, back ? 2 : 0);
         }
     }
 }

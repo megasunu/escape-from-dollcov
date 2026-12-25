@@ -36,6 +36,11 @@ echo "[5/6] Core tests"
 "$DOTNET" "$CSC" $COMMON -target:exe -out:"$OUT/CoreTests.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" $(find "$REPO/ETC/Tools/CoreTests" -name '*.cs')
 echo '{"runtimeOptions":{"tfm":"net6.0","framework":{"name":"Microsoft.NETCore.App","version":"6.0.0"}}}' > "$OUT/CoreTests.runtimeconfig.json"
 echo "컴파일 성공 — 규칙 검사 실행"
+# 지도만 고칠 때: ONLY=maps 로 지도 검사만 돌린다
+if [ -n "$ONLY" ]; then "$DOTNET" "$OUT/CoreTests.dll" "$ONLY"; exit; fi
+# 규칙 검사와 소리 검사는 서로 상관없으므로 함께 돌린다
+(set -o pipefail; bash "$REPO/ETC/Tools/sfx_check.sh" | tail -3) > "$OUT/sfx.log" 2>&1 &
+SFX=$!
 "$DOTNET" "$OUT/CoreTests.dll"
 echo "[6/6] 효과음 합성 검사"
-(set -o pipefail; bash "$REPO/ETC/Tools/sfx_check.sh" | tail -3)
+if wait $SFX; then cat "$OUT/sfx.log"; else cat "$OUT/sfx.log"; exit 1; fi
