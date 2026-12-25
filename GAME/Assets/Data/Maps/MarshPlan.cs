@@ -147,7 +147,7 @@ namespace Dollcov.Data
         /// <summary>동쪽: 새우 가공 공장과 냉동 창고.</summary>
         static void Plant(MapPlan m, Random rng)
         {
-            m.Paved.Add(new PlanRoad(262, -68, 338, 48, false));
+            m.Paved.Add(new PlanRoad(262, -68, 338, 48, false)); m.NoTrees.Add(new PlanRoad(261, -69, 339, 49));
             Big(m, "새우 가공 공장", PlanLook.Factory, Use.Works, 300, 0, 0, 44, 30, 5.4f, true, 1.3f);
             Big(m, "냉동 창고", PlanLook.Metal, Use.Store, 300, -46, 0, 36, 24, 5f, true, 1.3f);
             Rooms(m, "공장 사무동", PlanLook.Office, 298, 68, 0, "OOLO", "SVKO", rich: 1.3f);

@@ -92,6 +92,9 @@ namespace Dollcov.Data
             foreach (var (x, z, f) in new[] { (90f, 280f, false), (-90f, 300f, true), (-290f, 270f, true), (-290f, -80f, false), (270f, -100f, true), (90f, -270f, false), (-60f, -300f, true), (270f, 140f, false), (110f, -30f, true), (-120f, 30f, false) })
                 WoodsPlan.Cabin(m, "외딴 오두막", x, z, f, ContainerKind.Weapons);
 
+            Monastery(m);
+            Retreat(m);
+            Lodge(m);
             Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -168);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
@@ -101,6 +104,9 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("야영장", -110, -140, true));
             m.Labels.Add(new PlanLabel("채석장", -270, -275, true));
             m.Labels.Add(new PlanLabel("벙커", 270, -235, true));
+            m.Labels.Add(new PlanLabel("버려진 수도원", 0, 285, true));
+            m.Labels.Add(new PlanLabel("수련원", 105, -300, true));
+            m.Labels.Add(new PlanLabel("사냥꾼 산장", -275, 300, true));
 
             // 옛 숲(±75) 바깥을 나무로 채운다
             for (int i = 0; i < 7; i++)
@@ -122,6 +128,36 @@ namespace Dollcov.Data
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             return m;
+        }
+
+        /// <summary>북쪽 가운데: 안뜰을 셋이 둘러싼 수도원. 북문과 남쪽 흙길 두 줄 사이라 지나는 이가 많다.</summary>
+        static void Monastery(MapPlan m)
+        {
+            Big(m, "수도원 성당", PlanLook.Stone, Use.Chapel, 2, 318, 2, 24, 34, 6f, true, 1.4f);
+            Rooms(m, "수도사 숙사", PlanLook.Stone, 2, 232, 0, "BBLBB", "BSBKW", rich: 1.2f);
+            Put(m, PlanProp.Fountain, 0, 2, 272); Put(m, PlanProp.Well, 0, -18, 262);
+            foreach (float x in new[] { -10f, 14f }) Put(m, PlanProp.StoneLantern, 0, x, 262, x, 284);
+            Put(m, PlanProp.Bench, 0, 2, 262, 2, 282);
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) Put(m, PlanProp.Grave, 0, 17 + i * 4.5f, 304 + k * 7);
+            foreach (float z in new[] { 250f, 292f }) Put(m, PlanProp.BrokenWall, 0, -20, z, 24, z);
+        }
+
+        /// <summary>남쪽 가운데: 학생 수련원. 큰 강당과 숙소 사이에 모닥불 터가 있다.</summary>
+        static void Retreat(MapPlan m)
+        {
+            Big(m, "수련원 강당", PlanLook.Brick, Use.Banquet, 60, -318, 0, 32, 22, 5f, true, 1.2f);
+            Rooms(m, "수련원 숙소", PlanLook.Brick, 150, -318, 0, "BBLRBB", "BBSKBW", rich: 1.1f);
+            Rooms(m, "수련원 본부", PlanLook.Office, 150, -240, 0, "OLRO", "SVKC", rich: 1.3f);
+            Put(m, PlanProp.Campfire, 0, 105, -278); Put(m, PlanProp.Bench, 0, 105, -274, 105, -282); Put(m, PlanProp.Bench, 90, 101, -278, 109, -278);
+            Put(m, PlanProp.JungleGym, 0, 60, -240); Put(m, PlanProp.Seesaw, 0, 70, -240); Put(m, PlanProp.PicnicTable, 0, 120, -300, 126, -290);
+        }
+
+        /// <summary>북서쪽 끝: 사냥꾼 산장.</summary>
+        static void Lodge(MapPlan m)
+        {
+            Rooms(m, "사냥꾼 산장", PlanLook.Cabin, -275, 318, 0, "RLKr", "BVBS", rich: 1.3f);
+            Big(m, "가죽 창고", PlanLook.Cabin, Use.Store, -240, 268, 0, 22, 18, 4.4f);
+            Put(m, PlanProp.LogPile, 0, -300, 290, -292, 290); Put(m, PlanProp.Campfire, 0, -268, 290); Put(m, PlanProp.Tractor, 30, -238, 290);
         }
     }
 }

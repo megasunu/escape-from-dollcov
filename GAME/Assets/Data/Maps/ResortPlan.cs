@@ -162,6 +162,13 @@ namespace Dollcov.Data
             Rooms(m, "산장", PlanLook.Cabin, 150, 50, 0, "BLRrK", "BBSOW");
             foreach (var (x, z, f) in new[] { (-20f, 40f, false), (10f, 140f, true), (-120f, 140f, false), (-270f, 130f, true), (110f, 150f, false), (240f, 60f, true), (240f, 160f, false), (-270f, 40f, true) })
                 WoodsPlan.Cabin(m, "숲속 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
+            // 북쪽 두 귀퉁이: 산 위 천문대와 능선 산장
+            Rooms(m, "산 위 천문대", PlanLook.Lab, -270, 300, 0, "OLCP", "VSOB", rich: 1.4f);
+            Put(m, PlanProp.RadarDish, 0, -300, 265); Put(m, PlanProp.RadioTower, 0, -240, 325); Put(m, PlanProp.WatchTower, 0, -215, 280);
+            m.Labels.Add(new PlanLabel("천문대", -270, 270, true));
+            Rooms(m, "능선 산장", PlanLook.Cabin, 285, 310, 0, "RLKr", "BBSW", rich: 1.2f);
+            Put(m, PlanProp.Campfire, 0, 285, 285); Put(m, PlanProp.PicnicTable, 0, 275, 288, 296, 288);
+            m.Labels.Add(new PlanLabel("능선 산장", 285, 296, true));
             Put(m, PlanProp.WatchTower, 0, -80, 80, 85, 120, 200, 110, -220, 170, 30, 185);
             for (int i = 0; i < 6; i++) Put(m, PlanProp.Tent, i * 50, 180 + i % 3 * 12, i < 3 ? 130 : 145);
             Put(m, PlanProp.Campfire, 0, 186, 137.5f, 198, 137.5f);
