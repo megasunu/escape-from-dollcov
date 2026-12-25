@@ -38,9 +38,12 @@ namespace Dollcov.EditorTools
                     string path = Folder + "/" + map.Id;
                     AssetDatabase.CreateAsset(data, path + ".asset");
                     File.WriteAllText(path + "_print.txt", print);
-                    Debug.Log($"[돌코프 빌드] 길 {map.Id} 넣음: {new FileInfo(path + ".asset").Length / 1048576f:0.0}MB, {watch.ElapsedMilliseconds}ms");
+                    Debug.Log($"[돌코프 빌드] 길 {map.Id} 넣음: {new FileInfo(path + ".asset").Length / 1048576f:0.0}MB, {watch.ElapsedMilliseconds}ms, 메모리 {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576}MB");
                 }
                 catch (Exception e) { Debug.LogWarning($"[돌코프 빌드] 길 {map.Id} 짓지 못함: {e}"); }
+                // 다음 지도를 짓기 전에 아무도 안 쓰는 그물·재질·그림을 비운다
+                EditorUtility.UnloadUnusedAssetsImmediate();
+                GC.Collect();
             }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

@@ -1296,6 +1296,19 @@ namespace Dollcov.Game
             return sources;
         }
 
+        /// <summary>
+        /// 편집기에서 지어 본 판을 치운다. 편집기에서는 OnDestroy 가 불리지 않으므로 이 판이 만든 그물과 눈 그림을 직접 지운다
+        /// (남겨 두면 지도 수 × 견줘 본 판 수만큼 쌓여 빌드가 메모리 부족으로 죽는다).
+        /// </summary>
+        void Scrap()
+        {
+            foreach (var m in m_Meshes) if (m != null) DestroyImmediate(m);
+            m_Meshes.Clear();
+            if (m_SnowMask != null) DestroyImmediate(m_SnowMask);
+            m_SnowMask = null;
+            DestroyImmediate(gameObject);
+        }
+
         /// <summary>미리 지을 때 견줘 보는 판 수.</summary>
         const int BakeSeeds = 8;
 
@@ -1328,7 +1341,7 @@ namespace Dollcov.Game
                         return null;
                     }
                 }
-                finally { DestroyImmediate(w.gameObject); Current = null; }
+                finally { w.Scrap(); Current = null; }
             }
             return data;
         }
