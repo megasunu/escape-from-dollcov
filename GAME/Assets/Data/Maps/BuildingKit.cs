@@ -300,6 +300,7 @@ namespace Dollcov.Data
                         if (vault && px > vx - 3.4f && pz > vz - 2.8f) continue;
                         Furnish(t, use, px, pz, n + q);
                     }
+            WallSide(t, use, hw, hd, vault, (int)Math.Abs(x + z * 3f));
             Crate(t, ContainerKind.Weapons, -hw + 0.8f, hd - 0.8f, 0, 0.8f, rich);
             Crate(t, ContainerKind.Medical, -hw + 0.8f, -hd + 0.8f, 0, 0.7f, rich);
             Crate(t, ContainerKind.Junk, hw - 0.8f, -hd + 0.8f, 0, 0.8f, rich);
@@ -307,6 +308,34 @@ namespace Dollcov.Data
             foreach (var (ex, ez) in new[] { (0f, 0f), (-hw * 0.6f, 0f), (hw * 0.6f, 0f), (0f, hd * 0.6f) }) t.EnemySpots.Add(new PlanPoint(ex, ez));
             t.Labels.Add(new PlanLabel(name, 0, 0));
             Stamp(m, t, x, z, turns);
+        }
+
+        /// <summary>큰 건물의 벽가: 쓰임새에 맞는 물건을 벽에 붙여 놓는다. 문 앞과 귀퉁이 상자, 금고방은 비운다.</summary>
+        static void WallSide(MapPlan t, Use use, float hw, float hd, bool vault, int seed)
+        {
+            PlanProp[] kit;
+            switch (use)
+            {
+                case Use.Market: kit = new[] { PlanProp.Vending, PlanProp.Fridge, PlanProp.DollRack, PlanProp.Boxes }; break;
+                case Use.Store: kit = new[] { PlanProp.Boxes, PlanProp.PowerBox, PlanProp.Locker, PlanProp.CableReel }; break;
+                case Use.Banquet: kit = new[] { PlanProp.GrandClock, PlanProp.Planter, PlanProp.Bookshelf, PlanProp.Planter, PlanProp.Television }; break;
+                case Use.Chapel: case Use.Museum: kit = new[] { PlanProp.Planter, PlanProp.GrandClock, PlanProp.Bookshelf, PlanProp.Planter }; break;
+                case Use.Library: kit = new[] { PlanProp.Bookshelf, PlanProp.GrandClock, PlanProp.Planter }; break;
+                case Use.Garden: kit = new[] { PlanProp.Planter, PlanProp.Sink, PlanProp.Planter, PlanProp.Planter }; break;
+                default: kit = new[] { PlanProp.Workbench, PlanProp.Locker, PlanProp.ServerRack, PlanProp.PowerBox, PlanProp.Boxes }; break;
+            }
+            int n = seed;
+            for (float along = 4.6f; along < hw - 2.6f; along += 4.4f)
+                foreach (float side in new[] { -1f, 1f })
+                    foreach (float wall in new[] { -1f, 1f })
+                    {
+                        var k = kit[n++ % kit.Length];
+                        float x = side * along, deep = PlanItem.SizeOf(k).d * 0.5f, z = wall * (hd - 0.2f - deep);
+                        if (vault && x > hw - 9.6f && wall > 0f) continue;
+                        // 줄지어 놓은 물건과 벽 사이로 지나갈 틈이 없으면 두지 않는다
+                        if (t.Items.Exists(i => { var q = PlanItem.SizeOf(i.Kind); float r = Math.Max(q.w, q.d) * 0.5f; return Math.Abs(i.X - x) < r + 1.4f && Math.Abs(i.Z - z) < (i.Yaw % 180f == 0f ? q.d : q.w) * 0.5f + deep + 1.15f; })) continue;
+                        Put(t, k, wall > 0f ? 0 : 180, x, z);
+                    }
         }
 
         /// <summary>큰 건물의 바닥: 가운데 십자 통로를 쓰임새에 맞게 칠하거나 깐다.</summary>
