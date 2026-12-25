@@ -238,9 +238,6 @@ namespace Dollcov.Game
             if (int.TryParse(level, out int g)) GameSettings.SetGraphics(g, GameSettings.VSync);
         }
 
-        /// <summary>임시 시험.</summary>
-        public void TestNav(string _) => RaidWorld.Current.TestNav();
-
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
         public void TestHour(string hour)
         {

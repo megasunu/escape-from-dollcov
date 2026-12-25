@@ -1249,99 +1249,19 @@ namespace Dollcov.Game
                 settings.voxelSize = 0.22f;
             }
             yield return 0.1f;
-            var data = new NavMeshData(settings.agentTypeID);
+            // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일(상자 자리 등)만 고친다
+            if (!s_NavCache.TryGetValue(Map.Id, out var data) || data == null)
+                s_NavCache[Map.Id] = data = new NavMeshData(settings.agentTypeID) { name = "길 " + Map.Id };
             m_Nav = NavMesh.AddNavMeshData(data);
-            if (Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount > 0)
-            {
-                // 뒤에서 짓게 하고, 끝날 때까지 화면을 이어 그린다
-                var job = NavMeshBuilder.UpdateNavMeshDataAsync(data, settings, sources, bounds);
-                Waiting = true;
-                while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
-                Waiting = false;
-                yield break;
-            }
-            NavMeshBuilder.UpdateNavMeshData(data, settings, sources, bounds);
-            m_TestSources = sources;
+            // 윈도우판은 뒤에서 짓고 화면은 이어 그린다. 브라우저판은 뒤에서 도는 일꾼이 없어 이 단계만 한 번에 짓는다
+            // (타일을 줄 단위로 나눠 지어 보면 옆 타일을 거듭 지어 총 시간이 서너 배가 된다)
+            var job = NavMeshBuilder.UpdateNavMeshDataAsync(data, settings, sources, bounds);
+            Waiting = true;
+            while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
+            Waiting = false;
         }
 
-        List<NavMeshBuildSource> m_TestSources;
-
-        /// <summary>임시 시험: 길찾기 바닥을 여러 방식으로 지어 시간과 넓이, 길이 이어지는지를 견준다.</summary>
-        public void TestNav()
-        {
-            var log = new System.Text.StringBuilder("[돌코프] 길 시험 ");
-            var bounds = new Bounds(Vector3.zero, new Vector3(HalfSize * 2 + 10, 20f, HalfSize * 2 + 10));
-            var shapes = new Dictionary<string, int>();
-            foreach (var q in m_TestSources) { shapes.TryGetValue(q.shape.ToString(), out int c); shapes[q.shape.ToString()] = c + 1; }
-            foreach (var kv in shapes) log.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
-            var boxes = new List<NavMeshBuildSource>();
-            foreach (var q in m_TestSources)
-            {
-                var c = q;
-                if (c.shape == NavMeshBuildSourceShape.Capsule) { c.shape = NavMeshBuildSourceShape.Box; c.size = new Vector3(c.size.x, c.size.y, c.size.x); }
-                boxes.Add(c);
-            }
-            void Try(string name, List<NavMeshBuildSource> src, float voxel, int rows, int tile, bool again)
-            {
-                NavMesh.RemoveNavMeshData(m_Nav);
-                var st = NavMesh.GetSettingsByID(0);
-                st.agentRadius = 0.4f; st.agentHeight = 1.7f; st.agentClimb = 0.35f;
-                st.overrideVoxelSize = true; st.voxelSize = voxel;
-                if (tile > 0) { st.overrideTileSize = true; st.tileSize = tile; }
-                var data = new NavMeshData(0);
-                m_Nav = NavMesh.AddNavMeshData(data);
-                float row = (tile > 0 ? tile : 256) * voxel * Mathf.Max(1, rows);
-                log.Append("\n").Append(name).Append(": ");
-                var all = System.Diagnostics.Stopwatch.StartNew();
-                if (rows <= 0) NavMeshBuilder.UpdateNavMeshData(data, st, src, bounds);
-                else for (float edge = Mathf.Floor(bounds.min.z / row) * row + row; ; edge += row)
-                {
-                    float end = Mathf.Min(edge, bounds.max.z);
-                    if (end < bounds.max.z) end -= 2f;
-                    var part = bounds;
-                    part.SetMinMax(bounds.min, new Vector3(bounds.max.x, bounds.max.y, end));
-                    var w = System.Diagnostics.Stopwatch.StartNew();
-                    NavMeshBuilder.UpdateNavMeshData(data, st, src, part);
-                    log.Append(w.ElapsedMilliseconds).Append(' ');
-                    if (end >= bounds.max.z) break;
-                }
-                log.Append("모두 ").Append(all.ElapsedMilliseconds).Append("ms");
-                if (again)
-                {
-                    all.Restart();
-                    NavMeshBuilder.UpdateNavMeshData(data, st, src, bounds);
-                    log.Append(" 다시 ").Append(all.ElapsedMilliseconds).Append("ms");
-                }
-                var tri = NavMesh.CalculateTriangulation();
-                double area = 0;
-                for (int k = 0; k < tri.indices.Length; k += 3)
-                    area += Vector3.Cross(tri.vertices[tri.indices[k + 1]] - tri.vertices[tri.indices[k]], tri.vertices[tri.indices[k + 2]] - tri.vertices[tri.indices[k]]).magnitude * 0.5;
-                int ok = 0, total = 0;
-                var path = new NavMeshPath();
-                NavMesh.SamplePosition(m_Spawn, out var from, 30f, NavMesh.AllAreas);
-                foreach (var p in m_EnemySpots) Check(p);
-                foreach (var p in m_EliteSpots) Check(p);
-                foreach (var e in Extractions) Check(e.transform.position);
-                void Check(Vector3 p)
-                {
-                    total++;
-                    if (NavMesh.SamplePosition(p, out var to, 3f, NavMesh.AllAreas)) ok++;
-                }
-                log.Append(" 넓이 ").Append((int)area).Append(" 삼각 ").Append(tri.indices.Length / 3).Append(" 자리 ").Append(ok).Append('/').Append(total);
-            }
-            Try("그대로", m_TestSources, 0.22f, 0, 0, true);
-            Try("상자로", boxes, 0.22f, 0, 0, false);
-            Try("상자 0.25", boxes, 0.25f, 0, 0, false);
-            Try("상자 0.22 타일128", boxes, 0.22f, 0, 128, false);
-            Try("상자 0.22 타일512", boxes, 0.22f, 0, 512, false);
-            Try("상자 0.22 한줄", boxes, 0.22f, 1, 0, false);
-            Try("상자 0.22 세줄", boxes, 0.22f, 3, 0, false);
-            Try("상자 0.22 타일128 두줄", boxes, 0.22f, 2, 128, false);
-            // 바닥만 남기면 얼마나 드는지
-            var bare = m_TestSources.FindAll(q => q.shape == NavMeshBuildSourceShape.Box && q.size.x * q.size.z > 100f);
-            Try("큰 것만 " + bare.Count, bare, 0.22f, 0, 0, false);
-            Debug.Log(log.ToString());
-        }
+        static readonly Dictionary<string, NavMeshData> s_NavCache = new Dictionary<string, NavMeshData>();
 
         void SpawnAirdrop()
         {
