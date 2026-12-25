@@ -640,8 +640,8 @@ namespace Dollcov.Game
                     GUI.Label(new Rect(c.x + 16, c.y + 210, c.width - 32, 90), facts, UiStyle.Small);
                     go = new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44);
                 }
-                if (locked) GUI.Label(go, $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
-                else if (Sfx.Button(go, m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
+                if (locked) GUI.Label(go, rows > 1 ? $"<color=#f77>{m.RequiredLevel}등급부터 열림</color>" : $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
+                else if (Sfx.Button(go, rows > 1 ? (m_AsOperator ? "임시 출격" : "출격") : m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
                 {
                     m_SelectedMap = m;
                     m_ChoosingMap = false;
