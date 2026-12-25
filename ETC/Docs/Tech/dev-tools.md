@@ -10,6 +10,16 @@ UNITY_DATA=<유니티 편집기 Data 폴더> OUT_DIR=<임시 폴더> bash ETC/To
 - 프로젝트가 켜지 않은 엔진 모듈은 빼고 컴파일하므로, 실제 빌드에 없는 기능을 쓰면 여기서 걸린다.
 - `OUT_DIR` 를 안 주면 `/tmp/dollcov-build` 에 만든다. 제출 전에 반드시 통과시킨다 (저장소의 코드 검사도 같은 것을 돈다).
 
+## 경제 모의 계산 `economy_sim.sh`
+
+```bash
+UNITY_DATA=<유니티 편집기 Data 폴더> OUT_DIR=<임시 폴더> bash ETC/Tools/economy_sim.sh
+```
+
+게임 규칙과 자료를 그대로 불러와 표로 보인다 (10초쯤): 상인에게 사서 되팔기, 제작법마다 재료값과 결과값(처음 → 모든 보너스를 받았을 때),
+상자 종류별 평균 판매가, 시설·방·임무·일일 의뢰의 돈과 경험치. 값을 바꾼 뒤 `★`(사서 만들어 되팔면 이득)나 `허점` 줄이 없는지 본다.
+같은 허점은 코드 검사의 규칙 검사(`MoneyLoopTests`)에서도 걸린다.
+
 ## 효과음 검사 `sfx_check.sh`
 ```
 UNITY_DATA=<편집기 Data 폴더> bash ETC/Tools/sfx_check.sh [WAV 저장 폴더]

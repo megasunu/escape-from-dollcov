@@ -51,6 +51,7 @@ static class Program
         StockTests();
         GeneratorTests();
         AuditFixTests();
+        MoneyLoopTests();
         CompanionTests();
         DwellingTests();
         LayoutTests();
@@ -770,6 +771,32 @@ static class Program
         var gun = ItemDatabase.Create("wpn_mod_zoom");
         Check(gun.Weapon.Zoom == 3f && gun.Weapon.RecoilMul == 0.5f && gun.Def.Weapon.Damage > 0f, "모드 총의 확대·반동이 실제 성능에 들어감");
         BaseContent.Register();
+    }
+
+    /// <summary>상인에게 사서 되팔거나, 산 재료로 만들어 되파는 것만으로 끝없이 돈을 벌 수 없는지 (가장 유리한 조건으로).</summary>
+    static void MoneyLoopTests()
+    {
+        const float mul = 1.15f; // 거래소 5단계 + 아늑함 4단계 + 공동체 가지
+        var traders = new System.Collections.Generic.List<Trader>(TraderDatabase.All);
+        double Sell(string id) { var it = ItemDatabase.Create(id); return Trader.BestBuyer(traders, it).SellPriceOf(it) * mul; }
+        double Cost(string id, int depth)
+        {
+            double best = double.PositiveInfinity;
+            foreach (var t in traders) foreach (var o in t.Offers) if (o.ItemId == id) best = System.Math.Min(best, o.Price / (double)o.Count);
+            if (depth < 3)
+                foreach (var r in HideoutDatabase.Recipes) if (r.OutputId == id) best = System.Math.Min(best, Craft(r, depth));
+            return best;
+        }
+        double Craft(Recipe r, int depth)
+        {
+            double c = 0;
+            foreach (var kv in r.Inputs) c += Cost(kv.Key, depth + 1) * kv.Value;
+            return c / (CompanionLogic.BonusCount(r.OutputCount, 1.3f) + (string.IsNullOrEmpty(r.Partner) ? 0 : 1));
+        }
+        foreach (var t in traders) foreach (var o in t.Offers)
+            Check(Sell(o.ItemId) * o.Count <= o.Price, "사서 바로 되팔면 손해: " + t.Id + " " + o.ItemId);
+        foreach (var r in HideoutDatabase.Recipes)
+            Check(Craft(r, 0) >= Sell(r.OutputId), "산 재료로 만들어 되팔면 손해: " + r.Id);
     }
 
     static void GeneratorTests()

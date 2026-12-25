@@ -51,7 +51,8 @@ namespace Dollcov.Data
             t.Offer("bag_small");
             t.Offer("bag_tactical", 1, 1.25f, 2);
             t.Offer("mat_powder", 1, 1.4f, 2);
-            t.Offer("mat_cloth", 2, 1.4f);
+            // 천을 사서 붕대로 지어 되파는 것만으로 돈을 벌지 못하게 하는 웃돈 (재봉실 붕대 3개 값보다 비쌈)
+            t.Offer("mat_cloth", 2, 1.8f);
             t.Offer("mat_chem", 1, 1.5f, 3, 2);
             t.Offer("mat_battery", 1, 1.5f, 4, 3);
             t.Offer("key_cache", 1, 1.6f, 3, 2);
