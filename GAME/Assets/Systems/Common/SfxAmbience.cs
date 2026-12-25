@@ -97,6 +97,15 @@ namespace Dollcov.Game
                     AddEvent("bell", 1, 40f, 90f, 0.25f);
                     AddEvent("leaves", 1, 16f, 34f, 0.3f);
                     break;
+                case MapLayout.Marsh:
+                    // 늪지: 풀벌레와 개구리, 물새, 멀리서 우는 성당 종
+                    AddBed("breeze", night ? 0.3f : 0.4f);
+                    if (!night) AddBed("crickets", 0.22f);
+                    AddEvent("frog", 3, 3f, 9f, night ? 0.5f : 0.36f);
+                    if (!night) AddEvent("crow", 2, 18f, 44f, 0.34f);
+                    AddEvent("twig", 2, 12f, 28f, 0.32f);
+                    AddEvent("bell", 1, 45f, 100f, 0.28f);
+                    break;
                 case MapLayout.Snow:
                     // 눈보라 치는 고원: 거센 바람, 삐걱대는 쇠, 멀리서 우는 까마귀
                     AddBed("wind", night ? 0.6f : 0.68f);

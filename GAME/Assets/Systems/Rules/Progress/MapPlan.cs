@@ -38,6 +38,8 @@ namespace Dollcov.Core.Progress
         Carousel, FerrisWheel, Lighthouse, Windmill, TennisNet, Locomotive, SlideTower, LiftPylon, Obelisk, CoalBunker,
         /// <summary>바위 언덕과 허물어진 벽: 평평한 땅의 시야를 끊는다.</summary>
         Cliff, BrokenWall, GravelHeap, StoneBlocks,
+        // 늪지
+        StiltHut, Airboat, DeadTree, FishRack,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -268,6 +270,10 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Obelisk: return (3, 9, 3);
                 case PlanProp.CoalBunker: return (5, 6.6f, 7);
                 case PlanProp.Cliff: return (8.4f, 4.4f, 5.4f);
+                case PlanProp.StiltHut: return (5.2f, 4f, 4.6f);
+                case PlanProp.Airboat: return (2.3f, 2f, 4.6f);
+                case PlanProp.DeadTree: return (0.8f, 5f, 0.8f);
+                case PlanProp.FishRack: return (3.6f, 1.9f, 1.2f);
                 case PlanProp.GravelHeap: return (6.4f, 2.5f, 5.6f);
                 case PlanProp.StoneBlocks: return (3.4f, 2f, 2.2f);
                 case PlanProp.BrokenWall: return (5, 2.4f, 0.5f);

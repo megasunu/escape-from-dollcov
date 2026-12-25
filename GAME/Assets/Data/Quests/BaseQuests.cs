@@ -69,6 +69,10 @@ namespace Dollcov.Data
             qa.RewardItems.Add(new KeyValuePair<string, int>("arm_body_t2", 1));
             R(qa);
             R(Q("q_airfield_hunt", "하얀 사냥터", "눈 덮인 고원 비행장에서 정예 인형 3기를 쓰러뜨려. 격납고와 무기고, 빙하 연구소의 금고를 지키고 있어.", QuestGoal.KillElite, 3, 260000, 8000, "q_airfield", map: "airfield", level: 7));
+            var qm = Q("q_marsh", "물에 잠긴 마을", "가라앉은 습지에서 살아 돌아와. 두 번. 마을 사람들이 떠난 뒤로 성당 종소리가 들린다는 소문이 있어.", QuestGoal.Extract, 2, 180000, 7000, "q_airfield", map: "marsh", level: 8);
+            qm.RewardItems.Add(new KeyValuePair<string, int>("thr_flash", 4));
+            R(qm);
+            R(Q("q_marsh_hunt", "늪의 포식자", "가라앉은 습지에서 정예 인형 3기를 쓰러뜨려. 성당과 가공 공장, 양수장의 금고를 지키고 있어.", QuestGoal.KillElite, 3, 280000, 9000, "q_marsh", map: "marsh", level: 8));
         }
     }
 }

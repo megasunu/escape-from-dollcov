@@ -141,7 +141,7 @@ namespace Dollcov.Game
             if (plan.Waters.Count == 0) return;
             m_Sea = new GameObject("바다").transform;
             m_Sea.SetParent(transform, false);
-            var deep = new Color(0.12f, 0.23f, 0.28f);
+            var deep = Map.Layout == MapLayout.Marsh ? new Color(0.15f, 0.19f, 0.13f) : new Color(0.12f, 0.23f, 0.28f);
             var pool = new Color(0.25f, 0.6f, 0.68f);
             void Surface(float x0, float z0, float x1, float z1)
             {

@@ -1057,6 +1057,12 @@ namespace Dollcov.Game
                     k.Grass = new Color(0.44f, 0.42f, 0.34f); k.Asphalt = new Color(0.27f, 0.28f, 0.3f); k.Dirt = new Color(0.42f, 0.38f, 0.33f);
                     k.Concrete = new Color(0.56f, 0.57f, 0.58f); k.Pier = new Color(0.49f, 0.5f, 0.52f);
                 }
+                else if (map.Layout == MapLayout.Marsh)
+                {
+                    // 늪지: 누렇게 뜬 풀, 검은 진흙, 물때 낀 콘크리트
+                    k.Grass = new Color(0.33f, 0.36f, 0.2f); k.Asphalt = new Color(0.24f, 0.24f, 0.24f); k.Dirt = new Color(0.36f, 0.3f, 0.22f);
+                    k.Concrete = new Color(0.5f, 0.51f, 0.46f); k.Pier = new Color(0.44f, 0.45f, 0.41f);
+                }
                 else if (map.Layout == MapLayout.Hospital)
                 {
                     // 병원: 비에 젖은 잔디, 물때 낀 콘크리트

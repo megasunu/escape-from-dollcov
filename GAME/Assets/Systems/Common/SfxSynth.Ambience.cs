@@ -12,8 +12,8 @@ namespace Dollcov.Game
         public static readonly string[] BedNames = { "wind", "forest", "machine", "waves", "crickets", "breeze", "rain" };
 
         /// <summary>끼어드는 소리 이름과 갈래 수.</summary>
-        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn", "thunder" };
-        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2 };
+        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn", "thunder", "frog" };
+        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 3 };
 
         /// <summary>반복 바탕 소리 (끝과 처음이 이어진다). 길이가 서로 달라 겹쳐 틀면 같은 무늬가 늦게 돌아온다.</summary>
         public static Wave Bed(string name)
@@ -188,6 +188,21 @@ namespace Dollcov.Game
             float peak = 0.7f;
             switch (name)
             {
+                case "frog":
+                {
+                    // 개구리: 짧게 떨리는 울음을 몇 번 되풀이한다 (갈래마다 높이가 다르다)
+                    b = new Buf(1.9f, SlowRate);
+                    float f0 = variant == 0 ? 520f : variant == 1 ? 310f : 170f, len = variant == 2 ? 0.34f : 0.13f;
+                    int calls = variant == 2 ? 2 : r.I(3, 6);
+                    float at = 0.02f;
+                    for (int i = 0; i < calls; i++)
+                    {
+                        for (float u = 0f; u < len; u += 0.022f) Tone(b, at + u, 0.03f, 0.7f * (0.5f + u / len * 0.5f), f0 * (0.9f + 0.25f * u / len), f0, 0.02f, 0.003f, 0.012f, 0f, 0f, 0.5f, 0.3f);
+                        at += len + r.R(0.12f, 0.24f);
+                    }
+                    peak = 0.45f;
+                    break;
+                }
                 case "thunder":
                 {
                     // 먼 천둥: 낮은 울림이 몇 번 겹쳐 구르다 잦아든다

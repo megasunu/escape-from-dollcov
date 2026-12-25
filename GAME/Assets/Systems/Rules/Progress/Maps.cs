@@ -20,6 +20,8 @@ namespace Dollcov.Core.Progress
         Downtown,
         /// <summary>눈 덮인 고원: 비행장과 군 기지</summary>
         Snow,
+        /// <summary>물길과 둑길로 나뉜 늪지: 물에 잠겨 가는 마을</summary>
+        Marsh,
     }
 
     public sealed class MapDefinition

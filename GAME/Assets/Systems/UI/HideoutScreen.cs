@@ -608,7 +608,7 @@ namespace Dollcov.Game
             var maps = MapDatabase.All;
             // 다섯 곳이 넘으면 두 줄로 늘어놓는다
             int rows = maps.Count > 5 ? 2 : 1, cols = (maps.Count + rows - 1) / rows;
-            float pw = Mathf.Min(W - 60, rows > 1 ? 1290f : 300f * maps.Count + 40f), ph = rows > 1 ? 640f : 540f;
+            float pw = Mathf.Min(W - 60, rows > 1 ? 30f + 420f * cols : 300f * maps.Count + 40f), ph = rows > 1 ? 640f : 540f;
             var r = new Rect(W / 2 - pw / 2, H / 2 - ph / 2, pw, ph);
             UiStyle.PanelBox(r, "출격할 지역을 고르세요");
             float left0 = DayClock.SecondsToChange(P.WorldHour);

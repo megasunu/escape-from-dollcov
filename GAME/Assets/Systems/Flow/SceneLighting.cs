@@ -312,6 +312,17 @@ namespace Dollcov.Game
                     Fog = true, FogColor = fog, FogStart = 28f, FogEnd = 125f, Background = fog,
                 };
             }
+            else if (map.Layout == MapLayout.Marsh)
+            {
+                // 늪지: 물안개에 번진 누런 해, 눅눅한 풀빛 안개
+                var fog = new Color(0.66f, 0.67f, 0.54f);
+                k = new Look
+                {
+                    SunAngle = new Vector3(38f, -52f, 0f), Sun = new Color(1f, 0.92f, 0.72f), SunIntensity = 0.95f, ShadowStrength = 0.7f,
+                    Sky = new Color(0.5f, 0.54f, 0.5f), Equator = new Color(0.46f, 0.45f, 0.37f), Ground = new Color(0.21f, 0.21f, 0.16f),
+                    Fog = true, FogColor = fog, FogStart = 20f, FogEnd = 92f, Background = fog,
+                };
+            }
             else if (map.Layout == MapLayout.Snow)
             {
                 // 눈 내리는 고원: 구름에 가린 차가운 해, 희뿌연 눈안개

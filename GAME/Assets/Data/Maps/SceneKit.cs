@@ -250,6 +250,18 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Weapons, 1.8f, 4.6f, 0.55f); Loot(m, ContainerKind.Junk, -2, 1.6f, 0.5f); Foe(m, 0.4f, 0.8f, -9, 3);
         });
 
+        internal static readonly Scene FishCamp = new Scene("고기잡이 터", 20, 16, m =>
+        {
+            Soil(m, -8, -5, 8, 5);
+            Put(m, K.FishRack, 0, -5, 5.6f, 0, 5.6f, 5, 5.6f); Put(m, K.Boat, 70, -4.6f, -4.4f); Put(m, K.Airboat, 200, 5.6f, -4); Put(m, K.Table, 0, 0.4f, 1.6f); Put(m, K.Campfire, 0, -5, 0.8f); Put(m, K.Boxes, 0, 6.6f, 1.8f); Put(m, K.Bench, 0, -5, 3.2f);
+            Loot(m, ContainerKind.Junk, 3.2f, 1.8f, 0.7f); Loot(m, ContainerKind.Medical, -8.6f, 2, 0.4f); Foe(m, 1.4f, -1.6f, -7.4f, -0.6f);
+        });
+        internal static readonly Scene HutRow = new Scene("물가 덕집", 22, 15, m =>
+        {
+            Put(m, K.StiltHut, 0, -7, 2.6f, 7, 2.6f); Put(m, K.FishRack, 90, 0, 3); Put(m, K.Boat, 90, -5, -5.2f); Put(m, K.Boxes, 0, 1.4f, -1.6f, 9, -4.4f); Put(m, K.Campfire, 0, 4.2f, -4);
+            Loot(m, ContainerKind.Weapons, -1.2f, 6, 0.4f); Loot(m, ContainerKind.Junk, 0.2f, -5.6f, 0.6f); Foe(m, 1.8f, -6.2f, -10, -3);
+        });
+        internal static readonly Scene[] MarshPool = { FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost };
         internal static readonly Scene[] ColdPool = { SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
         internal static readonly Scene[] ColdWildPool = { ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves };
         internal static readonly Scene[] TownPool = { Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
