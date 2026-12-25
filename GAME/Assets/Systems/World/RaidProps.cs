@@ -983,6 +983,13 @@ namespace Dollcov.Game
         IEnumerable<float> PlaceProps(Vector3 spawn)
         {
             Step("거리를 꾸미는 중");
+            // 고정 지도의 상자는 판마다 나왔다 안 나왔다 하므로 자리 검사에서 뺀다. 넣으면 넓은 소품의 검사 모서리에 걸려
+            // 소품 자리가 판마다 달라지고 미리 지은 길과 어긋난다 (상자 자리는 아래 '비워 둘 자리'가 지킨다)
+            var crates = new List<Collider>();
+            if (Map.Plan != null)
+                foreach (var lc in GetComponentsInChildren<LootContainer>())
+                    crates.AddRange(lc.GetComponentsInChildren<Collider>());
+            foreach (var c in crates) c.enabled = false;
             Physics.SyncTransforms();
             // 비워 둘 자리
             // 고정 지도는 상자가 안 나온 자리와 다른 출발점까지 비워, 소품이 늘 같은 자리에 놓이게 한다
@@ -1004,6 +1011,7 @@ namespace Dollcov.Game
             Step("풀을 심는 중");
             foreach (float k in PlaceMeadow()) yield return Mathf.Lerp(0.25f, 0.55f, k);
             foreach (float k in PlaceTufts()) yield return Mathf.Lerp(0.55f, 0.8f, k);
+            foreach (var c in crates) c.enabled = true;
             Step("모양을 다듬는 중");
             foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps);

@@ -1257,15 +1257,18 @@ namespace Dollcov.Game
             return sources;
         }
 
+        /// <summary>미리 지을 때 견줘 보는 판 수.</summary>
+        const int BakeSeeds = 8;
+
         /// <summary>
         /// 빌드할 때 부른다: 지도를 지어 보고 길찾기 바닥과, 실행할 때 지형이 같은지 대조할 지형표를 돌려준다.
-        /// 판 난수를 달리해도 같은 지형이 나오는지 두 번 지어 확인하고, 다르면 미리 넣지 않는다 (null).
+        /// 판 난수를 달리해도 같은 지형이 나오는지 여러 번 지어 확인하고, 다르면 미리 넣지 않는다 (null).
         /// </summary>
         public static NavMeshData Bake(MapDefinition map, out string print)
         {
             print = null;
             NavMeshData data = null;
-            for (int seed = 1; seed <= 2; seed++)
+            for (int seed = 1; seed <= BakeSeeds; seed++)
             {
                 var w = Begin(seed, map, DayClock.FirstHour);
                 try
@@ -1281,13 +1284,14 @@ namespace Dollcov.Game
                     else
                     {
                         string differ = NavPrint.Differ(print, sources);
-                        if (differ == null) return data;
+                        if (differ == null) continue;
                         Debug.LogWarning($"[돌코프 빌드] 길 {map.Id}: 판마다 지형이 달라 미리 넣지 않습니다 ({differ})");
+                        return null;
                     }
                 }
                 finally { DestroyImmediate(w.gameObject); Current = null; }
             }
-            return null;
+            return data;
         }
 
         IEnumerable<float> BuildNavMesh()

@@ -67,3 +67,9 @@ node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 
 - `CoreTests/`: 규칙 검사 원본 (코드 검사 5단계에서 돈다). `SfxCheck/`: 효과음 검사 원본.
 - `avatar_import.py`: 무료 배포 캐릭터(VRM 0.x)를 완성형 외형 묶음으로 굽는다. 새 외형을 더하려면 이 파일의 `AVATARS` 와 `GAME/Assets/Data/Appearance/BaseAvatars.cs` 에 한 줄씩 더하고, 작은 그림(`Avatar_<이름>_thumb.bytes`, 192×240 JPG)을 함께 넣은 뒤 출처를 `asset-credits.md` 에 적는다.
 - `body_import.py` `bone_import.py` `hair_*.py` `skin_paint.py` 등: 몸·뼈·머리카락·피부 자료를 만들거나 옮기는 도구. 쓰는 법은 각 파일 머리 주석과 `ETC/Tools/bodyview/README.md` 를 본다.
+
+## 미리 짓는 길찾기 바닥
+
+- 빌드할 때마다 `Systems/Editor/NavBake.cs` 가 고정 지도의 길찾기 바닥을 지어 `Assets/Baked` 에 넣는다 (저장소에는 넣지 않음. 편집기 메뉴 "돌코프/길찾기 바닥 미리 짓기"로도 만든다).
+- 출격할 때 `NavPrint` 지형표로 지형이 빌드 때와 같은지 대조한다. 같으면 그대로 쓰고(콘솔의 "출격 준비" 줄에 "미리 지은 길"), 다르거나 자료가 없으면 실행 중에 짓는다("길을 새로 지음"과 다른 구역).
+- 지도를 고쳐도 따로 할 일은 없다. 다만 고정 지도의 충돌체는 판 난수(`m_Rng`)에 따라 달라지면 안 된다. 빌드 때 판 여덟 개를 지어 견주고, 다르면 경고를 남기고 그 지도는 넣지 않는다.
