@@ -951,7 +951,12 @@ namespace Dollcov.Game
             }
             if (World.Map.Plan != null)
                 foreach (var q in World.Map.Plan.Waters)
-                    Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.12f, 0.22f, 0.29f));
+                {
+                    // 강과 웅덩이는 좁은 띠를 이어 붙인 것이라, 띠 사이에 틈이 보이지 않게 바깥쪽으로 맞춘다
+                    var a = ToMap(new Vector3(q.X0, 0, q.Z1));
+                    var c = ToMap(new Vector3(q.X1, 0, q.Z0));
+                    Box(new Vector2(Mathf.Floor(a.x), Mathf.Floor(a.y)), new Vector2(Mathf.Ceil(c.x), Mathf.Ceil(c.y)), new Color(0.12f, 0.22f, 0.29f));
+                }
             if (World.Map.Plan != null)
                 foreach (var q in World.Map.Plan.Bridges)
                     Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.46f, 0.38f, 0.28f));

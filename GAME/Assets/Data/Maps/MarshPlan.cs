@@ -105,6 +105,15 @@ namespace Dollcov.Data
             Rooms(m, "마을 회관", PlanLook.Manor, 62, 8, 1, "RLKOR", "BSCBW", rich: 1.2f);
             Rooms(m, "잡화점", PlanLook.Shop, -36, 5, 3, "TTLR", "SKBO");
             Rooms(m, "여관", PlanLook.Cabin, 15, -48, 0, "BBLLRBB", "KBBBBSW", rich: 1.2f);
+            // 돌 깐 광장과 마을을 가로지르는 흙길, 물이 차오른 뒤뜰
+            m.Paved.Add(new PlanRoad(-8, -24, 40, 29, false)); m.NoTrees.Add(new PlanRoad(-9, -25, 41, 30));
+            Trail(m, -65, -28.5f, 100, -24.5f);
+            foreach (var (x, z, a) in new[] { (2f, -8f, 0), (28f, -8f, 0), (2f, 20f, 180), (28f, 20f, 180) }) Put(m, PlanProp.Stall, a, x, z);
+            Put(m, PlanProp.Bench, 0, 15, -4, 15, 12); Put(m, PlanProp.Bench, 90, 7, 4, 23, 4); Put(m, PlanProp.Flagpole, 0, 36, 24);
+            m.Lamps.Add(new PlanPoint(-6, 27)); m.Lamps.Add(new PlanPoint(38, 27)); m.Lamps.Add(new PlanPoint(-6, -22)); m.Lamps.Add(new PlanPoint(38, -22));
+            Put(m, PlanProp.StiltHut, 90, -44, 48); Put(m, PlanProp.StiltHut, 270, 62, 47); Put(m, PlanProp.Boat, 20, 48, 57);
+            var flood = new Random(77);
+            Pond(m, flood, 46, 41, 16, 20); Pond(m, flood, -48, 33, 26, 16); Pond(m, flood, 48, -44, 22, 20); Pond(m, flood, -26, -46, 20, 18);
             Put(m, PlanProp.Fountain, 0, 15, 4); Put(m, PlanProp.Well, 0, -4, -18); Put(m, PlanProp.Obelisk, 0, 34, -14);
             foreach (var (x, z) in new[] { (-6f, 14f), (38f, 14f) }) Put(m, PlanProp.StoneLantern, 0, x, z);
             for (int i = 0; i < 5; i++) for (int k = 0; k < 3; k++) Put(m, PlanProp.Grave, 0, -30 + i * 5, 46 + k * 7);
