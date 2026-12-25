@@ -133,29 +133,39 @@ namespace Dollcov.Game
             m_Marker.rotation = Quaternion.Euler(45f, Time.time * 90f, 45f);
         }
 
+        /// <summary>상자 몸통(충돌체)의 크기.</summary>
+        public static Vector3 BodySize(ContainerKind kind) => kind switch
+        {
+            ContainerKind.Weapons => new Vector3(1.4f, 0.6f, 0.7f),
+            ContainerKind.Medical => new Vector3(0.9f, 0.7f, 0.5f),
+            ContainerKind.Safe => new Vector3(0.75f, 0.9f, 0.7f),
+            _ => new Vector3(0.9f, 0.7f, 0.9f),
+        };
+
         public static LootContainer CreateCrate(Transform parent, Vector3 pos, float yaw, ContainerKind kind, System.Random rng, float richness)
         {
             var go = new GameObject(LootTable.KindName(kind));
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            var body = BodySize(kind);
             switch (kind)
             {
                 case ContainerKind.Weapons:
-                    Prim.Box(go.transform, new Vector3(0, 0.3f, 0), new Vector3(1.4f, 0.6f, 0.7f), new Color(0.28f, 0.34f, 0.24f));
+                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.28f, 0.34f, 0.24f));
                     Prim.Box(go.transform, new Vector3(0, 0.61f, 0), new Vector3(1.3f, 0.04f, 0.6f), new Color(0.2f, 0.25f, 0.18f), false);
                     break;
                 case ContainerKind.Medical:
-                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.7f, 0.5f), new Color(0.92f, 0.92f, 0.9f));
+                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.92f, 0.92f, 0.9f));
                     Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.3f, 0.09f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
                     Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.09f, 0.3f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
                     break;
                 case ContainerKind.Safe:
-                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(0.75f, 0.9f, 0.7f), new Color(0.25f, 0.27f, 0.3f));
+                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.25f, 0.27f, 0.3f));
                     Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.5f, 0.36f), new Vector3(0.18f, 0.02f, 0.18f), new Color(0.7f, 0.65f, 0.4f), false)
                         .transform.localRotation = Quaternion.Euler(90, 0, 0);
                     break;
                 default:
-                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.9f, 0.7f, 0.9f), new Color(0.55f, 0.42f, 0.26f));
+                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.55f, 0.42f, 0.26f));
                     Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.94f, 0.08f, 0.94f), new Color(0.4f, 0.3f, 0.18f), false);
                     break;
             }

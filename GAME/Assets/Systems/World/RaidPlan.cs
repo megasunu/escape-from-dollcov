@@ -67,7 +67,7 @@ namespace Dollcov.Game
             foreach (var c in plan.Crates)
             {
                 if (!Chance(c.Chance)) continue;
-                LootContainer.CreateCrate(t, new Vector3(c.X, plan.Indoors(c.X, c.Z, 0f) ? 0.1f : 0f, c.Z), c.Yaw, c.Kind, m_Rng, c.Richness * Map.LootRichness);
+                LootContainer.CreateCrate(t, new Vector3(c.X, CrateFloor(c), c.Z), c.Yaw, c.Kind, m_Rng, c.Richness * Map.LootRichness);
                 yield return 0.97f;
             }
             if (plan.CacheSpots.Count > 0)
@@ -1058,6 +1058,9 @@ namespace Dollcov.Game
             Part(g, new Vector3(0, 2.2f, 0), new Vector3(0.45f, 0.5f, 0.32f), stone, Surf.Rock, false); // 몸
             Prim.Make(PrimitiveType.Sphere, g, new Vector3(0, 2.66f, 0), new Vector3(0.44f, 0.46f, 0.44f), stone, false, "머리");
         }
+
+        /// <summary>상자를 놓을 바닥 높이 (건물 안은 바닥판만큼 높다).</summary>
+        float CrateFloor(PlanCrate c) => Map.Plan.Indoors(c.X, c.Z, 0f) ? 0.1f : 0f;
 
         /// <summary>소품을 놓지 않을 자리: 나올 수 있는 모든 상자·보급고·구조 자리와 출발점.</summary>
         void KeepPlanSpots(MapPlan plan)

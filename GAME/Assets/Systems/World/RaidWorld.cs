@@ -1249,9 +1249,9 @@ namespace Dollcov.Game
                 settings.voxelSize = 0.22f;
             }
             yield return 0.1f;
-            SteadyOrder(sources);
+            SteadySources(sources);
             yield return 0.12f;
-            // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일(상자 자리 등)만 고친다
+            // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일만 고친다
             if (!s_NavCache.TryGetValue(Map.Id, out var data) || data == null)
                 s_NavCache[Map.Id] = data = new NavMeshData(settings.agentTypeID) { name = "길 " + Map.Id };
             m_Nav = NavMesh.AddNavMeshData(data);
@@ -1264,19 +1264,36 @@ namespace Dollcov.Game
         }
 
         /// <summary>
-        /// 엔진은 충돌체 목록이 지난번과 같은 타일을 건너뛴다. 판마다 같은 지형이 늘 같은 순서로 오도록 자리로 줄 세우고,
-        /// 판마다 달라지는 상자는 맨 뒤에 둔다 (앞에 끼면 뒤의 순서가 모두 밀린다). 물체 번호도 판마다 다르므로 지운다.
+        /// 엔진은 충돌체 목록이 지난번과 같은 타일을 건너뛴다. 고정 지도의 바닥이 판마다 똑같이 나오도록 자리로 줄 세우고, 물체 번호를 지우고,
+        /// 나올 때도 안 나올 때도 있는 상자는 나올 수 있는 자리를 모두 막아 둔다 (안 나온 자리는 적이 비켜 갈 뿐이다).
         /// </summary>
-        static void SteadyOrder(List<NavMeshBuildSource> sources)
+        void SteadySources(List<NavMeshBuildSource> sources)
         {
             var keyed = new List<(bool loose, Vector3 at, Vector3 size, NavMeshBuildSource s)>(sources.Count);
+            void Add(NavMeshBuildSource s, bool loose) => keyed.Add((loose, s.transform.GetColumn(3), s.size, s));
             foreach (var q in sources)
             {
                 var s = q;
                 bool loose = s.component != null && s.component.GetComponentInParent<LootContainer>() != null;
+                if (loose && Map.Plan != null) continue;
                 if (s.shape != NavMeshBuildSourceShape.Mesh) { s.component = null; s.sourceObject = null; }
-                keyed.Add((loose, s.transform.GetColumn(3), s.size, s));
+                Add(s, loose);
             }
+            if (Map.Plan != null)
+            {
+                foreach (var c in Map.Plan.Crates)
+                {
+                    var size = LootContainer.BodySize(c.Kind);
+                    Block(new Vector3(c.X, CrateFloor(c), c.Z), c.Yaw, size);
+                }
+                // 보급고는 방향이 판마다 달라 어느 쪽으로 놓여도 덮이는 크기로 막는다
+                foreach (var p in Map.Plan.CacheSpots) Block(V(p), 0f, new Vector3(1.4f, 1.2f, 1.4f));
+            }
+            void Block(Vector3 at, float yaw, Vector3 size) => Add(new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.Box, size = size,
+                transform = Matrix4x4.TRS(at + Vector3.up * size.y * 0.5f, Quaternion.Euler(0, yaw, 0), Vector3.one),
+            }, false);
             keyed.Sort((a, b) =>
             {
                 int c = a.loose.CompareTo(b.loose);
