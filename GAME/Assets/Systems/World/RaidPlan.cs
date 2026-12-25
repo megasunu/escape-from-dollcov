@@ -263,20 +263,29 @@ namespace Dollcov.Game
                     m_NoWindow.Add(wall.AlongX ? new Vector3(wall.To, 0, wall.Line) : new Vector3(wall.Line, 0, wall.To));
                 }
             var inner = look.Wall.Darker(0.96f);
+            var face = new System.Random(Mathf.RoundToInt(b.X0 * 31 + b.Z0 * 17));
             foreach (var wall in b.Walls)
             {
                 Vector3 P(float along, float y = 0f) => wall.AlongX ? new Vector3(along, y, wall.Line) : new Vector3(wall.Line, y, along);
                 var st = wall.Outer ? look.Wall : inner;
-                foreach (var (from, to) in wall.Solids()) Wall(root, P(from), P(to), h, PlanBuilding.WallThickness, st, 0f, wall.Outer);
+                // 벽 기준 바깥쪽 (벽의 오른쪽이 밖이면 +1)
+                float side = wall.AlongX ? (wall.Line < center.z ? 1f : -1f) : (wall.Line > center.x ? 1f : -1f);
+                foreach (var (from, to) in wall.Solids())
+                {
+                    var solid = Wall(root, P(from), P(to), h, PlanBuilding.WallThickness, st, 0f, wall.Outer);
+                    if (wall.Outer) DressWall(solid, b, st, to - from, side, from <= Mathf.Min(wall.From, wall.To) + 0.01f, to >= Mathf.Max(wall.From, wall.To) - 0.01f, face);
+                }
                 foreach (var door in wall.Doors)
                 {
                     m_Doors.Add(P(door.At));
-                    Wall(root, P(door.At - door.Width * 0.5f), P(door.At + door.Width * 0.5f), h - 2.5f, PlanBuilding.WallThickness, st, 2.5f);
+                    var lintel = Wall(root, P(door.At - door.Width * 0.5f), P(door.At + door.Width * 0.5f), h - 2.5f, PlanBuilding.WallThickness, st, 2.5f);
+                    if (wall.Outer) DressDoor(lintel, b, look, door.Width, side);
                 }
             }
             m_NoWindow.Clear();
 
             var roof = MakeRoof(root, center + Vector3.up * (h + 0.15f), new Vector3(w + 0.6f, 0.3f, d + 0.6f), look.Roof, new Color(0.34f, 0.36f, 0.38f));
+            DressRoof(roof, b, look, w + 0.6f, d + 0.6f, face);
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
         }

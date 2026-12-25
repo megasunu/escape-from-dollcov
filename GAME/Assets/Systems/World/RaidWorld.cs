@@ -1160,6 +1160,7 @@ namespace Dollcov.Game
             var sm = new SurfMesh();
             float w = size.x, t = size.y, d = size.z, top = t * 0.5f;
             var r = m_Deco;
+            m_RoofVents.Clear();
             // 처마 테두리: 지붕판 둘레의 어두운 띠
             sm.Box(Vector3.zero, new Vector3(w, t, d), rs.Eave, 0.4f);
             if (rs.Metal)
@@ -1185,6 +1186,7 @@ namespace Dollcov.Game
                 {
                     var p = new Vector3(((float)r.NextDouble() - 0.5f) * (w - 3f), top, ((float)r.NextDouble() - 0.5f) * (d - 3f));
                     if (Mathf.Abs(p.z) < d * 0.3f + 0.8f) p.z = Mathf.Sign(p.z + 0.01f) * (d * 0.3f + 0.9f);
+                    m_RoofVents.Add(p);
                     sm.Box(p + Vector3.up * 0.3f, new Vector3(0.8f, 0.6f, 0.8f), new Color(0.55f, 0.57f, 0.58f), 0.6f);
                     sm.Box(p + Vector3.up * 0.65f, new Vector3(1.05f, 0.1f, 1.05f), new Color(0.4f, 0.42f, 0.44f), 0.6f);
                 }
