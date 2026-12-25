@@ -11,20 +11,42 @@ namespace Dollcov.Game
     {
         static Vector3 V(PlanPoint p) => new Vector3(p.X, 0, p.Z);
 
-        /// <summary>설계도대로 짓고 출발 자리를 돌려준다.</summary>
-        Vector3 BuildPlan(MapPlan plan, PlayerProfile profile)
+        /// <summary>설계도대로 짓고 출발 자리(m_Spawn)를 정한다. 진행 정도(0~1)를 돌려주며 나눠 짓는다.</summary>
+        IEnumerable<float> BuildPlan(MapPlan plan, PlayerProfile profile)
         {
             var t = transform;
             // 나무 크기·차 색처럼 짓는 함수가 뽑는 난수도 늘 같게, 짓는 동안만 고정 난수로 바꾼다
             var raidRng = m_Rng;
             m_Rng = new System.Random(plan.LookSeed);
+            Step("길을 까는 중");
             BuildPlanRoads(plan);
+            yield return 0.05f;
             BuildSea(plan);
-            foreach (var b in plan.Buildings) BuildPlanBuilding(b);
+            yield return 0.1f;
+            Step("건물을 세우는 중");
+            int done = 0;
+            foreach (var b in plan.Buildings)
+            {
+                BuildPlanBuilding(b);
+                yield return Mathf.Lerp(0.1f, 0.45f, ++done / (float)plan.Buildings.Count);
+            }
+            Step("물건을 들이는 중");
+            done = 0;
             var items = new GameObject("고정 물건").transform;
             items.SetParent(t, false);
-            foreach (var i in plan.Items) BuildPlanItem(items, i);
-            foreach (var p in plan.Trees()) BuildTree(V(p));
+            foreach (var i in plan.Items)
+            {
+                BuildPlanItem(items, i);
+                yield return Mathf.Lerp(0.45f, 0.7f, ++done / (float)plan.Items.Count);
+            }
+            Step("나무를 심는 중");
+            done = 0;
+            foreach (var p in plan.Trees())
+            {
+                BuildTree(V(p));
+                if (++done % 8 == 0) yield return Mathf.Lerp(0.7f, 0.95f, done / 3000f);
+            }
+            Step("상자를 채우는 중");
             foreach (var p in plan.NightLamps) AddRoomLamp(V(p) + Vector3.up * 2.9f, 10f);
             // 설계도에 전등을 적지 않은 건물은 셋 가운데 둘쯤에 불이 들어온다 (어느 건물인지는 늘 같다)
             var lit = new System.Random(plan.LookSeed + 77);
@@ -43,8 +65,11 @@ namespace Dollcov.Game
             m_Rng = raidRng;
 
             foreach (var c in plan.Crates)
-                if (Chance(c.Chance))
-                    LootContainer.CreateCrate(t, new Vector3(c.X, plan.Indoors(c.X, c.Z, 0f) ? 0.1f : 0f, c.Z), c.Yaw, c.Kind, m_Rng, c.Richness * Map.LootRichness);
+            {
+                if (!Chance(c.Chance)) continue;
+                LootContainer.CreateCrate(t, new Vector3(c.X, plan.Indoors(c.X, c.Z, 0f) ? 0.1f : 0f, c.Z), c.Yaw, c.Kind, m_Rng, c.Richness * Map.LootRichness);
+                yield return 0.97f;
+            }
             if (plan.CacheSpots.Count > 0)
                 Cache = LootContainer.CreateCache(t, V(plan.CacheSpots[RI(0, plan.CacheSpots.Count)]), R(0, 360), m_Rng, 2.2f * Map.LootRichness);
 
@@ -69,7 +94,7 @@ namespace Dollcov.Game
                 e.SetActive(System.Array.IndexOf(spawn.OpenExits, x.Id) >= 0);
                 Extractions.Add(e);
             }
-            return V(spawn.At);
+            m_Spawn = V(spawn.At);
         }
 
         void BuildPlanRoads(MapPlan plan)

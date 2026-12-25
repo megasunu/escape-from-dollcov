@@ -21,6 +21,7 @@ namespace Dollcov.Game
         readonly List<(Vector3 c, Vector3 s, Quaternion r)> m_Colliders = new List<(Vector3, Vector3, Quaternion)>();
 
         static Mesh s_Cube, s_Cyl, s_Sphere;
+        static readonly Dictionary<Mesh, (Vector3[] v, Vector3[] n, int[] t)> s_Shapes = new Dictionary<Mesh, (Vector3[], Vector3[], int[])>();
 
         public int Count { get; private set; }
 
@@ -133,7 +134,9 @@ namespace Dollcov.Game
             Color32 key = color;
             key.a = 255;
             if (!m_Parts.TryGetValue(key, out var p)) m_Parts[key] = p = new Part();
-            var mv = mesh.vertices; var mn = mesh.normals; var mt = mesh.triangles;
+            // vertices 등은 읽을 때마다 통째로 베끼므로 도형마다 한 번만 읽는다
+            if (!s_Shapes.TryGetValue(mesh, out var shape)) s_Shapes[mesh] = shape = (mesh.vertices, mesh.normals, mesh.triangles);
+            var (mv, mn, mt) = shape;
             int b = p.V.Count;
             var inv = new Vector3(1f / Mathf.Max(1e-4f, size.x), 1f / Mathf.Max(1e-4f, size.y), 1f / Mathf.Max(1e-4f, size.z));
             for (int i = 0; i < mv.Length; i++)

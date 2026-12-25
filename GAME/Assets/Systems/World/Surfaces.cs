@@ -43,7 +43,7 @@ namespace Dollcov.Game
         static bool s_Tried;
         static Texture2D s_Noise;
         static readonly Dictionary<Surf, Texture2D> s_Tex = new Dictionary<Surf, Texture2D>();
-        static readonly Dictionary<string, Material> s_Mats = new Dictionary<string, Material>();
+        static readonly Dictionary<int, Dictionary<int, Material>> s_Mats = new Dictionary<int, Dictionary<int, Material>>();
 
         public static bool Available
         {
@@ -81,8 +81,10 @@ namespace Dollcov.Game
         {
             if (!Available) return Mats.Get(color);
             Color32 k = color;
-            string key = (int)s + ":" + k.r + "," + k.g + "," + k.b + (vcolor ? "v" : "");
-            if (s_Mats.TryGetValue(key, out var m) && m != null) return m;
+            // 벽·상자마다 부르므로 글자 열쇠를 만들지 않는다
+            int kind = (int)s * 2 + (vcolor ? 1 : 0), key = k.r << 16 | k.g << 8 | k.b;
+            if (!s_Mats.TryGetValue(kind, out var mats)) s_Mats[kind] = mats = new Dictionary<int, Material>();
+            if (mats.TryGetValue(key, out var m) && m != null) return m;
             var sp = s_Spec[s];
             m = new Material(s_Shader) { name = "겉면 " + s };
             m.SetColor("_Color", color);
@@ -97,7 +99,7 @@ namespace Dollcov.Game
             m.SetColor("_MacroB", sp.B);
             m.SetFloat("_UseVColor", vcolor ? 1f : 0f);
             m.SetFloat("_Grime", sp.Grime);
-            s_Mats[key] = m;
+            mats[key] = m;
             s_MatSurf[m] = s;
             return m;
         }

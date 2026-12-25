@@ -85,6 +85,8 @@ namespace Dollcov.Game
 
         void OnApplicationQuit()
         {
+            // 지도를 짓는 중이면 아직 출격하지 않은 것이다 (출격 단추를 누를 때 저장해 두었다)
+            if (m_Loading != null && m_Held == null) return;
             // 출격 중에 게임을 끄면 그 판은 실종 처리 (편집기에서 재생을 멈출 때는 제외)
             if (!Application.isEditor && m_World != null && !m_World.HasEnded)
             {
@@ -568,7 +570,61 @@ namespace Dollcov.Game
             int seed = Random.Range(int.MinValue, int.MaxValue);
             Sfx.StopWorld();
             Sfx.Play2D(Sfx.Deploy);
-            m_World = RaidWorld.Build(seed, map, Profile, m_TopDown, Profile.WorldHour);
+            m_Loading = gameObject.AddComponent<RaidLoading>();
+            m_Loading.MapName = map.Name;
+            StartCoroutine(BuildRaid(seed, map, asOperator));
+        }
+
+        RaidLoading m_Loading;
+
+        /// <summary>준비 화면을 보이며 지도를 나눠 짓고, 다 되면 판을 시작한다.</summary>
+        System.Collections.IEnumerator BuildRaid(int seed, MapDefinition map, bool asOperator)
+        {
+            // 짓는 동안에는 시간을 멈추고 반쯤 지은 지도를 그리지 않는다
+            Time.timeScale = 0f;
+            int mask = m_Cam.cullingMask;
+            m_Cam.cullingMask = 0;
+            yield return null; // 준비 화면부터 보인다
+
+            var world = RaidWorld.Begin(seed, map, Profile.WorldHour);
+            m_Loading.World = world;
+            using (var steps = world.Construct(Profile, m_TopDown).GetEnumerator())
+            {
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                while (true)
+                {
+                    bool more;
+                    try { more = steps.MoveNext(); }
+                    catch (System.Exception e)
+                    {
+                        // 짓다가 잘못되면 준비 화면에 갇히지 않게 은신처로 돌려보낸다
+                        Debug.LogException(e);
+                        m_World = world;
+                        m_Cam.cullingMask = mask;
+                        CloseLoading();
+                        if (m_Held != null) { OperatorRun.Finish(Profile, m_Held, false, Trader); m_Held = null; }
+                        EnterHideout(null);
+                        Notice.Show("지역에 들어가지 못했습니다. 다시 출격해 주세요", UiStyle.Bad, 6f);
+                        yield break;
+                    }
+                    if (!more) break;
+                    m_Loading.Progress = Mathf.Max(m_Loading.Progress, steps.Current);
+                    // 한 장면에 이만큼씩 짓는다
+                    if (!world.Waiting && watch.ElapsedMilliseconds < 80) continue;
+                    yield return null;
+                    watch.Restart();
+                }
+            }
+
+            // 첫 장면은 그물과 재질을 처음 그려 느리므로 준비 화면 뒤에서 미리 그린다
+            m_Loading.Progress = 1f;
+            m_Cam.cullingMask = mask;
+            yield return null;
+            yield return null;
+            CloseLoading();
+            Time.timeScale = 1f;
+
+            m_World = world;
             if (m_World.IsNight) m_World.Player.SetFlashlight(true);
             m_World.Ended += OnRaidEnded;
             m_Hud = gameObject.AddComponent<RaidHud>();
@@ -576,6 +632,12 @@ namespace Dollcov.Game
             m_Hud.Profile = Profile;
             if (asOperator) Notice.Show("임시 대원 출격 — 죽어도 내 장비는 안전합니다", UiStyle.Good, 6f);
             Notice.Show(map.Name + " — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
+        }
+
+        void CloseLoading()
+        {
+            Destroy(m_Loading);
+            m_Loading = null;
         }
 
         void OnRaidEnded(RaidOutcome o)

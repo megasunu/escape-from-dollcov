@@ -101,7 +101,11 @@ namespace Dollcov.Game
         int m_ValueIn;
         int m_LastBeep;
 
-        public static RaidWorld Build(int seed, MapDefinition map, PlayerProfile profile, TopDownCamera cam, float hour)
+        /// <summary>
+        /// 전장을 만들기 시작한다. 지도는 <see cref="Construct"/> 를 끝까지 돌려야 다 지어진다
+        /// (큰 지도를 한 번에 지으면 화면이 몇 초씩 멈추므로 여러 장면에 나눠 짓는다).
+        /// </summary>
+        public static RaidWorld Begin(int seed, MapDefinition map, float hour)
         {
             var go = new GameObject("전장");
             var w = go.AddComponent<RaidWorld>();
@@ -117,10 +121,39 @@ namespace Dollcov.Game
             w.TimeLeft = w.Duration;
             // 바닥 상자가 없는 곳의 발소리 (부두는 콘크리트 판이 깔려 있다)
             Sfx.DefaultGround = map.Plan == null && map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
-            w.Generate(profile, cam);
-            // 보급품 투하: 판의 30~60% 지점에서 (75% 확률)
-            w.m_DropAt = w.m_Rng.NextDouble() < 0.75 ? w.Duration * w.R(0.3f, 0.6f) : -1f;
             return w;
+        }
+
+        /// <summary>지도가 다 지어져 판이 시작되었는지.</summary>
+        public bool Ready { get; private set; }
+
+        /// <summary>지금 짓고 있는 것 (준비 화면에 보인다).</summary>
+        public string BuildStep { get; private set; } = "";
+        /// <summary>뒤에서 도는 일을 기다리는 중 (더 돌려도 소용없으니 다음 장면으로 넘어간다).</summary>
+        public bool Waiting { get; private set; }
+        readonly System.Diagnostics.Stopwatch m_StepWatch = new System.Diagnostics.Stopwatch();
+        readonly System.Text.StringBuilder m_StepLog = new System.Text.StringBuilder();
+
+        void Step(string name)
+        {
+            if (m_StepWatch.IsRunning) m_StepLog.Append(BuildStep).Append(' ').Append(m_StepWatch.ElapsedMilliseconds).Append("ms, ");
+            BuildStep = name;
+            m_StepWatch.Restart();
+        }
+
+        /// <summary>
+        /// 지도를 조금씩 짓는다. 돌려주는 값은 진행 정도(0~1)이고, 부르는 쪽이 적당히 끊어 가며 이어 돌린다.
+        /// 짓는 동안에는 시간이 멈춰 있어야 한다 (물리 갱신이 끼어들면 고정 지도의 소품 자리가 달라질 수 있다).
+        /// </summary>
+        public IEnumerable<float> Construct(PlayerProfile profile, TopDownCamera cam)
+        {
+            foreach (float k in Generate(profile, cam)) yield return k;
+            // 보급품 투하: 판의 30~60% 지점에서 (75% 확률)
+            m_DropAt = m_Rng.NextDouble() < 0.75 ? Duration * R(0.3f, 0.6f) : -1f;
+            Player.enabled = true;
+            Ready = true;
+            Step("");
+            Debug.Log("[돌코프] 출격 준비 " + m_StepLog);
         }
 
         void OnDestroy()
@@ -147,8 +180,9 @@ namespace Dollcov.Game
             return go;
         }
 
-        void Generate(PlayerProfile profile, TopDownCamera cam)
+        IEnumerable<float> Generate(PlayerProfile profile, TopDownCamera cam)
         {
+            Step("땅을 고르는 중");
             var t = transform;
             m_Look = GroundLook.For(Map);
             m_Kit = new PropKit(t) { SmallCaster = 0.4f };
@@ -188,12 +222,16 @@ namespace Dollcov.Game
             BuildFence(t, concrete);
 
             // 설계도가 있으면 그대로 짓고, 없으면 무작위로 배치한다
-            Vector3 spawn = Map.Plan != null ? BuildPlan(Map.Plan, profile) : BuildRandom(profile);
+            yield return 0.02f;
+            if (Map.Plan != null) foreach (float done in BuildPlan(Map.Plan, profile)) yield return Mathf.Lerp(0.02f, 0.35f, done);
+            else m_Spawn = BuildRandom(profile);
+            var spawn = m_Spawn;
 
             // 소품 (겉모습 난수만 쓴다)
-            PlaceProps(spawn);
+            foreach (float done in PlaceProps(spawn)) yield return Mathf.Lerp(0.35f, 0.65f, done);
 
-            BuildNavMesh();
+            foreach (float done in BuildNavMesh()) yield return Mathf.Lerp(0.65f, 0.92f, done);
+            Step("적을 배치하는 중");
 
             // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
             m_Zone = LayoutAt(spawn);
@@ -228,6 +266,7 @@ namespace Dollcov.Game
             // 플레이어
             Player = PlayerController.Spawn(spawn, Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg, profile);
             Player.transform.SetParent(t, true);
+            Player.enabled = false; // 다 지어질 때까지 움직이지 않는다
             Player.Cam = cam;
             cam.Target = Player.transform;
             cam.SnapTo(Mathf.Atan2(-spawn.x, -spawn.z) * Mathf.Rad2Deg);
@@ -288,8 +327,17 @@ namespace Dollcov.Game
                     Station(bossSpot, EnemyKind.Boss, false, 2.5f, EnemyKind.Elite, EnemyKind.Elite);
                 }
             }
-            WakeNear();
+            for (int left = m_Posts.Count; left > 0; left--)
+            {
+                yield return Mathf.Lerp(0.98f, 0.92f, left / 40f);
+                int before = m_Posts.Count;
+                WakeNear(1);
+                if (m_Posts.Count == before) break;
+            }
         }
+
+        /// <summary>출발 자리 (짓는 동안 정해진다).</summary>
+        Vector3 m_Spawn;
 
         // ── 적 깨우기: 큰 지도의 적을 한꺼번에 만들면 무거우므로, 주인공이 다가올 때 만든다 ──
 
@@ -1180,8 +1228,9 @@ namespace Dollcov.Game
             return p;
         }
 
-        void BuildNavMesh()
+        IEnumerable<float> BuildNavMesh()
         {
+            Step("길을 살피는 중");
             Physics.SyncTransforms();
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
@@ -1199,8 +1248,14 @@ namespace Dollcov.Game
                 settings.overrideVoxelSize = true;
                 settings.voxelSize = 0.22f;
             }
-            var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
-            if (data != null) m_Nav = NavMesh.AddNavMeshData(data);
+            yield return 0.1f;
+            // 뒤에서 나눠 짓게 하고, 끝날 때까지 화면을 이어 그린다
+            var data = new NavMeshData(settings.agentTypeID);
+            m_Nav = NavMesh.AddNavMeshData(data);
+            var job = NavMeshBuilder.UpdateNavMeshDataAsync(data, settings, sources, bounds);
+            Waiting = true;
+            while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
+            Waiting = false;
         }
 
         void SpawnAirdrop()
@@ -1270,7 +1325,7 @@ namespace Dollcov.Game
 
         void Update()
         {
-            if (HasEnded || Player == null) return;
+            if (!Ready || HasEnded || Player == null) return;
             float dt = Time.deltaTime;
             TimeLeft -= dt;
             if (TimeLeft <= 0f)

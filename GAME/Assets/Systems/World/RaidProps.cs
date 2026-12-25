@@ -94,14 +94,22 @@ namespace Dollcov.Game
         /// <summary>모은 소품을 그물로 굽는다. 만든 그물은 meshes 에 넣는다 (전장이 사라질 때 지우도록).</summary>
         public void Bake(List<Mesh> meshes)
         {
+            foreach (float _ in BakeSteps(meshes)) { }
+        }
+
+        /// <summary><see cref="Bake"/> 를 그물 하나씩 나눠 한다 (진행 정도 0~1).</summary>
+        public IEnumerable<float> BakeSteps(List<Mesh> meshes)
+        {
             if (m_Fallback != null)
             {
                 var root = m_Fallback.Bake(m_Root, "소품 그물");
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>()) meshes.Add(mf.sharedMesh);
-                return;
+                yield break;
             }
+            int done = 0;
             foreach (var kv in m_Parts)
             {
+                yield return done++ / (float)m_Parts.Count;
                 if (kv.Value.VertexCount == 0) continue;
                 var surf = (Surf)((kv.Key / 2) % 32);
                 bool shadow = kv.Key % 2 == 1;
@@ -115,6 +123,8 @@ namespace Dollcov.Game
                 mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 mr.lightProbeUsage = LightProbeUsage.Off;
                 mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                // 그래픽 장치에 지금 올려 둔다. 첫 장면에서 한꺼번에 올리면 그때 멈춘다 (다시 고칠 일이 없어 원본은 버린다)
+                mesh.UploadMeshData(true);
             }
             m_Parts.Clear();
         }
@@ -970,8 +980,9 @@ namespace Dollcov.Game
         void Placed(Vector3 p, float r) => m_Props.Add(new Vector3(p.x, p.z, r));
 
         /// <summary>지도 생성 끝에 소품을 깔고 그물을 굽는다. 겉모습 난수만 쓰므로 지도 배치는 바뀌지 않는다.</summary>
-        void PlaceProps(Vector3 spawn)
+        IEnumerable<float> PlaceProps(Vector3 spawn)
         {
+            Step("거리를 꾸미는 중");
             Physics.SyncTransforms();
             // 비워 둘 자리
             // 고정 지도는 상자가 안 나온 자리와 다른 출발점까지 비워, 소품이 늘 같은 자리에 놓이게 한다
@@ -984,12 +995,17 @@ namespace Dollcov.Game
             foreach (var s in m_EliteSpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
 
             PlaceStreet();
+            yield return 0.05f;
             PlaceAlongWalls();
+            yield return 0.15f;
             PlaceCargo();
             PlaceField();
-            PlaceMeadow();
-            PlaceTufts();
-            m_Kit.Bake(m_Meshes);
+            yield return 0.25f;
+            Step("풀을 심는 중");
+            foreach (float k in PlaceMeadow()) yield return Mathf.Lerp(0.25f, 0.55f, k);
+            foreach (float k in PlaceTufts()) yield return Mathf.Lerp(0.55f, 0.8f, k);
+            Step("모양을 다듬는 중");
+            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps);
         }
 
@@ -1251,12 +1267,14 @@ namespace Dollcov.Game
         /// 공장 지대의 넓은 풀밭 가운데: 흙이 드러난 자국, 키 큰 풀 무더기, 덤불, 작은 잔해를 모아 둔다.
         /// 충돌체가 없는 것만 놓아 길찾기 그물과 지도 배치는 그대로다 (겉모습 난수만 쓴다).
         /// </summary>
-        void PlaceMeadow()
+        IEnumerable<float> PlaceMeadow()
         {
             // 넓은 지도는 성기게 놓는다 (칸마다 풀 포기가 십여 개라 그물이 커진다)
-            float Step = HalfSize > 100f ? 17f : 8f;
-            for (float x = -HalfSize + 6f; x <= HalfSize - 6f; x += Step)
-                for (float z = -HalfSize + 6f; z <= HalfSize - 6f; z += Step)
+            float gap = HalfSize > 100f ? 17f : 8f;
+            for (float x = -HalfSize + 6f; x <= HalfSize - 6f; x += gap)
+            {
+                yield return Mathf.InverseLerp(-HalfSize, HalfSize, x);
+                for (float z = -HalfSize + 6f; z <= HalfSize - 6f; z += gap)
                 {
                     var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
                     var layout = LayoutAt(p);
@@ -1267,6 +1285,7 @@ namespace Dollcov.Game
                     BuildMeadowPatch(p);
                     Placed(p, 2.2f);
                 }
+            }
         }
 
         void BuildMeadowPatch(Vector3 p)
@@ -1317,12 +1336,13 @@ namespace Dollcov.Game
         }
 
         /// <summary>풀 포기: 충돌·그림자 없이 넓게 흩뿌린다. 일부는 벽·소품 밑동에 모은다.</summary>
-        void PlaceTufts()
+        IEnumerable<float> PlaceTufts()
         {
             int count = Map.Layout == MapLayout.Port ? 160 : Map.Layout == MapLayout.Woods ? 520 : Map.Layout == MapLayout.Residential ? 480 : 440;
             if (HalfSize > 100f) count = (int)(count * HalfSize * HalfSize / (75f * 75f) * 0.4f);
-                        for (int i = 0; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
+                if (i % 32 == 31) yield return i / (float)count;
                 Vector3 p;
                 if (DC(0.3f) && m_Props.Count > 0)
                 {
