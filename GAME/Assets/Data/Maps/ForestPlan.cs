@@ -72,6 +72,11 @@ namespace Dollcov.Data
             // 파헤친 흙바닥: 가장자리가 들쭉날쭉한 구덩이
             m.Roads.Add(new PlanRoad(-314, -314, -231, -236, false, true)); m.Roads.Add(new PlanRoad(-320, -300, -314, -250, false, true)); m.Roads.Add(new PlanRoad(-231, -290, -225, -245, false, true)); m.Roads.Add(new PlanRoad(-300, -320, -250, -314, false, true));
             Put(m, PlanProp.Excavator, 30, -252, -262); Put(m, PlanProp.Truck, 80, -285, -248); Put(m, PlanProp.PipeStack, 0, -240, -300); Put(m, PlanProp.Generator, 0, -300, -240);
+            for (int k = 0; k < 9; k++) Put(m, PlanProp.Cliff, k * 180, -315 + k * 10, -323); // 남쪽 바위벽
+            for (int k = 0; k < 7; k++) Put(m, PlanProp.Cliff, 90 + k % 2 * 180, -326, -306 + k * 10); // 서쪽 바위벽
+            Put(m, PlanProp.GravelHeap, 0, -300, -300, -288, -304, -262, -304); Put(m, PlanProp.GravelHeap, 90, -302, -284, -244, -282);
+            Put(m, PlanProp.StoneBlocks, 0, -272, -240, -266, -240); Put(m, PlanProp.StoneBlocks, 90, -236, -262, -236, -256, -280, -290);
+            Put(m, PlanProp.Conveyor, 90, -272, -278, -272, -285); m.Lamps.Add(new PlanPoint(-258, -244)); m.Lamps.Add(new PlanPoint(-306, -262));
             Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230, -1, true);
             Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f, true);
             Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);

@@ -49,7 +49,7 @@ Shader "Dollcov/Surface"
             float over = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0);
             // 맨땅은 바람에 쓸린 자리마다 마른 풀이 비친다
             over *= 1.0 - 0.7 * smoothstep(0.62, 0.74, drift) * step(wp.y, 0.06);
-            float left = k.g * smoothstep(0.5, 0.6, drift) * 0.88 * step(wp.y, 0.3);
+            float left = k.g * smoothstep(0.55, 0.67, drift) * 0.85 * step(wp.y, 0.3);
             float up = smoothstep(0.42, 0.75, n.y + (m2 - 0.5) * 0.25);
             float3 snow = float3(0.8, 0.84, 0.9) * lerp(1.0, grain, 0.35);
             return lerp(col, snow, max(over, left) * up * _SnowArea.y);
