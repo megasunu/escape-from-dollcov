@@ -38,7 +38,8 @@ namespace Dollcov.Game
             // 치운 바닥: 0.25m 아래에는 눈이 얼룩으로만 남는다 (차 지붕이나 상자 위에는 쌓인다)
             var cleared = new Color32(4, 255, 0, 255);
             foreach (var q in plan.Paved) Paint(q.X0, q.Z0, q.X1, q.Z1, cleared);
-            foreach (var q in plan.Roads) Paint(q.X0, q.Z0, q.X1, q.Z1, cleared);
+            // 흙길은 물이 스며들어, 비가 와도 웅덩이가 작고 옅게 고인다 (초록 값이 낮으면 포장이 아닌 바닥)
+            foreach (var q in plan.Roads) Paint(q.X0, q.Z0, q.X1, q.Z1, rain && q.Dirt ? new Color32(cleared.r, 51, cleared.b, 255) : cleared);
             foreach (var q in plan.Ice) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 200, 0, 255));
             foreach (var q in plan.Waters) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 0, 0, 255));
             // 실내에는 쌓이지 않고 지붕 위에만 쌓인다

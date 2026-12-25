@@ -64,8 +64,9 @@ Shader "Dollcov/Surface"
             col *= 1.0 - lerp(0.18, 0.32, step(0.3, k.g)) * open * (0.35 + 0.65 * up);
             float flat = step(0.97, n.y) * step(wp.y, 0.3) * open;
             float drift = k.b + (m2 - 0.5) * 0.16;
-            float pool = smoothstep(0.55, 0.6, drift) * flat * lerp(0.35, 1.0, step(0.3, k.g));
-            col = lerp(col, col * 0.35 + unity_FogColor.rgb * 0.3, pool * 0.8);
+            float paved = step(0.3, k.g), brim = lerp(0.63, 0.56, paved);
+            float pool = smoothstep(brim, brim + 0.05, drift) * flat * lerp(0.4, 1.0, paved);
+            col = lerp(col, col * 0.4 + unity_FogColor.rgb * 0.22, pool * 0.8);
             // 칸마다 때를 달리해 번지는 동그라미
             float2 cell = floor(wp.xz * 1.6), q = frac(wp.xz * 1.6) - 0.5;
             float h = frac(sin(dot(cell, float2(12.99, 78.23))) * 4375.85);
