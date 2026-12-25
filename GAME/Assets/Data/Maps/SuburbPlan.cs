@@ -82,6 +82,7 @@ namespace Dollcov.Data
                 }
             m.Waters.Add(new PlanRoad(-300, -310, -245, -265)); m.Waters.Add(new PlanRoad(-290, -265, -262, -255)); // 연못
 
+            Put(m, PlanProp.Windmill, 0, 130, -268); m.Labels.Add(new PlanLabel("풍차", 130, -268)); Put(m, PlanProp.Carousel, 0, 150, -66); m.Labels.Add(new PlanLabel("회전목마", 150, -66));
             m.Labels.Add(new PlanLabel("옛 동네", 0, 50, true));
             m.Labels.Add(new PlanLabel("아파트 단지", -125, 285, true));
             m.Labels.Add(new PlanLabel("초등학교", 120, 300, true));

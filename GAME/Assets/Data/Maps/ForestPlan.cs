@@ -82,6 +82,7 @@ namespace Dollcov.Data
             foreach (var (x, z, f) in new[] { (90f, 280f, false), (-90f, 300f, true), (-290f, 270f, true), (-290f, -80f, false), (270f, -100f, true), (90f, -270f, false), (-60f, -300f, true), (270f, 140f, false), (110f, -30f, true), (-120f, 30f, false) })
                 WoodsPlan.Cabin(m, "외딴 오두막", x, z, f, ContainerKind.Weapons);
 
+            Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -194);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
             m.Labels.Add(new PlanLabel("폐마을", 150, 235, true));

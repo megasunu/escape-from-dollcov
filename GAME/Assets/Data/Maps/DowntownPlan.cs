@@ -102,7 +102,8 @@ namespace Dollcov.Data
 
             // ── 남쪽 끝 ──
             Water(m, 62, -226, 108, -212); Water(m, 72, -212, 104, -206); Name(m, "남동 연못", 85, -217);
-            Path(m, 8, -224, 48, -198); Name(m, "스케이트장", 28, -211);
+            m.Paved.Add(new PlanRoad(8, -225, 48, -197, false)); m.Ice.Add(new PlanRoad(11, -222, 45, -200)); Name(m, "스케이트장", 28, -211);
+            Outline(m, MarkLook.Carpet, 13, -220, 43, -202, 0.16f); Mark(m, MarkLook.Carpet, 27.85f, -219.8f, 28.15f, -202.2f); foreach (float x in new[] { 19f, 37f }) Mark(m, MarkLook.Dark, x - 0.1f, -219.8f, x + 0.1f, -202.2f); Outline(m, MarkLook.Dark, 25.5f, -213.5f, 30.5f, -208.5f, 0.12f);
             Put(m, PlanProp.GardenWall, 0, 12, -224, 16, -224, 24, -224, 32, -224, 40, -224, 44, -224, 12, -198, 20, -198, 28, -198, 36, -198, 44, -198);
             Big(m, "작은 동물원", PlanLook.Brick, Use.Museum, 98, -191, 0, 26, 18, 4f);
             for (int i = 0; i < 8; i++)
@@ -110,10 +111,11 @@ namespace Dollcov.Data
                 double a = i * Math.PI / 4;
                 Put(m, i % 2 == 0 ? PlanProp.Pillar : PlanProp.Statue, 0, -14 + (float)Math.Cos(a) * 7, -205 + (float)Math.Sin(a) * 7);
             }
-            Name(m, "회전목마", -14, -205);
+            Put(m, PlanProp.Carousel, 0, -14, -205); Name(m, "회전목마", -14, -205);
             Put(m, PlanProp.Statue, 0, -105, -222); Name(m, "서남 원형 광장", -105, -240);
 
             // ── 넓은 풀밭과 가로수 산책로 ──
+            Put(m, PlanProp.FerrisWheel, 20, -80, -205); Name(m, "관람차", -80, -205);
             m.NoTrees.Add(new PlanRoad(-110, -168, -30, -112)); Name(m, "넓은 풀밭", -70, -140);
             Path(m, 12, -171, 22, -112); Name(m, "가로수 산책로", 17, -145);
             for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, 10.8f, -166 + i * 9, 23.2f, -166 + i * 9); }
@@ -137,7 +139,7 @@ namespace Dollcov.Data
             // ── 성채·대잔디밭·미술관 ──
             Big(m, "성채 전망대", PlanLook.Stone, Use.Museum, -14, -18, 2, 22, 16, 5.6f);
             Water(m, 8, -24, 42, -13); Name(m, "거북 연못", 25, -18);
-            m.NoTrees.Add(new PlanRoad(-62, -9, 52, 35)); Name(m, "대잔디밭", -10, 14);
+            m.NoTrees.Add(new PlanRoad(-62, -9, 52, 35)); Name(m, "대잔디밭", -10, 14); Put(m, PlanProp.Obelisk, 0, 62, 10); Name(m, "돌기둥 기념비", 62, 10);
             for (int i = 0; i < 4; i++) for (int k = 0; k < 4; k++) Put(m, PlanProp.Bench, 0, -104 + i * 4.4f, -24 + k * 3f);
             Name(m, "야외 극장", -97, -14);
             Big(m, "시립 미술관", PlanLook.Stone, Use.Museum, 88, 3, 3, 50, 42, 6f, true, 1.5f);
@@ -149,8 +151,9 @@ namespace Dollcov.Data
             Rooms(m, "저수지 관리소", PlanLook.Stone, 128.5f - 60, 0 + 178, 0, "OLM", "SBK");
 
             // ── 북쪽 ──
-            Path(m, -112, 168, -92, 206); Put(m, PlanProp.GardenWall, 0, -108, 187, -104, 187, -100, 187, -96, 187); Name(m, "테니스장", -102, 180);
+            Path(m, -112, 168, -92, 206); Court(m, -102, 187); Name(m, "테니스장", -102, 180);
             m.NoTrees.Add(new PlanRoad(-84, 170, 50, 222)); Name(m, "북쪽 운동장", -20, 195);
+            Outline(m, MarkLook.White, -60, 176, 24, 216, 0.14f); Mark(m, MarkLook.White, -18.07f, 176, -17.93f, 216); Outline(m, MarkLook.White, -60, 186, -48, 206, 0.14f); Outline(m, MarkLook.White, 12, 186, 24, 206, 0.14f); Put(m, PlanProp.Goalpost, 90, -60.6f, 196); Put(m, PlanProp.Goalpost, 270, 24.6f, 196);
             Path(m, 66, 222, 112, 250); Put(m, PlanProp.Fountain, 0, 89, 236); Name(m, "정원", 89, 243);
             Put(m, PlanProp.Hedge, 0, 72, 226, 78, 226, 100, 226, 106, 226, 72, 246, 78, 246, 100, 246, 106, 246);
             Put(m, PlanProp.Hedge, 90, 69, 231, 69, 241, 109, 231, 109, 241);

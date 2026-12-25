@@ -134,6 +134,7 @@ namespace Dollcov.Data
         static void RailYard(MapPlan m, Random rng)
         {
             Put(m, PlanProp.Boxcar, 0, -252, -245, -252, -234, -252, -150, -252, -139, -252, -20, -252, -9, -252, 40, -252, 250, -252, 300);
+            Put(m, PlanProp.Locomotive, 0, -252, -161, -252, 51, -252, 186); Put(m, PlanProp.CoalBunker, 0, -262, 200); Put(m, PlanProp.Lighthouse, 0, 331, -293); m.Labels.Add(new PlanLabel("등대", 331, -293));
             m.Roads.Add(new PlanRoad(-248, -220, -232, -140, false));   // 승강장
             Rooms(m, "화물역", PlanLook.Brick, -222, -180, 1, "OLOSR", "KOBSO");
             Big(m, "철도 정비창", PlanLook.Metal, Use.Works, -300, -120, 0, 34, 26, 5.5f);

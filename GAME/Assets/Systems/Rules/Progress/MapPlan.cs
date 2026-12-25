@@ -34,6 +34,8 @@ namespace Dollcov.Core.Progress
         Toilet, Sink, Bathtub, Washer, Piano, Television, SchoolDesk, ServerRack, Billiard, Arcade, CashDesk, Mannequin, SewingTable, Crib, Aquarium, GrandClock, Workbench, BunkBed,
         // 비행장과 눈밭
         Airliner, PlaneWreck, PlaneTail, SmallPlane, Helicopter, BoardingStairs, LuggageCart, ControlTower, RadarDish, SnowPlow, Snowmobile, SnowPile, Snowman,
+        // 멀리서도 알아보는 큰 지형지물
+        Carousel, FerrisWheel, Lighthouse, Windmill, TennisNet, Locomotive, SlideTower, LiftPylon, Obelisk, CoalBunker,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -245,6 +247,16 @@ namespace Dollcov.Core.Progress
                 case PlanProp.SnowPlow: return (3, 2.8f, 7.4f);
                 case PlanProp.Snowmobile: return (1.1f, 1.2f, 2.6f);
                 case PlanProp.SnowPile: return (2.6f, 0.95f, 1.8f);
+                case PlanProp.Carousel: return (7.6f, 5.4f, 7.6f);
+                case PlanProp.FerrisWheel: return (13, 15, 4);
+                case PlanProp.Lighthouse: return (5, 15, 5);
+                case PlanProp.Windmill: return (5, 10, 5);
+                case PlanProp.TennisNet: return (11, 1, 0.3f);
+                case PlanProp.Locomotive: return (2.9f, 4, 10);
+                case PlanProp.SlideTower: return (4.4f, 6, 8.4f);
+                case PlanProp.LiftPylon: return (1.4f, 8, 1.4f);
+                case PlanProp.Obelisk: return (3, 9, 3);
+                case PlanProp.CoalBunker: return (5, 6.6f, 7);
                 case PlanProp.Snowman: return (0.9f, 1.6f, 0.9f);
                 default: return (1.8f, 3f, 0.3f);
             }

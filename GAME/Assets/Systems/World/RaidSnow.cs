@@ -108,8 +108,8 @@ namespace Dollcov.Game
                         yaw += Rd(-55f, 55f);
                     }
                 }
-                // 물가: 눈이 얼음 위로 들쭉날쭉 번진다
-                for (int e = 0; e < 4; e++)
+                // 물가: 눈이 얼음 위로 들쭉날쭉 번진다 (눈 없는 지도의 얼음판은 스케이트장이다)
+                for (int e = 0; Snowy && e < 4; e++)
                 {
                     bool alongX = e < 2;
                     float side = e % 2 == 0 ? -1f : 1f, line = e == 0 ? r.Z0 : e == 1 ? r.Z1 : e == 2 ? r.X0 : r.X1;

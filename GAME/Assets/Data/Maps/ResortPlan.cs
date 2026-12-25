@@ -124,13 +124,15 @@ namespace Dollcov.Data
             foreach (float x in new[] { 105f, 140f })
             {
                 m.Roads.Add(new PlanRoad(x - 12, -170, x + 12, -138, false));   // 테니스장
-                Put(m, PlanProp.GardenWall, 0, x - 6, -154, x - 2, -154, x + 2, -154, x + 6, -154);
+                Court(m, x, -154);
             }
             m.NoTrees.Add(new PlanRoad(165, -180, 290, -80));               // 잔디 골프장
             m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
             Big(m, "결혼식 예배당", PlanLook.Chapel, Use.Chapel, 115, -98, 0, 20, 28, 5.5f);
             Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "GBLBBK", "BSBRrW");
             Big(m, "보일러동", PlanLook.Metal, Use.Works, 160, -45, 0, 28, 20, 4.8f);
+            Put(m, PlanProp.FerrisWheel, 30, 250, -164); m.Labels.Add(new PlanLabel("관람차", 250, -164)); Put(m, PlanProp.Carousel, 0, 274, -164);
+            Put(m, PlanProp.SlideTower, 90, 0, -203.5f); m.Labels.Add(new PlanLabel("물미끄럼틀", 0, -203.5f));
             m.Labels.Add(new PlanLabel("테니스장", 122, -162));
             m.Labels.Add(new PlanLabel("잔디 골프장", 200, -110));
 

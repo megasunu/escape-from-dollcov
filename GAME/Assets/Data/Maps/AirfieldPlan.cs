@@ -237,7 +237,7 @@ namespace Dollcov.Data
             Big(m, "선광장", PlanLook.Factory, Use.Works, -285, -268, 2, 46, 32, 6f, true, 1.3f);
             Rooms(m, "광산 사무소", PlanLook.Brick, -230, -262, 2, "OLSM", "KBOS");
             Big(m, "광석 창고", PlanLook.Metal, Use.Store, -270, -316, 0, 34, 24, 5f);
-            Put(m, PlanProp.Boxcar, 0, -236, -300, -236, -311); Put(m, PlanProp.Rock, 20, -300, -330, -306, -322, -310, -332); Put(m, PlanProp.PipeStack, 0, -222, -300);
+            Put(m, PlanProp.Boxcar, 0, -236, -300, -236, -311); Put(m, PlanProp.CoalBunker, 0, -316, -290); Put(m, PlanProp.Rock, 20, -300, -330, -306, -322, -310, -332); Put(m, PlanProp.PipeStack, 0, -222, -300);
         }
 
         /// <summary>꽁꽁 언 호수: 가로지르면 빠르지만 숨을 곳이 얼음낚시 막사뿐이다.</summary>
@@ -265,7 +265,8 @@ namespace Dollcov.Data
             Parking(m, rng, 300, -262, 50, 32);
             Rooms(m, "승강기 관리소", PlanLook.Metal, 230, -316, 0, "OLM", "SBK");
             for (int i = 0; i < 4; i++) Put(m, PlanProp.Snowmobile, 0, 262 + i * 2.6f, -290);
-            Put(m, PlanProp.Snowman, 0, 200, -284, 160, -286); Put(m, PlanProp.PicnicTable, 0, 186, -286, 174, -288);
+            for (int i = 0; i < 4; i++) Put(m, PlanProp.LiftPylon, 90, 246 + i * 14, -330);
+            Put(m, PlanProp.Obelisk, 0, 150, -300); Put(m, PlanProp.Snowman, 0, 200, -284, 160, -286); Put(m, PlanProp.PicnicTable, 0, 186, -286, 174, -288);
         }
     }
 }

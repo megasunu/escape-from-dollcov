@@ -120,7 +120,17 @@ namespace Dollcov.Data
             Tries(rng, count, x0, z0, x1, z1, (x, z) =>
             {
                 if (!Free(m, x, z, Math.Min(r, 2.9f), onRoad)) return false;
-                m.Items.Add(new PlanItem(kind, x, z, yaw < 0f ? rng.Next(24) * 15f : yaw));
+                float turn = yaw < 0f ? rng.Next(24) * 15f : yaw;
+                if (kind == PlanProp.Car)
+                {
+                    // 차는 찻길이나 그 옆, 포장된 마당에만 선다. 길에서는 길과 나란히 (가끔 비뚤게)
+                    int at = m.Roads.FindIndex(q => (q.Asphalt || q.Dirt) && q.Contains(x, z, 5f));
+                    if (at < 0 && !m.Paved.Exists(q => q.Contains(x, z, 0f))) return false;
+                    if (m.NoTrees.Exists(q => q.Contains(x, z, 1f))) return false;
+                    if (at >= 0 && yaw < 0f && rng.Next(100) < 80)
+                        turn = (m.Roads[at].X1 - m.Roads[at].X0 > m.Roads[at].Z1 - m.Roads[at].Z0 ? 90f : 0f) + rng.Next(2) * 180f + rng.Next(-8, 9);
+                }
+                m.Items.Add(new PlanItem(kind, x, z, (turn + 360f) % 360f));
                 return true;
             });
         }
@@ -153,7 +163,14 @@ namespace Dollcov.Data
             }
         }
 
-        /// <summary>길을 따라 가로등을 세운다. 건물·물건·다른 길에 걸리는 자리는 건너뛴다.</summary>
+        /// <summary>테니스장 바닥 줄과 그물 (남북으로 긴 24x11).</summary>
+        internal static void Court(MapPlan m, float x, float z)
+        {
+            Mark(m, MarkLook.Green, x - 7.5f, z - 14, x + 7.5f, z + 14); Outline(m, MarkLook.White, x - 5.4f, z - 11.8f, x + 5.4f, z + 11.8f); Outline(m, MarkLook.White, x - 4.1f, z - 6.4f, x + 4.1f, z + 6.4f); Mark(m, MarkLook.White, x - 0.05f, z - 6.4f, x + 0.05f, z + 6.4f);
+            m.Items.Add(new PlanItem(PlanProp.TennisNet, x, z, 0));
+        }
+
+        /// <summary>바닥에 칠한 줄이나 깔개 한 칸.</summary>
         internal static void Mark(MapPlan m, MarkLook look, float x0, float z0, float x1, float z1) => m.Marks.Add(new PlanMark(look, x0, z0, x1, z1));
         /// <summary>네모 테두리로 칠한 줄.</summary>
         internal static void Outline(MapPlan m, MarkLook look, float x0, float z0, float x1, float z1, float wide = 0.1f)
@@ -161,6 +178,7 @@ namespace Dollcov.Data
             Mark(m, look, x0, z0, x1, z0 + wide); Mark(m, look, x0, z1 - wide, x1, z1); Mark(m, look, x0, z0 + wide, x0 + wide, z1 - wide); Mark(m, look, x1 - wide, z0 + wide, x1, z1 - wide);
         }
 
+        /// <summary>길을 따라 가로등을 세운다. 건물·물건·다른 길에 걸리는 자리는 건너뛴다.</summary>
         internal static void LampsAlong(MapPlan m, bool alongX, float line, float from, float to, float gap = 34f)
         {
             for (float s = from; s <= to; s += gap)
