@@ -37,17 +37,19 @@ Shader "Dollcov/Surface"
             return a.x > a.z ? wp.zy : wp.xy;
         }
 
-        // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈
+        // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈, b 는 바람에 쓸린 무늬
         sampler2D _SnowMask;
         float4 _SnowArea; // x: 1 / 지도 너비(m), y: 세기 (0 이면 눈 없는 장면)
 
         float3 Snowed(float3 col, float3 wp, float3 n, float m2, float grain)
         {
-            float2 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rg;
+            float3 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rgb;
+            // 되풀이되지 않는 큰 무늬에 잔무늬를 조금만 섞어 가장자리를 들쭉날쭉하게 한다
+            float drift = k.b + (m2 - 0.5) * 0.22;
             float over = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0);
             // 맨땅은 바람에 쓸린 자리마다 마른 풀이 비친다
-            over *= 1.0 - 0.75 * smoothstep(0.62, 0.8, m2) * step(wp.y, 0.06);
-            float left = k.g * smoothstep(0.5, 0.68, m2) * 0.85 * step(wp.y, 0.3);
+            over *= 1.0 - 0.7 * smoothstep(0.62, 0.74, drift) * step(wp.y, 0.06);
+            float left = k.g * smoothstep(0.5, 0.6, drift) * 0.88 * step(wp.y, 0.3);
             float up = smoothstep(0.42, 0.75, n.y + (m2 - 0.5) * 0.25);
             float3 snow = float3(0.8, 0.84, 0.9) * lerp(1.0, grain, 0.35);
             return lerp(col, snow, max(over, left) * up * _SnowArea.y);

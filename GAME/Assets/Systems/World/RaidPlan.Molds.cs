@@ -395,7 +395,9 @@ namespace Dollcov.Game
                         foreach (float s in new[] { -1f, 1f })
                         {
                             m.B(0, y + 2.3f, s * (a - 0.2f), a * 2f - 0.4f, 0.08f, 0.08f, col); m.B(s * (a - 0.2f), y + 2.3f, 0, 0.08f, 0.08f, a * 2f - 0.4f, col);
-                            m.B(0, y + 1.2f, s * (a - 0.1f), 0.06f, 2.9f, 0.06f, col * 0.85f, Surf.Metal, 0, 0, s * 42f); m.B(s * (a - 0.1f), y + 1.2f, 0, 0.06f, 2.9f, 0.06f, col * 0.85f, Surf.Metal, s * 42f);
+                            // 층마다 폭이 달라 살대 길이와 기울기를 폭에 맞춘다
+                            float brace = Mathf.Sqrt(4f * (a - 0.15f) * (a - 0.15f) + 2.1f * 2.1f), lean = Mathf.Atan2(2f * (a - 0.15f), 2.1f) * Mathf.Rad2Deg;
+                            m.B(0, y + 1.2f, s * (a - 0.1f), 0.05f, brace, 0.05f, col * 0.85f, Surf.Metal, 0, 0, s * lean); m.B(s * (a - 0.1f), y + 1.2f, 0, 0.05f, brace, 0.05f, col * 0.85f, Surf.Metal, s * lean);
                         }
                     }
                     m.C(0, 15.4f, 0, 2f, 0.05f, 0.03f, iron);

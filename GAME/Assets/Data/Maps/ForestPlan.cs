@@ -69,9 +69,11 @@ namespace Dollcov.Data
             Rooms(m, "야영장 식당", PlanLook.Cabin, -110, -95, 0, "RrL", "KSB");
             // ── 채석장 (남서 끝) ──
             m.NoTrees.Add(new PlanRoad(-320, -320, -225, -230));
-            m.Paved.Add(new PlanRoad(-320, -320, -225, -230, false));   // 파헤친 돌바닥
-            Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230);
-            Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f);
+            // 파헤친 흙바닥: 가장자리가 들쭉날쭉한 구덩이
+            m.Roads.Add(new PlanRoad(-314, -314, -231, -236, false, true)); m.Roads.Add(new PlanRoad(-320, -300, -314, -250, false, true)); m.Roads.Add(new PlanRoad(-231, -290, -225, -245, false, true)); m.Roads.Add(new PlanRoad(-300, -320, -250, -314, false, true));
+            Put(m, PlanProp.Excavator, 30, -252, -262); Put(m, PlanProp.Truck, 80, -285, -248); Put(m, PlanProp.PipeStack, 0, -240, -300); Put(m, PlanProp.Generator, 0, -300, -240);
+            Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230, -1, true);
+            Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f, true);
             Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);
             Rooms(m, "채석장 숙소", PlanLook.Cabin, -120, -240, 2, "BLKR", "SBBW");
             // ── 남동 끝: 폐쇄 벙커 ──

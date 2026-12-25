@@ -50,7 +50,35 @@ namespace Dollcov.Game
                     if (a.X0 >= b.X1 || a.X1 <= b.X0 || a.Z0 >= b.Z1 || a.Z1 <= b.Z0) continue;
                     DressCrossing(a, b);
                 }
+            foreach (var k in plan.Marks) DrawMark(k);
             m_Kit.Shadow = true;
+        }
+
+        /// <summary>바닥에 칠한 줄·깔개 한 칸. 건물 안이면 마룻바닥 위에 놓는다. 넓은 것은 나누어 그려 가까운 묶음에 들어가게 한다.</summary>
+        void DrawMark(PlanMark k)
+        {
+            float w = k.X1 - k.X0, d = k.Z1 - k.Z0;
+            var mid = new Vector3((k.X0 + k.X1) * 0.5f, 0, (k.Z0 + k.Z1) * 0.5f);
+            bool inside = Map.Plan.Indoors(mid.x, mid.z, 0f);
+            Color col; var surf = Surf.Plaster; float lift = 0.004f, tex = 0.6f;
+            switch (k.Look)
+            {
+                case MarkLook.White: col = new Color(0.8f, 0.79f, 0.74f); lift = 0.009f; break;
+                case MarkLook.Yellow: col = new Color(0.8f, 0.6f, 0.22f); lift = 0.009f; break;
+                case MarkLook.Carpet: col = new Color(0.5f, 0.17f, 0.17f); tex = 0.9f; break;
+                case MarkLook.Tile: col = new Color(0.76f, 0.73f, 0.66f); surf = Surf.Concrete; tex = 0.7f; break;
+                case MarkLook.Dark: col = new Color(0.25f, 0.27f, 0.3f); tex = 0.9f; break;
+                default: col = new Color(0.32f, 0.5f, 0.42f); break;
+            }
+            float y = (inside ? 0.1f : 0.05f) + lift;
+            int nx = Mathf.Max(1, Mathf.CeilToInt(w / 24f)), nz = Mathf.Max(1, Mathf.CeilToInt(d / 24f));
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                {
+                    var c = new Vector3(k.X0 + w * (i + 0.5f) / nx, y - 0.004f, k.Z0 + d * (j + 0.5f) / nz);
+                    m_Kit.At(c);
+                    m_Kit.Box(c, new Vector3(w / nx, 0.008f, d / nz), Quaternion.identity, col, surf, tex);
+                }
         }
 
         /// <summary>길을 따라 s, 가로질러 u 인 좌표. alongX 면 길이 동서로 뻗는다.</summary>
@@ -228,15 +256,18 @@ namespace Dollcov.Game
         /// <summary>꺾이며 이어지는 금. 틈으로 풀이 올라오기도 한다.</summary>
         void Crack(Vector3 p)
         {
+            // 물 위로는 금이 가지 않는다
+            if (Map.Plan != null && Map.Plan.Waters.Exists(q => q.Contains(p.x, p.z, 2.5f))) return;
             m_Kit.At(p);
             float yaw = Rd(0, 360);
             var at = p + Vector3.up * 0.0445f;
-            var dark = m_Look.Asphalt * 0.5f;
+            // 콘크리트 위에서는 덜 까맣게: 전선처럼 보이지 않도록
+            var dark = OnPaving(p) ? m_Look.Concrete * 0.52f : m_Look.Asphalt * 0.55f;
             for (int i = m_Road.Next(4, 9); i > 0; i--)
             {
-                float len = Rd(0.4f, 1.1f);
+                float len = Rd(0.22f, 0.6f);
                 var rot = Quaternion.Euler(0, yaw, 0);
-                m_Kit.Box(at + rot * new Vector3(0, 0, len * 0.5f), new Vector3(Rd(0.03f, 0.07f), 0.006f, len + 0.03f), rot, dark, Surf.Asphalt, 0.2f);
+                m_Kit.Box(at + rot * new Vector3(0, 0, len * 0.5f), new Vector3(Rd(0.02f, 0.05f), 0.006f, len + 0.02f), rot, dark, Surf.Asphalt, 0.2f);
                 at += rot * new Vector3(0, 0, len);
                 if (RdC(0.25f)) m_Kit.Patch(at + Vector3.up * 0.006f, Rd(0.1f, 0.3f), Rd(0.08f, 0.16f), yaw, 6, 0.4f, m_Look.Grass, Surf.Grass, 1f, i);
                 yaw += Rd(-55f, 55f);

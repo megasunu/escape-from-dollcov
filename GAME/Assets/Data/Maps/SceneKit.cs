@@ -31,6 +31,8 @@ namespace Dollcov.Data
         internal static readonly Scene Basketball = new Scene("농구장", 20, 13, m =>
         {
             Pad(m, -9, -5, 9, 5);
+            Outline(m, MarkLook.White, -8.6f, -4.6f, 8.6f, 4.6f); Mark(m, MarkLook.White, -0.05f, -4.5f, 0.05f, 4.5f); Outline(m, MarkLook.White, -1.3f, -1.3f, 1.3f, 1.3f);
+            foreach (float s in new[] { -1f, 1f }) { Mark(m, MarkLook.Green, Math.Min(s * 4.6f, s * 8.5f), -1.7f, Math.Max(s * 4.6f, s * 8.5f), 1.7f); Outline(m, MarkLook.White, Math.Min(s * 4.6f, s * 8.6f), -1.8f, Math.Max(s * 4.6f, s * 8.6f), 1.8f); }
             Put(m, K.Hoop, 270, -8.6f, 0); Put(m, K.Hoop, 90, 8.6f, 0);
             Put(m, K.Bench, 0, -4, 5.9f, 3, 5.9f); Put(m, K.BikeRack, 0, 7.5f, 5.4f); Put(m, K.WireFence, 0, -4, -5.8f, 0.1f, -5.8f, 4.2f, -5.8f);
             Loot(m, ContainerKind.Junk, -8.4f, 5.6f); Foe(m, 0, 0);
@@ -72,6 +74,7 @@ namespace Dollcov.Data
         internal static readonly Scene Soccer = new Scene("작은 축구장", 30, 20, m =>
         {
             m.NoTrees.Add(new PlanRoad(-14, -9, 14, 9));
+            Outline(m, MarkLook.White, -12.4f, -7.8f, 12.4f, 7.8f, 0.12f); Mark(m, MarkLook.White, -0.06f, -7.7f, 0.06f, 7.7f); Outline(m, MarkLook.White, -12.4f, -3.6f, -9, 3.6f, 0.12f); Outline(m, MarkLook.White, 9, -3.6f, 12.4f, 3.6f, 0.12f);
             Put(m, K.Goalpost, 90, -12.6f, 0); Put(m, K.Goalpost, 270, 12.6f, 0);
             Put(m, K.Bench, 0, -6, 8.6f, 0, 8.6f, 6, 8.6f); Put(m, K.Flagpole, 0, 11, 8.6f); Put(m, K.WireFence, 90, -14.4f, 3, -14.4f, -3, 14.4f, 3, 14.4f, -3);
             Loot(m, ContainerKind.Junk, 9, 8.4f, 0.5f); Foe(m, -6, 0, 7, -3);

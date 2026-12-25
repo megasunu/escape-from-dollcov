@@ -36,6 +36,17 @@ namespace Dollcov.Core.Progress
         Airliner, PlaneWreck, PlaneTail, SmallPlane, Helicopter, BoardingStairs, LuggageCart, ControlTower, RadarDish, SnowPlow, Snowmobile, SnowPile, Snowman,
     }
 
+    /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
+    public enum MarkLook { White, Yellow, Carpet, Tile, Dark, Green }
+
+    /// <summary>바닥 표시 한 칸. 보기만 하는 것이라 아무것도 막지 않는다.</summary>
+    public readonly struct PlanMark
+    {
+        public readonly MarkLook Look;
+        public readonly float X0, Z0, X1, Z1;
+        public PlanMark(MarkLook look, float x0, float z0, float x1, float z1) { Look = look; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; }
+    }
+
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>
     public readonly struct PlanDoor
     {
@@ -333,6 +344,8 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
         /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
         public readonly List<PlanRoad> Paved = new List<PlanRoad>();
+        /// <summary>바닥에 칠한 줄과 깔개.</summary>
+        public readonly List<PlanMark> Marks = new List<PlanMark>();
         /// <summary>꽁꽁 언 호수. 걸어 다닐 수 있고 엄폐물이 없다.</summary>
         public readonly List<PlanRoad> Ice = new List<PlanRoad>();
         /// <summary>바다나 저수지. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>

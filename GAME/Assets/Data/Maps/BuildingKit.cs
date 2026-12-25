@@ -34,6 +34,10 @@ namespace Dollcov.Data
             b.Outside(FrontDoors(south, w, bay), FrontDoors(north, w, bay), At(0), At(0));
             Row(t, b, south, w, bay, depth, true, rich, seed);
             Row(t, b, north, w, bay, depth, false, rich, seed);
+            // 복도 깔개
+            if (look == PlanLook.Hotel || look == PlanLook.Villa || look == PlanLook.Stone) { Mark(t, MarkLook.Carpet, -w + 0.5f, -0.62f, w - 0.5f, 0.62f); foreach (float s in new[] { -0.6f, 0.52f }) Mark(t, MarkLook.Yellow, -w + 0.6f, s, w - 0.6f, s + 0.08f); }
+            else if (look == PlanLook.Hospital || look == PlanLook.Lab) Mark(t, MarkLook.Green, -w + 0.4f, -0.14f, w - 0.4f, 0.14f);
+            else if (look == PlanLook.Office || look == PlanLook.Glass) Mark(t, MarkLook.Dark, -w + 0.5f, -0.6f, w - 0.5f, 0.6f);
             for (float s = -w + bay * 1.5f; s < w; s += bay * 3f) t.EnemySpots.Add(new PlanPoint(s, 0));
             t.Labels.Add(new PlanLabel(name, 0, 0));
             Stamp(m, t, x, z, turns);
@@ -283,8 +287,9 @@ namespace Dollcov.Data
                 Crate(t, ContainerKind.Weapons, hw - 0.9f, hd - 0.85f, 0, 1f, 1.2f * rich);
                 t.EliteSpots.Add(new PlanPoint(vx + 3.2f, vz + 2.8f));
             }
+            Floor(t, use, hw, hd);
             var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market || use == Use.Library ? (4.4f, 2.9f)
-                : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (2.6f, 2.4f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
+                : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (4.2f, 2.9f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
             int n = 0;
             // 가운데에서 바깥으로 네 귀퉁이에 거울처럼 놓는다 (통로 폭 2.4m 이상)
             for (float ax = 1.9f + sx * 0.5f; ax < hw - 1f - sx * 0.35f; ax += sx)
@@ -302,6 +307,41 @@ namespace Dollcov.Data
             foreach (var (ex, ez) in new[] { (0f, 0f), (-hw * 0.6f, 0f), (hw * 0.6f, 0f), (0f, hd * 0.6f) }) t.EnemySpots.Add(new PlanPoint(ex, ez));
             t.Labels.Add(new PlanLabel(name, 0, 0));
             Stamp(m, t, x, z, turns);
+        }
+
+        /// <summary>큰 건물의 바닥: 가운데 십자 통로를 쓰임새에 맞게 칠하거나 깐다.</summary>
+        static void Floor(MapPlan t, Use use, float hw, float hd)
+        {
+            const float ax = 1.75f, az = 1.55f, e = 0.16f;
+            switch (use)
+            {
+                case Use.Market:
+                    for (float x = -hw + e; x < hw - 1.6f; x += 3.2f) Mark(t, MarkLook.Tile, x, -az, Math.Min(x + 1.6f, hw - e), az);
+                    for (float z = az; z < hd - 1.7f; z += 3.2f) foreach (float s in new[] { -1f, 1f }) Mark(t, MarkLook.Tile, -ax, Math.Min(s * z, s * (z + 1.6f)), ax, Math.Max(s * z, s * (z + 1.6f)));
+                    Mark(t, MarkLook.Dark, -2f, -hd + 0.3f, 2f, -hd + 1.5f);
+                    break;
+                case Use.Banquet: case Use.Chapel: case Use.Museum: case Use.Library:
+                    Mark(t, use == Use.Library ? MarkLook.Green : MarkLook.Carpet, -1.3f, -hd + 0.4f, 1.3f, hd - 0.4f);
+                    if (use != Use.Chapel) foreach (float s in new[] { -1f, 1f }) Mark(t, use == Use.Library ? MarkLook.Green : MarkLook.Carpet, Math.Min(s * 1.3f, s * (hw - 0.4f)), -1.1f, Math.Max(s * 1.3f, s * (hw - 0.4f)), 1.1f);
+                    foreach (float s in new[] { -1.2f, 1.1f }) Mark(t, MarkLook.Yellow, s, -hd + 0.5f, s + 0.1f, hd - 0.5f);
+                    break;
+                case Use.Garden:
+                    Mark(t, MarkLook.Tile, -1.1f, -hd + e, 1.1f, hd - e);
+                    foreach (float s in new[] { -1f, 1f }) Mark(t, MarkLook.Tile, Math.Min(s * 1.1f, s * (hw - e)), -0.9f, Math.Max(s * 1.1f, s * (hw - e)), 0.9f);
+                    break;
+                default:
+                    // 창고·공장·차고·격납고: 노란 통로 선, 문 앞은 비워 두라는 네모
+                    foreach (float s in new[] { -1f, 1f })
+                    {
+                        foreach (float q in new[] { -1f, 1f })
+                        {
+                            Mark(t, MarkLook.Yellow, s * ax - 0.06f, Math.Min(q * az, q * (hd - 0.5f)), s * ax + 0.06f, Math.Max(q * az, q * (hd - 0.5f)));
+                            Mark(t, MarkLook.Yellow, Math.Min(q * ax, q * (hw - 0.5f)), s * az - 0.06f, Math.Max(q * ax, q * (hw - 0.5f)), s * az + 0.06f);
+                        }
+                    }
+                    for (int k = 0; k < 4; k++) Mark(t, MarkLook.White, -1.5f + k * 0.8f, -hd + 0.6f, -1.1f + k * 0.8f, -hd + 1.6f);
+                    break;
+            }
         }
 
         static void Furnish(MapPlan t, Use use, float x, float z, int n)
@@ -339,7 +379,10 @@ namespace Dollcov.Data
                     break;
                 case Use.Banquet: Put(t, n % 13 == 10 ? PlanProp.Piano : n % 13 == 6 ? PlanProp.Billiard : n % 4 == 3 ? PlanProp.Pillar : PlanProp.Table, 0, x, z); break;
                 case Use.Library: Put(t, n % 4 == 2 ? PlanProp.Desk : PlanProp.Bookshelf, 0, x, z); break;
-                case Use.Garden: Put(t, PlanProp.Planter, 0, x, z); break;
+                case Use.Garden:
+                    if (n % 7 == 5) { Put(t, PlanProp.Planter, 0, x - 1, z); Put(t, PlanProp.Planter, 0, x, z); Put(t, PlanProp.Planter, 0, x + 1, z); }
+                    else Put(t, PlanProp.GardenBed, 0, x, z);
+                    break;
                 case Use.Works:
                     if (n % 9 == 7) { Put(t, PlanProp.Workbench, 0, x, z + 0.7f); Put(t, PlanProp.Boxes, 0, x, z - 0.8f); }
                     else if (n % 9 == 3) Put(t, PlanProp.ServerRack, 0, x, z);

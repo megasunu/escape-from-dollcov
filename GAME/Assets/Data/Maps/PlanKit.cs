@@ -61,6 +61,7 @@ namespace Dollcov.Data
             foreach (var r in src.Paved) m.Paved.Add(Road(r));
             foreach (var r in src.Waters) m.Waters.Add(Road(r));
             foreach (var r in src.Ice) m.Ice.Add(Road(r));
+            foreach (var k in src.Marks) { var q = R(k.X0, k.Z0, k.X1, k.Z1); m.Marks.Add(new PlanMark(k.Look, q.x0, q.z0, q.x1, q.z1)); }
             foreach (var r in src.NoTrees) m.NoTrees.Add(Road(r));
             foreach (var b in src.Buildings)
             {
@@ -153,6 +154,13 @@ namespace Dollcov.Data
         }
 
         /// <summary>길을 따라 가로등을 세운다. 건물·물건·다른 길에 걸리는 자리는 건너뛴다.</summary>
+        internal static void Mark(MapPlan m, MarkLook look, float x0, float z0, float x1, float z1) => m.Marks.Add(new PlanMark(look, x0, z0, x1, z1));
+        /// <summary>네모 테두리로 칠한 줄.</summary>
+        internal static void Outline(MapPlan m, MarkLook look, float x0, float z0, float x1, float z1, float wide = 0.1f)
+        {
+            Mark(m, look, x0, z0, x1, z0 + wide); Mark(m, look, x0, z1 - wide, x1, z1); Mark(m, look, x0, z0 + wide, x0 + wide, z1 - wide); Mark(m, look, x1 - wide, z0 + wide, x1, z1 - wide);
+        }
+
         internal static void LampsAlong(MapPlan m, bool alongX, float line, float from, float to, float gap = 34f)
         {
             for (float s = from; s <= to; s += gap)

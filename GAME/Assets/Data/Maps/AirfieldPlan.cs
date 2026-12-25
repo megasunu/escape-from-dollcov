@@ -123,6 +123,10 @@ namespace Dollcov.Data
             Rooms(m, "승무원 대기동", PlanLook.Brick, 90, -84, 0, "BBLRrK", "KBSBBW");
             Put(m, PlanProp.ControlTower, 0, -128, -38); Name(m, "관제탑", -128, -38);
             Put(m, PlanProp.PowerBox, 0, -122, -40); Put(m, PlanProp.Barrier, 0, -128, -46, -120, -46);
+            // 주기장의 유도선: 여객기마다 노란 줄, 가운데를 가로지르는 줄
+            Mark(m, MarkLook.Yellow, -146, 15.8f, 146, 16.1f); Mark(m, MarkLook.Yellow, -146, -46.1f, 146, -45.8f);
+            foreach (float x in new[] { -84f, -44f, -2f }) { Mark(m, MarkLook.Yellow, x - 0.15f, -30, x + 0.15f, 15.8f); Mark(m, MarkLook.White, x - 3, -29.2f, x + 3, -28.9f); }
+            foreach (float x in new[] { 40f, 56f, 72f, 88f }) { Mark(m, MarkLook.Yellow, x - 0.1f, -13, x + 0.1f, 15.8f); Mark(m, MarkLook.White, x - 7.9f, -13, x - 7.75f, -2); }
             // 여객기 셋 (날개가 양옆 12m 로 뻗는다)
             foreach (float x in new[] { -84f, -44f, -2f }) { Put(m, PlanProp.Airliner, 0, x, -14); Put(m, PlanProp.BoardingStairs, 270, x + 4.9f, -6.3f); }
             Put(m, PlanProp.LuggageCart, 0, -72, -20, -72, -23.6f, -30, -18, 12, -20); Put(m, PlanProp.LuggageCart, 70, -58, 6, 20, 2);
@@ -181,7 +185,8 @@ namespace Dollcov.Data
             Rooms(m, "통신소", PlanLook.Office, -30, 240, 0, "OLSO", "SOKB");
             Rooms(m, "감시 관제실", PlanLook.Stone, -250, 305, 0, "OLSV", "SOKB", rich: 1.3f);
             Put(m, PlanProp.RadarDish, 0, -290, 300, -290, 320); Put(m, PlanProp.RadarDish, 90, -212, 315); Put(m, PlanProp.RadioTower, 0, -270, 330);
-            m.Roads.Add(new PlanRoad(-130, 290, -104, 316, false)); Put(m, PlanProp.Helicopter, 40, -117, 303); Name(m, "헬기장", -117, 303);
+            m.Roads.Add(new PlanRoad(-130, 290, -104, 316, false)); Put(m, PlanProp.Helicopter, 40, -117, 303);
+            Outline(m, MarkLook.Yellow, -128.5f, 291.5f, -105.5f, 314.5f, 0.3f); Mark(m, MarkLook.White, -121.5f, 298, -120.5f, 308); Mark(m, MarkLook.White, -113.5f, 298, -112.5f, 308); Mark(m, MarkLook.White, -120.5f, 302.5f, -113.5f, 303.5f); Name(m, "헬기장", -117, 303);
             Crate(m, ContainerKind.Weapons, -108, 312, 0, 0.8f, 1.2f); Put(m, PlanProp.Generator, 0, -126, 313); m.EnemySpots.Add(new PlanPoint(-110, 296));
             Rooms(m, "지하 방공호 입구", PlanLook.Stone, -30, 305, 0, "SOLBS", "KVSBC", rich: 1.3f);
             Put(m, PlanProp.WatchTower, 0, -320, 180, -160, 178, 20, 180, -320, 280, 20, 280);

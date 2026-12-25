@@ -40,6 +40,16 @@ namespace Dollcov.Game
             foreach (var q in plan.Waters) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 0, 0, 255));
             // 실내에는 쌓이지 않고 지붕 위에만 쌓인다
             foreach (var b in plan.Buildings) Paint(b.X0, b.Z0, b.X1, b.Z1, new Color32((byte)Mathf.Min(255, Mathf.RoundToInt((b.Height + 0.12f) / 16f * 255f)), 0, 0, 255));
+            // 바람에 쓸린 무늬: 되풀이되지 않는 큰 얼룩과 작은 얼룩을 b 에 담는다
+            float seed = plan.LookSeed % 97 * 3.1f;
+            for (int z = 0; z < SnowSize; z++)
+                for (int x = 0; x < SnowSize; x++)
+                {
+                    float u = x * cell, v = z * cell;
+                    float n = Mathf.PerlinNoise(u * 0.031f + seed, v * 0.026f) * 0.5f + Mathf.PerlinNoise(u * 0.095f, v * 0.12f + seed) * 0.32f + Mathf.PerlinNoise(u * 0.31f + 7f, v * 0.29f + seed) * 0.18f;
+                    int i = z * SnowSize + x;
+                    px[i].b = (byte)Mathf.Clamp(Mathf.RoundToInt(n * 255f), 0, 255);
+                }
             m_SnowMask = new Texture2D(SnowSize, SnowSize, TextureFormat.RGBA32, false, true) { name = "눈 지도", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             m_SnowMask.SetPixels32(px);
             m_SnowMask.Apply(false, true);

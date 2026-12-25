@@ -900,7 +900,7 @@ namespace Dollcov.Game
             var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
             UiStyle.Fill(new Rect(r.x - 10, r.y - 44, r.width + 20, r.height + 54), new Color(0.05f, 0.06f, 0.07f, 0.92f));
             GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기 · 휠로 확대)</color>", UiStyle.Label);
-            UiStyle.Fill(r, World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
+            UiStyle.Fill(r, World.Map.Layout == Core.Progress.MapLayout.Snow ? (World.IsNight ? new Color(0.2f, 0.23f, 0.29f) : new Color(0.46f, 0.5f, 0.56f)) : World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
             // 주인공을 가운데 두되 지도 밖은 비추지 않는다
             float half = RaidWorld.HalfSize, view = half / m_MapZoom;
             var me = Player.transform.position;
@@ -940,7 +940,7 @@ namespace Dollcov.Game
                     var c = ToMap(new Vector3(q.X1, 0, q.Z0));
                     Box(a, c, col);
                 }
-                foreach (var q in World.Map.Plan.Ice) Area(q, new Color(0.36f, 0.44f, 0.5f));
+                foreach (var q in World.Map.Plan.Ice) Area(q, new Color(0.3f, 0.45f, 0.56f));
                 foreach (var q in World.Map.Plan.Paved) Area(q, new Color(0.3f, 0.31f, 0.31f));
             }
             foreach (var b in World.MapRoads)
