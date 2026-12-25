@@ -41,6 +41,7 @@ namespace Dollcov.Game
             foreach (var q in plan.Bridges) Bare(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var q in plan.Marks) if (q.X1 - q.X0 > 1f && q.Z1 - q.Z0 > 1f) Bare(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var b in plan.Buildings) Bare(b.X0 - 0.4f, b.Z0 - 0.4f, b.X1 + 0.4f, b.Z1 + 0.4f);
+            foreach (var q in m_Worn) { float r = q.y * 0.75f; Bare(q.x - r, q.z - r, q.x + r, q.z + r); }
             // 물건을 뚫고 나오지 않게: 긴 것은 길이를 따라 작은 네모 여러 개로 비운다
             foreach (var i in plan.Items)
             {

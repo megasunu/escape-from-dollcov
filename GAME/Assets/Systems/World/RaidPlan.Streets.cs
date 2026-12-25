@@ -50,6 +50,7 @@ namespace Dollcov.Game
                     if (a.X0 >= b.X1 || a.X1 <= b.X0 || a.Z0 >= b.Z1 || a.Z1 <= b.Z0) continue;
                     DressCrossing(a, b);
                 }
+            DressWear(plan);
             foreach (var k in plan.Marks) DrawMark(k);
             m_Kit.Shadow = true;
         }
