@@ -73,8 +73,11 @@ namespace Dollcov.Data
             Rooms(m, "농가", PlanLook.Cabin, 270, -285, 0, "BLRK", "SBBS");
             Big(m, "마을 체육관", PlanLook.Metal, Use.Banquet, -1, 285, 0, 40, 30, 5f);
             Big(m, "목공소", PlanLook.Metal, Use.Works, -1, -280, 0, 36, 26, 4.8f);
+            // 북쪽 집들 뒤로 흐르는 개천: 찻길에는 돌다리, 뒷마당 사이에는 널빤지 다리
+            River(m, true, 5f, new[] { (-350f, 170f), (-280f, 174f), (-201f, 171f), (-120f, 175f), (-39f, 171f), (37f, 172f), (110f, 168f), (201f, 172f), (280f, 175f), (350f, 171f) },
+                (-275f, 3f, false), (-201f, 12.5f, true), (-120f, 3f, false), (-39f, 12.5f, true), (0f, 3f, false), (37f, 12.5f, true), (118f, 3f, false), (201f, 12.5f, true), (275f, 3f, false));
             foreach (float x in new[] { -270f, -120f, 118f, 275f })
-                foreach (float z in new[] { 172f, -172f })
+                foreach (float z in new[] { -172f })
                 {
                     // 집 뒤 공터: 작은 쉼터와 텃밭
                     Put(m, PlanProp.Fountain, 0, x, z); Put(m, PlanProp.Bench, 0, x - 5, z + 6, x + 5, z + 6, x - 5, z - 6, x + 5, z - 6);
@@ -83,7 +86,7 @@ namespace Dollcov.Data
             m.Waters.Add(new PlanRoad(-300, -310, -245, -265)); m.Waters.Add(new PlanRoad(-290, -265, -262, -255)); // 연못
 
             Put(m, PlanProp.Windmill, 0, 130, -268); m.Labels.Add(new PlanLabel("풍차", 130, -268)); Put(m, PlanProp.Carousel, 0, 150, -66); m.Labels.Add(new PlanLabel("회전목마", 150, -66));
-            m.Labels.Add(new PlanLabel("옛 동네", 0, 50, true));
+            m.Labels.Add(new PlanLabel("개천", 80, 171)); m.Labels.Add(new PlanLabel("옛 동네", 0, 50, true));
             m.Labels.Add(new PlanLabel("아파트 단지", -125, 285, true));
             m.Labels.Add(new PlanLabel("초등학교", 120, 300, true));
             m.Labels.Add(new PlanLabel("상점가", -200, -60, true));

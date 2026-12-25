@@ -153,6 +153,10 @@ namespace Dollcov.Data
         static void Forest(MapPlan m, Random rng)
         {
             m.Waters.Add(new PlanRoad(-210, 30, -140, 70)); m.Waters.Add(new PlanRoad(-195, 70, -155, 82)); m.Waters.Add(new PlanRoad(-222, 40, -210, 62));
+            // 호수로 흘러들고 나가는 개울
+            River(m, true, 5.5f, new[] { (-350f, 72f), (-300f, 74f), (-262f, 68f), (-218f, 57f) }, (-290f, 3f, false));
+            River(m, true, 5.5f, new[] { (-158f, 78f), (-120f, 74f), (-60f, 82f), (0f, 76f), (62f, 83f), (130f, 78f), (200f, 86f), (255f, 79f), (302f, 83f), (350f, 80f) },
+                (-105f, 3f, false), (-59.5f, 8.5f, true), (0f, 3f, false), (62.5f, 8.5f, true), (125f, 3f, false), (195f, 3f, false), (250f, 3f, false), (302f, 12f, true));
             Put(m, PlanProp.Boat, 30, -170, 50);
             m.Labels.Add(new PlanLabel("숲속 호수", -175, 52));
             Rooms(m, "산장", PlanLook.Cabin, 150, 50, 0, "BLRrK", "BBSOW");
