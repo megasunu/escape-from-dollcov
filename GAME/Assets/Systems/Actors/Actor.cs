@@ -87,6 +87,10 @@ namespace Dollcov.Game
         {
             if (Health.IsDead && Visual != null)
             {
+                // 맞힌 뒤 피를 흘리다 죽어도 마지막으로 맞힌 플레이어의 처치로 센다
+                if (LastAttacker is PlayerController killerPlayer && killerPlayer != this) killerPlayer.RegisterKill(this);
+                // 멀리서 쉬느라 모습을 감춘 채 죽었으면 다시 보인다
+                if (!Visual.gameObject.activeSelf) Visual.gameObject.SetActive(true);
                 Visual.SetDead();
                 Sfx.Play(Sfx.Death, transform.position, 0.8f);
                 OnDeath(LastAttacker);

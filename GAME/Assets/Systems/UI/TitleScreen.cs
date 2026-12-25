@@ -9,7 +9,11 @@ namespace Dollcov.Game
         bool m_Settings;
         float m_T;
 
-        void Update() => m_T += Time.unscaledDeltaTime;
+        void Update()
+        {
+            m_T += Time.unscaledDeltaTime;
+            if (m_Settings && GameInput.Pause) m_Settings = SettingsWindow.Back();
+        }
 
         static GUIStyle s_Title, s_Sub;
 

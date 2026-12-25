@@ -12,7 +12,9 @@ namespace Dollcov.Game
         Vector3 m_Velocity, m_Start;
         float m_Damage, m_Radius, m_Arm, m_DieAt;
         bool m_Dud;
-        static readonly RaycastHit[] s_Hits = new RaycastHit[16];
+        static readonly RaycastHit[] s_Hits = new RaycastHit[64];
+        /// <summary>날아가는 동안 받는 중력 비율.</summary>
+        const float GravityScale = 0.25f;
 
         public static LauncherShell Fire(Actor owner, Vector3 from, Vector3 target, float speed, float damage, float radius, float armDistance, float spreadDeg)
         {
@@ -30,7 +32,7 @@ namespace Dollcov.Game
             dir = Quaternion.AngleAxis(Random.Range(-spreadDeg, spreadDeg), Vector3.up) * dir;
             // 멀리 쏠수록 살짝 위로 들어 떨어지는 만큼을 메운다
             float dist = Vector3.Distance(from, target);
-            float lift = Mathf.Clamp(dist / speed, 0f, 2f) * 0.5f * 4f / speed;
+            float lift = Mathf.Clamp(dist / speed, 0f, 2f) * 0.5f * Physics.gravity.magnitude * GravityScale / speed;
             s.m_Velocity = (dir + Vector3.up * lift).normalized * speed;
             s.m_Owner = owner;
             s.m_Start = from;
@@ -58,7 +60,7 @@ namespace Dollcov.Game
                 else transform.position = p + m_Velocity * dt;
                 return;
             }
-            m_Velocity += Physics.gravity * 0.25f * dt;
+            m_Velocity += Physics.gravity * GravityScale * dt;
             Vector3 step = m_Velocity * dt;
             int n = Physics.RaycastNonAlloc(p, step.normalized, s_Hits, step.magnitude, Layers.ShotMask, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;

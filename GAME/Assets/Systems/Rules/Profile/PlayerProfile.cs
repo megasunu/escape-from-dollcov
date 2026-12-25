@@ -421,9 +421,15 @@ namespace Dollcov.Core.Profile
             // 근접 무기만으로는 출격하기 어려우므로 총이 있는지 본다
             bool hasWeapon = Loadout.HasAnyGun || Stash.Find(i => i.Def.Weapon != null) != null;
             if (hasWeapon || Money >= 15000) return false;
-            Stash.TryAdd(ItemDatabase.Create("wpn_hg_t1"));
-            Stash.TryAdd(ItemDatabase.Create("ammo_9", 60));
-            Stash.TryAdd(ItemDatabase.Create("med_bandage"));
+            // 창고가 가득 찼으면 몸에 지닌다
+            var gun = ItemDatabase.Create("wpn_hg_t1");
+            if (!Stash.TryAdd(gun))
+            {
+                var slot = Loadout.FreeWeaponSlotFor(gun.Def);
+                if (slot.HasValue) Loadout.Equip(slot.Value, gun);
+            }
+            foreach (var it in new[] { ItemDatabase.Create("ammo_9", 60), ItemDatabase.Create("med_bandage") })
+                if (!Stash.TryAdd(it)) Loadout.TryAddCarried(it);
             return true;
         }
     }

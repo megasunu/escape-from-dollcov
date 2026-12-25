@@ -26,7 +26,8 @@ namespace Dollcov.Game
             if (RaidWorld.Current != null) go.transform.SetParent(RaidWorld.Current.transform, true);
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 0.4f;
-            rb.linearDamping = 0.2f;
+            // 날아가는 동안은 공기 저항이 없어야 조준 때 보인 자리(Predict)에 떨어진다. 처음 부딪히면 저항을 준다
+            rb.linearDamping = 0f;
             rb.angularDamping = 1f;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
@@ -83,6 +84,11 @@ namespace Dollcov.Game
         }
 
         void OnDestroy() => Live.Remove(this);
+
+        void OnCollisionEnter(Collision c)
+        {
+            if (TryGetComponent<Rigidbody>(out var rb)) rb.linearDamping = 0.2f;
+        }
 
         void Update()
         {

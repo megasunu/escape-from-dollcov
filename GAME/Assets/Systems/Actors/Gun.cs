@@ -120,7 +120,7 @@ namespace Dollcov.Game
     /// <summary>총알 판정. 즉시 맞는 방식(광선 판정)을 쓴다.</summary>
     public static class Ballistics
     {
-        static readonly RaycastHit[] s_Hits = new RaycastHit[32];
+        static readonly RaycastHit[] s_Hits = new RaycastHit[128];
 
         /// <summary>
         /// origin에서 aimPoint 방향으로 쏜다. spreadMul로 탄 퍼짐을 조절한다.

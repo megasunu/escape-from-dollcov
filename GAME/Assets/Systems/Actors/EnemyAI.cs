@@ -119,10 +119,10 @@ namespace Dollcov.Game
             m_DamageMul *= GameSettings.EnemyDamageMul;
 
             string weaponId = def.PickWeapon(rng.Next(100));
-            if (weaponId != null)
+            if (ItemDatabase.Get(weaponId)?.Weapon != null)
             {
                 m_Weapon = ItemDatabase.Create(weaponId);
-                if (m_Weapon != null) m_Weapon.Durability = Repair.GunMax * Random.Range(0.4f, 0.92f);
+                m_Weapon.Durability = Repair.GunMax * Random.Range(0.4f, 0.92f);
                 // 정예와 저격수는 부착물을 단 총을 든다 (쓰러뜨리면 그대로 얻는다). 맞지 않는 부착물은 건너뛴다
                 void Try(string id)
                 {
@@ -620,7 +620,8 @@ namespace Dollcov.Game
                 return;
             }
 
-            if (Kind == EnemyKind.Rusher)
+            // 총이 없는 적(모드에서 무기를 비웠거나 이름표가 틀림)은 달려들어 휘두른다
+            if (Kind == EnemyKind.Rusher || (m_Gun == null && Kind != EnemyKind.Bomber))
             {
                 UpdateRusher();
                 return;
@@ -809,6 +810,8 @@ namespace Dollcov.Game
         protected override void OnDamaged(DamageResult r, Actor attacker, Vector3 hitPoint)
         {
             if (attacker == null || attacker == this) return;
+            // 같은 편의 폭발에 다쳤다고 같은 편을 쫓지 않는다
+            if (attacker.Team == Team) return;
             m_LastKnown = attacker.transform.position;
             m_LastSeen = Time.time;
             m_LastHurt = Time.time;

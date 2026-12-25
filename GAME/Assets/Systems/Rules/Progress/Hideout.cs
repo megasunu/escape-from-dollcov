@@ -170,14 +170,20 @@ namespace Dollcov.Core.Progress
             return Result.Ok;
         }
 
-        public static Result Upgrade(PlayerProfile p, StationType t)
+        /// <summary>
+        /// 시설을 한 단계 올린다. now 를 주면 발전기에 쌓여 있던 돈은 옛 단계의 벌이로 셈해 그대로 이어 준다
+        /// (그러지 않으면 밀린 시간이 모두 새 단계의 벌이로 바뀐다).
+        /// </summary>
+        public static Result Upgrade(PlayerProfile p, StationType t, long now = 0)
         {
             var r = CanUpgrade(p, t);
             if (r != Result.Ok) return r;
             var next = HideoutDatabase.Get(t).Levels[LevelOf(p, t)];
+            long pending = t == StationType.Generator && now > 0 ? GeneratorPending(p, now) : 0;
             p.Money -= next.Money;
             TakeItems(p, next.Items);
             p.StationLevels[(int)t]++;
+            if (pending > 0) p.GeneratorSince = now - pending * 3600 / GeneratorRate(p);
             if (t == StationType.Storage) p.ApplyStashSize();
             if (t == StationType.Garden) StartGarden(p);
             return Result.Ok;

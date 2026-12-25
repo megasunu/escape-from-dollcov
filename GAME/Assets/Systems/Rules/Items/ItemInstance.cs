@@ -58,13 +58,8 @@ namespace Dollcov.Core.Items
                     // 기본 탄도 성능 배율을 가질 수 있으므로 늘 반영한다
                     var ammo = ItemDatabase.Get(ammoId)?.Ammo;
                     var b = Def.Weapon;
-                    var w = new WeaponStats
-                    {
-                        Class = b.Class, Role = b.Role, BayonetMount = b.BayonetMount, Damage = b.Damage, FireInterval = b.FireInterval, MagazineSize = b.MagazineSize, ReloadTime = b.ReloadTime,
-                        Spread = b.Spread, Range = b.Range, Automatic = b.Automatic, Pellets = b.Pellets,
-                        Penetration = b.Penetration, NoiseRadius = b.NoiseRadius, AmmoId = b.AmmoId, BaseRails = b.BaseRails,
-                        Accuracy = b.Accuracy, HeatPerShot = b.HeatPerShot, HeatMul = b.HeatMul,
-                    };
+                    // 정의에 적힌 값을 모두 이어받는다 (모드 총이 적은 확대 배율·반동 따위도 빠지지 않게)
+                    var w = b.Copy();
                     // 명중률(고정)과 명중보정(%): 총열·조준경은 점수를, 손잡이·개머리판·조준경 등은 %를 더한다
                     float points = b.Accuracy > 0f ? b.Accuracy : WeaponRules.AccuracyOf(b.Spread);
                     float bonus = 0f, spreadMul = 1f;

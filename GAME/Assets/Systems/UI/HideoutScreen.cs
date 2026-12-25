@@ -491,6 +491,17 @@ namespace Dollcov.Game
                 return;
             }
 
+            // 앞에 창이 떠 있으면 누르기·끌기·휠은 그 창만 받는다
+            // (아래 화면을 먼저 그리므로, 그대로 두면 창 뒤에 깔린 물건이나 단추가 먼저 눌린다)
+            var ev = Event.current;
+            bool overlay = m_ChoosingMap || m_ConfirmNoWeapon || m_ConfirmReset;
+            if (overlay && ev.type != EventType.Repaint && ev.type != EventType.Layout)
+            {
+                DrawOverlays(W, H);
+                if (ev.isMouse || ev.type == EventType.ScrollWheel) ev.Use();
+                return;
+            }
+
             m_Inv.BeginFrame();
             DrawTopBar(W);
             if (m_Tab != Tab.Looks) DrawLoadout(H);
@@ -511,7 +522,12 @@ namespace Dollcov.Game
             HandlePreviewDrag(W, H);
             Notice.Draw(W, H - 140);
             m_Inv.EndFrame();
+            DrawOverlays(W, H);
+        }
 
+        /// <summary>화면 앞에 뜨는 창들 (지역 고르기, 무기 없이 출격, 처음부터 다시).</summary>
+        void DrawOverlays(float W, float H)
+        {
             if (m_ChoosingMap) DrawMapChoice(W, H);
             if (m_ConfirmNoWeapon) DrawConfirmNoWeapon(W, H);
             if (m_ConfirmReset) DrawConfirmReset(W, H);
@@ -825,7 +841,7 @@ namespace Dollcov.Game
                 GUI.Label(new Rect(row.x + 14, row.y + 82, row.width - 360, 24), lvText + money + " · " + CostText(next.Items), UiStyle.Tiny);
                 if (Sfx.Button(new Rect(row.xMax - 170, row.y + 34, 160, 42), lv == 0 ? "짓기" : "개선", UiStyle.Button))
                 {
-                    var res = HideoutLogic.Upgrade(P, st.Type);
+                    var res = HideoutLogic.Upgrade(P, st.Type, GameFlow.NowUnix);
                     Notice.Show(ResultText(res, st.Name + " " + (lv + 1) + "단계 완성"), res == HideoutLogic.Result.Ok ? UiStyle.Good : UiStyle.Warn);
                     if (res == HideoutLogic.Result.Ok) { Sfx.Play2D(Sfx.Heal); Flow.SaveNow(); }
                 }
@@ -1318,7 +1334,7 @@ namespace Dollcov.Game
             var r = new Rect(24, 90, 560, H - 110);
             UiStyle.PanelBox(r, "출격 장비  (죽으면 잃습니다)");
             float x = r.x + 20, y = r.y + 50;
-            LoadoutPanel.Draw(m_Inv, lo, x, y, false);
+            LoadoutPanel.Draw(m_Inv, lo, x, y, false, Skills.ExtraCarry(P));
 
             // 지난 출격 장비 다시 사기 (총이 하나도 없을 때)
             if (P.LastKit.Count > 0 && !lo.HasAnyGun)

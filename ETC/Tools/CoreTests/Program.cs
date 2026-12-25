@@ -50,6 +50,7 @@ static class Program
         DailyTests();
         StockTests();
         GeneratorTests();
+        AuditFixTests();
         CompanionTests();
         DwellingTests();
         LayoutTests();
@@ -733,6 +734,42 @@ static class Program
         Check(t.StockLeft(r, o) == 0 && r.RestockAt == p.RestockAt, "재고 저장");
         Trader.Restock(p, 1000 + Trader.RestockSeconds);
         Check(t.StockLeft(p, o) == 5, "재입고");
+    }
+
+    /// <summary>전수 점검에서 찾아 고친 것들이 되돌아가지 않게.</summary>
+    static void AuditFixTests()
+    {
+        // 발전기를 올려도 쌓여 있던 돈은 옛 단계의 벌이 그대로
+        var p = PlayerProfile.CreateNew();
+        p.StationLevels[(int)StationType.Generator] = 1;
+        p.GeneratorSince = 1000;
+        long now = 1000 + 10 * 3600;
+        long before = HideoutLogic.GeneratorPending(p, now);
+        var next = HideoutDatabase.Get(StationType.Generator).Levels[1];
+        p.Money = next.Money;
+        p.Experience = PlayerProfile.XpForLevel(next.RequiredPlayerLevel);
+        foreach (var kv in next.Items)
+            for (int i = 0; i < kv.Value; i++) p.Stash.TryAdd(ItemDatabase.Create(kv.Key));
+        Check(HideoutLogic.Upgrade(p, StationType.Generator, now) == HideoutLogic.Result.Ok, "발전기 2단계");
+        Check(System.Math.Abs(HideoutLogic.GeneratorPending(p, now) - before) <= 2, "발전기를 올려도 쌓인 돈은 그대로");
+        Check(HideoutLogic.GeneratorPending(p, now + 3600) - before is >= 3998 and <= 4002, "올린 뒤로는 새 벌이");
+
+        // 창고가 가득 차도 구호 물자를 받는다
+        var full = PlayerProfile.CreateNew();
+        full.Money = 0;
+        full.Loadout.Clear();
+        full.Stash.Clear();
+        while (full.Stash.TryAdd(ItemDatabase.Create("arm_body_t1"))) { }
+        while (full.Stash.TryAdd(ItemDatabase.Create("med_bandage"))) { }
+        Check(full.GrantReliefIfBroke() && full.Loadout.HasAnyGun && full.Loadout.CountCarried("ammo_9") == 60, "창고가 가득 차면 구호 물자를 몸에 지님");
+
+        // 모드가 총 정의에 적은 손맛 값도 실제 성능에 이어진다
+        Check(DataPatcher.Apply(new ModPatch { Op = "copy", Table = "items", From = "wpn_ar_t1", Id = "wpn_mod_zoom" }) == null
+              && DataPatcher.Apply(new ModPatch { Op = "set", Table = "items", Id = "wpn_mod_zoom", Field = "Weapon.Zoom", Value = "3" }) == null
+              && DataPatcher.Apply(new ModPatch { Op = "set", Table = "items", Id = "wpn_mod_zoom", Field = "Weapon.RecoilMul", Value = "0.5" }) == null, "모드 총 값 적기");
+        var gun = ItemDatabase.Create("wpn_mod_zoom");
+        Check(gun.Weapon.Zoom == 3f && gun.Weapon.RecoilMul == 0.5f && gun.Def.Weapon.Damage > 0f, "모드 총의 확대·반동이 실제 성능에 들어감");
+        BaseContent.Register();
     }
 
     static void GeneratorTests()

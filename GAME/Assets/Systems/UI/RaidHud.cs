@@ -136,7 +136,9 @@ namespace Dollcov.Game
 
             if (GameInput.Pause)
             {
-                if (m_InventoryOpen) CloseInventory();
+                // 설정 창이 떠 있으면 그 창부터 한 겹씩 닫는다
+                if (m_SettingsOpen) m_SettingsOpen = SettingsWindow.Back();
+                else if (m_InventoryOpen) CloseInventory();
                 else SetPaused(!m_Paused);
             }
             if (m_Paused) return;
@@ -272,7 +274,7 @@ namespace Dollcov.Game
         {
             int before = gun.LoadedAmmo;
             if (before <= 0) return;
-            if (Player != null && Player.CurrentGun != null && Player.CurrentGun.Item == gun) Player.CurrentGun.CancelReload();
+            if (Player != null && Player.CurrentGun != null && Player.CurrentGun.Item == gun) Player.CancelReloads();
             AmmoLogic.UnloadInto(gun, ammo => Profile.Loadout.TryAddCarried(ammo) || (m_Looting != null && m_Looting.Grid.TryAdd(ammo)) || DropToGround(ammo));
             Notice.Show("탄 " + (before - gun.LoadedAmmo) + "발을 뺐습니다");
         }
@@ -1130,7 +1132,7 @@ namespace Dollcov.Game
             GUI.Label(new Rect(left.x + 100, left.y + 4, left.width - 112, 28),
                 "<color=#aab>Tab 닫기 · Ctrl+클릭 빠른 이동 · 끄는 중 R 회전 · 우클릭 메뉴</color>", UiStyle.TinyRight);
             float x = left.x + 20, y = left.y + 50;
-            LoadoutPanel.Draw(m_Inv, lo, x, y, true);
+            LoadoutPanel.Draw(m_Inv, lo, x, y, true, Skills.ExtraCarry(Profile));
 
             if (m_Looting != null && m_Looting.Grid != null)
             {

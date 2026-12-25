@@ -231,6 +231,13 @@ namespace Dollcov.Game
             UnderActive = false;
         }
 
+        /// <summary>든 총과 하부 무기의 재장전을 그만둔다.</summary>
+        public void CancelReloads()
+        {
+            CurrentGun?.CancelReload();
+            UnderGun?.CancelReload();
+        }
+
         public void SetActiveSlot(EquipSlot slot)
         {
             if (slot == ActiveSlot || Loadout.Get(slot) == null) return;
@@ -720,7 +727,7 @@ namespace Dollcov.Game
             var st = atk.Stats;
             m_NextMelee = Time.time + st.AttackInterval;
             m_MeleeBusyUntil = Time.time + Mathf.Min(0.35f, st.AttackInterval * 0.8f);
-            CurrentGun?.CancelReload();
+            CancelReloads();
             Stamina = Mathf.Max(0f, Stamina - st.StaminaCost * m_StaminaMul);
             if (Stamina <= 0f) Exhausted = true;
             if (atk.Quick) Visual.FlashMelee(atk.Weapon.Def, Mathf.Clamp(st.AttackInterval * 0.8f, 0.25f, 0.45f));
@@ -851,7 +858,7 @@ namespace Dollcov.Game
                     if (FindThrowable(k) != null) { ThrowKind = k; break; }
                 if (FindThrowable(ThrowKind) == null) { Notice.Show("던질 것이 없습니다", new Color(1f, 0.6f, 0.4f)); return; }
             }
-            CurrentGun?.CancelReload();
+            CancelReloads();
             GrenadeInHand = true;
             Sfx.Play(Sfx.Switch, transform.position, 0.45f);
         }
@@ -1055,7 +1062,7 @@ namespace Dollcov.Game
                 Notice.Show(reason, new Color(1f, 0.8f, 0.5f));
                 return false;
             }
-            CurrentGun?.CancelReload();
+            CancelReloads();
             UsingItem = it;
             m_UseDuration = it.Def.Medical.UseTime * m_MedicMul;
             m_UseEnd = Time.time + m_UseDuration;
@@ -1107,8 +1114,12 @@ namespace Dollcov.Game
         protected override void OnDeath(Actor killer)
         {
             UsingItem = null;
-            CurrentGun?.CancelReload();
+            CancelReloads();
             LeaveFirstPerson();
+            // 이 뒤로는 Update 가 돌지 않으므로 켜져 있던 표시를 여기서 끈다
+            GrenadeInHand = GrenadeAiming = false;
+            ShowArc(false, null);
+            if (m_Laser != null) m_Laser.enabled = false;
             m_Cc.enabled = false;
             Died?.Invoke();
         }

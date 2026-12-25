@@ -135,9 +135,10 @@ namespace Dollcov.Game
     /// <summary>설정 창 (제목 화면과 일시 정지에서 함께 쓴다).</summary>
     public static class SettingsWindow
     {
-        /// <summary>닫기를 누르면 false.</summary>
         static bool s_KeysOpen;
         static int s_Waiting = -1;
+        /// <summary>키 바꾸기를 Esc 로 그만둔 장면 번호 (같은 Esc 가 창까지 닫지 않게).</summary>
+        static int s_CancelFrame = -1;
         static Vector2 s_KeyScroll;
 
         static void DrawKeys(float W, float H)
@@ -150,6 +151,7 @@ namespace Dollcov.Game
                 if (e.keyCode != KeyCode.Escape && e.keyCode != KeyCode.F1 && e.keyCode != KeyCode.F9 && e.keyCode != KeyCode.F10)
                     GameInput.Rebind((GameInput.Action)s_Waiting, e.keyCode);
                 s_Waiting = -1;
+                s_CancelFrame = Time.frameCount;
                 e.Use();
             }
             var names = GameInput.ActionNames;
@@ -170,6 +172,16 @@ namespace Dollcov.Game
             if (Sfx.Button(new Rect(r.xMax - 220, r.yMax - 46, 200, 36), "돌아가기", UiStyle.Button)) { s_KeysOpen = false; s_Waiting = -1; }
         }
 
+        /// <summary>Esc: 키 바꾸기 → 설정 → 닫힘 순서로 한 겹 물러난다. 창이 아직 떠 있으면 true.</summary>
+        public static bool Back()
+        {
+            if (s_Waiting >= 0 || s_CancelFrame == Time.frameCount) return true; // 키 바꾸기를 그만두는 Esc
+            if (!s_KeysOpen) return false;
+            s_KeysOpen = false;
+            return true;
+        }
+
+        /// <summary>닫기를 누르면 false.</summary>
         public static bool Draw(float W, float H)
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));

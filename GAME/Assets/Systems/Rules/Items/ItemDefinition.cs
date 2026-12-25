@@ -356,6 +356,8 @@ namespace Dollcov.Core.Items
 
     public sealed class WeaponStats
     {
+        public WeaponStats Copy() => (WeaponStats)MemberwiseClone();
+
         /// <summary>총기 분류.</summary>
         public WeaponClass Class;
         /// <summary>
