@@ -37,11 +37,11 @@ namespace Dollcov.Data
             HouseA(m, "서쪽 뒷집", cream, -62, 28, true, true, ContainerKind.Junk, ContainerKind.Weapons);
             HouseA(m, "동쪽 앞집", blue, 47, 11, true, false, ContainerKind.Weapons, ContainerKind.Junk);
             HouseB(m, "동쪽 뒷집", cream, 47, 28, true, true, ContainerKind.Junk, ContainerKind.Medical);
-            HouseB(m, "북쪽 첫째 집", brick, -31, 52, true, false, ContainerKind.Junk, ContainerKind.Medical);
-            HouseA(m, "북쪽 둘째 집", green, -7, 52, false, false, ContainerKind.Weapons, ContainerKind.Junk);
+            HouseC(m, "북쪽 첫째 집", brick, -31, 52, true, false, ContainerKind.Junk, ContainerKind.Medical);
+            HouseD(m, "북쪽 둘째 집", green, -7, 52, false, false, ContainerKind.Weapons, ContainerKind.Junk);
             HouseB(m, "북쪽 셋째 집", blue, 17, 52, false, false, ContainerKind.Junk, ContainerKind.Weapons);
             HouseA(m, "남쪽 첫째 집", blue, -31, -61, false, true, ContainerKind.Medical, ContainerKind.Junk);
-            HouseB(m, "남쪽 둘째 집", cream, 17, -61, true, true, ContainerKind.Weapons, ContainerKind.Junk);
+            HouseE(m, "남쪽 둘째 집", cream, 17, -61, true, true, ContainerKind.Weapons, ContainerKind.Junk);
 
             Manor(m);
             Apartment(m);
@@ -136,6 +136,49 @@ namespace Dollcov.Data
             l.Crate(c0, 11.3f, 9.3f, 0.8f);
             l.Crate(c1, 5.3f, 0.7f, 0.7f);
             l.Enemy(6.2f, 3.4f);
+        }
+
+        /// <summary>가운데 복도 양쪽으로 거실, 침실, 작업방, 부엌이 있는 집.</summary>
+        internal static void HouseC(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
+        {
+            var l = new Lot { M = m, X = x, Z = z, FlipX = flipX, FlipZ = flipZ };
+            var left = l.SpanX(0, 4.8f); var right = l.SpanX(7.4f, 12);
+            l.Build(name, look, 6.1f, 6.1f).InnerZ(l.Px(4.8f), z, z + 10, l.Pz(2.6f), l.Pz(7.4f)).InnerZ(l.Px(7.4f), z, z + 10, l.Pz(2.6f), l.Pz(7.4f))
+                .InnerX(l.Pz(5), left.a, left.b).InnerX(l.Pz(5), right.a, right.b);
+            l.Put(PlanProp.Sofa, 180, 2, 0.8f); l.Put(PlanProp.Television, 0, 2, 4.5f); l.Put(PlanProp.Rug, 0, 2.2f, 2.6f);
+            l.Put(PlanProp.Bed, 0, 1.1f, 8.7f); l.Put(PlanProp.Wardrobe, 90, 0.5f, 6.1f); l.Put(PlanProp.GrandClock, 0, 2.7f, 9.5f);
+            l.Put(PlanProp.Kitchen, 0, 9.4f, 9.45f); l.Put(PlanProp.Fridge, 0, 11.3f, 9.4f); l.Put(PlanProp.Table, 0, 10.6f, 6.8f);
+            l.Put(PlanProp.Workbench, 180, 10.4f, 0.7f); l.Put(PlanProp.Bookshelf, 90, 11.6f, 2.8f); l.Put(PlanProp.Boxes, 0, 10.6f, 4.15f);
+            l.Crate(c0, 0.8f, 3.4f, 0.7f); l.Crate(c1, 8.2f, 4.2f, 0.7f);
+            l.Enemy(6.1f, 5); l.Enemy(2.6f, 7);
+        }
+
+        /// <summary>넓은 방 하나에 놀이방과 욕실이 딸린 집.</summary>
+        internal static void HouseD(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
+        {
+            var l = new Lot { M = m, X = x, Z = z, FlipX = flipX, FlipZ = flipZ };
+            var back = l.SpanX(0, 7.6f); var side = l.SpanX(7.6f, 12);
+            l.Build(name, look, 3.4f, 9.2f).InnerZ(l.Px(7.6f), z, z + 10, l.Pz(2.4f), l.Pz(7.8f)).InnerX(l.Pz(5.6f), side.a, side.b);
+            l.Put(PlanProp.Kitchen, 0, 1.7f, 9.45f); l.Put(PlanProp.Fridge, 0, 3.5f, 9.4f); l.Put(PlanProp.Table, 0, 2, 6.8f);
+            l.Put(PlanProp.Sofa, 270, 0.7f, 3.4f); l.Put(PlanProp.Rug, 0, 3.4f, 3.4f); l.Put(PlanProp.Television, 90, 7f, 4.4f); l.Put(PlanProp.Planter, 0, 6.8f, 0.7f);
+            l.Put(PlanProp.Piano, 180, 10, 0.7f); l.Put(PlanProp.Crib, 90, 11.4f, 2.1f); l.Put(PlanProp.DollRack, 90, 11.5f, 4.1f);
+            l.Put(PlanProp.Toilet, 90, 11.4f, 6.5f); l.Put(PlanProp.Bathtub, 0, 11.3f, 8.6f);
+            l.Crate(c0, 6.6f, 9.2f, 0.7f); l.Crate(c1, 8.4f, 4.7f, 0.7f);
+            l.Enemy(4.6f, 6.2f);
+        }
+
+        /// <summary>인형 옷을 짓는 앞방과 잠자리가 있는 뒷방: 가게 겸 살림집.</summary>
+        internal static void HouseE(MapPlan m, string name, PlanLook look, float x, float z, bool flipX, bool flipZ, ContainerKind c0, ContainerKind c1)
+        {
+            var l = new Lot { M = m, X = x, Z = z, FlipX = flipX, FlipZ = flipZ };
+            var back = l.SpanZ(6, 10);
+            l.Build(name, look, 6, 4).InnerX(l.Pz(6), x, x + 12, l.Px(4), l.Px(9.6f)).InnerZ(l.Px(7.2f), back.a, back.b);
+            l.Put(PlanProp.SewingTable, 180, 1.5f, 0.7f); l.Put(PlanProp.SewingTable, 180, 3.3f, 0.7f); l.Put(PlanProp.Mannequin, 0, 1, 4.8f); l.Put(PlanProp.Mannequin, 0, 2, 4.8f);
+            l.Put(PlanProp.DollRack, 90, 11.5f, 1.45f); l.Put(PlanProp.DollRack, 90, 11.5f, 3.95f); l.Put(PlanProp.CashDesk, 180, 9, 0.9f); l.Put(PlanProp.Rug, 0, 6, 3.2f);
+            l.Put(PlanProp.Bed, 0, 1.1f, 8.7f); l.Put(PlanProp.Wardrobe, 0, 6.2f, 9.5f);
+            l.Put(PlanProp.Kitchen, 0, 9, 9.45f); l.Put(PlanProp.Fridge, 0, 11.2f, 9.4f); l.Put(PlanProp.Table, 0, 11, 7.6f);
+            l.Crate(c0, 0.7f, 6.8f, 0.7f); l.Crate(c1, 6.6f, 5.2f, 0.5f);
+            l.Enemy(5, 3); l.Enemy(9, 7.6f);
         }
 
         // ── 큰 건물 ──

@@ -134,8 +134,14 @@ namespace Dollcov.Data
                     if ((n * 7 + 3) % 5 == 0) { n++; continue; }   // 빈터
                     var look = looks[(n * 3 + (back ? 1 : 0)) % looks.Length];
                     var a = kinds[n % 3]; var b = kinds[(n + 1) % 3];
-                    if (n % 2 == 0) ResidentialPlan.HouseA(m, "주택", look, x, z, n % 4 == 0, back, a, b);
-                    else ResidentialPlan.HouseB(m, "주택", look, x, z, n % 4 == 1, back, a, b);
+                    switch (n % 7)
+                    {
+                        case 0: case 5: ResidentialPlan.HouseA(m, "주택", look, x, z, n % 4 == 0, back, a, b); break;
+                        case 2: ResidentialPlan.HouseC(m, "주택", look, x, z, n % 4 == 0, back, a, b); break;
+                        case 4: ResidentialPlan.HouseD(m, "주택", look, x, z, n % 4 == 0, back, a, b); break;
+                        case 6: ResidentialPlan.HouseE(m, "옷 짓는 집", look, x, z, n % 4 == 0, back, a, b); break;
+                        default: ResidentialPlan.HouseB(m, "주택", look, x, z, n % 4 == 1, back, a, b); break;
+                    }
                     Yard(m, x + 6f, z + 5f, back, z == -218f ? 2f : 6f, n);
                     n++;
                 }
