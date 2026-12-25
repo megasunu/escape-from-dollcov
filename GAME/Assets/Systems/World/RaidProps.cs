@@ -792,7 +792,8 @@ namespace Dollcov.Game
             int rows = DI(2, 5);
             float w = 1.6f;
             for (int row = 0; row < rows; row++)
-                for (float x = -w * 0.5f + 0.13f + (row % 2) * 0.12f; x < w * 0.5f - 0.1f; x += 0.25f)
+                // 끝을 딱 떨어지는 값(0.7)으로 재면 소수점 끝자리에 따라 통나무 수가 달라지고, 그 뒤 난수가 밀려 소품이 모두 달라진다
+                for (float x = -w * 0.5f + 0.13f + (row % 2) * 0.12f; x < w * 0.5f - 0.05f; x += 0.25f)
                     m_Kit.Cyl(f.W(x, 0.13f + row * 0.22f, D(-0.03f, 0.03f)), f.R * Quaternion.Euler(90, 0, 0), 0.6f, 0.12f, 0.12f, 6, Vary(Bark, 0.15f), Surf.Bark, 1f, EndGrain, true);
             m_Kit.Solid(f.W(0, rows * 0.11f, 0), new Vector3(w, rows * 0.22f, 0.6f), f.R, Surf.Wood);
             return 0.9f;
