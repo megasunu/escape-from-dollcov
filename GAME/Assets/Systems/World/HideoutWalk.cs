@@ -91,6 +91,27 @@ namespace Dollcov.Game
             m_Cam.SnapTo(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg);
         }
 
+        /// <summary>개발용: 1층 작업 마당의 station 번째 시설 앞이나(음수가 아니면), 전시실(층을 옮겨) 문 안쪽에 선다.</summary>
+        public void TestStation(int station)
+        {
+            GoTo(station < 0 ? Floor.Third : Floor.Ground, null);
+            var at = Vector3.zero;
+            bool north = true;
+            if (station < 0)
+            {
+                foreach (var r in m_Plan.Rooms)
+                    if (r.Room.Kind == RoomKind.Display) { at = new Vector3(r.DoorX, 0.05f, r.DoorZ + r.Inward * 0.8f); north = r.North; }
+            }
+            else if (m_Plan.Stations.Count > 0)
+            {
+                var sp = m_Plan.Stations[station % m_Plan.Stations.Count];
+                north = sp.North;
+                at = new Vector3(sp.X, 0.05f, sp.Z + (north ? -1.9f : 1.9f));
+            }
+            m_Walker.Teleport(at, north ? 0f : 180f);
+            m_Cam.SnapTo(north ? 0f : 180f);
+        }
+
         void OnDestroy()
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
@@ -373,7 +394,8 @@ namespace Dollcov.Game
                 var def = HideoutDatabase.Get(sp.Type);
                 int lv = HideoutLogic.LevelOf(P, sp.Type);
                 var fwd = sp.North ? Vector3.back : Vector3.forward;
-                HideoutProps.Station(props, sp.Type, lv, HideoutProps.MakeFrame(new Vector3(sp.X, 0, sp.Z), fwd, 2f, 1.2f));
+                m_Furniture.At(new Vector3(sp.X, 0, sp.Z));
+                HideoutProps.Station(m_Furniture, props, sp.Type, lv, HideoutProps.MakeFrame(new Vector3(sp.X, 0, sp.Z), fwd, 2f, 1.2f));
                 string name = def?.Name ?? sp.Type.ToString();
                 string lvText = lv > 0 ? $"{lv}단계" : "<color=#aaa>아직 없음</color>";
                 m_Tags.Add(new Tag { Pos = new Vector3(sp.X, 2.0f, sp.Z), Text = $"{name}  {lvText}", Range = 7f, Color = Color.white });
@@ -513,12 +535,9 @@ namespace Dollcov.Game
                     if (it.Def == null) continue;
                     HideoutLayout.CellCenter(r, it.X, it.Y, it.Width, it.Height, out float fx, out float fz);
                     var frame = HideoutProps.MakeFrame(new Vector3(fx, 0, fz), fwd, it.Width * HideoutLayout.Cell, it.Height * HideoutLayout.Cell);
-                    if (it.Def.Decor != null)
-                    {
-                        m_Furniture.At(frame.Origin);
-                        HideoutProps.Furniture(m_Furniture, props, it.Def, frame);
-                    }
-                    else if (it.Def.IsRelic) HideoutProps.Relic(props, it.Def, frame, room.Kind == RoomKind.Display);
+                    m_Furniture.At(frame.Origin);
+                    if (it.Def.Decor != null) HideoutProps.Furniture(m_Furniture, props, it.Def, frame);
+                    else if (it.Def.IsRelic) HideoutProps.Relic(m_Furniture, props, it.Def, frame, room.Kind == RoomKind.Display);
                 }
             }
             m_Spots.Add(new Spot

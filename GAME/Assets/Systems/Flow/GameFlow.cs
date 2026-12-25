@@ -305,6 +305,31 @@ namespace Dollcov.Game
         }
 
         /// <summary>
+        /// 개발용 (화면 찍기 도구): "단계,번호". 모든 시설을 그 단계로 하고 걷는 은신처의 번호째 시설 앞에 선다.
+        /// 번호가 음수면 전시실에 모든 유물을 놓고 그 앞에 선다 (저장 파일도 바뀐다).
+        /// </summary>
+        public void TestStation(string spec)
+        {
+            if (Profile == null || m_Walk == null) return;
+            var parts = (spec ?? "").Split(',');
+            int.TryParse(parts[0], out int level);
+            int index = 0;
+            if (parts.Length > 1) int.TryParse(parts[1], out index);
+            for (int i = 0; i < Profile.StationLevels.Length; i++) Profile.StationLevels[i] = Mathf.Clamp(level, 0, 5);
+            Profile.ApplyStashSize();
+            if (index < 0)
+                foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms)
+                {
+                    if (r.Kind != Dollcov.Core.Progress.RoomKind.Display) continue;
+                    Profile.RestoredRooms.Add(r.Id);
+                    var g = Dollcov.Core.Progress.DwellingLogic.GridOf(Profile, r);
+                    g.Clear();
+                    foreach (var d in Dollcov.Core.Progress.RelicLogic.AllRelics()) g.TryAdd(new Dollcov.Core.Items.ItemInstance(d));
+                }
+            m_Walk.TestStation(index);
+        }
+
+        /// <summary>
         /// 개발용 (화면 찍기 도구): 모든 동료를 합류시키고 신뢰도를 끝까지 올려 전용 의뢰가 열린 상태로 한다
         /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다).
         /// </summary>
