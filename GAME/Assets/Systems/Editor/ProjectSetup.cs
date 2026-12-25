@@ -152,6 +152,7 @@ namespace Dollcov.EditorTools
             EnsureScene();
             var path = EditorUtility.SaveFolderPanel("실행 파일을 저장할 폴더", "Builds", "Windows");
             if (string.IsNullOrEmpty(path)) return;
+            NavBake.All();
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },

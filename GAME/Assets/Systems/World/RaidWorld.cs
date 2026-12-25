@@ -182,56 +182,11 @@ namespace Dollcov.Game
 
         IEnumerable<float> Generate(PlayerProfile profile, TopDownCamera cam)
         {
-            Step("땅을 고르는 중");
-            var t = transform;
-            m_Look = GroundLook.For(Map);
-            m_Kit = new PropKit(t) { SmallCaster = 0.4f };
-            var grass = m_Look.Grass;
-            var asphalt = m_Look.Asphalt;
-            var concrete = m_Look.Concrete;
-
-            float inner = HalfSize * 2 + 20;
-            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(inner, 1f, inner), grass, true, "땅"), Surf.Grass, grass));
-            // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음).
-            // 안쪽 땅 밑에 통째로 깔면 화면 전체를 두 번 칠할 수 있으므로 안쪽 땅을 둘러싼 네 조각으로 깐다
-            var outer = Color.Lerp(grass, Color.black, 0.35f);
-            float OuterSize = HalfSize * 2f + 550f;
-            float band = (OuterSize - inner) * 0.5f, mid = (OuterSize + inner) * 0.25f;
-            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
-            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, -mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
-            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
-            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(-mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
-
-            // 도로 (칸 사이) — 무작위로 배치하는 공장 지도만
-            if (Map.Layout == MapLayout.Factory && Map.Plan == null)
-            {
-                // 차선 조각은 그물 하나로 합치고 그림자를 끈다 (예전에는 조각마다 따로 그렸다)
-                var lanes = new MeshBatch();
-                foreach (float c in new[] { -23f, 23f })
-                {
-                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로"), Surf.Asphalt, asphalt));
-                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로"), Surf.Asphalt, asphalt));
-                    for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
-                        lanes.Box(new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f));
-                }
-                var lanesGo = lanes.Bake(t, "차선", false);
-                foreach (var mf in lanesGo.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
-            }
-
-            // 외곽 담장
-            BuildFence(t, concrete);
-
-            // 설계도가 있으면 그대로 짓고, 없으면 무작위로 배치한다
-            yield return 0.02f;
-            if (Map.Plan != null) foreach (float done in BuildPlan(Map.Plan, profile)) yield return Mathf.Lerp(0.02f, 0.35f, done);
-            else m_Spawn = BuildRandom(profile);
-            var spawn = m_Spawn;
-
-            // 소품 (겉모습 난수만 쓴다)
-            foreach (float done in PlaceProps(spawn)) yield return Mathf.Lerp(0.35f, 0.65f, done);
-
+            foreach (float done in Lay(profile)) yield return Mathf.Lerp(0f, 0.65f, done);
             foreach (float done in BuildNavMesh()) yield return Mathf.Lerp(0.65f, 0.92f, done);
             Step("적을 배치하는 중");
+            var t = transform;
+            var spawn = m_Spawn;
 
             // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
             m_Zone = LayoutAt(spawn);
@@ -334,6 +289,56 @@ namespace Dollcov.Game
                 WakeNear(1);
                 if (m_Posts.Count == before) break;
             }
+        }
+
+        /// <summary>땅·길·건물·소품까지 깐다 (길찾기 바닥 앞까지). 빌드할 때 길을 미리 지으려고도 부른다.</summary>
+        IEnumerable<float> Lay(PlayerProfile profile)
+        {
+            Step("땅을 고르는 중");
+            var t = transform;
+            m_Look = GroundLook.For(Map);
+            m_Kit = new PropKit(t) { SmallCaster = 0.4f };
+            var grass = m_Look.Grass;
+            var asphalt = m_Look.Asphalt;
+            var concrete = m_Look.Concrete;
+
+            float inner = HalfSize * 2 + 20;
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.5f, 0), new Vector3(inner, 1f, inner), grass, true, "땅"), Surf.Grass, grass));
+            // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음).
+            // 안쪽 땅 밑에 통째로 깔면 화면 전체를 두 번 칠할 수 있으므로 안쪽 땅을 둘러싼 네 조각으로 깐다
+            var outer = Color.Lerp(grass, Color.black, 0.35f);
+            float OuterSize = HalfSize * 2f + 550f;
+            float band = (OuterSize - inner) * 0.5f, mid = (OuterSize + inner) * 0.25f;
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, -mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
+            Flat(Surfaces.Paint(Prim.Box(t, new Vector3(-mid, -0.53f, 0), new Vector3(band, 1f, inner), outer, false, "바깥 땅"), Surf.Grass, outer));
+
+            // 도로 (칸 사이) — 무작위로 배치하는 공장 지도만
+            if (Map.Layout == MapLayout.Factory && Map.Plan == null)
+            {
+                // 차선 조각은 그물 하나로 합치고 그림자를 끈다 (예전에는 조각마다 따로 그렸다)
+                var lanes = new MeshBatch();
+                foreach (float c in new[] { -23f, 23f })
+                {
+                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(c, 0.01f, 0), new Vector3(8f, 0.02f, HalfSize * 2), asphalt, false, "도로"), Surf.Asphalt, asphalt));
+                    Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, 0.012f, c), new Vector3(HalfSize * 2, 0.02f, 8f), asphalt, false, "도로"), Surf.Asphalt, asphalt));
+                    for (float z = -HalfSize + 3; z < HalfSize; z += 7f)
+                        lanes.Box(new Vector3(c, 0.025f, z), new Vector3(0.2f, 0.01f, 2.5f), new Color(0.85f, 0.8f, 0.4f));
+                }
+                var lanesGo = lanes.Bake(t, "차선", false);
+                foreach (var mf in lanesGo.GetComponentsInChildren<MeshFilter>()) m_Meshes.Add(mf.sharedMesh);
+            }
+
+            // 외곽 담장
+            BuildFence(t, concrete);
+
+            // 설계도가 있으면 그대로 짓고, 없으면 무작위로 배치한다
+            yield return 0.02f;
+            if (Map.Plan != null) foreach (float done in BuildPlan(Map.Plan, profile)) yield return Mathf.Lerp(0.02f, 0.55f, done);
+            else m_Spawn = BuildRandom(profile);
+            // 소품 (겉모습 난수만 쓴다)
+            foreach (float done in PlaceProps(m_Spawn)) yield return Mathf.Lerp(0.55f, 1f, done);
         }
 
         /// <summary>출발 자리 (짓는 동안 정해진다).</summary>
@@ -1228,17 +1233,17 @@ namespace Dollcov.Game
             return p;
         }
 
-        IEnumerable<float> BuildNavMesh()
+        /// <summary>길찾기 바닥을 짓는 데 쓸 충돌체와 설정을 모은다.</summary>
+        List<NavMeshBuildSource> NavSources(out NavMeshBuildSettings settings, out Bounds bounds)
         {
-            Step("길을 살피는 중");
             Physics.SyncTransforms();
             var sources = new List<NavMeshBuildSource>();
             var markups = new List<NavMeshBuildMarkup>();
-            var bounds = new Bounds(Vector3.zero, new Vector3(HalfSize * 2 + 10, 20f, HalfSize * 2 + 10));
+            bounds = new Bounds(Vector3.zero, new Vector3(HalfSize * 2 + 10, 20f, HalfSize * 2 + 10));
             // 바다를 막는 상자 위가 걸을 수 있는 섬이 되지 않게 한다
             if (m_Sea != null) markups.Add(new NavMeshBuildMarkup { root = m_Sea, overrideArea = true, area = 1 });
             NavMeshBuilder.CollectSources(bounds, Layers.ShotMask, NavMeshCollectGeometry.PhysicsColliders, 0, markups, sources);
-            var settings = NavMesh.GetSettingsByID(0);
+            settings = NavMesh.GetSettingsByID(0);
             settings.agentRadius = 0.4f;
             settings.agentHeight = 1.7f;
             settings.agentClimb = 0.35f;
@@ -1248,9 +1253,62 @@ namespace Dollcov.Game
                 settings.overrideVoxelSize = true;
                 settings.voxelSize = 0.22f;
             }
-            yield return 0.1f;
             SteadySources(sources);
+            return sources;
+        }
+
+        /// <summary>
+        /// 빌드할 때 부른다: 지도를 지어 보고 길찾기 바닥과, 실행할 때 지형이 같은지 대조할 지형표를 돌려준다.
+        /// 판 난수를 달리해도 같은 지형이 나오는지 두 번 지어 확인하고, 다르면 미리 넣지 않는다 (null).
+        /// </summary>
+        public static NavMeshData Bake(MapDefinition map, out string print)
+        {
+            print = null;
+            NavMeshData data = null;
+            for (int seed = 1; seed <= 2; seed++)
+            {
+                var w = Begin(seed, map, DayClock.FirstHour);
+                try
+                {
+                    foreach (float _ in w.Lay(PlayerProfile.CreateNew())) { }
+                    var sources = w.NavSources(out var settings, out var bounds);
+                    if (seed == 1)
+                    {
+                        print = NavPrint.Of(sources);
+                        data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+                        Debug.Log($"[돌코프 빌드] 길 {map.Id}: 충돌체 {sources.Count}개");
+                    }
+                    else
+                    {
+                        string differ = NavPrint.Differ(print, sources);
+                        if (differ == null) return data;
+                        Debug.LogWarning($"[돌코프 빌드] 길 {map.Id}: 판마다 지형이 달라 미리 넣지 않습니다 ({differ})");
+                    }
+                }
+                finally { DestroyImmediate(w.gameObject); Current = null; }
+            }
+            return null;
+        }
+
+        IEnumerable<float> BuildNavMesh()
+        {
+            Step("길을 살피는 중");
+            var sources = NavSources(out var settings, out var bounds);
             yield return 0.12f;
+            // 빌드할 때 미리 지어 넣은 바닥이 있고 지형이 그때와 같으면 그대로 쓴다
+            var print = Resources.Load<TextAsset>("Nav/" + Map.Id + "_print");
+            if (print != null)
+            {
+                string differ = NavPrint.Differ(print.text, sources);
+                var baked = differ == null ? Resources.Load<NavMeshData>("Nav/" + Map.Id) : null;
+                if (baked != null)
+                {
+                    m_Nav = NavMesh.AddNavMeshData(baked);
+                    m_StepLog.Append("(미리 지은 길) ");
+                    yield break;
+                }
+                m_StepLog.Append("(길을 새로 지음: ").Append(differ ?? "자료 없음").Append(") ");
+            }
             // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일만 고친다
             if (!s_NavCache.TryGetValue(Map.Id, out var data) || data == null)
                 s_NavCache[Map.Id] = data = new NavMeshData(settings.agentTypeID) { name = "길 " + Map.Id };

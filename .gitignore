@@ -9,6 +9,10 @@
 /GAME/[Mm]emoryCaptures/
 /GAME/[Rr]ecordings/
 
+# 빌드할 때 미리 짓는 자료
+/GAME/[Aa]ssets/Baked/
+/GAME/[Aa]ssets/Baked.meta
+
 # 자산 상점 도구
 /GAME/[Aa]ssets/AssetStoreTools*
 

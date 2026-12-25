@@ -21,7 +21,7 @@ namespace Dollcov.Game
                 {
                     var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     s_Template = go.GetComponent<Renderer>().sharedMaterial;
-                    Object.Destroy(go);
+                    Object.DestroyImmediate(go); // 빌드 때(편집 상태)도 불리므로 바로 지운다
                 }
                 return s_Template;
             }

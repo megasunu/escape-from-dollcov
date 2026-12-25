@@ -21,6 +21,7 @@ namespace Dollcov.EditorTools
 
             ProjectSetup.EnsureScene();
             ProjectSetup.EnsureBuildShaders();
+            NavBake.All();
 
             PlayerSettings.productName = "Escape from Dollcov";
             PlayerSettings.companyName = "Dollcov Team";
