@@ -90,8 +90,9 @@ static class Program
                 int v = Sell(r.OutputId, n, p);
                 if (v > bestSell) { bestSell = v; max = n; bestP = p; }
             }
-            double buy = r.Inputs.Sum(kv => Cheapest(kv.Key) * kv.Value);
-            int inputs = r.Inputs.Sum(kv => Sell(kv.Key, kv.Value, bestP));
+            var used = HideoutLogic.InputsFor(bestP, r);
+            double buy = used.Sum(kv => Cheapest(kv.Key) * kv.Value);
+            int inputs = used.Sum(kv => Sell(kv.Key, kv.Value, bestP));
             int first = Sell(r.OutputId, r.OutputCount, fresh), inFirst = r.Inputs.Sum(kv => Sell(kv.Key, kv.Value, fresh));
             string flag = bestSell > buy ? "  ★사서 만들면 이득 " + (int)(bestSell - buy) : first < inFirst && bestSell < inputs ? "  (팔려고 만들면 늘 손해)" : "";
             Console.WriteLine($"  {r.Id,-16} {r.OutputCount,3}→{max,-3} {(double.IsInfinity(buy) ? "-" : buy.ToString("0")),10} {inFirst,8}→{inputs,-8} {first,8}→{bestSell,-8}{flag}");
@@ -152,7 +153,7 @@ static class Program
         foreach (var r in HideoutDatabase.Recipes)
         {
             if (r.OutputId != id) continue;
-            double c = r.Inputs.Sum(kv => Cheapest(kv.Key, depth + 1) * kv.Value);
+            double c = HideoutLogic.InputsFor(MaxProfile(default), r).Sum(kv => Cheapest(kv.Key, depth + 1) * kv.Value);
             int n = Enum.GetValues(typeof(Branch)).Cast<Branch>().Max(b => HideoutLogic.OutputCount(MaxProfile(b), r));
             best = Math.Min(best, c / n);
         }

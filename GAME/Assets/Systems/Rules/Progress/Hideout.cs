@@ -197,7 +197,7 @@ namespace Dollcov.Core.Progress
                 var keeper = CompanionDatabase.ForStation(r.Station);
                 if ((keeper != null && !CompanionLogic.IsJoined(p, keeper.Id)) || !CompanionLogic.IsJoined(p, r.Partner)) return Result.NoCompanion;
             }
-            if (!HasItems(p, r.Inputs)) return Result.NoItems;
+            if (!HasItems(p, InputsFor(p, r))) return Result.NoItems;
             return Result.Ok;
         }
 
@@ -216,7 +216,7 @@ namespace Dollcov.Core.Progress
                 made.Add(item);
             }
             if (!p.Stash.TryAddAll(made)) return Result.NoSpace;
-            TakeItems(p, r.Inputs);
+            TakeItems(p, InputsFor(p, r));
             CompanionLogic.OnCrafted(p, r.Station);
             if (!string.IsNullOrEmpty(r.Partner)) CompanionLogic.OnCraftedBy(p, r.Partner);
             return Result.Ok;
@@ -226,10 +226,30 @@ namespace Dollcov.Core.Progress
         public static int OutputCount(PlayerProfile p, Recipe r)
         {
             int n = CompanionLogic.BonusCount(r.OutputCount, CompanionLogic.CraftBonus(p, r.Station) + DwellingLogic.BranchCraftBonus(p, r.Station));
-            // 협업 제작: 두 동료가 친하면 하나 더
-            var keeper = CompanionDatabase.ForStation(r.Station);
-            if (!string.IsNullOrEmpty(r.Partner) && keeper != null && CompanionLogic.PairFriends(p, keeper.Id, r.Partner)) n++;
+            // 협업 제작: 두 동료가 친하면 하나 더. 하나만 나오는 제작은 두 배가 되므로 대신 재료를 아낀다 (InputsFor)
+            if (r.OutputCount > 1 && FriendlyCraft(p, r)) n++;
             return n;
+        }
+
+        /// <summary>협업 제작의 두 동료가 친한 사이인지.</summary>
+        public static bool FriendlyCraft(PlayerProfile p, Recipe r)
+        {
+            if (string.IsNullOrEmpty(r.Partner)) return false;
+            var keeper = CompanionDatabase.ForStation(r.Station);
+            return keeper != null && CompanionLogic.PairFriends(p, keeper.Id, r.Partner);
+        }
+
+        /// <summary>실제로 드는 재료: 하나만 나오는 협업 제작은 두 동료가 친하면 가장 많이 드는 재료를 하나 덜 쓴다 (하나씩만 들면 그대로).</summary>
+        public static List<KeyValuePair<string, int>> InputsFor(PlayerProfile p, Recipe r)
+        {
+            if (r.OutputCount > 1 || !FriendlyCraft(p, r)) return r.Inputs;
+            int most = -1;
+            for (int i = 0; i < r.Inputs.Count; i++)
+                if (r.Inputs[i].Value > 1 && (most < 0 || r.Inputs[i].Value > r.Inputs[most].Value)) most = i;
+            if (most < 0) return r.Inputs;
+            var list = new List<KeyValuePair<string, int>>(r.Inputs);
+            list[most] = new KeyValuePair<string, int>(list[most].Key, list[most].Value - 1);
+            return list;
         }
 
         // ── 재배실: 출격 횟수로 자란다 ──

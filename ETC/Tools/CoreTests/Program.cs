@@ -776,6 +776,16 @@ static class Program
     /// <summary>상인에게 사서 되팔거나, 산 재료로 만들어 되파는 것만으로 끝없이 돈을 벌 수 없는지 (가장 유리한 조건으로).</summary>
     static void MoneyLoopTests()
     {
+        var friends = PlayerProfile.CreateNew();
+        foreach (var x in CompanionDatabase.Pairs)
+        {
+            friends.Stats.Raids += CompanionLogic.FriendTalks;
+            CompanionLogic.StateOf(friends, x.A).Joined = CompanionLogic.StateOf(friends, x.B).Joined = true;
+            for (int i = 0; i < CompanionLogic.FriendTalks; i++) { friends.Stats.Raids++; CompanionLogic.HearPair(friends, x); }
+        }
+        foreach (var r in HideoutDatabase.Recipes)
+            if (r.OutputCount == 1 && HideoutLogic.FriendlyCraft(friends, r))
+                Check(HideoutLogic.OutputCount(friends, r) == 1 && HideoutLogic.InputsFor(friends, r) != r.Inputs, "친한 사이 하나짜리 협업은 재료만 아낌: " + r.Id);
         const float mul = 1.15f; // 거래소 5단계 + 아늑함 4단계 + 공동체 가지
         var traders = new System.Collections.Generic.List<Trader>(TraderDatabase.All);
         double Sell(string id) { var it = ItemDatabase.Create(id); return Trader.BestBuyer(traders, it).SellPriceOf(it) * mul; }
@@ -790,8 +800,8 @@ static class Program
         double Craft(Recipe r, int depth)
         {
             double c = 0;
-            foreach (var kv in r.Inputs) c += Cost(kv.Key, depth + 1) * kv.Value;
-            return c / (CompanionLogic.BonusCount(r.OutputCount, 1.3f) + (string.IsNullOrEmpty(r.Partner) ? 0 : 1));
+            foreach (var kv in HideoutLogic.InputsFor(friends, r)) c += Cost(kv.Key, depth + 1) * kv.Value;
+            return c / (CompanionLogic.BonusCount(r.OutputCount, 1.3f) + (r.OutputCount > 1 && !string.IsNullOrEmpty(r.Partner) ? 1 : 0));
         }
         foreach (var t in traders) foreach (var o in t.Offers)
             Check(Sell(o.ItemId) * o.Count <= o.Price, "사서 바로 되팔면 손해: " + t.Id + " " + o.ItemId);
@@ -992,8 +1002,8 @@ static class Program
         Check(CompanionLogic.HearPair(co, pair) == CompanionLogic.Result.Ok && CompanionLogic.StateOf(co, "pureum").Trust == t0 + CompanionLogic.PairTrust, "대화 사건 신뢰도");
         Check(CompanionLogic.HearPair(co, pair) == CompanionLogic.Result.AlreadyToday && !CompanionLogic.AvailableTalks(co).Contains(pair), "대화 사건은 귀환마다 한 번");
         for (int i = 1; i < CompanionLogic.FriendTalks; i++) { co.Stats.Raids++; CompanionLogic.HearPair(co, pair); }
-        Check(CompanionLogic.PairFriends(co, "pureum", "haedam") && HideoutLogic.OutputCount(co, dish) == 2, "친한 사이면 협업 하나 더");
-        var cr = HideoutLogic.Craft(co, dish); Check(cr == HideoutLogic.Result.Ok && co.Stash.CountOf("food_garden") == 2, "협업 요리 " + cr + " " + co.Stash.CountOf("food_garden"));
+        Check(CompanionLogic.PairFriends(co, "pureum", "haedam") && HideoutLogic.OutputCount(co, dish) == 1 && HideoutLogic.InputsFor(co, dish)[0].Value == 1 && dish.Inputs[0].Value == 2, "하나짜리 협업은 친한 사이면 재료를 하나 아낌");
+        var cr = HideoutLogic.Craft(co, dish); Check(cr == HideoutLogic.Result.Ok && co.Stash.CountOf("food_garden") == 1 && co.Stash.CountOf("crop_veg") == 3, "협업 요리 " + cr + " " + co.Stash.CountOf("food_garden"));
         var cb = ProfileSerializer.FromSave(ProfileSerializer.ToSave(co));
         Check(CompanionLogic.PairHeard(cb, pair.Id) == CompanionLogic.FriendTalks && !CompanionLogic.AvailableTalks(cb).Contains(pair), "대화 사건 저장");
         foreach (var x in CompanionDatabase.Pairs) Check(CompanionDatabase.Get(x.A) != null && CompanionDatabase.Get(x.B) != null && x.Talks.Count > 0, "관계 자료 " + x.Id);

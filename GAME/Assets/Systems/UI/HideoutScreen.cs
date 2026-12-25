@@ -895,9 +895,9 @@ namespace Dollcov.Game
                 var partner = CompanionDatabase.Get(rc.Partner);
                 string Nm(CompanionDefinition c) => c == null ? "?" : Ok(CompanionLogic.IsJoined(P, c.Id), c.Name);
                 coop = "<color=#e8c860>협업</color> " + Nm(keeper) + " + " + Nm(partner)
-                       + (keeper != null && CompanionLogic.PairFriends(P, keeper.Id, rc.Partner) ? " <color=#9cf>(친한 사이 +1)</color>" : "") + " · ";
+                       + (HideoutLogic.FriendlyCraft(P, rc) ? rc.OutputCount > 1 ? " <color=#9cf>(친한 사이 +1)</color>" : " <color=#9cf>(친한 사이, 재료 아낌)</color>" : "") + " · ";
             }
-            GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), coop + CostText(rc.Inputs), UiStyle.Tiny);
+            GUI.Label(new Rect(row.x + 14, row.y + 28, row.width - 200, 24), coop + CostText(HideoutLogic.InputsFor(P, rc)), UiStyle.Tiny);
             if (unlocked && Sfx.Button(new Rect(row.xMax - 130, row.y + 6, 120, 36), "제작", UiStyle.Button))
             {
                 var res = HideoutLogic.Craft(P, rc);
