@@ -83,6 +83,7 @@ namespace Dollcov.Data
             LampsAlong(m, false, -194.5f, -335, -130); LampsAlong(m, false, 129.5f, -335, -130); LampsAlong(m, false, 45.5f, 180, 330);
             Walkways(m);
             StreetFurniture(m, rng, false, 32f, false);
+            Scatter(m, rng, PlanProp.Cliff, 16, -340, 270, 340, 340); Scatter(m, rng, PlanProp.Cliff, 6, 130, -340, 340, -245); Scatter(m, rng, PlanProp.Cliff, 5, -340, -340, -206, -245); Scatter(m, rng, PlanProp.Cliff, 5, -320, -60, -160, 15);
             Fill(m, rng, ColdPool, -345, -228, 345, -122, 24);
             // 주기장은 여객기 날개 밑이 지저분해지지 않게 비워 둔다
             Fill(m, rng, ColdPool, -326, -108, -138, 22, 26, 75);
@@ -118,7 +119,7 @@ namespace Dollcov.Data
         /// <summary>여객 청사와 주기장, 화물 구역.</summary>
         static void Airport(MapPlan m, Random rng)
         {
-            Big(m, "여객 청사", PlanLook.Glass, Use.Banquet, 0, -84, 0, 76, 40, 6f, true, 1.4f);
+            Big(m, "여객 청사", PlanLook.Glass, Use.Terminal, 0, -84, 0, 76, 40, 6f, true, 1.4f);
             Rooms(m, "공항 관리동", PlanLook.Office, -105, -84, 0, "OOLOSO", "SOKOVB", height: 5f, rich: 1.2f);
             Rooms(m, "승무원 대기동", PlanLook.Brick, 90, -84, 0, "BBLRrK", "KBSBBW");
             Put(m, PlanProp.ControlTower, 0, -128, -38); Name(m, "관제탑", -128, -38);

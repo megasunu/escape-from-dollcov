@@ -70,6 +70,7 @@ namespace Dollcov.Data
             foreach (float x in new[] { -152f, 10f, 228f }) LampsAlong(m, false, x, -260, 330);
             Walkways(m);
             StreetFurniture(m, rng, false);
+            Scatter(m, rng, PlanProp.BrokenWall, 34, -340, -60, 340, 340); Scatter(m, rng, PlanProp.Cliff, 5, -340, 135, -260, 340);
             Fill(m, rng, IndustryPool, -345, -60, 345, 120);
             Fill(m, rng, IndustryPool, -245, 128, 345, 345);
             Fill(m, rng, WildPool, -345, 128, -258, 345);

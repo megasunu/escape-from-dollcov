@@ -100,6 +100,7 @@ namespace Dollcov.Data
                     m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 52));
                 }
             Walkways(m, true, 70f);
+            Scatter(m, rng, PlanProp.Cliff, 44, -340, -340, 340, 340); Scatter(m, rng, PlanProp.BrokenWall, 16, 90, 170, 230, 320); Scatter(m, rng, PlanProp.BrokenWall, 14, -340, -340, 340, 340);
             Fill(m, rng, WildPool, -345, -345, 345, 345, 38, 70);
             Scatter(m, rng, PlanProp.Rock, 110, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.FallenTree, 90, -340, -340, 340, 340);

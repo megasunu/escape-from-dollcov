@@ -136,7 +136,8 @@ namespace Dollcov.Game
             {
                 case PlanProp.Sandbags: case PlanProp.GardenBed: case PlanProp.Sandbox: return Surf.Dirt;
                 case PlanProp.HayBale: return Surf.Leaf;
-                case PlanProp.StoneLantern: case PlanProp.Well: return Surf.Rock;
+                case PlanProp.StoneLantern: case PlanProp.Well: case PlanProp.Cliff: return Surf.Rock;
+                case PlanProp.BrokenWall: return Surf.Brick;
                 case PlanProp.SnowPile: case PlanProp.Snowman: return Surf.Dirt;
                 case PlanProp.ControlTower: case PlanProp.RadarDish: case PlanProp.Lighthouse: case PlanProp.Obelisk: return Surf.Concrete;
                 case PlanProp.Windmill: case PlanProp.Carousel: return Surf.Wood;
@@ -921,6 +922,21 @@ namespace Dollcov.Game
                     var rust = s_Rusty; foreach (float x in new[] { -2.2f, 2.2f }) foreach (float z in new[] { -3.1f, 0f, 3.1f }) m.B(x, 2f, z, 0.3f, 4f, 0.3f, iron);
                     m.B(0, 5.1f, 0, 5f, 2.4f, 7f, rust); m.B(0, 3.6f, 0, 3.4f, 0.8f, 5.4f, rust * 0.85f); m.S(0, 6.2f, 0, 4.6f, 1.2f, 6.4f, Rgb(0.1f, 0.1f, 0.11f), Surf.Rock, 0.12f); foreach (float z in new[] { -1.6f, 1.6f }) m.C(0, 2.9f, z, 0.8f, 0.35f, 0.6f, iron);
                     foreach (float s in new[] { -1f, 1f }) for (int k = 0; k < 5; k++) m.B(s * 2.53f, 5.1f, -2.8f + k * 1.4f, 0.1f, 2.4f, 0.14f, iron); m.S(0, 0.1f, 0, 3.6f, 1.6f, 4.4f, Rgb(0.11f, 0.11f, 0.12f), Surf.Rock, 0.12f);
+                    break;
+                }
+                case PlanProp.Cliff:
+                {
+                    var stone = m.V % 2 == 0 ? Rgb(0.5f, 0.48f, 0.43f) : Rgb(0.45f, 0.45f, 0.42f); int n = m.V * 17 + 3;
+                    m.S(-1.2f, 1.2f, 0.2f, 6f, 6f, 5.2f, stone, Surf.Rock, 0.12f, true, n); m.S(2.3f, 0.7f, -0.2f, 4.2f, 4.4f, 4.6f, stone * 0.93f, Surf.Rock, 0.14f, true, n + 1); m.S(-3f, 0.4f, -0.7f, 2.8f, 2.8f, 3.4f, stone * 1.06f, Surf.Rock, 0.14f, true, n + 2);
+                    m.S(0.6f, 0.2f, -2f, 3.2f, 1.7f, 2f, stone * 0.88f, Surf.Rock, 0.16f, true, n + 3); m.S(3.7f, 0.1f, 1.2f, 1.8f, 1.4f, 1.6f, stone, Surf.Rock, 0.16f, true, n + 4); m.S(-1.8f, 0.1f, 2.4f, 2.4f, 1.3f, 1.2f, stone * 0.9f, Surf.Rock, 0.16f, true, n + 5);
+                    var moss = Rgb(0.3f, 0.4f, 0.2f); m.S(-1f, 4f, 0.3f, 3.2f, 0.6f, 2.8f, moss, Surf.Leaf, 0.14f, false, n + 6); m.S(2.3f, 2.75f, 0, 2.2f, 0.5f, 2f, moss * 0.9f, Surf.Leaf, 0.14f, false, n + 7);
+                    break;
+                }
+                case PlanProp.BrokenWall:
+                {
+                    var brick = Pick(Rgb(0.58f, 0.36f, 0.29f), Rgb(0.6f, 0.56f, 0.48f), Rgb(0.54f, 0.34f, 0.28f), Rgb(0.5f, 0.46f, 0.4f)); var tops = new[] { 2.4f, 2.2f, 1.5f, 1.8f, 0.9f, 0.6f, 1.2f, 0.4f };
+                    for (int k = 0; k < 8; k++) { float t = tops[(k + m.V) % 8]; m.B(-2.18f + k * 0.62f, t * 0.5f, 0, 0.63f, t, 0.34f, brick * (0.94f + k % 3 * 0.04f), Surf.Brick); }
+                    for (int k = 0; k < 9; k++) m.B(-2.2f + k * 0.55f, 0.1f, (k % 2 * 2 - 1) * (0.32f + k % 3 * 0.08f), 0.3f, 0.2f, 0.22f, brick * 0.85f, Surf.Brick, k * 13, k * 47); m.B(0, 0.04f, 0, 4.8f, 0.08f, 0.5f, Rgb(0.5f, 0.49f, 0.46f), Surf.Concrete);
                     break;
                 }
             }

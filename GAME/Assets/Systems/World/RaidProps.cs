@@ -400,25 +400,78 @@ namespace Dollcov.Game
         {
             var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
             var f = new Fr(p, yaw);
-            // 충돌체는 예전과 같은 크기 (엄폐 판정이 바뀌지 않게)
+            // 차종은 자리로 정한다 (길 찾기 바닥을 미리 굽기 때문에 판마다 충돌체가 달라지면 안 된다)
+            // 0~3 승용차, 4 택시, 5 짐차, 6 승합차, 7 순찰차, 8 짐칸 긴 가족차, 9 불탄 차
+            int type = Mathf.Abs(Mathf.RoundToInt(p.x * 5f) * 13 + Mathf.RoundToInt(p.z * 5f) * 29) % 10;
+            float cabZ = -0.3f, cabLen = 2.1f, cabTop = 1.55f;
+            if (type == 5) { cabZ = 0.55f; cabLen = 1.35f; cabTop = 1.62f; }
+            else if (type == 6) { cabZ = -0.45f; cabLen = 3.3f; cabTop = 2.05f; }
+            else if (type == 8) { cabZ = -0.65f; cabLen = 2.85f; cabTop = 1.6f; }
             m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(1.9f, 0.8f, 4.3f), f.R, Surf.Metal);
-            m_Kit.Solid(f.W(0, 1.25f, -0.3f), new Vector3(1.7f, 0.6f, 2.2f), f.R, Surf.Metal);
+            m_Kit.Solid(f.W(0, 0.95f + (cabTop - 0.95f) * 0.5f, cabZ), new Vector3(1.7f, cabTop - 0.95f, cabLen + 0.1f), f.R, Surf.Metal);
             m_Kit.At(p);
             if (DC(0.3f)) c = new Color(0.42f, 0.27f, 0.18f); // 녹슨 차
             else c = Color.Lerp(c, new Color(0.45f, 0.45f, 0.45f), D(0.1f, 0.4f)); // 빛바랜 칠
             if (DC(0.25f)) c = PickD(new[] { new Color(0.75f, 0.74f, 0.7f), new Color(0.6f, 0.55f, 0.3f), new Color(0.28f, 0.38f, 0.3f) });
+            if (type == 4) c = new Color(0.8f, 0.6f, 0.18f);
+            else if (type == 7) c = new Color(0.22f, 0.26f, 0.34f);
+            else if (type == 9) c = new Color(0.16f, 0.14f, 0.13f);
+            else if (type == 6) c = Color.Lerp(c, PickD(new[] { new Color(0.72f, 0.72f, 0.68f), new Color(0.36f, 0.48f, 0.5f), new Color(0.6f, 0.45f, 0.3f) }), 0.7f);
             var lr = f.R * Quaternion.Euler(D(-2f, 2f), 0, D(-3.5f, 3.5f)); // 바퀴가 빠져 살짝 기운 차체
             var lf = new Fr(p, 0) { R = lr };
             var dark = new Color(0.12f, 0.12f, 0.13f);
-            var glass = new Color(0.1f, 0.13f, 0.16f);
+            var glass = type == 9 ? new Color(0.05f, 0.05f, 0.05f) : new Color(0.1f, 0.13f, 0.16f);
+            var trim = c * 0.85f; trim.a = 1f;
             m_Kit.Box(lf.W(0, 0.6f, 0), new Vector3(1.9f, 0.56f, 4.3f), lr, c, Surf.Metal, 0.35f);
-            m_Kit.Box(lf.W(0, 0.9f, 1.45f), new Vector3(1.84f, 0.12f, 1.3f), lr * Quaternion.Euler(4, 0, 0), c * 1.05f, Surf.Metal, 0.35f);
+            float nose = cabZ + cabLen * 0.5f;
+            // 앞 덮개: 가끔 열려 있다
+            float hood = 2.12f - nose;
+            if (type != 6)
+            {
+                if (DC(0.16f))
+                {
+                    m_Kit.Box(lf.W(0, 0.9f, nose + hood * 0.5f), new Vector3(1.5f, 0.06f, hood - 0.2f), lr, dark, Surf.Metal, 0.5f);
+                    m_Kit.Box(lf.W(0, 1.35f, nose + 0.45f), new Vector3(1.8f, 0.07f, hood), lr * Quaternion.Euler(-52, 0, 0), c * 1.05f, Surf.Metal, 0.35f);
+                }
+                else m_Kit.Box(lf.W(0, 0.9f, nose + hood * 0.5f), new Vector3(1.84f, 0.12f, hood), lr * Quaternion.Euler(4, 0, 0), c * 1.05f, Surf.Metal, 0.35f);
+            }
             // 객실: 창유리와 기둥, 지붕
-            m_Kit.Box(lf.W(0, 1.2f, -0.3f), new Vector3(1.66f, 0.52f, 2.1f), lr, glass, Surf.Metal, 0f);
-            m_Kit.Box(lf.W(0, 1.5f, -0.3f), new Vector3(1.72f, 0.1f, 2.0f), lr, c * 0.95f, Surf.Metal, 0.35f);
-            foreach (float z in new[] { -1.3f, 0.7f })
+            float gh = type == 6 ? 0.62f : cabTop - 1.03f, gy = cabTop - 0.09f - gh * 0.5f;
+            if (type == 6) m_Kit.Box(lf.W(0, 1.1f, cabZ), new Vector3(1.86f, 0.5f, cabLen + 0.1f), lr, c, Surf.Metal, 0.35f);
+            m_Kit.Box(lf.W(0, gy, cabZ), new Vector3(1.66f, gh, cabLen), lr, glass, Surf.Metal, 0f);
+            m_Kit.Box(lf.W(0, cabTop - 0.05f, cabZ), new Vector3(1.72f, 0.1f, cabLen - 0.1f), lr, c * 0.95f, Surf.Metal, 0.35f);
+            int posts = cabLen > 2.5f ? 3 : 2;
+            for (int k = 0; k < posts; k++)
                 foreach (float x in new[] { -0.82f, 0.82f })
-                    m_Kit.Box(lf.W(x, 1.2f, z), new Vector3(0.08f, 0.55f, 0.12f), lr, c * 0.85f, Surf.Metal, 0.3f);
+                    m_Kit.Box(lf.W(x, gy, cabZ - cabLen * 0.48f + cabLen * 0.96f * k / (posts - 1)), new Vector3(0.08f, gh + 0.04f, 0.12f), lr, trim, Surf.Metal, 0.3f);
+            // 문 이음매와 손잡이
+            foreach (float x in new[] { -0.955f, 0.955f })
+            {
+                m_Kit.Box(lf.W(x, 0.62f, cabZ), new Vector3(0.02f, 0.46f, 0.03f), lr, dark, Surf.Metal, 0f);
+                m_Kit.Box(lf.W(x, 0.74f, cabZ + 0.25f), new Vector3(0.03f, 0.05f, 0.18f), lr, new Color(0.6f, 0.6f, 0.58f), Surf.Metal, 0f);
+            }
+            if (type == 4)
+            {
+                m_Kit.Box(lf.W(0, cabTop + 0.1f, cabZ), new Vector3(0.7f, 0.2f, 0.26f), lr, new Color(0.88f, 0.86f, 0.78f), Surf.Plaster, 0.2f);
+                foreach (float x in new[] { -0.955f, 0.955f }) for (int k = 0; k < 8; k++) m_Kit.Box(lf.W(x, k % 2 == 0 ? 0.56f : 0.46f, -1.4f + k * 0.4f), new Vector3(0.02f, 0.1f, 0.2f), lr, dark, Surf.Metal, 0f);
+            }
+            else if (type == 7)
+            {
+                m_Kit.Box(lf.W(0, 0.62f, cabZ), new Vector3(1.93f, 0.5f, 1.5f), lr, new Color(0.78f, 0.78f, 0.74f), Surf.Metal, 0.35f);
+                m_Kit.Box(lf.W(-0.32f, cabTop + 0.07f, cabZ), new Vector3(0.6f, 0.14f, 0.28f), lr, new Color(0.7f, 0.16f, 0.14f), Surf.Plaster, 0f); m_Kit.Box(lf.W(0.32f, cabTop + 0.07f, cabZ), new Vector3(0.6f, 0.14f, 0.28f), lr, new Color(0.2f, 0.34f, 0.66f), Surf.Plaster, 0f);
+            }
+            else if (type == 5)
+            {
+                // 짐칸: 턱과 실린 것
+                foreach (float x in new[] { -0.88f, 0.88f }) m_Kit.Box(lf.W(x, 1.02f, -1.15f), new Vector3(0.1f, 0.32f, 2f), lr, c, Surf.Metal, 0.35f);
+                m_Kit.Box(lf.W(0, 1.02f, -2.1f), new Vector3(1.86f, 0.32f, 0.1f), lr, trim, Surf.Metal, 0.35f); m_Kit.Box(lf.W(0, 0.9f, -1.15f), new Vector3(1.66f, 0.04f, 1.8f), lr, dark, Surf.Metal, 0.5f);
+                if (DC(0.7f)) { m_Kit.Box(lf.W(-0.35f, 1.13f, -1.5f), new Vector3(0.7f, 0.44f, 0.6f), lr * Quaternion.Euler(0, D(-12, 12), 0), new Color(0.55f, 0.42f, 0.28f), Surf.Wood); m_Kit.Cyl(lf.W(0.42f, 1.2f, -1.1f), lr, 0.6f, 0.24f, 0.24f, 10, new Color(0.3f, 0.42f, 0.44f), Surf.Metal); }
+            }
+            else if (type < 4 && DC(0.22f))
+            {
+                // 지붕 짐: 피란 가던 차
+                m_Kit.Box(lf.W(-0.2f, cabTop + 0.16f, cabZ - 0.2f), new Vector3(0.9f, 0.32f, 0.6f), lr, new Color(0.45f, 0.25f, 0.18f), Surf.Plaster); m_Kit.Box(lf.W(0.3f, cabTop + 0.12f, cabZ + 0.5f), new Vector3(0.7f, 0.24f, 0.5f), lr * Quaternion.Euler(0, 14, 0), new Color(0.3f, 0.36f, 0.32f), Surf.Plaster);
+            }
             // 범퍼·전조등·후미등
             m_Kit.Box(lf.W(0, 0.38f, 2.18f), new Vector3(1.95f, 0.2f, 0.12f), lr, dark, Surf.Metal, 0.3f);
             m_Kit.Box(lf.W(0, 0.38f, -2.18f), new Vector3(1.95f, 0.2f, 0.12f), lr, dark, Surf.Metal, 0.3f);

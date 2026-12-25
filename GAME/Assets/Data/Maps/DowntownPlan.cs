@@ -72,6 +72,7 @@ namespace Dollcov.Data
             StreetFurniture(m, rng, true);
             foreach (var (x0, z0, x1, z1) in new[] { (-346f, -346f, -150f, 346f), (150f, -346f, 346f, 346f), (-138f, -346f, 138f, -262f), (-138f, 312f, 138f, 346f) })
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
+            Scatter(m, rng, PlanProp.Cliff, 12, -112, -228, 112, 288);
             Fill(m, rng, GardenPool, -114, -228, 114, 288, 30, 50);
             Scatter(m, rng, PlanProp.Car, 150, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Barrier, 60, -340, -340, 340, 340, -1, true);

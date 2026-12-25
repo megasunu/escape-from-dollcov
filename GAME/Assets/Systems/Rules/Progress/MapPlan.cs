@@ -36,6 +36,8 @@ namespace Dollcov.Core.Progress
         Airliner, PlaneWreck, PlaneTail, SmallPlane, Helicopter, BoardingStairs, LuggageCart, ControlTower, RadarDish, SnowPlow, Snowmobile, SnowPile, Snowman,
         // 멀리서도 알아보는 큰 지형지물
         Carousel, FerrisWheel, Lighthouse, Windmill, TennisNet, Locomotive, SlideTower, LiftPylon, Obelisk, CoalBunker,
+        /// <summary>바위 언덕과 허물어진 벽: 평평한 땅의 시야를 끊는다.</summary>
+        Cliff, BrokenWall,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -257,6 +259,8 @@ namespace Dollcov.Core.Progress
                 case PlanProp.LiftPylon: return (1.4f, 8, 1.4f);
                 case PlanProp.Obelisk: return (3, 9, 3);
                 case PlanProp.CoalBunker: return (5, 6.6f, 7);
+                case PlanProp.Cliff: return (8.4f, 4.4f, 5.4f);
+                case PlanProp.BrokenWall: return (5, 2.4f, 0.5f);
                 case PlanProp.Snowman: return (0.9f, 1.6f, 0.9f);
                 default: return (1.8f, 3f, 0.3f);
             }

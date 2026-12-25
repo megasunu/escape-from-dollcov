@@ -263,7 +263,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>큰 방 하나짜리 건물의 쓰임새.</summary>
-        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works, Hangar }
+        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works, Hangar, Terminal }
 
         /// <summary>
         /// 넓은 방 하나로 된 건물 (w x d, 정면 남쪽). 가운데 십자 통로를 비우고 쓰임새에 맞는 물건을 격자로 놓는다.
@@ -316,6 +316,7 @@ namespace Dollcov.Data
             PlanProp[] kit;
             switch (use)
             {
+                case Use.Terminal: kit = new[] { PlanProp.Vending, PlanProp.PhoneBooth, PlanProp.Television, PlanProp.Vending, PlanProp.Planter }; break;
                 case Use.Market: kit = new[] { PlanProp.Vending, PlanProp.Fridge, PlanProp.DollRack, PlanProp.Boxes }; break;
                 case Use.Store: kit = new[] { PlanProp.Boxes, PlanProp.PowerBox, PlanProp.Locker, PlanProp.CableReel }; break;
                 case Use.Banquet: kit = new[] { PlanProp.GrandClock, PlanProp.Planter, PlanProp.Bookshelf, PlanProp.Planter, PlanProp.Television }; break;
@@ -348,6 +349,10 @@ namespace Dollcov.Data
                     for (float x = -hw + e; x < hw - 1.6f; x += 3.2f) Mark(t, MarkLook.Tile, x, -az, Math.Min(x + 1.6f, hw - e), az);
                     for (float z = az; z < hd - 1.7f; z += 3.2f) foreach (float s in new[] { -1f, 1f }) Mark(t, MarkLook.Tile, -ax, Math.Min(s * z, s * (z + 1.6f)), ax, Math.Max(s * z, s * (z + 1.6f)));
                     Mark(t, MarkLook.Dark, -2f, -hd + 0.3f, 2f, -hd + 1.5f);
+                    break;
+                case Use.Terminal:
+                    foreach (float s in new[] { -1f, 1f }) { Mark(t, MarkLook.Yellow, -hw + 0.5f, s * az - 0.08f, hw - 0.5f, s * az + 0.08f); for (float x = 8; x < hw - 3; x += 8) Mark(t, MarkLook.Dark, s * x - 1.2f, -az + 0.4f, s * x + 1.2f, az - 0.4f); }
+                    Mark(t, MarkLook.Tile, -1.8f, -hd + e, 1.8f, hd - e); Mark(t, MarkLook.Dark, -2f, -hd + 0.3f, 2f, -hd + 1.6f);
                     break;
                 case Use.Banquet: case Use.Chapel: case Use.Museum: case Use.Library:
                     Mark(t, use == Use.Library ? MarkLook.Green : MarkLook.Carpet, -1.3f, -hd + 0.4f, 1.3f, hd - 0.4f);
@@ -408,6 +413,12 @@ namespace Dollcov.Data
                     break;
                 case Use.Banquet: Put(t, n % 13 == 10 ? PlanProp.Piano : n % 13 == 6 ? PlanProp.Billiard : n % 4 == 3 ? PlanProp.Pillar : PlanProp.Table, 0, x, z); break;
                 case Use.Library: Put(t, n % 4 == 2 ? PlanProp.Desk : PlanProp.Bookshelf, 0, x, z); break;
+                case Use.Terminal:
+                    // 남쪽은 탑승 수속대, 북쪽은 줄지은 대기 의자
+                    if (z < 0f) { if (n % 5 == 4) { Put(t, PlanProp.Screen, 90, x, z); } else { Put(t, PlanProp.CashDesk, 180, x, z); Put(t, PlanProp.Boxes, 0, x, z + 1.3f); } }
+                    else if (n % 7 == 6) Put(t, PlanProp.LuggageCart, 0, x, z);
+                    else { Put(t, PlanProp.Bench, 0, x, z + 0.6f); Put(t, PlanProp.Bench, 180, x, z - 0.6f); }
+                    break;
                 case Use.Garden:
                     if (n % 7 == 5) { Put(t, PlanProp.Planter, 0, x - 1, z); Put(t, PlanProp.Planter, 0, x, z); Put(t, PlanProp.Planter, 0, x + 1, z); }
                     else Put(t, PlanProp.GardenBed, 0, x, z);

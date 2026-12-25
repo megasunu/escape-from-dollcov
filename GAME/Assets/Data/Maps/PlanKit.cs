@@ -119,7 +119,7 @@ namespace Dollcov.Data
             float r = (float)Math.Sqrt(w * w + d * d) * 0.5f;
             Tries(rng, count, x0, z0, x1, z1, (x, z) =>
             {
-                if (!Free(m, x, z, Math.Min(r, 2.9f), onRoad)) return false;
+                if (!Free(m, x, z, Math.Min(r, kind == PlanProp.Cliff ? 5.2f : 2.9f), onRoad)) return false;
                 float turn = yaw < 0f ? rng.Next(24) * 15f : yaw;
                 if (kind == PlanProp.Car)
                 {
