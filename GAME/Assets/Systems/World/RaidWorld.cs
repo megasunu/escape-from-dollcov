@@ -1249,6 +1249,8 @@ namespace Dollcov.Game
                 settings.voxelSize = 0.22f;
             }
             yield return 0.1f;
+            SteadyOrder(sources);
+            yield return 0.12f;
             // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일(상자 자리 등)만 고친다
             if (!s_NavCache.TryGetValue(Map.Id, out var data) || data == null)
                 s_NavCache[Map.Id] = data = new NavMeshData(settings.agentTypeID) { name = "길 " + Map.Id };
@@ -1259,6 +1261,34 @@ namespace Dollcov.Game
             Waiting = true;
             while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
             Waiting = false;
+        }
+
+        /// <summary>
+        /// 엔진은 충돌체 목록이 지난번과 같은 타일을 건너뛴다. 판마다 같은 지형이 늘 같은 순서로 오도록 자리로 줄 세우고,
+        /// 판마다 달라지는 상자는 맨 뒤에 둔다 (앞에 끼면 뒤의 순서가 모두 밀린다). 물체 번호도 판마다 다르므로 지운다.
+        /// </summary>
+        static void SteadyOrder(List<NavMeshBuildSource> sources)
+        {
+            var keyed = new List<(bool loose, Vector3 at, Vector3 size, NavMeshBuildSource s)>(sources.Count);
+            foreach (var q in sources)
+            {
+                var s = q;
+                bool loose = s.component != null && s.component.GetComponentInParent<LootContainer>() != null;
+                if (s.shape != NavMeshBuildSourceShape.Mesh) { s.component = null; s.sourceObject = null; }
+                keyed.Add((loose, s.transform.GetColumn(3), s.size, s));
+            }
+            keyed.Sort((a, b) =>
+            {
+                int c = a.loose.CompareTo(b.loose);
+                if (c == 0) c = a.at.x.CompareTo(b.at.x);
+                if (c == 0) c = a.at.z.CompareTo(b.at.z);
+                if (c == 0) c = a.at.y.CompareTo(b.at.y);
+                if (c == 0) c = a.size.x.CompareTo(b.size.x);
+                if (c == 0) c = a.size.y.CompareTo(b.size.y);
+                return c != 0 ? c : a.size.z.CompareTo(b.size.z);
+            });
+            sources.Clear();
+            foreach (var k in keyed) sources.Add(k.s);
         }
 
         static readonly Dictionary<string, NavMeshData> s_NavCache = new Dictionary<string, NavMeshData>();
