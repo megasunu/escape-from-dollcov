@@ -81,6 +81,46 @@ namespace Dollcov.Game
                 }
         }
 
+        /// <summary>다리: 널빤지 다리는 판자와 밧줄 난간, 돌다리는 돌 난간벽. 충돌체가 없다 (양옆은 물이 막는다).</summary>
+        void DrawBridge(PlanBridge b)
+        {
+            var c = new Vector3((b.X0 + b.X1) * 0.5f, 0, (b.Z0 + b.Z1) * 0.5f);
+            float len = b.WalkX ? b.X1 - b.X0 : b.Z1 - b.Z0, wide = b.WalkX ? b.Z1 - b.Z0 : b.X1 - b.X0, half = wide * 0.5f;
+            Vector3 P(float s, float u, float y) => c + On(b.WalkX, s, u, y);
+            if (m_Road == null) m_Road = new System.Random(Map.Plan.LookSeed + 13);
+            m_Kit.At(c);
+            if (b.Stone)
+            {
+                var stone = new Color(0.52f, 0.51f, 0.47f);
+                foreach (float u in new[] { -half + 0.22f, half - 0.22f })
+                {
+                    m_Kit.Box(P(0, u, 0.38f), Dims(b.WalkX, len, 0.44f, 0.76f), Quaternion.identity, stone, Surf.Rock);
+                    m_Kit.Box(P(0, u, 0.82f), Dims(b.WalkX, len + 0.2f, 0.56f, 0.14f), Quaternion.identity, stone * 1.08f, Surf.Rock);
+                    foreach (float s in new[] { -len * 0.5f, 0f, len * 0.5f })
+                    {
+                        m_Kit.Box(P(s, u, 0.5f), Dims(b.WalkX, 0.66f, 0.66f, 1f), Quaternion.identity, stone * 0.94f, Surf.Rock);
+                        m_Kit.Box(P(s, u, 1.06f), Dims(b.WalkX, 0.78f, 0.78f, 0.14f), Quaternion.identity, stone * 1.1f, Surf.Rock);
+                    }
+                }
+                return;
+            }
+            var wood = new Color(0.45f, 0.34f, 0.24f);
+            int n = Mathf.CeilToInt(len / 0.42f);
+            for (int i = 0; i < n; i++)
+            {
+                float s = -len * 0.5f + (i + 0.5f) * len / n;
+                m_Kit.Box(P(s, Rd(-0.05f, 0.05f), 0.075f), Dims(b.WalkX, len / n - 0.04f, wide + 0.1f, 0.05f), Quaternion.Euler(0, Rd(-1.5f, 1.5f), 0), wood * Rd(0.82f, 1.14f), Surf.Wood);
+            }
+            foreach (float u in new[] { -half - 0.02f, half + 0.02f })
+            {
+                m_Kit.Box(P(0, u, 0.06f), Dims(b.WalkX, len, 0.16f, 0.16f), Quaternion.identity, wood * 0.7f, Surf.Wood);
+                int posts = Mathf.Max(2, Mathf.RoundToInt(len / 2.4f));
+                for (int i = 0; i <= posts; i++) m_Kit.Box(P(-len * 0.5f + len * i / posts, u, 0.5f), new Vector3(0.13f, 1f, 0.13f), Quaternion.Euler(0, Rd(-6f, 6f), 0), wood * 0.85f, Surf.Wood);
+                m_Kit.Box(P(0, u, 0.96f), Dims(b.WalkX, len + 0.2f, 0.09f, 0.1f), Quaternion.identity, wood * 0.95f, Surf.Wood);
+                m_Kit.Box(P(0, u, 0.55f), Dims(b.WalkX, len, 0.06f, 0.07f), Quaternion.identity, wood * 0.9f, Surf.Wood);
+            }
+        }
+
         /// <summary>길을 따라 s, 가로질러 u 인 좌표. alongX 면 길이 동서로 뻗는다.</summary>
         static Vector3 On(bool alongX, float s, float u, float y) => alongX ? new Vector3(s, y, u) : new Vector3(u, y, s);
         static Vector3 Dims(bool alongX, float along, float across, float y) => alongX ? new Vector3(along, y, across) : new Vector3(across, y, along);

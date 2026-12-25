@@ -151,6 +151,7 @@ namespace Dollcov.Game
                 var col = clear ? pool : deep;
                 Flat(Surfaces.Paint(Prim.Box(m_Sea, new Vector3(mx, 0.035f, mz), new Vector3(x1 - x0, 0.02f, z1 - z0), col, false, "수면"), Surf.Plaster, col));
             }
+            foreach (var b in plan.Bridges) DrawBridge(b);
             float shore = -HalfSize;
             foreach (var w in plan.Waters)
             {

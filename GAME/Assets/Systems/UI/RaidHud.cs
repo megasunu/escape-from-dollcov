@@ -952,6 +952,9 @@ namespace Dollcov.Game
             if (World.Map.Plan != null)
                 foreach (var q in World.Map.Plan.Waters)
                     Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.12f, 0.22f, 0.29f));
+            if (World.Map.Plan != null)
+                foreach (var q in World.Map.Plan.Bridges)
+                    Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.46f, 0.38f, 0.28f));
             foreach (var b in World.MapRects)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));

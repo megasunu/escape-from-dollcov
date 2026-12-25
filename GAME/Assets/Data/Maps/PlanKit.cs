@@ -206,6 +206,49 @@ namespace Dollcov.Data
             Add(m.RescueSpots, rescues);
         }
 
+        /// <summary>
+        /// 구불구불 흐르는 강. path 는 강 가운데가 지나는 점들이며, alongX 면 (x, z) 로 서에서 동으로, 아니면 (z, x) 로 남에서 북으로 적는다.
+        /// bridges 는 (건널 자리, 다리 폭, 돌다리인지) 이고 그 자리는 물을 끊는다.
+        /// </summary>
+        internal static void River(MapPlan m, bool alongX, float width, (float at, float mid)[] path, params (float at, float wide, bool stone)[] bridges)
+        {
+            float Mid(float s)
+            {
+                for (int i = 1; i < path.Length; i++)
+                    if (s <= path[i].at)
+                    {
+                        float t = Math.Max(0f, (s - path[i - 1].at) / (path[i].at - path[i - 1].at));
+                        t = t * t * (3f - 2f * t);
+                        return path[i - 1].mid + (path[i].mid - path[i - 1].mid) * t;
+                    }
+                return path[path.Length - 1].mid;
+            }
+            void Water(float a, float b, float mid, float half)
+            {
+                m.Waters.Add(alongX ? new PlanRoad(a, mid - half, b, mid + half) : new PlanRoad(mid - half, a, mid + half, b));
+            }
+            float s0 = path[0].at, end = path[path.Length - 1].at;
+            Array.Sort(bridges, (p, q) => p.at.CompareTo(q.at));
+            for (int k = 0; k <= bridges.Length; k++)
+            {
+                float to = k < bridges.Length ? bridges[k].at - bridges[k].wide * 0.5f : end;
+                int n = Math.Max(1, (int)Math.Round((to - s0) / 5f));
+                for (int i = 0; i < n; i++)
+                {
+                    float a = s0 + (to - s0) * i / n, b = s0 + (to - s0) * (i + 1) / n;
+                    // 다리 옆 칸은 다리와 같은 줄에 맞춘다
+                    float mid = Mid(i == 0 && k > 0 ? bridges[k - 1].at : i == n - 1 && k < bridges.Length ? bridges[k].at : (a + b) * 0.5f);
+                    Water(a, b, mid, width * 0.5f + (float)Math.Sin(a * 0.21f) * width * 0.08f);
+                }
+                if (k == bridges.Length) break;
+                var (at, wide, stone) = bridges[k];
+                float c = Mid(at), h = width * 0.5f + 1.6f;
+                m.Bridges.Add(alongX ? new PlanBridge(at - wide * 0.5f, c - h, at + wide * 0.5f, c + h, false, stone) : new PlanBridge(c - h, at - wide * 0.5f, c + h, at + wide * 0.5f, true, stone));
+                m.Keep.Add(alongX ? new PlanRoad(at - wide * 0.5f - 1f, c - h - 3f, at + wide * 0.5f + 1f, c + h + 3f) : new PlanRoad(c - h - 3f, at - wide * 0.5f - 1f, c + h + 3f, at + wide * 0.5f + 1f));
+                s0 = at + wide * 0.5f;
+            }
+        }
+
         internal static void Trail(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
     }
 }

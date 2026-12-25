@@ -61,6 +61,10 @@ namespace Dollcov.Data
             Big(m, "약초 온실", PlanLook.Glasshouse, Use.Garden, 270, 85, 0, 26, 16, 3.4f);
             // ── 호수 (남동) ──
             m.Waters.Add(new PlanRoad(70, -165, 170, -110)); m.Waters.Add(new PlanRoad(90, -110, 150, -98)); m.Waters.Add(new PlanRoad(80, -180, 140, -165)); m.Waters.Add(new PlanRoad(170, -150, 184, -120));
+            // 호수를 지나 지도를 가로지르는 강: 남북을 오가려면 다리를 건너야 한다
+            River(m, true, 7.5f, new[] { (-350f, -191f), (-240f, -190.5f), (-202f, -190f), (-180f, -187f), (-145f, -179f), (-105f, -185f), (-62f, -179f), (-25f, -185f), (6.5f, -183f), (45f, -178f), (95f, -178f) },
+                (-290f, 3f, false), (-202.5f, 8.5f, true), (-150f, 3f, false), (-84f, 3f, false), (-30f, 3f, false), (6.5f, 8.5f, true), (50f, 3f, false));
+            River(m, true, 8f, new[] { (180f, -136f), (202f, -138f), (240f, -146f), (285f, -136f), (350f, -142f) }, (202.5f, 8.5f, true), (250f, 3f, false), (308f, 3f, false));
             Put(m, PlanProp.Boat, 20, 90, -120, 160, -140);
             Rooms(m, "낚시꾼 산장", PlanLook.Cabin, 120, -70, 2, "BLRr", "BKSB");
             // ── 야영장 (남서) ──
@@ -87,7 +91,7 @@ namespace Dollcov.Data
             foreach (var (x, z, f) in new[] { (90f, 280f, false), (-90f, 300f, true), (-290f, 270f, true), (-290f, -80f, false), (270f, -100f, true), (90f, -270f, false), (-60f, -300f, true), (270f, 140f, false), (110f, -30f, true), (-120f, 30f, false) })
                 WoodsPlan.Cabin(m, "외딴 오두막", x, z, f, ContainerKind.Weapons);
 
-            Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -194);
+            Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -168);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
             m.Labels.Add(new PlanLabel("폐마을", 150, 235, true));

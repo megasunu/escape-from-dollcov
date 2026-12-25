@@ -51,6 +51,14 @@ namespace Dollcov.Core.Progress
         public PlanMark(MarkLook look, float x0, float z0, float x1, float z1) { Look = look; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; }
     }
 
+    /// <summary>다리 하나. WalkX 면 동서로 건넌다. Stone 이면 돌난간 다리(찻길), 아니면 널빤지 다리.</summary>
+    public readonly struct PlanBridge
+    {
+        public readonly float X0, Z0, X1, Z1;
+        public readonly bool WalkX, Stone;
+        public PlanBridge(float x0, float z0, float x1, float z1, bool walkX, bool stone) { X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; WalkX = walkX; Stone = stone; }
+    }
+
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>
     public readonly struct PlanDoor
     {
@@ -370,6 +378,8 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Ice = new List<PlanRoad>();
         /// <summary>바다나 저수지. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
         public readonly List<PlanRoad> Waters = new List<PlanRoad>();
+        /// <summary>강을 건너는 다리. 물이 끊긴 자리에 놓으며, 난간은 양옆 물이 이미 막고 있어 보기만 한다.</summary>
+        public readonly List<PlanBridge> Bridges = new List<PlanBridge>();
         /// <summary>참이면 물이 남쪽 바다다: 남쪽 담장을 틔우고 수평선까지 물을 깐다.</summary>
         public bool OpenSea;
         /// <summary>전봇대 줄의 시작과 끝.</summary>
