@@ -59,6 +59,7 @@ namespace Dollcov.Data
             LampsAlong(m, false, 296.5f, -230, 250);
             LampsAlong(m, false, -296.5f, -230, -20);
             Walkways(m);
+            StreetFurniture(m, rng, true, 40f, false);
             Fill(m, rng, GardenPool, -345, -345, 345, -12, 27, 75);
             Fill(m, rng, WildPool, -345, 0, 345, 200, 44, 60);
             Fill(m, rng, QuayPool, -150, 208, 210, 336, 30, 70);
@@ -80,9 +81,9 @@ namespace Dollcov.Data
         {
             m.Roads.Add(new PlanRoad(-46, -254, 46, -232, false));      // 현관 앞 광장
             m.Roads.Add(new PlanRoad(-42, -211, 42, -133, false));      // 안뜰
-            Rooms(m, "리조트 본관", PlanLook.Hotel, 0, -222, 0, "OTTRrLlRrTOS", "KBBCBLlBBBVS", 6.6f, 8f, 6f, 1.4f);
-            Rooms(m, "서쪽 객실동", PlanLook.Hotel, -54, -165, 3, "BBBLBBBBRr", "BSBBBKBBBB", height: 5.4f, rich: 1.2f);
-            Rooms(m, "동쪽 객실동", PlanLook.Hotel, 54, -165, 1, "RrBBBLBBBB", "BBKBBBBSBB", height: 5.4f, rich: 1.2f);
+            Rooms(m, "리조트 본관", PlanLook.Hotel, 0, -222, 0, "OTTRrLlRrTOS", "KBBCBLlBBWVS", 6.6f, 8f, 6f, 1.4f);
+            Rooms(m, "서쪽 객실동", PlanLook.Hotel, -54, -165, 3, "GBBLBBBBRr", "BSBBBKBBBW", height: 5.4f, rich: 1.2f);
+            Rooms(m, "동쪽 객실동", PlanLook.Hotel, 54, -165, 1, "RrGBBLBBBB", "BBKBBBBSBW", height: 5.4f, rich: 1.2f);
             Big(m, "대연회장", PlanLook.Hotel, Use.Banquet, 0, -118, 0, 48, 28, 6f, true, 1.4f);
             m.Waters.Add(new PlanRoad(-20, -198, 20, -180)); m.Waters.Add(new PlanRoad(-10, -180, 10, -164));
             for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, -27, -199 + i * 7); Put(m, PlanProp.Bench, 90, 27, -199 + i * 7); }
@@ -128,7 +129,7 @@ namespace Dollcov.Data
             m.NoTrees.Add(new PlanRoad(165, -180, 290, -80));               // 잔디 골프장
             m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
             Big(m, "결혼식 예배당", PlanLook.Chapel, Use.Chapel, 115, -98, 0, 20, 28, 5.5f);
-            Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "BBLBBK", "BSBRrB");
+            Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "GBLBBK", "BSBRrW");
             Big(m, "보일러동", PlanLook.Metal, Use.Works, 160, -45, 0, 28, 20, 4.8f);
             m.Labels.Add(new PlanLabel("테니스장", 122, -162));
             m.Labels.Add(new PlanLabel("잔디 골프장", 200, -110));
@@ -151,7 +152,7 @@ namespace Dollcov.Data
             m.Waters.Add(new PlanRoad(-210, 30, -140, 70)); m.Waters.Add(new PlanRoad(-195, 70, -155, 82)); m.Waters.Add(new PlanRoad(-222, 40, -210, 62));
             Put(m, PlanProp.Boat, 30, -170, 50);
             m.Labels.Add(new PlanLabel("숲속 호수", -175, 52));
-            Rooms(m, "산장", PlanLook.Cabin, 150, 50, 0, "BLRrK", "BBSOB");
+            Rooms(m, "산장", PlanLook.Cabin, 150, 50, 0, "BLRrK", "BBSOW");
             foreach (var (x, z, f) in new[] { (-20f, 40f, false), (10f, 140f, true), (-120f, 140f, false), (-270f, 130f, true), (110f, 150f, false), (240f, 60f, true), (240f, 160f, false), (-270f, 40f, true) })
                 WoodsPlan.Cabin(m, "숲속 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
             Put(m, PlanProp.WatchTower, 0, -80, 80, 85, 120, 200, 110, -220, 170, 30, 185);
@@ -176,7 +177,7 @@ namespace Dollcov.Data
             Stamp(m, old, -8, 240, 0, true, 1.5f);
             Rooms(m, "실험동", PlanLook.Lab, -95, 245, 0, "CCLOPpV", "PPpSOCM", height: 4.4f, rich: 1.5f);
             Rooms(m, "배양동", PlanLook.Lab, 95, 240, 0, "OLCcPp", "SCCPpM", height: 4.4f, rich: 1.4f);
-            Rooms(m, "경비대 막사", PlanLook.Metal, -95, 305, 0, "BBLRrB", "SBOKBB");
+            Rooms(m, "경비대 막사", PlanLook.Metal, -95, 305, 0, "BBLRrB", "SBOKBW");
             Big(m, "배양 온실", PlanLook.Glasshouse, Use.Garden, -5, 305, 0, 26, 30, 3.6f);
             Big(m, "발전실", PlanLook.Metal, Use.Works, 60, 308, 0, 30, 22, 5f);
             Big(m, "시료 창고", PlanLook.Metal, Use.Store, 120, 308, 0, 28, 20, 4.8f, false, 1.3f);

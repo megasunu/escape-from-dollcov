@@ -280,7 +280,7 @@ namespace Dollcov.Game
             int k;
             switch (s)
             {
-                case Surf.Grass: case Surf.Leaf: k = 0; break;
+                case Surf.Grass: case Surf.Leaf: k = SnowGround ? 5 : 0; break;
                 case Surf.Asphalt: k = 1; break;
                 case Surf.Dirt: k = 3; break;
                 case Surf.Wood: k = 4; break;

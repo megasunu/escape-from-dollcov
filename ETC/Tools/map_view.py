@@ -8,7 +8,7 @@ want = sys.argv[3:] or [f[:-4] for f in sorted(os.listdir(src)) if f.endswith('.
 FONTS = [p for p in ('/usr/share/fonts/truetype/nanum/NanumGothic.ttf', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
          '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc') if os.path.exists(p)]
 fnt = lambda s: ImageFont.truetype(FONTS[0], s) if FONTS else ImageFont.load_default()
-AREA = {'paved': (160, 158, 150), 'lawn': (118, 158, 92), 'road': (84, 86, 92), 'path': (176, 172, 160), 'dirt': (150, 122, 88), 'rail': (110, 96, 84), 'water': (62, 118, 150)}
+AREA = {'paved': (160, 158, 150), 'lawn': (118, 158, 92), 'road': (84, 86, 92), 'path': (176, 172, 160), 'dirt': (150, 122, 88), 'rail': (110, 96, 84), 'water': (62, 118, 150), 'ice': (168, 200, 214)}
 ROOF = {'Brick': (190, 130, 110), 'Metal': (150, 170, 175), 'Factory': (170, 160, 140), 'Hospital': (215, 228, 222), 'Glass': (140, 165, 190), 'Stone': (205, 198, 182), 'Hotel': (232, 214, 176)}
 ITEM = {'Car': (200, 90, 70), 'Rock': (120, 120, 118), 'Hedge': (50, 110, 50), 'FallenTree': (110, 80, 50), 'LogPile': (130, 92, 56)}
 for spec in want:

@@ -940,6 +940,7 @@ namespace Dollcov.Game
                     var c = ToMap(new Vector3(q.X1, 0, q.Z0));
                     Box(a, c, col);
                 }
+                foreach (var q in World.Map.Plan.Ice) Area(q, new Color(0.36f, 0.44f, 0.5f));
                 foreach (var q in World.Map.Plan.Paved) Area(q, new Color(0.3f, 0.31f, 0.31f));
             }
             foreach (var b in World.MapRoads)

@@ -230,7 +230,7 @@ namespace Dollcov.Data
                         break;
                     case 'A':
                         // 교실: 줄 맞춘 책걸상
-                        for (float av = 1.9f; av < D - 1.4f; av += 1.5f) for (float au = 3.2f; au < B - 0.6f; au += 1.25f) P(PlanProp.SchoolDesk, 180, au, av);
+                        for (float av = 1.9f; av < D - 1.8f; av += 1.4f) for (float au = 3.2f; au < B - 0.6f; au += 1.25f) P(PlanProp.SchoolDesk, 180, au, av);
                         P(PlanProp.Desk, 180, 3.4f, D - 0.7f); P(PlanProp.Bookshelf, 0, B - 1.1f, D - 0.4f);
                         C(ContainerKind.Junk, 0.75f, D - 0.8f, 0.5f);
                         break;
@@ -259,7 +259,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>큰 방 하나짜리 건물의 쓰임새.</summary>
-        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works }
+        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works, Hangar }
 
         /// <summary>
         /// 넓은 방 하나로 된 건물 (w x d, 정면 남쪽). 가운데 십자 통로를 비우고 쓰임새에 맞는 물건을 격자로 놓는다.
@@ -284,7 +284,7 @@ namespace Dollcov.Data
                 t.EliteSpots.Add(new PlanPoint(vx + 3.2f, vz + 2.8f));
             }
             var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market || use == Use.Library ? (4.4f, 2.9f)
-                : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (2.6f, 2.4f) : use == Use.Store ? (5.4f, 4.6f) : (4.8f, 4.4f);
+                : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (2.6f, 2.4f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
             int n = 0;
             // 가운데에서 바깥으로 네 귀퉁이에 거울처럼 놓는다 (통로 폭 2.4m 이상)
             for (float ax = 1.9f + sx * 0.5f; ax < hw - 1f - sx * 0.35f; ax += sx)
@@ -308,24 +308,42 @@ namespace Dollcov.Data
         {
             switch (use)
             {
-                case Use.Market: Put(t, n % 5 == 4 ? PlanProp.DollRack : PlanProp.Shelf, 0, x, z); break;
+                case Use.Market:
+                    if (n % 11 == 6) Put(t, PlanProp.CashDesk, z > 0 ? 0 : 180, x, z);
+                    else if (n % 11 == 9) { Put(t, PlanProp.Mannequin, 0, x - 0.8f, z); Put(t, PlanProp.Mannequin, 0, x + 0.8f, z); }
+                    else Put(t, n % 5 == 4 ? PlanProp.DollRack : PlanProp.Shelf, 0, x, z);
+                    break;
                 case Use.Store:
-                    if (n % 4 == 0) Put(t, PlanProp.Machine, 0, x, z);
+                    if (n % 9 == 4) { Put(t, PlanProp.PalletStack, 0, x - 0.9f, z); Put(t, PlanProp.PalletStack, 0, x + 0.9f, z); }
+                    else if (n % 9 == 7) { Put(t, PlanProp.CableReel, 0, x - 0.9f, z); Put(t, PlanProp.Generator, 0, x + 1.1f, z); }
+                    else if (n % 4 == 0) Put(t, PlanProp.Machine, 0, x, z);
                     else if (n % 4 == 1) { Put(t, PlanProp.Boxes, 0, x - 0.7f, z); Put(t, PlanProp.Boxes, 0, x + 0.7f, z); }
                     else Put(t, PlanProp.Shelf, 0, x, z);
                     break;
                 case Use.Chapel: Put(t, PlanProp.Bench, z > 0 ? 0 : 180, x, z); break;
                 case Use.Museum:
-                    if (n % 3 == 0) Put(t, PlanProp.Statue, 0, x, z);
+                    if (n % 9 == 5) Put(t, PlanProp.Aquarium, 0, x, z);
+                    else if (n % 9 == 8) Put(t, PlanProp.Mannequin, 0, x, z);
+                    else if (n % 3 == 0) Put(t, PlanProp.Statue, 0, x, z);
                     else if (n % 3 == 1) Put(t, PlanProp.Capsule, 0, x, z);
                     else Put(t, PlanProp.Bench, 0, x, z);
                     break;
-                case Use.Garage: Put(t, n % 4 == 3 ? PlanProp.Forklift : PlanProp.Car, 0, x, z); break;
-                case Use.Banquet: Put(t, n % 4 == 3 ? PlanProp.Pillar : PlanProp.Table, 0, x, z); break;
+                case Use.Garage:
+                    if (n % 7 == 5) { Put(t, PlanProp.Workbench, 0, x, z + 1.2f); Put(t, PlanProp.CableReel, 0, x, z - 1.4f); }
+                    else Put(t, n % 4 == 3 ? PlanProp.Forklift : PlanProp.Car, 0, x, z);
+                    break;
+                case Use.Hangar:
+                    if (n % 5 < 3) Put(t, PlanProp.SmallPlane, z > 0 ? 180 : 0, x, z);
+                    else if (n % 5 == 3) { Put(t, PlanProp.Workbench, 0, x - 1.6f, z); Put(t, PlanProp.CableReel, 0, x + 1.4f, z + 0.4f); Put(t, PlanProp.PalletStack, 0, x + 0.2f, z + 2.6f); }
+                    else { Put(t, PlanProp.Generator, 0, x - 1.4f, z); Put(t, PlanProp.LuggageCart, 0, x + 1.4f, z); Put(t, PlanProp.Boxes, 0, x - 1.4f, z + 2.4f); }
+                    break;
+                case Use.Banquet: Put(t, n % 13 == 10 ? PlanProp.Piano : n % 13 == 6 ? PlanProp.Billiard : n % 4 == 3 ? PlanProp.Pillar : PlanProp.Table, 0, x, z); break;
                 case Use.Library: Put(t, n % 4 == 2 ? PlanProp.Desk : PlanProp.Bookshelf, 0, x, z); break;
                 case Use.Garden: Put(t, PlanProp.Planter, 0, x, z); break;
                 case Use.Works:
-                    if (n % 4 == 0) Put(t, PlanProp.Press, 0, x, z);
+                    if (n % 9 == 7) { Put(t, PlanProp.Workbench, 0, x, z + 0.7f); Put(t, PlanProp.Boxes, 0, x, z - 0.8f); }
+                    else if (n % 9 == 3) Put(t, PlanProp.ServerRack, 0, x, z);
+                    else if (n % 4 == 0) Put(t, PlanProp.Press, 0, x, z);
                     else if (n % 4 == 1) Put(t, PlanProp.Tank, 0, x, z);
                     else Put(t, PlanProp.Machine, 0, x, z);
                     break;

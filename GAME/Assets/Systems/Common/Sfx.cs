@@ -98,6 +98,8 @@ namespace Dollcov.Game
         public static Transform Ears;
         /// <summary>바닥 종류를 못 찾았을 때의 발소리 바닥.</summary>
         public static Surf DefaultGround = Surf.Concrete;
+        /// <summary>눈 덮인 지도: 맨땅의 발소리가 눈 밟는 소리다.</summary>
+        public static bool SnowGround;
 
         static float BusVolume(SfxBus b)
             => b == SfxBus.Ui ? GameSettings.UiVolume : b == SfxBus.Ambience ? GameSettings.AmbienceVolume : GameSettings.EffectsVolume;

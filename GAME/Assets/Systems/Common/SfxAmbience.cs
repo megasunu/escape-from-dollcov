@@ -81,6 +81,13 @@ namespace Dollcov.Game
                     AddEvent("bell", 1, 40f, 90f, 0.25f);
                     AddEvent("leaves", 1, 16f, 34f, 0.3f);
                     break;
+                case MapLayout.Snow:
+                    // 눈보라 치는 고원: 거센 바람, 삐걱대는 쇠, 멀리서 우는 까마귀
+                    AddBed("wind", night ? 0.6f : 0.68f);
+                    if (!night) AddEvent("crow", 2, 26f, 60f, 0.28f);
+                    AddEvent("clank", 2, 16f, 38f, 0.34f);
+                    AddEvent("bell", 1, 50f, 110f, 0.2f);
+                    break;
                 case MapLayout.Hospital:
                     // 버려진 병원: 바람 소리 사이로 까마귀와 멀리서 우는 종, 이따금 삐걱대는 쇠
                     AddBed("wind", night ? 0.35f : 0.42f);
@@ -102,7 +109,7 @@ namespace Dollcov.Game
                     }
                     break;
             }
-            if (night)
+            if (night && layout != MapLayout.Snow)
             {
                 AddBed("crickets", 0.55f);
                 AddEvent("owl", 1, 14f, 36f, 0.4f);

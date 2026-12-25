@@ -69,6 +69,7 @@ namespace Dollcov.Data
             LampsAlong(m, true, 130, -330, -20); LampsAlong(m, true, 174, 30, 330);
             foreach (float x in new[] { -152f, 10f, 228f }) LampsAlong(m, false, x, -260, 330);
             Walkways(m);
+            StreetFurniture(m, rng, false);
             Fill(m, rng, IndustryPool, -345, -60, 345, 120);
             Fill(m, rng, IndustryPool, -245, 128, 345, 345);
             Fill(m, rng, WildPool, -345, 128, -258, 345);
@@ -137,7 +138,7 @@ namespace Dollcov.Data
             Rooms(m, "화물역", PlanLook.Brick, -222, -180, 1, "OLOSR", "KOBSO");
             Big(m, "철도 정비창", PlanLook.Metal, Use.Works, -300, -120, 0, 34, 26, 5.5f);
             Big(m, "철도 창고", PlanLook.Metal, Use.Store, -300, -235, 0, 30, 22, 5f);
-            Rooms(m, "역무원 숙소", PlanLook.Brick, -300, -180, 0, "BLBB", "KRSB");
+            Rooms(m, "역무원 숙소", PlanLook.Brick, -300, -180, 0, "BLBB", "KRSW");
             Stacks(m, rng, -210, -272, -170, -212);
             Parking(m, rng, -190, -105, 40, 30);
 
@@ -167,20 +168,20 @@ namespace Dollcov.Data
         /// <summary>가운데 띠: 노동자 주택가, 학교, 상가, 제약 공장.</summary>
         static void Workers(MapPlan m, Random rng)
         {
-            Rooms(m, "노동자 숙소 1동", PlanLook.Brick, -125, -42, 0, "BBLBBR", "BKBBSB");
-            Rooms(m, "노동자 숙소 2동", PlanLook.Brick, -55, -42, 0, "BBLBBS", "RBKBBB");
-            Rooms(m, "노동자 숙소 3동", PlanLook.Brick, -125, -8, 0, "BBLBBK", "BBRBBS");
+            Rooms(m, "노동자 숙소 1동", PlanLook.Brick, -125, -42, 0, "GBLBBR", "BKBBSW");
+            Rooms(m, "노동자 숙소 2동", PlanLook.Brick, -55, -42, 0, "GBLBBS", "RBKBBW");
+            Rooms(m, "노동자 숙소 3동", PlanLook.Brick, -125, -8, 0, "GBLBBK", "BBRBWS");
             Big(m, "구내 매점", PlanLook.Shop, Use.Market, -55, -6, 0, 28, 20, 4f);
             Big(m, "인형 부품 공장", PlanLook.Factory, Use.Works, -110, 45, 0, 40, 28, 5.5f);
             Rooms(m, "노조 회관", PlanLook.Brick, -40, 40, 0, "ORLrS", "KOOBC");
             Rooms(m, "공중 목욕탕", PlanLook.Shop, -45, 85, 0, "RLMm", "SBKO");
             Parking(m, rng, -85, 95, 36, 24);
 
-            Rooms(m, "공업 학교", PlanLook.Brick, 55, -35, 2, "OOLRrOOS", "CCOOKBSM", 6.6f, 7f);
+            Rooms(m, "공업 학교", PlanLook.Brick, 55, -35, 2, "AALRrAAW", "HHAOKASM", 6.6f, 7f);
             Big(m, "시장 상가", PlanLook.Shop, Use.Market, 160, -35, 2, 44, 26, 4.4f);
-            Rooms(m, "주민 아파트 1동", PlanLook.Office, 48, 25, 0, "BBLBBK", "KBBSBB");
-            Rooms(m, "주민 아파트 2동", PlanLook.Office, 48, 65, 0, "BBLBBS", "BKBBRB");
-            Rooms(m, "주민 아파트 3동", PlanLook.Office, 48, 105, 0, "KBLBBB", "BBSBKB");
+            Rooms(m, "주민 아파트 1동", PlanLook.Office, 48, 25, 0, "GBLBBK", "KBBSBW");
+            Rooms(m, "주민 아파트 2동", PlanLook.Office, 48, 65, 0, "GBLBBS", "BKBBRW");
+            Rooms(m, "주민 아파트 3동", PlanLook.Office, 48, 105, 0, "KGLBBB", "BBSBKW");
             Big(m, "작은 교회", PlanLook.Chapel, Use.Chapel, 115, 85, 0, 20, 26, 5f);
             Rooms(m, "은행", PlanLook.Shop, 165, 30, 0, "OLV", "SOO", rich: 1.3f);
             Big(m, "소방서", PlanLook.Brick, Use.Garage, 170, 80, 0, 28, 22, 5f);
@@ -198,12 +199,12 @@ namespace Dollcov.Data
         {
             Big(m, "조립 공장", PlanLook.Factory, Use.Works, -60, 160, 0, 44, 32, 5.5f);
             Big(m, "자재 창고", PlanLook.Metal, Use.Store, -60, 210, 0, 32, 22, 5f);
-            Rooms(m, "직원 기숙사", PlanLook.Brick, -60, 260, 0, "BBLBBR", "BKBSBB");
+            Rooms(m, "직원 기숙사", PlanLook.Brick, -60, 260, 0, "GBLBBR", "BKBSBW");
             Big(m, "고철 처리장", PlanLook.Metal, Use.Works, -205, 280, 0, 34, 24, 5f);
             Rooms(m, "채석장 사무소", PlanLook.Metal, -305, 170, 3, "OLS", "KBM");
             Rooms(m, "의료 연구소", PlanLook.Lab, 65, 215, 0, "CCLOPpV", "OCCRKSM", rich: 1.3f);
-            Rooms(m, "간호 학교", PlanLook.Hospital, 65, 275, 0, "OOLRrO", "BBBKCB");
-            Rooms(m, "요양원", PlanLook.Hospital, 170, 305, 0, "BBLRrBB", "BCKBBSB");
+            Rooms(m, "간호 학교", PlanLook.Hospital, 65, 275, 0, "AALRrA", "BWBKCB");
+            Rooms(m, "요양원", PlanLook.Hospital, 170, 305, 0, "GBLRrBB", "BCKBBSW");
             for (int i = 0; i < 6; i++)
                 for (int k = 0; k < 4; k++) Put(m, PlanProp.Grave, 0, 262 + i * 5, 290 + k * 6);
             Put(m, PlanProp.Statue, 0, 274, 318);

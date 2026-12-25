@@ -65,6 +65,10 @@ namespace Dollcov.Data
             qw.RewardItems.Add(new KeyValuePair<string, int>("wpn_sr_t2", 1));
             R(qw);
             R(Q("q_final", "도심의 주인", "도심지에서 정예 인형 2기를 쓰러뜨려. 미술관과 은행의 금고를 지키고 있어.", QuestGoal.KillElite, 2, 200000, 6000, "q_night", map: "downtown", level: 6));
+            var qa = Q("q_airfield", "끊긴 교신", "눈 덮인 고원 비행장에서 살아 돌아와. 두 번. 추락한 여객기와 관제탑 둘레에 무슨 일이 있었는지 알고 싶어.", QuestGoal.Extract, 2, 160000, 6000, "q_final", map: "airfield", level: 7);
+            qa.RewardItems.Add(new KeyValuePair<string, int>("arm_body_t2", 1));
+            R(qa);
+            R(Q("q_airfield_hunt", "하얀 사냥터", "눈 덮인 고원 비행장에서 정예 인형 3기를 쓰러뜨려. 격납고와 무기고, 빙하 연구소의 금고를 지키고 있어.", QuestGoal.KillElite, 3, 260000, 8000, "q_airfield", map: "airfield", level: 7));
         }
     }
 }

@@ -22,6 +22,7 @@ namespace Dollcov.Game
             BuildPlanRoads(plan);
             yield return 0.05f;
             BuildSea(plan);
+            BuildIce(plan);
             yield return 0.1f;
             Step("건물을 세우는 중");
             int done = 0;

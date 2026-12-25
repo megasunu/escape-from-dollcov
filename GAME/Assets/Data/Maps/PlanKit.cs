@@ -60,6 +60,7 @@ namespace Dollcov.Data
             foreach (var r in src.Rails) if (!Through(r)) m.Rails.Add(Road(r));
             foreach (var r in src.Paved) m.Paved.Add(Road(r));
             foreach (var r in src.Waters) m.Waters.Add(Road(r));
+            foreach (var r in src.Ice) m.Ice.Add(Road(r));
             foreach (var r in src.NoTrees) m.NoTrees.Add(Road(r));
             foreach (var b in src.Buildings)
             {
@@ -102,6 +103,7 @@ namespace Dollcov.Data
             if (Math.Abs(x) > lim || Math.Abs(z) > lim) return false;
             if (m.Indoors(x, z, r + 2.2f) || m.Hits(x, z, r + 1f)) return false;
             if (!onRoad && (m.Roads.Exists(q => q.Contains(x, z, r)) || m.Rails.Exists(q => q.Contains(x, z, r)))) return false;
+            if (m.Ice.Exists(q => q.Contains(x, z, r))) return false;
             var p = new PlanPoint(x, z);
             bool Near(List<PlanPoint> l, float d) => l.Exists(q => q.To(p) < d + r);
             if (Near(m.EnemySpots, 1f) || Near(m.EliteSpots, 1f) || Near(m.CacheSpots, 2f) || Near(m.RescueSpots, 2f) || Near(m.Lamps, 1f)) return false;

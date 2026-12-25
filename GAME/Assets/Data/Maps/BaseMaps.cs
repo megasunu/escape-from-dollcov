@@ -39,6 +39,12 @@ namespace Dollcov.Data
                 Description = "호수와 저수지, 대잔디밭이 있는 큰 공원을 호텔과 미술관, 은행, 아파트가 둘러싼 도심. 트인 공원과 좁은 건물 속 싸움이 번갈아 벌어진다. 귀한 물건이 많다.",
                 Enemies = 75, Elites = 10, Rushers = 18, Snipers = 11, DurationMinutes = 45, LootRichness = 1.6f, BossChance = 0.7f,
             });
+            R(new MapDefinition
+            {
+                Id = "airfield", Name = "눈 덮인 고원 비행장", Layout = MapLayout.Snow, PlanSource = AirfieldPlan.Create, Danger = 5, RequiredLevel = 7,
+                Description = "눈보라 치는 고원의 버려진 비행장. 활주로 북쪽에 군 기지와 빙하 연구소, 남쪽에 공항 마을과 얼어붙은 호수가 있다. 트인 활주로를 건널 때 저격수를 조심할 것.",
+                Enemies = 72, Elites = 10, Rushers = 12, Snipers = 16, DurationMinutes = 45, LootRichness = 1.75f, BossChance = 0.75f,
+            });
         }
     }
 }

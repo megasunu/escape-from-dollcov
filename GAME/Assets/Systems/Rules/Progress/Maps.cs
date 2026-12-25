@@ -18,6 +18,8 @@ namespace Dollcov.Core.Progress
         Resort,
         /// <summary>빌딩 숲과 큰 공원</summary>
         Downtown,
+        /// <summary>눈 덮인 고원: 비행장과 군 기지</summary>
+        Snow,
     }
 
     public sealed class MapDefinition

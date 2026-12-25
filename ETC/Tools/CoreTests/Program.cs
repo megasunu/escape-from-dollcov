@@ -1234,8 +1234,8 @@ static class Program
     {
         // 기본 자료가 모두 등록되었는지
         Check(ItemDatabase.All.Count >= 60, "물건 60개 이상 등록");
-        Check(MapDatabase.All.Count == 5, "지도 5개 등록");
-        Check(QuestDatabase.All.Count == 19, "임무 19개 등록");
+        Check(MapDatabase.All.Count == 6, "지도 6개 등록");
+        Check(QuestDatabase.All.Count == 21, "임무 21개 등록");
         Check(TraderDatabase.All.Count == 2, "상인 2명 등록");
         Check(HideoutDatabase.Stations.Count == HideoutLogic.StationCount && HideoutDatabase.Recipes.Count == 62, "은신처 시설 11개·제작법 62개");
         Check(CompanionDatabase.All.Count == 11, "동료 인형 11명 등록");
@@ -1273,7 +1273,7 @@ static class Program
         Check(EnemyDatabase.Get(EnemyKind.Rusher).PickWeapon(50) == null, "가위 인형은 맨손");
         // 다시 불러도 개수가 늘지 않는다
         BaseContent.Register();
-        Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 5, "다시 등록해도 중복 없음");
+        Check(ItemDatabase.All.Count == ItemDatabase.All.Distinct().Count() && MapDatabase.All.Count == 6, "다시 등록해도 중복 없음");
     }
 
     static PlanPoint PlanCorner(PlanItem i, float x, float z)

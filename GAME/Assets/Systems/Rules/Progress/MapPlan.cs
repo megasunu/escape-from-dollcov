@@ -32,6 +32,8 @@ namespace Dollcov.Core.Progress
         PicketFence, WireFence,
         // 집 안에 놓는 것
         Toilet, Sink, Bathtub, Washer, Piano, Television, SchoolDesk, ServerRack, Billiard, Arcade, CashDesk, Mannequin, SewingTable, Crib, Aquarium, GrandClock, Workbench, BunkBed,
+        // 비행장과 눈밭
+        Airliner, PlaneWreck, PlaneTail, SmallPlane, Helicopter, BoardingStairs, LuggageCart, ControlTower, RadarDish, SnowPlow, Snowmobile, SnowPile, Snowman,
     }
 
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>
@@ -220,6 +222,19 @@ namespace Dollcov.Core.Progress
                 case PlanProp.GrandClock: return (0.6f, 2.1f, 0.4f);
                 case PlanProp.Workbench: return (2.2f, 1.15f, 0.85f);
                 case PlanProp.BunkBed: return (1, 1.8f, 2.1f);
+                case PlanProp.Airliner: return (5.2f, 3.8f, 25);
+                case PlanProp.PlaneWreck: return (4.2f, 3.6f, 11);
+                case PlanProp.PlaneTail: return (3.6f, 5.4f, 7);
+                case PlanProp.SmallPlane: return (1.6f, 1.9f, 6.6f);
+                case PlanProp.Helicopter: return (2.2f, 2.6f, 7.4f);
+                case PlanProp.BoardingStairs: return (1.6f, 2.6f, 4);
+                case PlanProp.LuggageCart: return (1.5f, 1.3f, 3);
+                case PlanProp.ControlTower: return (4.6f, 12, 4.6f);
+                case PlanProp.RadarDish: return (3.2f, 7, 3.2f);
+                case PlanProp.SnowPlow: return (3, 2.8f, 7.4f);
+                case PlanProp.Snowmobile: return (1.1f, 1.2f, 2.6f);
+                case PlanProp.SnowPile: return (2.6f, 0.95f, 1.8f);
+                case PlanProp.Snowman: return (0.9f, 1.6f, 0.9f);
                 default: return (1.8f, 3f, 0.3f);
             }
         }
@@ -318,6 +333,8 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
         /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
         public readonly List<PlanRoad> Paved = new List<PlanRoad>();
+        /// <summary>꽁꽁 언 호수. 걸어 다닐 수 있고 엄폐물이 없다.</summary>
+        public readonly List<PlanRoad> Ice = new List<PlanRoad>();
         /// <summary>바다나 저수지. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
         public readonly List<PlanRoad> Waters = new List<PlanRoad>();
         /// <summary>참이면 물이 남쪽 바다다: 남쪽 담장을 틔우고 수평선까지 물을 깐다.</summary>
@@ -488,7 +505,7 @@ namespace Dollcov.Core.Progress
                     var p = new PlanPoint(g.X0 + (float)rng.NextDouble() * (g.X1 - g.X0), g.Z0 + (float)rng.NextDouble() * (g.Z1 - g.Z0));
                     if (Indoors(p.X, p.Z, 3f) || Hits(p.X, p.Z, 1.5f)) continue;
                     if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f)) || Rails.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
-                    if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f))) continue;
+                    if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f)) || Ice.Exists(r => r.Contains(p.X, p.Z, 1f))) continue;
                     if (near.TryGetValue(KeyOf((int)Math.Floor(p.X / T), (int)Math.Floor(p.Z / T)), out var close) && close.Exists(k => k.p.To(p) < k.r)) continue;
                     trees.Add(p);
                     Mark(p, 3.2f);

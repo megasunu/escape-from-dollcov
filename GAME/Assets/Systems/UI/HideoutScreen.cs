@@ -606,29 +606,42 @@ namespace Dollcov.Game
         {
             UiStyle.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.7f));
             var maps = MapDatabase.All;
-            float pw = Mathf.Min(W - 60, 300f * maps.Count + 40f);
-            var r = new Rect(W / 2 - pw / 2, H / 2 - 270, pw, 540);
+            // 다섯 곳이 넘으면 두 줄로 늘어놓는다
+            int rows = maps.Count > 5 ? 2 : 1, cols = (maps.Count + rows - 1) / rows;
+            float pw = Mathf.Min(W - 60, rows > 1 ? 1290f : 300f * maps.Count + 40f), ph = rows > 1 ? 640f : 540f;
+            var r = new Rect(W / 2 - pw / 2, H / 2 - ph / 2, pw, ph);
             UiStyle.PanelBox(r, "출격할 지역을 고르세요");
             float left0 = DayClock.SecondsToChange(P.WorldHour);
             GUI.Label(new Rect(r.xMax - 520, r.y + 4, 500, 26), $"<color=#fd8>현지 시각 {DayClock.Text(P.WorldHour)}</color>  <color=#aaa>출격 약 {Mathf.Max(1, Mathf.RoundToInt(left0 / 60f))}분 뒤 {(DayClock.IsNight(P.WorldHour) ? "해가 뜹니다" : "해가 집니다")}</color>", UiStyle.Small);
-            float cw = (r.width - 40 - 20 * (maps.Count - 1)) / maps.Count;
+            float cw = (r.width - 40 - 20 * (cols - 1)) / cols, ch = (r.height - 130 - 16 * (rows - 1)) / rows;
             for (int i = 0; i < maps.Count; i++)
             {
                 var m = maps[i];
-                var c = new Rect(r.x + 20 + i * (cw + 20), r.y + 54, cw, r.height - 130);
+                var c = new Rect(r.x + 20 + i % cols * (cw + 20), r.y + 54 + i / cols * (ch + 16), cw, ch);
                 bool locked = P.Level < m.RequiredLevel;
                 UiStyle.Fill(c, new Color(0.16f, 0.17f, 0.14f, 0.95f));
                 UiStyle.Frame(c, locked ? new Color(1, 1, 1, 0.1f) : UiStyle.Accent);
-                GUI.Label(new Rect(c.x + 16, c.y + 14, c.width - 32, 34), m.Name, UiStyle.Large);
                 string stars = new string('★', m.Danger) + new string('☆', 5 - m.Danger);
-                GUI.Label(new Rect(c.x + 16, c.y + 52, c.width - 32, 26), "위험도 <color=#f88>" + stars + "</color>", UiStyle.Label);
-                GUI.Label(new Rect(c.x + 16, c.y + 86, c.width - 32, 120), m.Description, UiStyle.Small);
-                GUI.Label(new Rect(c.x + 16, c.y + 210, c.width - 32, 90),
-                    $"제한 시간 {m.DurationMinutes:0}분\n적 약 {m.Enemies + m.Elites}기 · 정예 {m.Elites}\n전리품 {m.LootRichness * 100:0}% · <color=#fd6>인형사 출현 {m.BossChance * 100:0}%</color>",
-                    UiStyle.Small);
-                if (locked)
-                    GUI.Label(new Rect(c.x + 16, c.yMax - 50, c.width - 32, 30), $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
-                else if (Sfx.Button(new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44), m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
+                string facts = $"제한 시간 {m.DurationMinutes:0}분\n적 약 {m.Enemies + m.Elites}기 · 정예 {m.Elites}\n전리품 {m.LootRichness * 100:0}% · <color=#fd6>인형사 출현 {m.BossChance * 100:0}%</color>";
+                Rect go;
+                if (rows > 1)
+                {
+                    GUI.Label(new Rect(c.x + 16, c.y + 10, c.width - 32, 34), m.Name, UiStyle.Large);
+                    GUI.Label(new Rect(c.x + 16, c.y + 44, c.width - 32, 26), "위험도 <color=#f88>" + stars + "</color>", UiStyle.Label);
+                    GUI.Label(new Rect(c.x + 16, c.y + 74, c.width - 32, 84), m.Description, UiStyle.Small);
+                    GUI.Label(new Rect(c.x + 16, c.yMax - 68, c.width - 190, 62), facts, UiStyle.Small);
+                    go = new Rect(c.xMax - 166, c.yMax - 54, 150, 40);
+                }
+                else
+                {
+                    GUI.Label(new Rect(c.x + 16, c.y + 14, c.width - 32, 34), m.Name, UiStyle.Large);
+                    GUI.Label(new Rect(c.x + 16, c.y + 52, c.width - 32, 26), "위험도 <color=#f88>" + stars + "</color>", UiStyle.Label);
+                    GUI.Label(new Rect(c.x + 16, c.y + 86, c.width - 32, 120), m.Description, UiStyle.Small);
+                    GUI.Label(new Rect(c.x + 16, c.y + 210, c.width - 32, 90), facts, UiStyle.Small);
+                    go = new Rect(c.x + 16, c.yMax - 58, c.width - 32, 44);
+                }
+                if (locked) GUI.Label(go, $"<color=#f77>{m.RequiredLevel}등급부터 입장 가능</color>", UiStyle.Label);
+                else if (Sfx.Button(go, m_AsOperator ? "임시 대원으로 출격" : "이곳으로 출격", UiStyle.BigButton))
                 {
                     m_SelectedMap = m;
                     m_ChoosingMap = false;

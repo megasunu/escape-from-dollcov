@@ -36,7 +36,11 @@ namespace Dollcov.Game
                 if (r.Dirt) { DressTrail(plan, i); continue; }
                 if (!r.Asphalt) { DressPath(plan, i); continue; }
                 if (MainRoad(r)) DressRoad(plan, i);
-                else if (Mathf.Min(r.X1 - r.X0, r.Z1 - r.Z0) > 14f) DressLot(r);
+                else if (Mathf.Min(r.X1 - r.X0, r.Z1 - r.Z0) > 14f)
+                {
+                    if (Mathf.Max(r.X1 - r.X0, r.Z1 - r.Z0) > 200f) DressRunway(r);
+                    else DressLot(r);
+                }
             }
             for (int i = 0; i < plan.Roads.Count; i++)
                 for (int k = 0; k < plan.Roads.Count; k++)
@@ -187,6 +191,7 @@ namespace Dollcov.Game
         /// <summary>인도가 없는 길섶: 풀과 흙이 아스팔트를 파고든다.</summary>
         void GrassEdge(bool alongX, float s, float len, float edge, float side)
         {
+            if (Snowy) { SnowBank(alongX, s, len, edge, side); return; }
             for (float q = Rd(0.2f, 1.6f); q < len; q += Rd(1.1f, 2.6f))
             {
                 var p = On(alongX, s + q, edge + side * Rd(0.1f, 0.5f), 0.05f + Rd(0f, 0.004f));
@@ -373,6 +378,7 @@ namespace Dollcov.Game
         void DressShore(MapPlan plan, PlanRoad w)
         {
             if (m_Road == null) m_Road = new System.Random(plan.LookSeed + 13);
+            if (Snowy) return;
             m_Kit.Shadow = false;
             var mud = Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.25f) * 0.78f;
             for (int e = 0; e < 4; e++)

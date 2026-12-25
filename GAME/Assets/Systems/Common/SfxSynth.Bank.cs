@@ -9,7 +9,7 @@ namespace Dollcov.Game
         /// <summary>총 종류 이름 (DollVisual.GunKind 순서와 같다).</summary>
         public static readonly string[] GunNames = { "pistol", "mpistol", "smg", "carbine", "rifle", "dmr", "bolt", "shotgun", "lmg" };
         /// <summary>발소리 바닥 이름.</summary>
-        public static readonly string[] StepNames = { "grass", "asphalt", "concrete", "dirt", "wood" };
+        public static readonly string[] StepNames = { "grass", "asphalt", "concrete", "dirt", "wood", "snow" };
         /// <summary>맞은 자리 재질 이름.</summary>
         public static readonly string[] HitNames = { "concrete", "metal", "wood", "dirt", "doll", "armor" };
         public const int GunNearVariants = 3, StepVariants = 4, HitVariants = 2;
@@ -516,7 +516,7 @@ namespace Dollcov.Game
 
         // ── 발소리 ────────────────────────────
 
-        /// <summary>발소리 한 걸음: 뒤꿈치와 앞꿈치 두 번 닿는 소리. 바닥: 0 풀, 1 아스팔트, 2 콘크리트, 3 흙, 4 나무 바닥.</summary>
+        /// <summary>발소리 한 걸음: 뒤꿈치와 앞꿈치 두 번 닿는 소리. 바닥: 0 풀, 1 아스팔트, 2 콘크리트, 3 흙, 4 나무 바닥, 5 눈.</summary>
         static Wave Step(int surf, int variant)
         {
             var r = new Rng(200 + surf * 11 + variant);
@@ -546,6 +546,11 @@ namespace Dollcov.Game
                     case 3: // 흙: 부드러운 '툭' + 자갈 부서지는 소리
                         Noise(b, r, t, 0.08f, 0.6f * g, 0.0015f, 0.022f, 0, 380f, 220f, 0.03f);
                         Ticks(b, r, t, 0.09f, 18, 0.24f * g, 1000f, 3200f, 0.0024f, 0.035f);
+                        break;
+                    case 5: // 눈: 눌리며 뽀드득 부서지는 소리
+                        Noise(b, r, t, 0.1f, 0.4f * g, 0.004f, 0.03f, 0, 420f, 240f, 0.04f);
+                        Ticks(b, r, t, 0.15f, 34, 0.2f * g, 1500f, 4600f, 0.003f, 0.07f);
+                        Noise(b, r, t + 0.01f, 0.14f, 0.3f * g, 0.02f, 0.045f, 2, 2300f * v, 1700f, 0.06f, 1.4f);
                         break;
                     default: // 나무 바닥: 속 빈 '똑' 울림
                         Click(b, r, t, 0.35f * g, 0.0012f, 1500f);

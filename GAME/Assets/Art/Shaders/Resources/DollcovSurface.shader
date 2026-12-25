@@ -37,6 +37,22 @@ Shader "Dollcov/Surface"
             return a.x > a.z ? wp.zy : wp.xy;
         }
 
+        // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈
+        sampler2D _SnowMask;
+        float4 _SnowArea; // x: 1 / 지도 너비(m), y: 세기 (0 이면 눈 없는 장면)
+
+        float3 Snowed(float3 col, float3 wp, float3 n, float m2, float grain)
+        {
+            float2 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rg;
+            float over = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0);
+            // 맨땅은 바람에 쓸린 자리마다 마른 풀이 비친다
+            over *= 1.0 - 0.75 * smoothstep(0.62, 0.8, m2) * step(wp.y, 0.06);
+            float left = k.g * smoothstep(0.5, 0.68, m2) * 0.85 * step(wp.y, 0.3);
+            float up = smoothstep(0.42, 0.75, n.y + (m2 - 0.5) * 0.25);
+            float3 snow = float3(0.8, 0.84, 0.9) * lerp(1.0, grain, 0.35);
+            return lerp(col, snow, max(over, left) * up * _SnowArea.y);
+        }
+
         // 무늬 + 큰 얼룩을 입힌 바탕 색
         float3 SurfBase(float3 wp, float3 n, fixed4 vc)
         {
@@ -56,7 +72,9 @@ Shader "Dollcov/Surface"
             float side = 1.0 - saturate(abs(n.y) * 2.0);
             col *= 1.0 - _Grime * side * v.a * (1.0 - saturate(wp.y / 1.1));
             // 채도를 살짝 눌러 기본 재질(옅은 반사광)과 어울리게
-            return lerp(dot(col, float3(0.3, 0.59, 0.11)).xxx, col, 0.85);
+            col = lerp(dot(col, float3(0.3, 0.59, 0.11)).xxx, col, 0.85);
+            if (_SnowArea.y > 0.001) col = Snowed(col, wp, n, m2, saturate(t1.g * _Gain));
+            return col;
         }
         ENDCG
 

@@ -210,7 +210,7 @@ namespace Dollcov.Game
             root.gameObject.AddComponent<Occluder>();
 
             var layout = LayoutAt(p);
-            float coniferChance = layout == MapLayout.Woods ? 0.6f : layout == MapLayout.Residential || layout == MapLayout.Downtown ? 0.08f : 0.18f;
+            float coniferChance = layout == MapLayout.Woods ? 0.6f : layout == MapLayout.Snow ? 0.88f : layout == MapLayout.Residential || layout == MapLayout.Downtown ? 0.08f : 0.18f;
             bool conifer = DC(coniferChance);
             // 큰 지도는 나무가 수천 그루라 그루마다 그물을 새로 굽지 않고, 구워 둔 모양을 돌려 가며 쓴다
             if (HalfSize > 100f && m_Kit.Textured) { StampTree(root, p, s, conifer, layout); return; }
@@ -913,7 +913,7 @@ namespace Dollcov.Game
             {
                 foreach (var road in Map.Plan.Roads)
                     if (road.Contains(p.x, p.z, r)) return true;
-                if (Map.Plan.InWater(p.x, p.z, r)) return true;
+                if (Map.Plan.InWater(p.x, p.z, r) || Map.Plan.Ice.Exists(q => q.Contains(p.x, p.z, r))) return true;
                 foreach (var rail in Map.Plan.Rails)
                     if (rail.Contains(p.x, p.z, r)) return true;
             }
@@ -1294,7 +1294,7 @@ namespace Dollcov.Game
                     var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
                     var layout = LayoutAt(p);
                     if (HalfSize > 100f && OnPaving(p)) continue;
-                    if (layout == MapLayout.Port || layout == MapLayout.Woods || (HalfSize <= 100f && layout != MapLayout.Factory)) continue;
+                    if (layout == MapLayout.Port || layout == MapLayout.Woods || layout == MapLayout.Snow || (HalfSize <= 100f && layout != MapLayout.Factory)) continue;
                     // 둘레 3.5m 가 다 빈 넓은 자리만 (길·문·탈출 지점·상자·다른 소품에서 떨어진 곳)
                     if (!Clear(p, 3f, Spot.Field) || !DC(0.8f)) continue;
                     BuildMeadowPatch(p);
@@ -1385,6 +1385,7 @@ namespace Dollcov.Game
                 if (Map.Plan != null && layout == MapLayout.Port && !DC(0.35f)) continue;
                 // 포장된 땅에는 틈새 풀만 드문드문
                 if (HalfSize > 100f && layout != MapLayout.Port && OnPaving(p) && !DC(0.12f)) continue;
+                if (layout == MapLayout.Snow && !DC(0.45f)) continue;   // 눈 위로 드문드문 솟은 마른 풀
                 bool flowers = layout == MapLayout.Residential || layout == MapLayout.Woods || layout == MapLayout.Resort;
                 var col = Vary(layout == MapLayout.Port ? new Color(0.42f, 0.44f, 0.3f) : m_Look.Grass, 0.1f);
                 for (int k = DI(1, 4); k > 0; k--)

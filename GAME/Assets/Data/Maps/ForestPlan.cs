@@ -44,7 +44,7 @@ namespace Dollcov.Data
             // ── 제재소 (북서) ──
             Big(m, "제재소", PlanLook.Metal, Use.Works, -120, 145, 0, 36, 26, 5f);
             Big(m, "목재 창고", PlanLook.Metal, Use.Store, -165, 145, 0, 26, 20, 4.8f);
-            Rooms(m, "벌목꾼 숙소", PlanLook.Cabin, -125, 235, 2, "BBLRr", "BSBKB");
+            Rooms(m, "벌목꾼 숙소", PlanLook.Cabin, -125, 235, 2, "BBLRr", "BSBKW");
             for (int i = 0; i < 6; i++) Put(m, PlanProp.LogPile, 0, -150 + i * 7, 172, -150 + i * 7, 176);
             // ── 폐마을 (북동) ──
             foreach (var (x, z, f) in new[] { (110f, 170f, false), (140f, 170f, true), (170f, 170f, false), (110f, 212f, true), (140f, 212f, false), (170f, 212f, true), (220f, 212f, false), (220f, 170f, true) })
@@ -53,7 +53,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.Fountain, 0, 155, 190);
             // ── 통신 기지 (서쪽) ──
             Rooms(m, "통신 기지", PlanLook.Lab, -270, 40, 0, "OLMmO", "VSOBK", rich: 1.3f);
-            Rooms(m, "경비 막사", PlanLook.Metal, -270, 80, 0, "BLRB", "KBSB");
+            Rooms(m, "경비 막사", PlanLook.Metal, -270, 80, 0, "BLRB", "KBSW");
             Put(m, PlanProp.WatchTower, 0, -300, 55, -240, 60, -300, 15);
             // ── 산림 관리소 (동쪽) ──
             Rooms(m, "산림 관리소", PlanLook.Cabin, 150, 40, 0, "OLRr", "KSBO");
@@ -73,7 +73,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230);
             Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f);
             Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);
-            Rooms(m, "채석장 숙소", PlanLook.Cabin, -120, -240, 2, "BLKR", "SBBB");
+            Rooms(m, "채석장 숙소", PlanLook.Cabin, -120, -240, 2, "BLKR", "SBBW");
             // ── 남동 끝: 폐쇄 벙커 ──
             Rooms(m, "폐쇄 연구 벙커", PlanLook.Factory, 270, -260, 0, "SOLPpC", "VMCPpB", rich: 1.4f);
             Put(m, PlanProp.WatchTower, 0, 240, -235, 300, -235);

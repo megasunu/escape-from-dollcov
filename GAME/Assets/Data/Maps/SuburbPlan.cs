@@ -42,13 +42,13 @@ namespace Dollcov.Data
             Houses(m);
 
             // ── 북쪽: 학교와 아파트 단지 ──
-            Rooms(m, "초등학교 본관", PlanLook.Brick, 120, 275, 0, "OOLRrOOCS", "BOOOKOOOM", 6.6f, 7f);
+            Rooms(m, "초등학교 본관", PlanLook.Brick, 120, 275, 0, "AALRrAGCO", "SOAAKAAHW", 6.6f, 7f);
             Big(m, "학교 강당", PlanLook.Metal, Use.Chapel, 170, 315, 0, 26, 28, 5.5f);
             m.NoTrees.Add(new PlanRoad(72, 292, 150, 340));
             Put(m, PlanProp.Swing, 0, 80, 300, 80, 308); Put(m, PlanProp.Slide, 0, 90, 304);
-            for (int i = 0; i < 4; i++) Rooms(m, $"푸른 아파트 {i + 1}동", PlanLook.Office, i % 2 == 0 ? -160 : -90, i < 2 ? 260 : 310, 0, "BBLBBK", "KBBSBR");
-            Rooms(m, "새마을 아파트 1동", PlanLook.Hospital, 290, 262, 0, "BBLBBK", "SBBKBB");
-            Rooms(m, "새마을 아파트 2동", PlanLook.Hospital, 290, 305, 0, "KBLBBB", "BBRBBS");
+            for (int i = 0; i < 4; i++) Rooms(m, $"푸른 아파트 {i + 1}동", PlanLook.Office, i % 2 == 0 ? -160 : -90, i < 2 ? 260 : 310, 0, "GBLBBK", "KBBSWR");
+            Rooms(m, "새마을 아파트 1동", PlanLook.Hospital, 290, 262, 0, "GBLBBK", "SBBKBW");
+            Rooms(m, "새마을 아파트 2동", PlanLook.Hospital, 290, 305, 0, "KGLBBB", "BBRBWS");
             Big(m, "언덕 교회", PlanLook.Chapel, Use.Chapel, -270, 285, 0, 22, 32, 5.5f, true, 1.2f);
             for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++) Put(m, PlanProp.Grave, 0, -320 + i * 5, 290 + k * 6);
 
@@ -61,9 +61,9 @@ namespace Dollcov.Data
             Rooms(m, "파출소", PlanLook.Office, -130, 35, 0, "OLV", "SBK", rich: 1.2f);
             // ── 동쪽: 공동 시설 ──
             Big(m, "동네 도서관", PlanLook.Manor, Use.Library, 130, -45, 2, 36, 26, 4.6f);
-            Rooms(m, "노인정", PlanLook.CreamHouse, 125, -90, 0, "RLBB", "KBSB");
+            Rooms(m, "노인정", PlanLook.CreamHouse, 125, -90, 0, "RLBB", "KBSW");
             Big(m, "버스 차고", PlanLook.Metal, Use.Garage, 275, -45, 2, 44, 30, 5f);
-            Rooms(m, "빈 호텔", PlanLook.Manor, 270, 40, 0, "BBRLlRBBS", "BBKBBBBVB", rich: 1.2f);
+            Rooms(m, "빈 호텔", PlanLook.Manor, 270, 40, 0, "GBRLlRBBS", "BBKBBBBVW", rich: 1.2f);
             Rooms(m, "동쪽 상가", PlanLook.Shop, 130, 35, 0, "TTLTT", "SKROS");
             // ── 남쪽: 시장과 텃밭 ──
             Big(m, "재래시장", PlanLook.Metal, Use.Market, -130, -285, 0, 60, 34, 5f);
@@ -107,6 +107,7 @@ namespace Dollcov.Data
             foreach (float x in new[] { -205.5f, 205.5f }) LampsAlong(m, false, x, -320, 320);
             foreach (float x in new[] { -43.5f, 41.5f }) { LampsAlong(m, false, x, 90, 330); LampsAlong(m, false, x, -330, -90); }
             Walkways(m);
+            StreetFurniture(m, rng, true);
             Fill(m, rng, TownPool, -345, -345, 345, 345, 25);
             Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Hedge, 110, -340, -340, 340, 340, 0);

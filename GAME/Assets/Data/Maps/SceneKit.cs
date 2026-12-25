@@ -217,6 +217,38 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Junk, 5.4f, 4, 0.45f); Foe(m, 0, 1);
         });
 
+        // ── 눈밭 ──
+
+        internal static readonly Scene SnowmenYard = new Scene("눈사람 마당", 14, 12, m =>
+        {
+            Put(m, K.Snowman, 0, -3.4f, 2, 0, 3.4f, 3.6f, 1.8f); Put(m, K.Snowman, 40, -1.4f, -2.2f); Put(m, K.SnowPile, 20, 5, -2.4f); Put(m, K.SnowPile, 90, -5.6f, -1.6f); Put(m, K.Bench, 0, 2, -3.8f); Put(m, K.PicketFence, 0, -2.1f, 5.2f, 2.1f, 5.2f);
+            Loot(m, ContainerKind.Junk, 1.6f, 0.4f, 0.55f); Foe(m, -0.4f, 0.4f);
+        });
+        internal static readonly Scene SledPark = new Scene("눈썰매차 대기소", 17, 12, m =>
+        {
+            Put(m, K.Snowmobile, 0, -6, 2.4f, -4, 2.6f, -2, 2.4f); Put(m, K.Snowmobile, 70, 3.4f, -2.6f); Put(m, K.Shed, 180, 5, 3.4f); Put(m, K.PalletStack, 0, 2, 3.6f); Put(m, K.Generator, 90, 7, -0.4f); Put(m, K.SnowPile, 10, -5, -3); Put(m, K.RoadSign, 0, 0.2f, 4.4f);
+            Loot(m, ContainerKind.Weapons, 2.4f, 1.4f, 0.55f); Foe(m, 0, -0.6f);
+        });
+        internal static readonly Scene PlowPark = new Scene("제설차 자리", 17, 13, m =>
+        {
+            Pad(m, -7, -5, 7, 5);
+            Put(m, K.SnowPlow, 0, -5, 0.4f); Put(m, K.SnowPlow, 180, -0.6f, 0.2f); Put(m, K.SnowPile, 0, 3f, 4, 6, 3.4f); Put(m, K.SnowPile, 90, 6.6f, 0.4f); Put(m, K.CableReel, 0, 3.4f, 0.4f); Put(m, K.Barrier, 0, 4.4f, -3.6f);
+            Loot(m, ContainerKind.Junk, 2.4f, -1.8f, 0.6f); Foe(m, 2, 2);
+        });
+        internal static readonly Scene ColdCamp = new Scene("얼어붙은 야영지", 17, 14, m =>
+        {
+            Put(m, K.Campfire, 0, 0, 0); Put(m, K.Tent, 30, -5, 3); Put(m, K.Tent, 330, 4.8f, 3.2f); Put(m, K.Snowmobile, 120, -5, -2.8f); Put(m, K.LogPile, 0, 2.4f, -3.4f); Put(m, K.SnowPile, 0, 0, 5); Put(m, K.SnowPile, 80, 6.8f, -1.6f);
+            Loot(m, ContainerKind.Weapons, -2, 3.4f, 0.55f); Loot(m, ContainerKind.Medical, 2.6f, 1.2f, 0.45f); Foe(m, -2, -1.4f);
+        });
+        internal static readonly Scene FlightLine = new Scene("비행기 세우는 곳", 24, 13, m =>
+        {
+            Pad(m, -11.5f, -6, 11.5f, 6);
+            Put(m, K.SmallPlane, 0, -5.6f, 0.6f); Put(m, K.SmallPlane, 180, 5.6f, 0.4f); Put(m, K.LuggageCart, 20, 0, -1.6f); Put(m, K.Generator, 0, 0, 3.4f); Put(m, K.SnowPile, 0, 9.6f, -4); Put(m, K.Barrier, 90, -10.4f, -2.4f);
+            Loot(m, ContainerKind.Weapons, 1.8f, 4.6f, 0.55f); Loot(m, ContainerKind.Junk, -2, 1.6f, 0.5f); Foe(m, 0.4f, 0.8f, -9, 3);
+        });
+
+        internal static readonly Scene[] ColdPool = { SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
+        internal static readonly Scene[] ColdWildPool = { ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves };
         internal static readonly Scene[] TownPool = { Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
         internal static readonly Scene[] IndustryPool = { Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry };
         internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint };
@@ -230,7 +262,7 @@ namespace Dollcov.Data
             float lim = m.Half - 6f;
             if (x0 < -lim || z0 < -lim || x1 > lim || z1 > lim) return false;
             bool Over(PlanRoad r, float pad) => r.X0 - pad < x1 && r.X1 + pad > x0 && r.Z0 - pad < z1 && r.Z1 + pad > z0;
-            if (m.Roads.Exists(r => Over(r, 2.2f)) || m.Rails.Exists(r => Over(r, 1f)) || m.Waters.Exists(r => Over(r, 2f))) return false;
+            if (m.Roads.Exists(r => Over(r, 2.2f)) || m.Rails.Exists(r => Over(r, 1f)) || m.Waters.Exists(r => Over(r, 2f)) || m.Ice.Exists(r => Over(r, 2f))) return false;
             if (m.Buildings.Exists(b => b.X0 - 2.6f < x1 && b.X1 + 2.6f > x0 && b.Z0 - 2.6f < z1 && b.Z1 + 2.6f > z0)) return false;
             bool In(PlanPoint p, float r) => p.X > x0 - r && p.X < x1 + r && p.Z > z0 - r && p.Z < z1 + r;
             if (m.EliteSpots.Exists(p => In(p, 1f)) || m.EnemySpots.Exists(p => In(p, 0.6f)) || m.CacheSpots.Exists(p => In(p, 2f)) || m.RescueSpots.Exists(p => In(p, 2f)) || m.Lamps.Exists(p => In(p, 0.8f))) return false;
@@ -267,6 +299,56 @@ namespace Dollcov.Data
                     }
                 }
             return used.Count;
+        }
+
+        static readonly PlanProp[] s_TownStreet = { K.Hydrant, K.Mailbox, K.Bench, K.RoadSign, K.PhoneBooth, K.Dumpster, K.BikeRack, K.Vending, K.Hydrant, K.PowerBox, K.BusStop, K.Planter };
+        static readonly PlanProp[] s_WorkStreet = { K.Hydrant, K.RoadSign, K.PowerBox, K.Dumpster, K.PalletStack, K.CableReel, K.RoadSign, K.Bench, K.PhoneBooth, K.Barrier };
+
+        /// <summary>
+        /// 큰길가의 물건: 네거리마다 신호등과 표지판, 길을 따라 우체통·소화전·공중전화 따위. 길을 바라보게 놓는다.
+        /// </summary>
+        internal static void StreetFurniture(MapPlan m, Random rng, bool town, float gap = 26f, bool lights = true)
+        {
+            var pool = town ? s_TownStreet : s_WorkStreet;
+            bool Main(PlanRoad r)
+            {
+                float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
+                return r.Asphalt && !r.Dirt && Math.Min(w, d) >= 5.5f && Math.Min(w, d) <= 14f && Math.Max(w, d) >= 60f;
+            }
+            bool TryPut(PlanProp k, float x, float z, float yaw)
+            {
+                var (w, _, d) = PlanItem.SizeOf(k);
+                if (!Free(m, x, z, Math.Max(w, d) * 0.5f)) return false;
+                m.Items.Add(new PlanItem(k, x, z, yaw));
+                return true;
+            }
+            var main = m.Roads.FindAll(Main);
+            if (lights)
+                foreach (var a in main)
+                    foreach (var b in main)
+                    {
+                        // a 는 동서, b 는 남북으로 뻗은 길
+                        if (a.X1 - a.X0 < a.Z1 - a.Z0 || b.X1 - b.X0 > b.Z1 - b.Z0) continue;
+                        if (a.X0 >= b.X1 || a.X1 <= b.X0 || a.Z0 >= b.Z1 || a.Z1 <= b.Z0) continue;
+                        TryPut(K.TrafficLight, b.X1 + 0.9f, a.Z1 + 0.9f, 0); TryPut(K.TrafficLight, b.X0 - 0.9f, a.Z0 - 0.9f, 180);
+                        TryPut(K.RoadSign, b.X0 - 0.9f, a.Z1 + 0.9f, 270); TryPut(K.RoadSign, b.X1 + 0.9f, a.Z0 - 0.9f, 90);
+                    }
+            int n = rng.Next(pool.Length);
+            foreach (var r in main)
+            {
+                bool alongX = r.X1 - r.X0 > r.Z1 - r.Z0;
+                float from = alongX ? r.X0 : r.Z0, to = alongX ? r.X1 : r.Z1;
+                for (float s = from + 9f; s < to - 9f; s += gap)
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        if (rng.Next(100) < 30) continue;
+                        var k = pool[n++ % pool.Length];
+                        float deep = PlanItem.SizeOf(k).d * 0.5f, wide = PlanItem.SizeOf(k).w * 0.5f;
+                        float line = side < 0 ? (alongX ? r.Z0 : r.X0) : (alongX ? r.Z1 : r.X1);
+                        float at = (float)Math.Round(s + rng.Next(-8, 9), 1), off = (float)Math.Round(line + side * (Math.Max(deep, wide) + 0.35f), 2);
+                        TryPut(k, alongX ? at : off, alongX ? off : at, alongX ? (side > 0 ? 0 : 180) : (side > 0 ? 90 : 270));
+                    }
+            }
         }
 
         /// <summary>

@@ -120,6 +120,7 @@ namespace Dollcov.Game
             w.Duration = map.DurationMinutes * 60f;
             w.TimeLeft = w.Duration;
             // 바닥 상자가 없는 곳의 발소리 (부두는 콘크리트 판이 깔려 있다)
+            Sfx.SnowGround = map.Layout == MapLayout.Snow;
             Sfx.DefaultGround = map.Plan == null && map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
             return w;
         }
@@ -158,6 +159,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
+            ClearSnow();
             if (m_Nav.valid) NavMesh.RemoveNavMeshData(m_Nav);
             foreach (var m in m_Meshes) if (m != null) Destroy(m);
             if (Current == this) Current = null;
@@ -297,6 +299,7 @@ namespace Dollcov.Game
             Step("땅을 고르는 중");
             var t = transform;
             m_Look = GroundLook.For(Map);
+            LaySnow();
             m_Kit = new PropKit(t) { SmallCaster = 0.4f };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
@@ -1026,6 +1029,12 @@ namespace Dollcov.Game
                     k.Grass = new Color(0.33f, 0.4f, 0.25f); k.Asphalt = new Color(0.23f, 0.23f, 0.25f);
                     k.Concrete = new Color(0.57f, 0.56f, 0.54f); k.Pier = new Color(0.52f, 0.51f, 0.49f);
                 }
+                else if (map.Layout == MapLayout.Snow)
+                {
+                    // 고원: 눈 밑의 마른 풀, 언 흙, 서리 낀 활주로 (눈은 셰이더가 위에 덮는다)
+                    k.Grass = new Color(0.44f, 0.42f, 0.34f); k.Asphalt = new Color(0.27f, 0.28f, 0.3f); k.Dirt = new Color(0.42f, 0.38f, 0.33f);
+                    k.Concrete = new Color(0.56f, 0.57f, 0.58f); k.Pier = new Color(0.49f, 0.5f, 0.52f);
+                }
                 else if (map.Layout == MapLayout.Hospital)
                 {
                     // 병원: 비에 젖은 잔디, 물때 낀 콘크리트
@@ -1403,7 +1412,7 @@ namespace Dollcov.Game
         void FollowZone()
         {
             var p = Player.transform.position;
-            if (Map.Plan != null) Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
+            if (Map.Plan != null) Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) || Map.Plan.Ice.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
             var zone = LayoutAt(p);
             if (zone == m_Zone && m_NightSound == IsNight) return;
             m_Zone = zone;

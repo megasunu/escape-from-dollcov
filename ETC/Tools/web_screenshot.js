@@ -8,8 +8,9 @@ const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
 require('fs').mkdirSync(out, { recursive: true });
 
-// 지도 고르기 화면의 칸마다 출격 단추 가로 자리: 0 공업 항만 지구, 1 주거 구역, 2 숲, 3 리조트, 4 도심지 (지도 수가 바뀌면 칸 너비도 바뀐다)
-const MAP_X = [293, 547, 800, 1053, 1307];
+// 지도 고르기 화면(세 칸씩 두 줄)의 출격 단추 자리: 0 공업 항만 지구, 1 주거 구역, 2 숲, 3 리조트, 4 도심지, 5 고원 비행장
+// 지도가 다섯 곳이던 예전 판을 찍을 때는 OLD_MAPS=1
+const mapAt = (i) => process.env.OLD_MAPS ? [[293, 547, 800, 1053, 1307][i], 731] : [[539, 892, 1245][i % 3], i < 3 ? 556 : 775];
 
 const STEPS = [
   ['shot', '1_title'],
@@ -18,7 +19,7 @@ const STEPS = [
   ['click', 965, 29], ['wait', 1500], ['shot', '2c_records'],   // 기록 탭
   ['click', 393, 29], ['wait', 1000],                           // 창고 탭으로 돌아가기
   ['click', 1475, 29], ['wait', 2000], ['shot', '3_maps'],      // 출격 ▶
-  ['click', MAP_X[0], 731], ['wait', 20000], ['shot', '4_raid'],     // 공업 항만 지구로 출격
+  ['click', ...mapAt(0)], ['wait', 20000], ['shot', '4_raid'],     // 공업 항만 지구로 출격
   ['press', 'Tab'], ['wait', 2000], ['shot', '6_inventory'], ['press', 'Tab'], ['wait', 500],
   ['rhold', 1350, 300, 1500, '7_aim'],                          // 우클릭 정조준 (오른쪽 위를 겨눔)
   ['key', 'w', 4000], ['key', 'd', 2500], ['wheel', -1200], ['wait', 2000], ['shot', '5_move'],
@@ -69,7 +70,7 @@ for (let i = 1; i <= 9; i++)
     ['click', 737, 1114], ['wait', 3000], ['shot', 'avatars_' + i + '_face'], ['click', 657, 1114], ['wait', 1500]);
 AVATAR_STEPS.push(['click', 138, 128], ['wait', 1500], ['shot', 'avatars_x_note'], ['click', 393, 29], ['cclick', 1230, 160], ['wait', 2500], ['shot', 'avatars_y_rifle'],
   ['click', 1349, 29], ['wait', 6000], ['shot', 'avatars_z_idle'], ['kdown', 'w'], ['wait', 1200], ['shot', 'avatars_z_walk'], ['kup', 'w'],
-  ['reload'], ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000], ['zoom', 10], ['wait', 2000], ['shot', 'avatars_zz_raid'],
+  ['reload'], ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000], ['zoom', 10], ['wait', 2000], ['shot', 'avatars_zz_raid'],
   ['move', 1000, 420], ['rdown'], ['wait', 1500], ['shot', 'avatars_zz_aim'], ['rup'], ['kdown', 'w'], ['wait', 900], ['shot', 'avatars_zz_run'], ['kup', 'w']);
 
 // 피부 확인 (skin): 뼈대 보기 → 피부 층에서 전신·골반·발·옆·머리. SCALE=2 를 주면 두 배 해상도로 찍는다.
@@ -123,7 +124,7 @@ const POSE_STEPS = [
   ['shot', 'pose_01_title'],
   ['click', 241, 376], ['wait', 4000], ['shot', 'pose_02_hideout_pistol'],
   ['cclick', 1230, 160], ['wait', 2500], ['shot', 'pose_03_hideout_rifle'],
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['shot', 'pose_04_raid_idle'],
   ['zoom', 4], ['wait', 1500], ['shot', 'pose_05_near_idle'],
   ['move', 1000, 420], ['rdown'], ['wait', 1000], ['shot', 'pose_08_aim'],
@@ -162,7 +163,7 @@ const MATES_STEPS = [['click', 241, 376], ['wait', 4000], ['mates'], ['click', 7
   ['wheelat', 820, 700, 1200], ['wait', 800], ['shot', 'mates_2'], ['wheelat', 820, 700, 1200], ['wait', 800], ['shot', 'mates_3'], ['click', 881, 29], ['wait', 2500], ['shot', 'mates_4_looks']];
 
 // 적 응급 처치 동작 (heal): 출격해 주인공 가까이에 치료 동작만 하는 적(개발용 TestSpawnEnemy 의 "치료")을 세우고 가까이서 찍는다.
-const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
+const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
   ['spawn', 0.56, 0.42, '치료'], ['zoom', 9], ['wait', 2500], ['shot', 'heal_1'], ['wait', 400], ['shot', 'heal_2'], ['wait', 400], ['shot', 'heal_3']];
 
 // 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
@@ -170,7 +171,7 @@ const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['
 const FIGHT_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],                         // 창고 첫 칸의 기관단총 장착
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['zoom', 3], ['wait', 800], ['shot', 'fight_01_ready'],
   ['slow', 0.12],                                                // 느리게 (찍는 사이에 짧은 효과가 지나가지 않게)
   ['spawn', 0.66, 0.4, '교전'], ['move', 1056, 470], ['wait', 4000], ['shot', 'fight_02_enemy'],
@@ -187,7 +188,7 @@ const FIGHT_STEPS = [
 const TACTICS_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['zoom', -2], ['wait', 1000],
   ['slow', 0.35],                                                // 처음 몇 초는 느리게 (찍는 데 시간이 걸려 옆돌기를 놓치지 않게)
   ['squad', 0.62, 0.2, 4], ['move', 990, 260], ['wait', 300], ['shot', 'tactics_01_spawn'],
@@ -224,7 +225,7 @@ const UI_STEPS = [
   ['click', 802, 29], ['wait', 1500], ['shot', 'ui_12_dwelling'],
   ['click', 965, 29], ['wait', 1500], ['shot', 'ui_13_records'],
   ['click', 393, 29], ['wait', 1000],
-  ['click', 1475, 29], ['wait', 2000], ['shot', 'ui_14_maps'], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['shot', 'ui_14_maps'], ['click', ...mapAt(0)], ['wait', 20000],
   ['shot', 'ui_15_raid'],
   ['press', 'Tab'], ['wait', 2000], ['shot', 'ui_16_inventory'],
   ['cclick', 70, 355], ['wait', 1500], ['shot', 'ui_17_inventory_ctrl'], ['press', 'Tab'], ['wait', 800],
@@ -235,7 +236,7 @@ const UI_STEPS = [
 const AIM_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['hurt'], ['zoom', 9], ['wait', 1500],
   ['move', 800, 1150], ['rdown'], ['wait', 1200], ['shot', 'aim_1_front'],
   ['move', 150, 640], ['wait', 1200], ['shot', 'aim_2_left'],
@@ -246,7 +247,7 @@ const AIM_STEPS = [
 
 // 조준경 (scopes): 총과 조준경을 바꿔 가며 정조준 1인칭 화면을 찍는다. 마우스를 묶은 채 돌리기·반동·원래 시점으로 돌아오기도 본다.
 const SCOPES_STEPS = [
-  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['shot', 'scopes_00_before'],
   // 적을 겨눠 맞히기: 주인공은 이때부터 다치지 않는다
   ['spawn', 0.6, 0.25, '교전'], ['equip', 'wpn_ar_t2,att_scope2'], ['wait', 500], ['rdown'], ['wait', 2500], ['burst', 4, 250, 'scopes_00_enemy'], ['rup'], ['wait', 1200],
@@ -260,7 +261,7 @@ SCOPES_STEPS.push(['equip', 'wpn_ar_t2,att_dot'], ['wait', 500], ['rdown'], ['wa
 // 폭발 (boom): 아주 느린 화면에서 폭발을 일으켜 불덩이가 커지고 연기로 바뀌는 모습을 여러 장 찍는다.
 const BOOM_STEPS = [
   ['click', 241, 376], ['wait', 4000],
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
   ['zoom', 3], ['wait', 800], ['slow', 0.02], ['blast', 0.36, 0.42],
 ];
 for (let i = 1; i <= 8; i++) BOOM_STEPS.push(['shot', 'boom_' + String(i).padStart(2, '0')]);
@@ -288,7 +289,7 @@ const SOUND_STEPS = [
   ['click', 241, 376], ['wait', 4000], ['mark', '은신처로 (누름)'],
   ['move', 638, 29], ['wait', 500], ['move', 883, 29], ['wait', 500], ['click', 883, 29], ['wait', 1500], ['click', 393, 29], ['wait', 1500], ['mark', '탭 올림·바꾸기'],
   ['cclick', 1230, 160], ['wait', 1500], ['mark', '물건 빠른 장착'],
-  ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 20000], ['mark', '출격 + 환경음 20초'],
+  ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000], ['mark', '출격 + 환경음 20초'],
   ['wait', 8000], ['mark', '환경음만 8초'],
   ['testtone'], ['wait', 500], ['mark', '엿보기 확인 2 (환경음 + 직접 튼 잡음)'],
   ['spawn', 0.66, 0.4, '교전'], ['move', 1056, 470], ['wait', 3000], ['burst', 6, 150, 'sound_fire'], ['wait', 3000], ['mark', '사격·맞음·쓰러짐'],
@@ -306,10 +307,10 @@ const SOUND_STEPS = [
 const PERF_CARDS = [[0, '공업 항만'], [1, '주거'], [2, '숲'], [3, '리조트'], [4, '도심지']];
 const PERF_STEPS = [['fps', '시작 화면 (보통)', 8000], ['click', 241, 376], ['wait', 4000]];
 for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', '은신처 ' + gn, 10000]);
-PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload']);
+PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 4000], ['xp'], ['reload']);
 for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process.env.PERF_MAPS.split(',').includes(String(c))) : PERF_CARDS)) {
   PERF_STEPS.push(['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
-    ['click', MAP_X[c], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'perf_' + c]);   // '무기 없이 출격할까요?' 가 뜨면 그래도 출격 (출격 중 다시 읽으면 장비를 잃는다)
+    ['click', ...mapAt(c)], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'perf_' + c]);   // '무기 없이 출격할까요?' 가 뜨면 그래도 출격 (출격 중 다시 읽으면 장비를 잃는다)
   for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', n + ' ' + gn, 10000]);
   PERF_STEPS.push(['gfx', 1], ['kdown', 'w'], ['fps', n + ' 보통 걷기', 6000], ['kup', 'w'], ['reload']);
 }
@@ -317,12 +318,12 @@ for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process
 // 출격 멈춤 (load): LOAD_MAP 번호(기본 0)의 지도로 출격하며 화면이 멈춘 시간을 잰다. 준비 화면도 한 장 찍는다 (load_screen).
 // 0번은 처음부터 열려 있어 바로 재고, 나머지는 경험치를 올려 다시 불러온 뒤 잰다.
 const LOAD_MAP = Number(process.env.LOAD_MAP || 0);
-const LOAD_STEPS = [...(LOAD_MAP ? [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 12000], ['xp'], ['reload']] : []),
-  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 3000], ['gap0'], ['click', MAP_X[LOAD_MAP], 731], ...(LOAD_MAP ? [['wait', 1500], ['click', 694, 658]] : []),
+const LOAD_STEPS = [...(LOAD_MAP ? [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 12000], ['xp'], ['reload']] : []),
+  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 3000], ['gap0'], ['click', ...mapAt(LOAD_MAP)], ...(LOAD_MAP ? [['wait', 1500], ['click', 694, 658]] : []),
   ['wait', 1500], ['shot', 'load_screen'], ['wait', 14000], ['gap1'], ['shot', 'load_done']];
 
 // 모든 지도를 여는 준비: 한 번 출격해 저장 파일을 만든 뒤 경험치를 올리고 다시 불러온다.
-const PREP = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload']];
+const PREP = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 4000], ['xp'], ['reload']];
 // 구역 조각의 좌표(HospitalPlan.cs 등)를 큰 지도 좌표로 옮긴다.
 const moved = (dx, dz, spots) => spots.map(([n, at]) => { const [x, z] = at.split(',').map(Number); return [n, `${x + dx},${z + dz}`]; });
 // 인형 병원 (공업 항만 지구 북동쪽)
@@ -349,23 +350,26 @@ const RESORT_SPOTS = [['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155
 const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
   ['museum', '88,3'], ['reservoir', '0,51'], ['north_field', '-20,195'], ['garden', '89,243'], ['north_wood', '-60,250'], ['west_ave', '-144,60'], ['east_ave', '144,-140'], ['bank', '162,-150'], ['nat_museum', '-209,3'], ['station', '-300,-305'], ['south_hotel', '75,-285']];
 // 안개 숲 연구소 (woods): 좌표는 WoodsPlan.cs 와 같다.
+const AIRFIELD_SPOTS = [['apron', '-20,-14'], ['terminal', '0,-84'], ['terminal_front', '0,-106'], ['tower', '-122,-30'], ['runway', '0,76'], ['runway_end', '-295,76'], ['hangar', '-112,120'], ['crash', '-230,-36'], ['cargo', '250,-56'],
+  ['barracks', '-290,207'], ['armory', '-222,200'], ['command', '-105,205'], ['heli', '-112,296'], ['radar', '-285,310'], ['glacier', '105,200'], ['observatory', '262,190'], ['town', '-90,-170'], ['school', '-105,-212'],
+  ['miners', '-283,-160'], ['mine', '-270,-300'], ['lake', '-50,-296'], ['lodge', '190,-282'], ['wild', '-100,330']];
 const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
 const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
-  ['click', MAP_X[map], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['zoom', 5], ['wait', 1500], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
+  ['click', ...mapAt(map)], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['zoom', 5], ['wait', 1500], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
   ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ['wait', 3500], ['shot', name + '_' + n],
     // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
     ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];
 
 // 낮밤 (day): 고른 지도(DAY_MAP, 기본 0)의 한 자리(DAY_AT, 기본 병원 앞 네거리)에 서서 시각만 바꿔 가며 찍는다.
 const DAY_STEPS = [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['shot', 'day_00_maps'],
-  ['click', MAP_X[Number(process.env.DAY_MAP || 0)], 731], ['wait', 1500], ['click', 694, 658], ['wait', 15000], ['tp', process.env.DAY_AT || '222,168'], ['zoom', -4], ['wait', 2000],
+  ['click', ...mapAt(Number(process.env.DAY_MAP || 0))], ['wait', 1500], ['click', 694, 658], ['wait', 15000], ['tp', process.env.DAY_AT || '222,168'], ['zoom', -4], ['wait', 2000],
   ...(process.env.HOURS || '5.2,6.5,9,13,17.5,18.8,19.4,19.8,21,1').split(',').flatMap((h, i) => [['hour', h], ['wait', 3000], ['shot', `day_${String(i + 1).padStart(2, '0')}_${h}`]])];
 
 // 항목별 비용 (perfx): 공장(또는 PERF_MAP 번호의 지도)에 출격해 화질 보통에서 그리기 항목을 하나씩 끄며 잰다 (개발용 TestToggle).
 // 저장 파일이 없으면 공장만 열려 있으므로 PERF_MAP 을 쓰려면 먼저 perf 를 한 번 돌려 둔다 (같은 브라우저 저장소가 아니면 다시 열어야 함).
 const PERFX_STEPS = [...(Number(process.env.PERF_MAP || 0) > 0 ? PREP : []), ['click', 241, 376], ['wait', 4000], ['gfx', 1], ['click', 1475, 29], ['wait', 2000],
-  ['click', MAP_X[Number(process.env.PERF_MAP || 0)], 731], ['wait', 22000], ['fps', '그대로', 10000]];
+  ['click', ...mapAt(Number(process.env.PERF_MAP || 0))], ['wait', 22000], ['fps', '그대로', 10000]];
 for (const t of ['shadow', 'aa', 'lights', 'props', 'actors', 'fx', 'hud', 'world'])
   PERFX_STEPS.push(['toggle', t + '=0'], ['wait', 1500], ['fps', t + ' 끔', 10000], ['toggle', 'reset'], ['wait', 1500]);
 PERFX_STEPS.push(['toggle', 'shadow=0,aa=0,lights=0'], ['wait', 1500], ['fps', '그림자·다중 표본·조명 끔', 10000], ['toggle', 'reset']);
@@ -390,7 +394,7 @@ ROOM_TABS.forEach(([t, x], i) => FINAL_STEPS.push(['click', x, 29], ['wait', 250
 FINAL_STEPS.push(['click', 393, 29], ['wait', 1500], ['cclick', 1230, 160], ['wait', 1500], ['click', 1475, 29], ['wait', 2000], ['shot', 'final_10_maps']);
 PERF_CARDS.forEach(([c], i) => {
   if (i > 0) FINAL_STEPS.push(['click', 241, 376], ['wait', 4000], ['cclick', 1230, 160], ['wait', 1500], ['click', 1475, 29], ['wait', 2000]);
-  FINAL_STEPS.push(['click', MAP_X[c], 731], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'final_map' + c + '_1_raid'],
+  FINAL_STEPS.push(['click', ...mapAt(c)], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', 'final_map' + c + '_1_raid'],
     ['zoom', -3], ['wait', 1500], ['shot', 'final_map' + c + '_2_far'], ['zoom', 3], ['wait', 800],
     ['spawn', 0.66, 0.4, '교전'], ['move', 1056, 470], ['wait', 3000], ['slow', 0.15], ['burst', 3, 60, 'final_map' + c + '_3_fight'], ['slow', 1], ['wait', 2500], ['shot', 'final_map' + c + '_4_after']);
   FINAL_STEPS.push(...(i === 0 ? [['xp'], ['reload']] : [['reload']]));
@@ -470,7 +474,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'airfield' ? spotSteps('airfield', 5, AIRFIELD_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'gap0') { await page.evaluate(() => { let l = performance.now(); window.__g = []; const f = () => { const n = performance.now(); window.__g.push(Math.round(n - l)); l = n; requestAnimationFrame(f); }; requestAnimationFrame(f); }); continue; }

@@ -69,6 +69,7 @@ namespace Dollcov.Data
             LampsAlong(m, true, South + 1.5f, -130, 130, 26);
             LampsAlong(m, true, North - 1.5f, -130, 130, 26);
             Walkways(m);
+            StreetFurniture(m, rng, true);
             foreach (var (x0, z0, x1, z1) in new[] { (-346f, -346f, -150f, 346f), (150f, -346f, 346f, 346f), (-138f, -346f, 138f, -262f), (-138f, 312f, 138f, 346f) })
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
             Fill(m, rng, GardenPool, -114, -228, 114, 288, 30, 50);
@@ -175,15 +176,15 @@ namespace Dollcov.Data
             var front = new (string name, PlanLook look, string s, string n)[]
             {
                 // 서쪽 (남→북)
-                ("방송국", PlanLook.Glass, "OOLOOR", "SOKOVO"), ("서쪽 아파트 1동", PlanLook.Brick, "BBLBBK", "KBBSBB"),
-                ("옛 고급 아파트", PlanLook.Manor, "BRLBBB", "KBBVBS"), ("역사 협회", PlanLook.Stone, "OOLOSO", "KOOROB"),
-                ("서쪽 아파트 2동", PlanLook.Brick, "BBLBR", "KBBSB"), ("서쪽 아파트 3동", PlanLook.Office, "KBLBB", "BBSBB"),
-                ("동네 병원", PlanLook.Hospital, "CRLCCO", "BBCKSB"), ("음악 학교", PlanLook.Brick, "OOLRrO", "SOOKOB"),
+                ("방송국", PlanLook.Glass, "OOLOOR", "SOKOVO"), ("서쪽 아파트 1동", PlanLook.Brick, "GBLBBK", "KBBSBW"),
+                ("옛 고급 아파트", PlanLook.Manor, "GRLBBB", "KBBVWS"), ("역사 협회", PlanLook.Stone, "OOLOSO", "KOOROB"),
+                ("서쪽 아파트 2동", PlanLook.Brick, "BBLBR", "KBBSW"), ("서쪽 아파트 3동", PlanLook.Office, "KGLBB", "BBSBW"),
+                ("동네 병원", PlanLook.Hospital, "CRLCCO", "BBCKSB"), ("음악 학교", PlanLook.Brick, "AALRrA", "WOAKOG"),
                 // 동쪽 (남→북)
-                ("특급 호텔", PlanLook.Hotel, "RrLTBB", "KBBBVB"), ("투자 은행", PlanLook.Glass, "OOLOOV", "SOKOOR"),
-                ("대사관", PlanLook.Stone, "OOLROO", "SKOBBO"), ("동쪽 아파트 1동", PlanLook.Manor, "BBLBBK", "RBBSBB"),
-                ("나선 미술관", PlanLook.Hospital, "RLlOO", "SOOKO"), ("동쪽 아파트 2동", PlanLook.Brick, "BBLBB", "KBSBB"),
-                ("종합 병원", PlanLook.Hospital, "CCLRCC", "BBKBSC"), ("동쪽 아파트 3동", PlanLook.Office, "BKLBBB", "BBBSBR"),
+                ("특급 호텔", PlanLook.Hotel, "RrLTBB", "KBBBVW"), ("투자 은행", PlanLook.Glass, "OOLOOV", "SOKOOR"),
+                ("대사관", PlanLook.Stone, "OOLROO", "SKOBBO"), ("동쪽 아파트 1동", PlanLook.Manor, "GBLBBK", "RBBSBW"),
+                ("나선 미술관", PlanLook.Hospital, "RLlOO", "SOOKO"), ("동쪽 아파트 2동", PlanLook.Brick, "GBLBB", "KBSBW"),
+                ("종합 병원", PlanLook.Hospital, "CCLRCC", "BBKBSC"), ("동쪽 아파트 3동", PlanLook.Office, "GKLBBB", "BBBSWR"),
             };
             var second = new (string name, PlanLook look, Use use)[]
             {
@@ -192,8 +193,8 @@ namespace Dollcov.Data
                 ("장난감 백화점", PlanLook.Shop, Use.Market), ("시립 도서관", PlanLook.Stone, Use.Library), ("고급 의류점", PlanLook.Glass, Use.Market), ("연회 회관", PlanLook.Hotel, Use.Banquet),
                 ("동쪽 식료품점", PlanLook.Shop, Use.Market), ("택시 차고", PlanLook.Metal, Use.Garage), ("의약품 창고", PlanLook.Metal, Use.Store), ("동쪽 시장", PlanLook.Metal, Use.Market),
             };
-            var outer = new[] { "OOLOOR", "BBLBBK", "TTLTTR", "OKLOOS" };
-            var outerN = new[] { "SOKOOB", "KBBSBR", "SKOSMB", "OOROBO" };
+            var outer = new[] { "OOLOOR", "BBLBWK", "TTLTTR", "OKLOOS" };
+            var outerN = new[] { "SOKOOB", "KBBSWR", "SKOSMB", "OOROBO" };
             for (int side = 0; side < 2; side++)
             {
                 float s = side == 0 ? -1f : 1f;
@@ -217,7 +218,7 @@ namespace Dollcov.Data
                 }
             }
             // 남쪽 고층가
-            Rooms(m, "남쪽 특급 호텔", PlanLook.Hotel, 75, -285, 2, "TRrLlRrTB", "KBBBBBBVS", height: 6f, rich: 1.3f);
+            Rooms(m, "남쪽 특급 호텔", PlanLook.Hotel, 75, -285, 2, "TRrLlRrTG", "KBBBBBWVS", height: 6f, rich: 1.3f);
             Rooms(m, "언론사", PlanLook.Glass, -75, -285, 2, "OOOLlOORr", "SOOMOOKOB", height: 6f, rich: 1.2f);
             Big(m, "증권 거래소", PlanLook.Stone, Use.Library, -70, -325, 0, 46, 28, 6f, true, 1.4f);
             Big(m, "남쪽 백화점", PlanLook.Glass, Use.Market, 75, -325, 0, 52, 30, 6f);
@@ -227,7 +228,7 @@ namespace Dollcov.Data
             Big(m, "전시장", PlanLook.Glass, Use.Museum, 300, -305, 2, 44, 34, 5.6f);
             // 북쪽 주택가
             foreach (var (x, i) in new[] { (-190f, 0), (-90f, 1), (-20f, 2), (60f, 3), (200f, 4) })
-                Rooms(m, $"북쪽 연립주택 {i + 1}동", PlanLook.Brick, x, 331, 0, "BBLBBK", "KBRBSB");
+                Rooms(m, $"북쪽 연립주택 {i + 1}동", PlanLook.Brick, x, 331, 0, "GBLBBK", "KBRBSW");
 
             Name(m, "서쪽 거리", -209, 30, true); Name(m, "동쪽 거리", 209, 30, true);
             Name(m, "남쪽 고층가", 0, -300, true); Name(m, "북쪽 주택가", 0, 320, true);
