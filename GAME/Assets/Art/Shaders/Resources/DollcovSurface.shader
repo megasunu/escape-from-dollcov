@@ -61,7 +61,7 @@ Shader "Dollcov/Surface"
             float3 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rgb;
             float open = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0 + 0.3 * step(0.02, k.g)) * _SnowArea.z;
             float up = smoothstep(0.3, 0.9, n.y);
-            col *= 1.0 - 0.34 * open * (0.35 + 0.65 * up);
+            col *= 1.0 - lerp(0.18, 0.32, step(0.3, k.g)) * open * (0.35 + 0.65 * up);
             float flat = step(0.97, n.y) * step(wp.y, 0.3) * open;
             float drift = k.b + (m2 - 0.5) * 0.16;
             float pool = smoothstep(0.55, 0.6, drift) * flat * lerp(0.35, 1.0, step(0.3, k.g));

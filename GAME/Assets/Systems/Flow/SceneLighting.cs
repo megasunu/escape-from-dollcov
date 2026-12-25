@@ -231,7 +231,7 @@ namespace Dollcov.Game
             {
                 case Weather.Cloudy: sun = 0.68f; shade = 0.6f; grey = 0.45f; tone = new Color(0.97f, 0.98f, 1f); break;
                 case Weather.Fog: sun = 0.62f; shade = 0.45f; far = 0.56f; near = 0.4f; grey = 0.5f; tone = new Color(1.02f, 1.03f, 1.05f); break;
-                case Weather.Rain: sun = 0.5f; shade = 0.42f; far = 0.78f; near = 0.75f; grey = 0.55f; tone = new Color(0.78f, 0.83f, 0.9f); break;
+                case Weather.Rain: sun = 0.64f; shade = 0.45f; far = 0.78f; near = 0.75f; grey = 0.55f; tone = new Color(0.92f, 0.96f, 1.02f); break;
                 case Weather.Blizzard: sun = 0.62f; shade = 0.4f; far = 0.6f; near = 0.4f; grey = 0.4f; tone = new Color(1f, 1.01f, 1.03f); break;
             }
             Color Dull(Color c)
@@ -246,8 +246,9 @@ namespace Dollcov.Game
             k.ShadowStrength *= shade;
             k.Sky = Dull(k.Sky); k.Equator = Dull(k.Equator); k.Ground = Dull(k.Ground);
             k.FogColor = k.Background = Dull(k.FogColor);
-            k.FogStart *= near;
-            k.FogEnd = Mathf.Max(k.FogEnd * far, 46f);
+            // 카메라가 위에 떠 있으므로 너무 가까이서 시작하면 발밑까지 뿌옇다
+            k.FogStart = Mathf.Min(k.FogStart, Mathf.Max(k.FogStart * near, 13f));
+            k.FogEnd = Mathf.Max(k.FogEnd * far, 54f);
             s_Day = k;
             SetHour(hour);
         }

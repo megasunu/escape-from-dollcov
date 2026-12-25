@@ -456,7 +456,7 @@ namespace Dollcov.Game
                     return;
                 }
                 // 키 큰 물건은 사람을 가리면 숨도록 따로 만든다
-                case PlanProp.Shelf: Tall(root, f, w, h, d, new Color(0.5f, 0.56f, 0.55f), Surf.Metal, "선반"); return;
+                case PlanProp.Shelf: BuildShelf(f); return;
                 case PlanProp.Pillar: Tall(root, f, w, h, d, new Color(0.78f, 0.81f, 0.78f), Surf.Plaster, "기둥"); return;
                 case PlanProp.Ambulance: BuildAmbulance(root, f); Placed(p, 2.7f); return;
                 case PlanProp.Locker: Tall(root, f, w, h, d, PickD(new[] { new Color(0.42f, 0.52f, 0.52f), new Color(0.5f, 0.52f, 0.48f) }), Surf.Metal, "사물함"); LockerDoors(f, w, d); return;
@@ -730,6 +730,34 @@ namespace Dollcov.Game
             var box = g.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0, 0.875f, 0);
             box.size = new Vector3(2f, 1.75f, 0.12f);
+        }
+
+        /// <summary>쇠 진열대: 뒤판과 널 네 장 사이에 상자·깡통·꾸러미가 듬성듬성 남아 있다.</summary>
+        void BuildShelf(Fr f)
+        {
+            m_Kit.Solid(f.W(0, 0.95f, 0), new Vector3(2.4f, 1.9f, 0.6f), f.R, Surf.Metal);
+            m_Kit.At(f.W(0, 0, 0));
+            var steel = Vary(new Color(0.5f, 0.56f, 0.55f), 0.06f);
+            m_Kit.Box(f.W(0, 0.95f, 0), new Vector3(2.32f, 1.86f, 0.03f), f.R, steel * 0.75f, Surf.Metal);
+            foreach (float x in new[] { -1.18f, 1.18f }) m_Kit.Box(f.W(x, 0.95f, 0), new Vector3(0.05f, 1.9f, 0.6f), f.R, steel, Surf.Metal);
+            var ys = new[] { 0.12f, 0.66f, 1.2f, 1.74f };
+            foreach (float y in ys) m_Kit.Box(f.W(0, y, 0), new Vector3(2.34f, 0.05f, 0.58f), f.R, steel * 1.08f, Surf.Metal);
+            Color[] goods = { new Color(0.62f, 0.5f, 0.35f), new Color(0.66f, 0.27f, 0.22f), new Color(0.27f, 0.42f, 0.55f), new Color(0.78f, 0.68f, 0.38f), new Color(0.35f, 0.5f, 0.36f), new Color(0.76f, 0.74f, 0.68f) };
+            for (int l = 0; l < ys.Length; l++)
+                for (float x = -1.05f; x < 0.95f;)
+                {
+                    float w = D(0.22f, 0.5f);
+                    if (x + w > 1.12f) break;
+                    if (DC(l == ys.Length - 1 ? 0.5f : 0.36f)) { x += w + 0.1f; continue; }   // 털린 자리
+                    float h = l == ys.Length - 1 ? D(0.14f, 0.34f) : D(0.2f, 0.42f);
+                    var c = Vary(PickD(goods), 0.1f);
+                    var p = f.W(x + w * 0.5f, ys[l] + 0.025f + h * 0.5f, D(-0.05f, 0.05f));
+                    if (w < 0.3f) m_Kit.Cyl(p, f.R, h, w * 0.46f, w * 0.46f, 8, c, Surf.Metal);
+                    else m_Kit.Box(p, new Vector3(w - 0.04f, h, D(0.3f, 0.5f)), f.R * Quaternion.Euler(0, D(-8f, 8f), 0), c, Surf.Plaster);
+                    x += w + D(0.02f, 0.12f);
+                }
+            // 바닥에 떨어진 것
+            if (DC(0.4f)) m_Kit.Box(f.W(D(-1f, 1f), 0.16f, DC(0.5f) ? 0.55f : -0.55f), new Vector3(0.3f, 0.2f, 0.24f), Quaternion.Euler(0, D(0, 360), 0), Vary(PickD(goods), 0.1f), Surf.Plaster);
         }
 
         /// <summary>인형 머리와 팔이 놓인 선반.</summary>
