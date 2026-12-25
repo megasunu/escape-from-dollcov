@@ -304,7 +304,7 @@ const SOUND_STEPS = [
 // 프레임 점검 (perf): 지도마다 출격해 화질 낮음·보통·높음에서 프레임 간격(requestAnimationFrame)을 잰다.
 // 처음 한 번 공장으로 출격해(출격할 때 저장된다) 저장 파일을 만든 뒤 경험치를 크게 올려(모든 지도 열림) 다시 불러온다. 지도마다 처음부터 다시 불러온다.
 // 소프트웨어 그리기라 절대값보다 같은 조건끼리의 비교가 중요하다. 'fps' 단계가 [이름, 잴 시간(ms)] 결과를 출력한다.
-const PERF_CARDS = [[0, '공업 항만'], [1, '주거'], [2, '숲'], [3, '리조트'], [4, '도심지'], [5, '고원 비행장']];
+const PERF_CARDS = [[0, '공업 항만'], [1, '주거'], [2, '숲'], [3, '리조트'], [4, '도심지'], [5, '고원 비행장'], [6, '습지']];
 const PERF_STEPS = [['fps', '시작 화면 (보통)', 8000], ['click', 241, 376], ['wait', 4000]];
 for (const [g, gn] of [[0, '낮음'], [1, '보통'], [2, '높음']]) PERF_STEPS.push(['gfx', g], ['wait', 3000], ['fps', '은신처 ' + gn, 10000]);
 PERF_STEPS.push(['gfx', 1], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 4000], ['xp'], ['reload']);
@@ -344,7 +344,7 @@ const INDUSTRY_SPOTS = [['yard', '-240,-180'], ['smelter', '-300,0'], ['tanks', 
 // 폐쇄 주거 구역의 새 구역 (SuburbPlan.cs)
 const SUBURB_SPOTS = [['houses', '-180,122'], ['apts', '-125,285'], ['school', '120,305'], ['mart', '-270,-45'], ['market', '-130,-285'], ['hotel', '270,40'], ['church', '-270,285'], ['green', '165,-285'], ['windmill', '130,-276'], ['merry', '150,-73']];
 // 산속 리조트 (ResortPlan.cs)
-const RESORT_SPOTS = [['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
+const RESORT_SPOTS = [['dome', '-285,272'], ['ridge', '285,280'], ['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
   ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labyard', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305'], ['wheel', '262,-172'], ['slide', '0,-209'], ['tennis', '105,-160']];
 // 도심지 (DowntownPlan.cs)
 const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
@@ -355,7 +355,7 @@ const AIRFIELD_SPOTS = [['apron', '-20,-14'], ['terminal', '0,-84'], ['terminal_
   ['miners', '-283,-160'], ['mine', '-270,-300'], ['lake', '-50,-296'], ['lodge', '190,-282'], ['wild', '-100,330'], ['lift', '262,-322']];
 const MARSH_SPOTS = [['church', '15,48'], ['square', '15,-2'], ['bridge', '-67.5,-148'], ['plank', '15,-156'], ['manor', '15,286'], ['ballroom', '15,300'], ['ward', '15,-285'], ['sawmill', '-290,10'], ['plant', '300,0'],
   ['yard', '270,22'], ['lab', '-290,300'], ['pump', '300,-290'], ['pond', '-190,14'], ['wild', '-110,-200'], ['cross', '102.5,92.5'], ['huts', '215,90']];
-const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
+const WOODS_SPOTS = [['abbey', '2,268'], ['chapel', '2,318'], ['retreat', '105,-270'], ['lodge', '-268,286'], ['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['pit', '-272,-268'], ['river', '-84,-174'], ['bridge', '6.5,-172'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
 const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
   ['click', ...mapAt(map)], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['zoom', 5], ['wait', 1500], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],

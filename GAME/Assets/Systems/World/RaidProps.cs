@@ -375,6 +375,9 @@ namespace Dollcov.Game
 
         // ── 바위·차량 잔해·방호벽 ─────────────────
 
+        /// <summary>파헤친 흙바닥 (채석장·공사장) 위인가: 이런 데의 바위에는 이끼가 끼지 않는다.</summary>
+        bool OnBareSoil(Vector3 p) => Map.Plan != null && Map.Plan.Roads.Exists(q => q.Dirt && q.Contains(p.x, p.z, 0f));
+
         /// <summary>숲의 바위 (배치 난수는 예전과 같은 순서로 뽑는다).</summary>
         void BuildRock(Vector3 p, float s)
         {
@@ -388,7 +391,7 @@ namespace Dollcov.Game
             col.AddComponent<SphereCollider>();
             m_Kit.At(p);
             var stone = Vary(new Color(0.47f, 0.47f, 0.45f), 0.1f);
-            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), LayoutAt(p) == MapLayout.Woods ? 0.45f : 0.15f);
+            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), OnBareSoil(p) ? 0f : LayoutAt(p) == MapLayout.Woods || LayoutAt(p) == MapLayout.Marsh ? 0.45f : 0.15f);
             m_Kit.Blob(center, scale * 0.98f, rot, moss, Surf.Rock, 1f, DI(1, 99999), 0.24f, true, stone * 0.7f);
             for (int i = DI(1, 4); i > 0; i--)
             {
