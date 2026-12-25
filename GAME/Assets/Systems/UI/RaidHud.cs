@@ -358,7 +358,7 @@ namespace Dollcov.Game
             int m = (int)(t / 60), s = (int)(t % 60);
             var col = t < 120 ? UiStyle.Bad : Color.white;
             UiStyle.ShadowLabel(new Rect(r.x + 14, r.y + 6, 200, 32), m_TimeText.Same(m * 60 + s) ? m_TimeText.Text : m_TimeText.Set($"{m:00}:{s:00}"), UiStyle.Large, col);
-            GUI.Label(new Rect(r.x + 120, r.y + 10, 260, 26), World.MapName, UiStyle.Small);
+            GUI.Label(new Rect(r.x + 120, r.y + 10, 260, 26), World.Title, UiStyle.Small);
             int now = DayClock.Minutes(World.Hour) * 2 + (World.IsNight ? 1 : 0);
             GUI.Label(new Rect(r.x + 236, r.y + 42, 136, 24), m_ClockText.Same(now) ? m_ClockText.Text
                 : m_ClockText.Set($"<color={(World.IsNight ? "#9bf" : "#fd8")}>{DayClock.Text(World.Hour)}</color>"), UiStyle.Small);

@@ -83,6 +83,7 @@ static class Program
         AmmoKindTests();
         PlanTests();
         DayClockTests();
+        WeatherTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1307,6 +1308,25 @@ static class Program
     }
 
     /// <summary>고정 지도 설계도: 겹친 물건, 막힌 길, 출발 자리마다 열리는 탈출구와 적 자리를 검사한다.</summary>
+    static void WeatherTests()
+    {
+        var seen = new int[5];
+        bool snowOk = true, same = true;
+        for (int s = -3000; s < 3000; s++)
+        {
+            var w = WeatherRules.Pick(s, MapLayout.Woods);
+            seen[(int)w]++;
+            same &= w == WeatherRules.Pick(s, MapLayout.Woods);
+            var c = WeatherRules.Pick(s, MapLayout.Snow);
+            snowOk &= c == Weather.Clear || c == Weather.Blizzard;
+        }
+        Check(snowOk, "눈 덮인 지도에는 눈과 눈보라뿐");
+        Check(same, "같은 씨앗이면 같은 날씨");
+        Check(seen[4] == 0 && seen[0] > 2500 && seen[1] > 700 && seen[2] > 450 && seen[3] > 900, "날씨가 고루 나옴 " + string.Join(",", seen));
+        foreach (Weather w in System.Enum.GetValues(typeof(Weather)))
+            Check(WeatherRules.Sight(w) > 0.6f && WeatherRules.Sight(w) <= 1f && WeatherRules.Hearing(w) > 0.6f && WeatherRules.Hearing(w) <= 1f && WeatherRules.Name(w, false).Length > 0, "날씨 영향 범위 " + w);
+    }
+
     static void DayClockTests()
     {
         Check(DayClock.Darkness(12f) == 0f && DayClock.Darkness(0f) == 1f && DayClock.Darkness(23.9f) == 1f, "한낮은 밝고 한밤은 어두움");

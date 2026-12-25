@@ -9,11 +9,11 @@ namespace Dollcov.Game
     public static partial class SfxSynth
     {
         /// <summary>반복 바탕 소리 이름.</summary>
-        public static readonly string[] BedNames = { "wind", "forest", "machine", "waves", "crickets", "breeze" };
+        public static readonly string[] BedNames = { "wind", "forest", "machine", "waves", "crickets", "breeze", "rain" };
 
         /// <summary>끼어드는 소리 이름과 갈래 수.</summary>
-        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn" };
-        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1 };
+        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn", "thunder" };
+        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2 };
 
         /// <summary>반복 바탕 소리 (끝과 처음이 이어진다). 길이가 서로 달라 겹쳐 틀면 같은 무늬가 늦게 돌아온다.</summary>
         public static Wave Bed(string name)
@@ -25,6 +25,7 @@ namespace Dollcov.Game
                 case "machine": return Machine();
                 case "waves": return Waves();
                 case "crickets": return Crickets();
+                case "rain": return Rain();
                 default: return Wind("wind", 11.3f, 3, 1f, false);
             }
         }
@@ -132,6 +133,26 @@ namespace Dollcov.Game
             return FinishLoop(b, "amb.waves", sec, 0.16f);
         }
 
+        /// <summary>비: 고르게 쏴 하는 소리에 가까이 떨어지는 굵은 방울 소리를 얹는다.</summary>
+        static Wave Rain()
+        {
+            const float sec = 10.7f;
+            var r = new Rng(560);
+            var b = new Buf(sec + 1.2f, SlowRate);
+            var swell = new Drift(r, sec + 2f, 1.7f, 0.65f, 1f);
+            Biq mid = new Biq(), high = new Biq(), low = new Biq();
+            mid.Set(2, 1500f, 0.6f, b.Rate);
+            high.Set(1, 3800f, 0.7f, b.Rate);
+            low.Set(0, 320f, 0.7f, b.Rate);
+            for (int i = 0; i < b.N; i++)
+            {
+                float g = swell.At(i / (float)b.Rate);
+                b.D[i] = (mid.Run(r.N()) * mid.Gain * 0.35f + high.Run(r.N()) * high.Gain * 0.22f + low.Run(r.N()) * low.Gain * 0.2f) * g;
+            }
+            Ticks(b, r, 0f, sec, (int)(sec * 120), 0.12f, 1400f, 5200f, 0.004f);
+            return FinishLoop(b, "amb.rain", sec, 0.15f);
+        }
+
         /// <summary>밤 풀벌레: 여러 마리가 제각각의 높이·빠르기로 '찌르르' 운다. 아래에 옅은 바람.</summary>
         static Wave Crickets()
         {
@@ -167,6 +188,30 @@ namespace Dollcov.Game
             float peak = 0.7f;
             switch (name)
             {
+                case "thunder":
+                {
+                    // 먼 천둥: 낮은 울림이 몇 번 겹쳐 구르다 잦아든다
+                    b = new Buf(4.4f, SlowRate);
+                    var lp = new Biq();
+                    int rolls = r.I(3, 6);
+                    var at = new float[rolls];
+                    var amp = new float[rolls];
+                    for (int k = 0; k < rolls; k++) { at[k] = k == 0 ? 0.05f : r.R(0.3f, 1.7f); amp[k] = k == 0 ? 1f : r.R(0.35f, 0.8f); }
+                    for (int i = 0; i < b.N; i++)
+                    {
+                        float t = i / (float)b.Rate, e = 0f;
+                        for (int k = 0; k < rolls; k++)
+                        {
+                            float u = t - at[k];
+                            if (u > 0f) e += amp[k] * Math.Min(1f, u / 0.12f) * MathF.Exp(-u / 0.6f);
+                        }
+                        e *= Math.Min(1f, (4.4f - t) / 0.8f);
+                        if ((i & 31) == 0) lp.Set(0, 90f + 260f * Math.Min(1f, e), 0.8f, b.Rate);
+                        b.D[i] = lp.Run(r.N()) * lp.Gain * e;
+                    }
+                    peak = 0.6f;
+                    break;
+                }
                 case "bird":
                     b = new Buf(1.6f, SlowRate);
                     if (variant == 0)

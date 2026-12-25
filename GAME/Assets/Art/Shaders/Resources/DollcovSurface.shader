@@ -39,7 +39,7 @@ Shader "Dollcov/Surface"
 
         // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈, b 는 바람에 쓸린 무늬
         sampler2D _SnowMask;
-        float4 _SnowArea; // x: 1 / 지도 너비(m), y: 세기 (0 이면 눈 없는 장면)
+        float4 _SnowArea; // x: 1 / 지도 너비(m), y: 눈 세기 (0 이면 눈 없는 장면), z: 비에 젖은 정도
 
         float3 Snowed(float3 col, float3 wp, float3 n, float m2, float grain)
         {
@@ -53,6 +53,26 @@ Shader "Dollcov/Surface"
             float up = smoothstep(0.42, 0.75, n.y + (m2 - 0.5) * 0.25);
             float3 snow = float3(0.8, 0.84, 0.9) * lerp(1.0, grain, 0.35);
             return lerp(col, snow, max(over, left) * up * _SnowArea.y);
+        }
+
+        // 비 오는 지도: 하늘이 보이는 윗면이 어둡게 젖고, 포장된 바닥에는 웅덩이가 고여 빗방울 물결이 인다
+        float3 Wetted(float3 col, float3 wp, float3 n, float m2)
+        {
+            float3 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rgb;
+            float open = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0 + 0.3 * step(0.02, k.g)) * _SnowArea.z;
+            float up = smoothstep(0.3, 0.9, n.y);
+            col *= 1.0 - 0.34 * open * (0.35 + 0.65 * up);
+            float flat = step(0.97, n.y) * step(wp.y, 0.3) * open;
+            float drift = k.b + (m2 - 0.5) * 0.16;
+            float pool = smoothstep(0.55, 0.6, drift) * flat * lerp(0.35, 1.0, step(0.3, k.g));
+            col = lerp(col, col * 0.35 + unity_FogColor.rgb * 0.3, pool * 0.8);
+            // 칸마다 때를 달리해 번지는 동그라미
+            float2 cell = floor(wp.xz * 1.6), q = frac(wp.xz * 1.6) - 0.5;
+            float h = frac(sin(dot(cell, float2(12.99, 78.23))) * 4375.85);
+            float t = frac(_Time.y * 1.1 + h);
+            float2 off = (float2(frac(h * 7.3), frac(h * 13.7)) - 0.5) * 0.4;
+            float ring = 1.0 - smoothstep(0.0, 0.035, abs(length(q - off) - t * 0.28));
+            return col + ring * (1.0 - t) * flat * (0.05 + 0.14 * pool) * unity_FogColor.rgb;
         }
 
         // 무늬 + 큰 얼룩을 입힌 바탕 색
@@ -76,6 +96,7 @@ Shader "Dollcov/Surface"
             // 채도를 살짝 눌러 기본 재질(옅은 반사광)과 어울리게
             col = lerp(dot(col, float3(0.3, 0.59, 0.11)).xxx, col, 0.85);
             if (_SnowArea.y > 0.001) col = Snowed(col, wp, n, m2, saturate(t1.g * _Gain));
+            if (_SnowArea.z > 0.001) col = Wetted(col, wp, n, m2);
             return col;
         }
         ENDCG

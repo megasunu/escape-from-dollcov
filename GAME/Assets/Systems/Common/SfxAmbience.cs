@@ -27,12 +27,28 @@ namespace Dollcov.Game
         readonly List<Ev> m_Events = new List<Ev>();
 
         /// <summary>지도에 맞는 환경음을 붙인다.</summary>
-        public static SfxAmbience Attach(GameObject host, MapLayout layout, bool night)
+        public static SfxAmbience Attach(GameObject host, MapLayout layout, bool night, Weather weather = Weather.Clear)
         {
             var a = host.AddComponent<SfxAmbience>();
+            a.m_Rain = weather == Weather.Rain;
             a.Setup(layout, night);
+            if (a.m_Rain)
+            {
+                a.AddBed("rain", 0.8f);
+                a.AddEvent("thunder", 2, 22f, 60f, 0.6f);
+            }
+            else if (weather == Weather.Blizzard)
+            {
+                a.AddBed("wind", 0.75f);
+                a.AddBed("breeze", 0.6f);
+            }
             return a;
         }
+
+        bool m_Rain;
+        /// <summary>지붕 아래에 있으면 바깥 소리가 작아진다.</summary>
+        public bool Sheltered;
+        float m_Shelter = 1f;
 
         void Setup(MapLayout layout, bool night)
         {
@@ -118,6 +134,7 @@ namespace Dollcov.Game
 
         void AddBed(string name, float volume)
         {
+            if (m_Rain && name == "crickets") return;
             var src = gameObject.AddComponent<AudioSource>();
             src.clip = Sfx.Clip("amb." + name);
             src.loop = true;
@@ -136,6 +153,8 @@ namespace Dollcov.Game
 
         void AddEvent(string name, int variants, float minGap, float maxGap, float volume)
         {
+            // 비가 오면 새들은 숨는다
+            if (m_Rain && (name == "bird" || name == "crow" || name == "gull" || name == "woodpecker" || name == "owl")) return;
             var keys = new string[variants];
             for (int i = 0; i < variants; i++)
             {
@@ -161,7 +180,8 @@ namespace Dollcov.Game
         {
             m_Level = Mathf.MoveTowards(m_Level, m_Leaving ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
             if (m_Leaving && m_Level <= 0f) { Destroy(this); return; }
-            float bus = GameSettings.AmbienceVolume * m_Level;
+            m_Shelter = Mathf.MoveTowards(m_Shelter, Sheltered ? 0.5f : 1f, Time.unscaledDeltaTime);
+            float bus = GameSettings.AmbienceVolume * m_Level * m_Shelter;
             float t = Time.unscaledTime;
             foreach (var b in m_Beds)
             {

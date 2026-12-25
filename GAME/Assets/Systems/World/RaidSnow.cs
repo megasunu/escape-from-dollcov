@@ -21,7 +21,10 @@ namespace Dollcov.Game
         void LaySnow()
         {
             Shader.SetGlobalVector(s_SnowArea, Vector4.zero);
-            if (!Snowy || Map.Plan == null || !Surfaces.Available) return;
+            bool rain = Weather == Weather.Rain;
+            if ((!Snowy && !rain) || !Surfaces.Available) return;
+            gameObject.AddComponent<Snowfall>().World = this;
+            if (Map.Plan == null) return;
             var plan = Map.Plan;
             float area = HalfSize * 2f + 20f, cell = area / SnowSize;
             var px = new Color32[SnowSize * SnowSize];
@@ -54,16 +57,17 @@ namespace Dollcov.Game
             m_SnowMask.SetPixels32(px);
             m_SnowMask.Apply(false, true);
             Shader.SetGlobalTexture(s_SnowMask, m_SnowMask);
-            Shader.SetGlobalVector(s_SnowArea, new Vector4(1f / area, 1f, 0, 0));
-            gameObject.AddComponent<Snowfall>().World = this;
+            Shader.SetGlobalVector(s_SnowArea, new Vector4(1f / area, Snowy ? 1f : 0f, rain ? 1f : 0f, 0));
         }
 
         void ClearSnow()
         {
+            foreach (var s in GetComponents<Snowfall>()) Destroy(s);
             if (m_SnowMask == null) return;
             // 다음 전장이 이미 눈을 깔았으면 그대로 둔다
             if (Current == this || Current == null) Shader.SetGlobalVector(s_SnowArea, Vector4.zero);
             Destroy(m_SnowMask);
+            m_SnowMask = null;
         }
 
         /// <summary>길섶에 밀어 놓은 눈 둔덕. 밟고 지나갈 수 있게 낮고 넓적하다.</summary>
@@ -184,7 +188,7 @@ namespace Dollcov.Game
         public RaidWorld World;
         Mesh m_Mesh;
         Material m_Mat;
-        float m_Show = 1f;
+        float m_Show = 1f, m_Travel;
         MaterialPropertyBlock m_Block;
 
         void Start()
@@ -231,10 +235,33 @@ namespace Dollcov.Game
             // 셰이더가 주인공 둘레의 네모 안으로 눈송이를 되돌린다 (카메라는 비스듬히 위에서 보므로 앞쪽으로 넓게)
             m_Block.SetVector("_Center", new Vector4(p.x, 0, p.z, m_Show));
             m_Block.SetVector("_Box", new Vector4(Span, Tall, Span, 0));
-            m_Block.SetColor("_Color", Color.Lerp(new Color(0.96f, 0.97f, 1f), new Color(0.4f, 0.44f, 0.55f), World.Darkness));
-            for (int i = 0; i < 3; i++)
+            m_Block.SetColor("_Color", Color.Lerp(new Color(0.96f, 0.97f, 1f, 0.9f), new Color(0.4f, 0.44f, 0.55f, 0.9f), World.Darkness));
+            var w = World.Weather;
+            if (w == Weather.Rain)
             {
-                m_Block.SetVector("_Drift", new Vector4(1.4f + i * 0.5f, -1.5f - i * 0.45f, -0.7f + i * 0.2f, i * 7.3f));
+                // 빗줄기: 떨어지는 쪽으로 길게 늘인 가는 선
+                m_Block.SetColor("_Color", Color.Lerp(new Color(0.72f, 0.78f, 0.86f, 0.5f), new Color(0.36f, 0.42f, 0.55f, 0.5f), World.Darkness));
+                for (int i = 0; i < 3; i++)
+                {
+                    var fall = new Vector3(1.6f + i * 0.4f, -17f - i * 2.5f, -1.1f);
+                    var dir = fall.normalized * (0.3f + i * 0.06f);
+                    m_Block.SetVector("_Streak", new Vector4(dir.x, dir.y, dir.z, 0.22f));
+                    m_Block.SetVector("_Drift", new Vector4(fall.x, fall.y, fall.z, i * 7.3f));
+                    Graphics.DrawMesh(m_Mesh, Matrix4x4.identity, m_Mat, 0, null, 0, m_Block, false, false);
+                }
+                return;
+            }
+            bool storm = w == Weather.Blizzard;
+            float push = storm ? 5.5f + 1.5f * Mathf.Sin(Time.time * 0.23f) : 1f;
+            m_Travel += Time.deltaTime * push;
+            m_Block.SetVector("_Streak", storm ? new Vector4(0.1f, -0.03f, -0.05f, 1.1f) : new Vector4(0, 0, 0, 1));
+            int layers = storm ? 6 : 3;
+            for (int i = 0; i < layers; i++)
+            {
+                float t = i % 3;
+                // 바람 세기가 오르내려도 눈송이가 튀지 않게 흘러간 거리를 쌓아 넘긴다
+                m_Block.SetVector("_Shift", new Vector4((1.4f + t * 0.5f) * m_Travel, 0, (-0.7f + t * 0.2f) * m_Travel, 0));
+                m_Block.SetVector("_Drift", new Vector4(0, (-1.5f - t * 0.45f) * (storm ? 2.2f : 1f), 0, i * 7.3f));
                 Graphics.DrawMesh(m_Mesh, Matrix4x4.identity, m_Mat, 0, null, 0, m_Block, false, false);
             }
         }

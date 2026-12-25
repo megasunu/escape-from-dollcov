@@ -113,6 +113,8 @@ namespace Dollcov.Game
             w.Map = map;
             w.Hour = DayClock.Wrap(hour);
             w.Darkness = DayClock.Darkness(hour);
+            w.Weather = WeatherRules.Pick(seed, map.Layout);
+            SceneLighting.SetWeather(map, w.Weather, w.Hour);
             HalfSize = map.Plan != null ? map.Plan.Half : 75f;
             w.m_Rng = new System.Random(seed);
             // 고정 지도는 겉모습도 늘 같게 한다
@@ -123,6 +125,24 @@ namespace Dollcov.Game
             Sfx.SnowGround = map.Layout == MapLayout.Snow;
             Sfx.DefaultGround = map.Plan == null && map.Layout == MapLayout.Port ? Surf.Concrete : Surf.Grass;
             return w;
+        }
+
+        /// <summary>이 판의 날씨.</summary>
+        public Weather Weather { get; private set; }
+        string m_Title;
+        /// <summary>화면 왼쪽 위에 보이는 지도 이름과 날씨.</summary>
+        public string Title => m_Title ??= MapName + " · " + WeatherRules.Name(Weather, Snowy);
+
+        /// <summary>개발용 (화면 찍기 도구): 날씨를 바로 바꾼다.</summary>
+        public void TestWeather(Weather w)
+        {
+            Weather = w;
+            m_Title = null;
+            SceneLighting.SetWeather(Map, w, Hour);
+            ClearSnow();
+            LaySnow();
+            if (m_Ambience != null) m_Ambience.FadeOut();
+            m_Ambience = SfxAmbience.Attach(gameObject, m_Zone, IsNight, Weather);
         }
 
         /// <summary>지도가 다 지어져 판이 시작되었는지.</summary>
@@ -193,7 +213,7 @@ namespace Dollcov.Game
             // 배경 소리 (지도별 바람·새·기계·파도·풀벌레)
             m_Zone = LayoutAt(spawn);
             m_NightSound = IsNight;
-            m_Ambience = SfxAmbience.Attach(gameObject, m_Zone, IsNight);
+            m_Ambience = SfxAmbience.Attach(gameObject, m_Zone, IsNight, Weather);
             // 출발점이 길찾기 바닥 위에 있도록 맞춘다. 못 찾으면 더 넓게 찾고, 그래도 없으면 바닥 높이로 올린다
             // (바닥 높이에 딱 붙여 세우면 바닥을 뚫고 떨어지는 일이 있었다)
             if (NavMesh.SamplePosition(spawn, out var spawnHit, 8f, NavMesh.AllAreas) ||
@@ -1415,12 +1435,13 @@ namespace Dollcov.Game
         {
             var p = Player.transform.position;
             if (Map.Plan != null) Sfx.DefaultGround = Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f)) || Map.Plan.Ice.Exists(q => q.Contains(p.x, p.z, 0f)) ? Surf.Concrete : Surf.Grass;
+            if (m_Ambience != null) m_Ambience.Sheltered = Map.Plan != null && Map.Plan.Indoors(p.x, p.z, 0f);
             var zone = LayoutAt(p);
             if (zone == m_Zone && m_NightSound == IsNight) return;
             m_Zone = zone;
             m_NightSound = IsNight;
             if (m_Ambience != null) m_Ambience.FadeOut();
-            m_Ambience = SfxAmbience.Attach(gameObject, zone, IsNight);
+            m_Ambience = SfxAmbience.Attach(gameObject, zone, IsNight, Weather);
         }
 
         // ── 시간 ────────────────────────────────

@@ -1,3 +1,4 @@
+using Dollcov.Core.Progress;
 using Dollcov.Core.Enemies;
 using Dollcov.Core.Health;
 using Dollcov.Core.Items;
@@ -236,6 +237,7 @@ namespace Dollcov.Game
         void OnNoise(Vector3 pos, float radius, Actor source, float guessErrorMul)
         {
             if (IsDead || source == null || source.Team == Team) return;
+            if (RaidWorld.Current != null) radius *= WeatherRules.Hearing(RaidWorld.Current.Weather); // 비·바람 소리에 묻힌다
             float d = Vector3.Distance(pos, transform.position);
             if (d > radius) return;
             // 들은 자리는 멀고 작은 소리일수록 부정확하다 (소염기로 불꽃을 줄인 총은 더)
@@ -290,8 +292,9 @@ namespace Dollcov.Game
             if (Blind) return false;
             Vector3 to = a.ChestPosition - EyePosition;
             float d = to.magnitude;
-            float range = m_ViewRange * a.Visibility;
-            if (Current == State.Combat) range = Mathf.Max(range, m_ViewRange * 0.8f);
+            float clear = RaidWorld.Current != null ? WeatherRules.Sight(RaidWorld.Current.Weather) : 1f; // 안개·눈보라
+            float range = m_ViewRange * a.Visibility * clear;
+            if (Current == State.Combat) range = Mathf.Max(range, m_ViewRange * 0.8f * clear);
             if (d > range) return false;
             float angle = Vector3.Angle(transform.forward, new Vector3(to.x, 0, to.z));
             bool inCone = angle < 65f || d < 4.5f || (Current == State.Combat && angle < 120f);

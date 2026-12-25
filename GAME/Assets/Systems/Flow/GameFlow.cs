@@ -246,6 +246,12 @@ namespace Dollcov.Game
                 RaidWorld.Current.TestHour(h);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 날씨를 "Rain" 처럼 이름으로 바꾼다.</summary>
+        public void TestWeather(string name)
+        {
+            if (RaidWorld.Current != null && System.Enum.TryParse(name, out Weather w)) RaidWorld.Current.TestWeather(w);
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 주인공을 지역 좌표 "x,z" 로 옮긴다 (밤 가로등 같은 자리를 찍으려고).</summary>
         public void TestTeleport(string at)
         {

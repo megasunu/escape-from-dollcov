@@ -221,6 +221,37 @@ namespace Dollcov.Game
             ApplyFog();
         }
 
+        /// <summary>날씨에 맞춰 한낮의 모습을 바꾼다: 구름은 해와 그림자를 옅게, 안개·비·눈보라는 먼 곳을 가린다.</summary>
+        public static void SetWeather(MapDefinition map, Weather w, float hour)
+        {
+            var k = DayLook(map);
+            float sun = 1f, shade = 1f, far = 1f, near = 1f, grey = 0f;
+            var tone = Color.white;
+            switch (w)
+            {
+                case Weather.Cloudy: sun = 0.68f; shade = 0.6f; grey = 0.45f; tone = new Color(0.97f, 0.98f, 1f); break;
+                case Weather.Fog: sun = 0.62f; shade = 0.45f; far = 0.56f; near = 0.4f; grey = 0.5f; tone = new Color(1.02f, 1.03f, 1.05f); break;
+                case Weather.Rain: sun = 0.5f; shade = 0.42f; far = 0.78f; near = 0.75f; grey = 0.55f; tone = new Color(0.78f, 0.83f, 0.9f); break;
+                case Weather.Blizzard: sun = 0.62f; shade = 0.4f; far = 0.6f; near = 0.4f; grey = 0.4f; tone = new Color(1f, 1.01f, 1.03f); break;
+            }
+            Color Dull(Color c)
+            {
+                float g = c.grayscale;
+                c = Color.Lerp(c, new Color(g, g, g), grey) * tone;
+                c.a = 1f;
+                return c;
+            }
+            k.Sun = Dull(k.Sun);
+            k.SunIntensity *= sun;
+            k.ShadowStrength *= shade;
+            k.Sky = Dull(k.Sky); k.Equator = Dull(k.Equator); k.Ground = Dull(k.Ground);
+            k.FogColor = k.Background = Dull(k.FogColor);
+            k.FogStart *= near;
+            k.FogEnd = Mathf.Max(k.FogEnd * far, 46f);
+            s_Day = k;
+            SetHour(hour);
+        }
+
         /// <summary>지도마다 다른 한낮의 날씨.</summary>
         static Look DayLook(MapDefinition map)
         {
