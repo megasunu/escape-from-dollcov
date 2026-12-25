@@ -225,9 +225,41 @@ namespace Dollcov.Game
             if (m_Mat != null) Destroy(m_Mat);
         }
 
+        static readonly Snd s_Thunder = new Snd("amb.thunder.0", "amb.thunder.1") { Bus = SfxBus.Ambience, Pitch = 0.1f, VolJitter = 0.2f, Ref = 70f, Max = 260f, Limit = 2, Priority = 0.8f };
+        float m_NextBolt = -1f, m_Bolt = -10f, m_Rumble = -1f;
+
+        /// <summary>번개와 천둥: 두 번 깜박이고, 먼 번개일수록 늦고 작게 울린다.</summary>
+        void Storm()
+        {
+            float now = Time.time;
+            if (m_NextBolt < 0f) m_NextBolt = now + Random.Range(8f, 25f);
+            if (now >= m_NextBolt)
+            {
+                m_NextBolt = now + Random.Range(18f, 55f);
+                m_Bolt = now;
+                m_Rumble = now + Random.Range(0.5f, 3f);
+            }
+            float t = now - m_Bolt;
+            if (t < 1f)
+            {
+                float k = Mathf.Max(Mathf.Clamp01(1f - t / 0.12f), t > 0.18f ? Mathf.Clamp01(1f - (t - 0.18f) / 0.35f) * 0.8f : 0f);
+                SceneLighting.Flash(k * 0.6f);
+            }
+            if (m_Rumble > 0f && now >= m_Rumble)
+            {
+                float far = m_Rumble - m_Bolt;
+                m_Rumble = -1f;
+                var dir = Random.insideUnitCircle.normalized;
+                Sfx.Play(s_Thunder, Sfx.EarPos + new Vector3(dir.x, 0, dir.y) * (30f + far * 30f), 1f);
+            }
+        }
+
+        void OnDisable() => SceneLighting.EndFlash();
+
         void LateUpdate()
         {
             if (m_Mesh == null || World == null || World.Player == null) return;
+            if (World.Weather == Weather.Rain && World.Ready && Time.timeScale > 0f) Storm();
             var p = World.Player.transform.position;
             bool inside = World.Map.Plan != null && World.Map.Plan.Indoors(p.x, p.z, 0f);
             m_Show = Mathf.MoveTowards(m_Show, inside ? 0f : 1f, Time.deltaTime * 1.5f);

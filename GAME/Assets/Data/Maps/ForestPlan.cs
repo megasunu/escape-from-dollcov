@@ -81,6 +81,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.GravelHeap, 0, -300, -300, -288, -304, -262, -304); Put(m, PlanProp.GravelHeap, 90, -302, -284, -244, -282);
             Put(m, PlanProp.StoneBlocks, 0, -272, -240, -266, -240); Put(m, PlanProp.StoneBlocks, 90, -236, -262, -236, -256, -280, -290);
             Put(m, PlanProp.Conveyor, 90, -272, -278, -272, -285); m.Lamps.Add(new PlanPoint(-258, -244)); m.Lamps.Add(new PlanPoint(-306, -262));
+            Scatter(m, rng, PlanProp.GravelHeap, 7, -314, -314, -231, -236, -1, true); Scatter(m, rng, PlanProp.StoneBlocks, 9, -314, -314, -231, -236, -1, true); Scatter(m, rng, PlanProp.PalletStack, 5, -314, -314, -231, -236, -1, true);
             Scatter(m, rng, PlanProp.Rock, 70, -320, -320, -225, -230, -1, true);
             Scatter(m, rng, PlanProp.Container, 4, -318, -318, -227, -232, 0f, true);
             Big(m, "쇄석장", PlanLook.Metal, Use.Works, -270, -170, 2, 32, 24, 5f);

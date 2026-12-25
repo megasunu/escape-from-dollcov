@@ -118,6 +118,7 @@ namespace Dollcov.Game
 
         static void Apply(Look k, Light sun, Camera cam)
         {
+            s_FlashNow = 0f;
             sun.transform.rotation = Quaternion.Euler(k.SunAngle);
             sun.color = k.Sun;
             sun.intensity = k.SunIntensity;
@@ -168,6 +169,7 @@ namespace Dollcov.Game
             s_Day = DayLook(map);
             s_Cam = cam;
             s_FogClear = 1f;
+            s_FlashNow = 0f;
             Apply(s_Day, sun, cam);
             s_Night = DayClock.IsNight(hour);
             // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
@@ -210,8 +212,9 @@ namespace Dollcov.Game
                 s_Sun.shadowStrength = s_Day.ShadowStrength;
             }
             Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.6f), deep, dark);
-            RenderSettings.ambientSkyColor = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
-            RenderSettings.ambientEquatorColor = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_NightEquator);
+            s_SkyNow = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
+            s_SideNow = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_NightEquator);
+            Flash(s_FlashNow);
             RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_NightGround);
             var fog = Mix(s_Day.FogColor, new Color(0.76f, 0.55f, 0.44f), s_NightFog);
             RenderSettings.fogColor = fog;
@@ -220,6 +223,21 @@ namespace Dollcov.Game
             s_FogEnd = Mathf.Lerp(s_Day.FogEnd, Mathf.Min(s_Day.FogEnd, 90f), dark);
             ApplyFog();
         }
+
+        static Color s_SkyNow, s_SideNow;
+        static float s_FlashNow;
+
+        /// <summary>번개: 0 이면 평소, 1 이면 하늘이 가장 하얗게 번쩍인 때.</summary>
+        public static void Flash(float k)
+        {
+            s_FlashNow = k;
+            var white = new Color(0.8f, 0.86f, 1f);
+            RenderSettings.ambientSkyColor = Color.Lerp(s_SkyNow, white, k);
+            RenderSettings.ambientEquatorColor = Color.Lerp(s_SideNow, white * 0.8f, k);
+        }
+
+        /// <summary>번쩍이던 중에 비가 그치거나 판이 끝나면 되돌린다 (이미 다른 장면의 빛으로 바뀌었으면 건드리지 않는다).</summary>
+        public static void EndFlash() { if (s_FlashNow > 0f) Flash(0f); }
 
         /// <summary>날씨에 맞춰 한낮의 모습을 바꾼다: 구름은 해와 그림자를 옅게, 안개·비·눈보라는 먼 곳을 가린다.</summary>
         public static void SetWeather(MapDefinition map, Weather w, float hour)

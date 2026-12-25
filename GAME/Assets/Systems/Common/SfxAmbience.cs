@@ -35,7 +35,6 @@ namespace Dollcov.Game
             if (a.m_Rain)
             {
                 a.AddBed("rain", 0.8f);
-                a.AddEvent("thunder", 2, 22f, 60f, 0.6f);
             }
             else if (weather == Weather.Blizzard)
             {
