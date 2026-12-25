@@ -398,7 +398,7 @@ namespace Dollcov.Game
                 HideoutProps.Station(m_Furniture, props, sp.Type, lv, HideoutProps.MakeFrame(new Vector3(sp.X, 0, sp.Z), fwd, 2f, 1.2f));
                 string name = def?.Name ?? sp.Type.ToString();
                 string lvText = lv > 0 ? $"{lv}단계" : "<color=#aaa>아직 없음</color>";
-                m_Tags.Add(new Tag { Pos = new Vector3(sp.X, 2.0f, sp.Z), Text = $"{name}  {lvText}", Range = 7f, Color = Color.white });
+                m_Tags.Add(new Tag { Pos = new Vector3(sp.X, lv > 0 ? 2.7f : 1.2f, sp.Z), Text = $"{name}  {lvText}", Range = 7f, Color = Color.white });
                 var type = sp.Type;
                 m_Spots.Add(new Spot
                 {

@@ -485,9 +485,9 @@ namespace Dollcov.Game
             if (lv >= 4)
             {
                 // 벽 과녁판과 총알 자국
-                KB(k, f, 0.1f, 1.95f, 0.62f, 0.7f, 0.7f, 0.04f, new Color(0.75f, 0.68f, 0.52f), Surf.Wood, 0.6f);
-                for (int i = 0; i < 4; i++) Disc(k, f, 0.1f, 2.3f, 0.597f - i * 0.004f, 0.6f - i * 0.16f, 0.006f, i % 2 == 0 ? SBlack : SPaper, Surf.Plaster, 20);
-                for (int i = 0; i < 5; i++) Disc(k, f, 0.1f + Mathf.Cos(i * 2.4f) * 0.05f * i, 2.3f + Mathf.Sin(i * 2.4f) * 0.05f * i, 0.578f, 0.025f, 0.004f, SRed, Surf.Plaster, 6);
+                KB(k, f, 0.1f, 1.67f, 0.62f, 0.7f, 0.7f, 0.04f, new Color(0.75f, 0.68f, 0.52f), Surf.Wood, 0.6f);
+                for (int i = 0; i < 4; i++) Disc(k, f, 0.1f, 2.02f, 0.597f - i * 0.004f, 0.6f - i * 0.16f, 0.006f, i % 2 == 0 ? SBlack : SPaper, Surf.Plaster, 20);
+                for (int i = 0; i < 5; i++) Disc(k, f, 0.1f + Mathf.Cos(i * 2.4f) * 0.05f * i, 2.02f + Mathf.Sin(i * 2.4f) * 0.05f * i, 0.578f, 0.025f, 0.004f, SRed, Surf.Plaster, 6);
             }
             if (lv >= 5)
             {
@@ -703,12 +703,12 @@ namespace Dollcov.Game
             }
             // 저울: 기둥, 가로대, 접시 둘
             KC(k, f, -0.5f, 1.03f, 0, 0.2f, 0.03f, SBrass, Surf.Metal, 0.1f, 14);
-            KC(k, f, -0.5f, 1.06f, 0, 0.03f, 0.36f, SBrass, Surf.Metal, 0f, 8);
-            KB(k, f, -0.5f, 1.4f, 0, 0.44f, 0.02f, 0.02f, SBrass, Surf.Metal, 0f, 0f, 6f);
+            KC(k, f, -0.5f, 1.06f, 0, 0.045f, 0.38f, SBrass, Surf.Metal, 0f, 8);
+            KB(k, f, -0.5f, 1.39f, 0, 0.44f, 0.028f, 0.028f, SBrass, Surf.Metal, 0f, 0f, 6f);
             foreach (var sx in new[] { -1f, 1f })
             {
                 float py = 1.16f + sx * 0.02f;
-                KC(k, f, -0.5f + sx * 0.21f, py, 0, 0.008f, 0.24f, SBrass, Surf.Metal, 0f, 4);
+                KC(k, f, -0.5f + sx * 0.21f, py, 0, 0.016f, 0.24f, SBrass, Surf.Metal, 0f, 4);
                 k.Cyl(f.P(-0.5f + sx * 0.21f, py, 0), f.Rot, 0.03f, 0.04f, 0.08f, 12, Shade(SBrass, 1.1f), Surf.Metal, 0f);
             }
             // 동전 더미와 장부
