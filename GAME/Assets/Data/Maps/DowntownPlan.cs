@@ -154,6 +154,7 @@ namespace Dollcov.Data
             // ── 북쪽 ──
             Path(m, -112, 168, -92, 206); Court(m, -102, 187); Name(m, "테니스장", -102, 180);
             m.NoTrees.Add(new PlanRoad(-84, 170, 50, 222)); Name(m, "북쪽 운동장", -20, 195);
+            m.Keep.Add(new PlanRoad(-61, 175, 25, 217));
             Outline(m, MarkLook.White, -60, 176, 24, 216, 0.14f); Mark(m, MarkLook.White, -18.07f, 176, -17.93f, 216); Outline(m, MarkLook.White, -60, 186, -48, 206, 0.14f); Outline(m, MarkLook.White, 12, 186, 24, 206, 0.14f); Put(m, PlanProp.Goalpost, 90, -60.6f, 196); Put(m, PlanProp.Goalpost, 270, 24.6f, 196);
             Path(m, 66, 222, 112, 250); Put(m, PlanProp.Fountain, 0, 89, 236); Name(m, "정원", 89, 243);
             Put(m, PlanProp.Hedge, 0, 72, 226, 78, 226, 100, 226, 106, 226, 72, 246, 78, 246, 100, 246, 106, 246);

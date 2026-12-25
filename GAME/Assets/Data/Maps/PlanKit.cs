@@ -61,6 +61,7 @@ namespace Dollcov.Data
             foreach (var r in src.Paved) m.Paved.Add(Road(r));
             foreach (var r in src.Waters) m.Waters.Add(Road(r));
             foreach (var r in src.Ice) m.Ice.Add(Road(r));
+            foreach (var r in src.Keep) m.Keep.Add(Road(r));
             foreach (var k in src.Marks) { var q = R(k.X0, k.Z0, k.X1, k.Z1); m.Marks.Add(new PlanMark(k.Look, q.x0, q.z0, q.x1, q.z1)); }
             foreach (var r in src.NoTrees) m.NoTrees.Add(Road(r));
             foreach (var b in src.Buildings)
@@ -104,7 +105,7 @@ namespace Dollcov.Data
             if (Math.Abs(x) > lim || Math.Abs(z) > lim) return false;
             if (m.Indoors(x, z, r + 2.2f) || m.Hits(x, z, r + 1f)) return false;
             if (!onRoad && (m.Roads.Exists(q => q.Contains(x, z, r)) || m.Rails.Exists(q => q.Contains(x, z, r)))) return false;
-            if (m.Ice.Exists(q => q.Contains(x, z, r))) return false;
+            if (m.Ice.Exists(q => q.Contains(x, z, r)) || m.Keep.Exists(q => q.Contains(x, z, r))) return false;
             var p = new PlanPoint(x, z);
             bool Near(List<PlanPoint> l, float d) => l.Exists(q => q.To(p) < d + r);
             if (Near(m.EnemySpots, 1f) || Near(m.EliteSpots, 1f) || Near(m.CacheSpots, 2f) || Near(m.RescueSpots, 2f) || Near(m.Lamps, 1f)) return false;
@@ -121,6 +122,7 @@ namespace Dollcov.Data
             {
                 if (!Free(m, x, z, Math.Min(r, kind == PlanProp.Cliff ? 5.2f : 2.9f), onRoad)) return false;
                 float turn = yaw < 0f ? rng.Next(24) * 15f : yaw;
+                if (kind == PlanProp.BusStop && !m.Roads.Exists(q => q.Asphalt && q.Contains(x, z, 4f))) return false;
                 if (kind == PlanProp.Car)
                 {
                     // 차는 찻길이나 그 옆, 포장된 마당에만 선다. 길에서는 길과 나란히 (가끔 비뚤게)
@@ -166,6 +168,7 @@ namespace Dollcov.Data
         /// <summary>테니스장 바닥 줄과 그물 (남북으로 긴 24x11).</summary>
         internal static void Court(MapPlan m, float x, float z)
         {
+            m.Keep.Add(new PlanRoad(x - 6, z - 12.5f, x + 6, z + 12.5f));
             Mark(m, MarkLook.Green, x - 7.5f, z - 14, x + 7.5f, z + 14); Outline(m, MarkLook.White, x - 5.4f, z - 11.8f, x + 5.4f, z + 11.8f); Outline(m, MarkLook.White, x - 4.1f, z - 6.4f, x + 4.1f, z + 6.4f); Mark(m, MarkLook.White, x - 0.05f, z - 6.4f, x + 0.05f, z + 6.4f);
             m.Items.Add(new PlanItem(PlanProp.TennisNet, x, z, 0));
         }

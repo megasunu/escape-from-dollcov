@@ -340,19 +340,19 @@ const TOWN_SPOTS = [['manor_hall', '-2,20'], ['manor_safe', '1,28'], ['manor_gat
 const PORT_SPOTS = moved(0, -275, [['control', '-17,11'], ['lobby', '-13,2.5'], ['store1', '20,6'], ['store2', '-46,6'], ['cold', '49,8'], ['substation', '-60,33'], ['arcade', '25,60'], ['dorm', '-25,52'],
   ['quay', '-5,-46'], ['crane', '10,-40'], ['pier', '36,-60'], ['yard_s', '1,-26.5'], ['yard_n', '33,33'], ['guard', '-61,-18'], ['road', '4,-10'], ['north', '4,50']]);
 // 공업 항만 지구의 새 구역
-const INDUSTRY_SPOTS = [['yard', '-240,-180'], ['smelter', '-300,0'], ['tanks', '-190,60'], ['quarter', '-90,-25'], ['terminal', '170,-150'], ['shipyard', '285,-240'], ['coast', '-200,-318'], ['bank', '165,30'], ['bridge_road', '4,100'], ['pharma', '290,60'], ['north', '-60,240']];
+const INDUSTRY_SPOTS = [['yard', '-240,-180'], ['smelter', '-300,0'], ['tanks', '-190,60'], ['quarter', '-90,-25'], ['terminal', '170,-150'], ['shipyard', '285,-240'], ['coast', '-200,-318'], ['bank', '165,30'], ['bridge_road', '4,100'], ['pharma', '290,60'], ['north', '-60,240'], ['engine', '-246,-161'], ['lighthouse', '325,-299'], ['bunker', '-257,193']];
 // 폐쇄 주거 구역의 새 구역 (SuburbPlan.cs)
-const SUBURB_SPOTS = [['houses', '-180,122'], ['apts', '-125,285'], ['school', '120,305'], ['mart', '-270,-45'], ['market', '-130,-285'], ['hotel', '270,40'], ['church', '-270,285'], ['green', '165,-285']];
+const SUBURB_SPOTS = [['houses', '-180,122'], ['apts', '-125,285'], ['school', '120,305'], ['mart', '-270,-45'], ['market', '-130,-285'], ['hotel', '270,40'], ['church', '-270,285'], ['green', '165,-285'], ['windmill', '130,-276'], ['merry', '150,-73']];
 // 산속 리조트 (ResortPlan.cs)
 const RESORT_SPOTS = [['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
-  ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labyard', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305']];
+  ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labyard', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305'], ['wheel', '262,-172'], ['slide', '0,-209'], ['tennis', '105,-160']];
 // 도심지 (DowntownPlan.cs)
 const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
-  ['museum', '88,3'], ['reservoir', '0,51'], ['north_field', '-20,195'], ['garden', '89,243'], ['north_wood', '-60,250'], ['west_ave', '-144,60'], ['east_ave', '144,-140'], ['bank', '162,-150'], ['nat_museum', '-209,3'], ['station', '-300,-305'], ['south_hotel', '75,-285']];
+  ['museum', '88,3'], ['reservoir', '0,51'], ['north_field', '-20,195'], ['garden', '89,243'], ['north_wood', '-60,250'], ['west_ave', '-144,60'], ['east_ave', '144,-140'], ['bank', '162,-150'], ['nat_museum', '-209,3'], ['station', '-300,-305'], ['south_hotel', '75,-285'], ['wheel', '-80,-214'], ['obelisk', '62,4'], ['field', '-18,196']];
 // 안개 숲 연구소 (woods): 좌표는 WoodsPlan.cs 와 같다.
 const AIRFIELD_SPOTS = [['apron', '-20,-14'], ['terminal', '0,-84'], ['terminal_front', '0,-106'], ['tower', '-122,-30'], ['runway', '0,76'], ['runway_end', '-295,76'], ['hangar', '-112,120'], ['crash', '-230,-36'], ['cargo', '250,-56'],
   ['barracks', '-290,207'], ['armory', '-222,200'], ['command', '-105,205'], ['heli', '-112,296'], ['radar', '-285,310'], ['glacier', '105,200'], ['observatory', '262,190'], ['town', '-90,-170'], ['school', '-105,-212'],
-  ['miners', '-283,-160'], ['mine', '-270,-300'], ['lake', '-50,-296'], ['lodge', '190,-282'], ['wild', '-100,330']];
+  ['miners', '-283,-160'], ['mine', '-270,-300'], ['lake', '-50,-296'], ['lodge', '190,-282'], ['wild', '-100,330'], ['lift', '262,-322']];
 const WOODS_SPOTS = [['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
 const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],

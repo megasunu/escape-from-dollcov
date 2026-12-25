@@ -187,6 +187,7 @@ namespace Dollcov.Data
             Rooms(m, "감시 관제실", PlanLook.Stone, -250, 305, 0, "OLSV", "SOKB", rich: 1.3f);
             Put(m, PlanProp.RadarDish, 0, -290, 300, -290, 320); Put(m, PlanProp.RadarDish, 90, -212, 315); Put(m, PlanProp.RadioTower, 0, -270, 330);
             m.Roads.Add(new PlanRoad(-130, 290, -104, 316, false)); Put(m, PlanProp.Helicopter, 40, -117, 303);
+            m.Keep.Add(new PlanRoad(-129, 291, -105, 315));
             Outline(m, MarkLook.Yellow, -128.5f, 291.5f, -105.5f, 314.5f, 0.3f); Mark(m, MarkLook.White, -121.5f, 298, -120.5f, 308); Mark(m, MarkLook.White, -113.5f, 298, -112.5f, 308); Mark(m, MarkLook.White, -120.5f, 302.5f, -113.5f, 303.5f); Name(m, "헬기장", -117, 303);
             Crate(m, ContainerKind.Weapons, -108, 312, 0, 0.8f, 1.2f); Put(m, PlanProp.Generator, 0, -126, 313); m.EnemySpots.Add(new PlanPoint(-110, 296));
             Rooms(m, "지하 방공호 입구", PlanLook.Stone, -30, 305, 0, "SOLBS", "KVSBC", rich: 1.3f);

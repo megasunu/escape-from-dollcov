@@ -360,6 +360,8 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Rails = new List<PlanRoad>();
         /// <summary>콘크리트로 포장한 넓은 땅 (길과 달리 물건을 놓을 수 있다).</summary>
         public readonly List<PlanRoad> Paved = new List<PlanRoad>();
+        /// <summary>경기장·착륙장처럼 뿌리는 물건과 작은 장소를 들이지 않는 자리.</summary>
+        public readonly List<PlanRoad> Keep = new List<PlanRoad>();
         /// <summary>바닥에 칠한 줄과 깔개.</summary>
         public readonly List<PlanMark> Marks = new List<PlanMark>();
         /// <summary>꽁꽁 언 호수. 걸어 다닐 수 있고 엄폐물이 없다.</summary>
@@ -534,7 +536,7 @@ namespace Dollcov.Core.Progress
                     var p = new PlanPoint(g.X0 + (float)rng.NextDouble() * (g.X1 - g.X0), g.Z0 + (float)rng.NextDouble() * (g.Z1 - g.Z0));
                     if (Indoors(p.X, p.Z, 3f) || Hits(p.X, p.Z, 1.5f)) continue;
                     if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f)) || Rails.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
-                    if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f)) || Ice.Exists(r => r.Contains(p.X, p.Z, 1f))) continue;
+                    if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f)) || Keep.Exists(r => r.Contains(p.X, p.Z, 0.5f)) || Ice.Exists(r => r.Contains(p.X, p.Z, 1f))) continue;
                     if (near.TryGetValue(KeyOf((int)Math.Floor(p.X / T), (int)Math.Floor(p.Z / T)), out var close) && close.Exists(k => k.p.To(p) < k.r)) continue;
                     trees.Add(p);
                     Mark(p, 3.2f);

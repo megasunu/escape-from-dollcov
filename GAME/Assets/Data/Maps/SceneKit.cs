@@ -265,7 +265,7 @@ namespace Dollcov.Data
             float lim = m.Half - 6f;
             if (x0 < -lim || z0 < -lim || x1 > lim || z1 > lim) return false;
             bool Over(PlanRoad r, float pad) => r.X0 - pad < x1 && r.X1 + pad > x0 && r.Z0 - pad < z1 && r.Z1 + pad > z0;
-            if (m.Roads.Exists(r => Over(r, 2.2f)) || m.Rails.Exists(r => Over(r, 1f)) || m.Waters.Exists(r => Over(r, 2f)) || m.Ice.Exists(r => Over(r, 2f))) return false;
+            if (m.Roads.Exists(r => Over(r, 2.2f)) || m.Rails.Exists(r => Over(r, 1f)) || m.Waters.Exists(r => Over(r, 2f)) || m.Ice.Exists(r => Over(r, 2f)) || m.Keep.Exists(r => Over(r, 0.5f))) return false;
             if (m.Buildings.Exists(b => b.X0 - 2.6f < x1 && b.X1 + 2.6f > x0 && b.Z0 - 2.6f < z1 && b.Z1 + 2.6f > z0)) return false;
             bool In(PlanPoint p, float r) => p.X > x0 - r && p.X < x1 + r && p.Z > z0 - r && p.Z < z1 + r;
             if (m.EliteSpots.Exists(p => In(p, 1f)) || m.EnemySpots.Exists(p => In(p, 0.6f)) || m.CacheSpots.Exists(p => In(p, 2f)) || m.RescueSpots.Exists(p => In(p, 2f)) || m.Lamps.Exists(p => In(p, 0.8f))) return false;
