@@ -88,9 +88,9 @@ namespace Dollcov.Game
             m_Mat.SetTexture("_MeadowMask", Mask);
             m_Mat.SetVector("_MeadowArea", new Vector4(1f / Area, 0, 0, 0));
             Color Solid(Color c) { c.a = 1f; return c; }
-            m_Mat.SetColor("_Root", Solid(Grass * 0.72f));
-            m_Mat.SetColor("_Tip", Solid(Grass * 1.28f));
-            m_Mat.SetColor("_Dry", Solid(Color.Lerp(Grass * 1.35f, new Color(0.66f, 0.6f, 0.38f), 0.6f)));
+            m_Mat.SetColor("_Root", Solid(Grass * 0.66f));
+            m_Mat.SetColor("_Tip", Solid(Grass * 1.5f));
+            m_Mat.SetColor("_Dry", Solid(Color.Lerp(Grass * 1.5f, new Color(0.7f, 0.64f, 0.4f), 0.65f)));
             var rng = new System.Random(41);
             float R() => (float)rng.NextDouble();
             for (int g = 0; g < Groups; g++)

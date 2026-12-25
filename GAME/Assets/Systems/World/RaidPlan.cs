@@ -191,7 +191,7 @@ namespace Dollcov.Game
         {
             m_Kit.Shadow = false;
             m_Kit.At(p);
-            m_Kit.Box(p, new Vector3(D(0.8f, 2.8f), 0.006f, D(0.04f, 0.1f)), Quaternion.Euler(0, D(-14, 14), 0), Vary(new Color(0.3f, 0.45f, 0.49f), 0.15f), Surf.Plaster, 0f);
+            m_Kit.Box(p, new Vector3(D(0.8f, 2.8f), 0.006f, D(0.04f, 0.1f)), Quaternion.Euler(0, D(-14, 14), 0), Vary(Map.Layout == MapLayout.Marsh ? new Color(0.23f, 0.28f, 0.2f) : new Color(0.21f, 0.35f, 0.4f), 0.15f), Surf.Plaster, 0f);
             m_Kit.Shadow = true;
         }
 

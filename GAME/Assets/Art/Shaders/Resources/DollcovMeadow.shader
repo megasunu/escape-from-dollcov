@@ -29,7 +29,7 @@ Shader "Dollcov/Meadow"
             float edge = saturate((1.0 - max(e.x, e.y)) * 6.0);
             float r = v.uv.w;
             keep = step(0.6, m.r) * step(r, lerp(0.3, 1.0, lush)) * step(0.02, edge);
-            float h = lerp(0.13, 0.46, lush) * (0.65 + 0.7 * frac(r * 17.3)) * edge;
+            float h = lerp(0.17, 0.7, lush) * (0.65 + 0.7 * frac(r * 17.3)) * edge;
             float2 dir = float2(cos(v.uv.z), sin(v.uv.z));
             float2 lean = dir * h * (0.35 + 0.4 * frac(r * 7.7));
             // 바람: 넓은 결로 함께 눕는다
@@ -41,7 +41,7 @@ Shader "Dollcov/Meadow"
             float press = saturate(1.0 - d / 0.75);
             lean += away / max(d, 0.05) * press * h * 0.9;
             h *= 1.0 - press * 0.65;
-            float2 side = float2(-dir.y, dir.x) * v.uv.x * lerp(0.022, 0.034, lush);
+            float2 side = float2(-dir.y, dir.x) * v.uv.x * lerp(0.032, 0.058, lush);
             float t = v.uv.y;
             float2 xz = at + dir * 0.05 * frac(r * 31.1) + side + lean * t;
             fixed3 tip = lerp(_Tip.rgb, _Dry.rgb, smoothstep(0.55, 1.0, frac(r * 5.3)) * 0.7);
