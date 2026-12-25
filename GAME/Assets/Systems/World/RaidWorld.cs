@@ -1249,13 +1249,36 @@ namespace Dollcov.Game
                 settings.voxelSize = 0.22f;
             }
             yield return 0.1f;
-            // 뒤에서 나눠 짓게 하고, 끝날 때까지 화면을 이어 그린다
             var data = new NavMeshData(settings.agentTypeID);
             m_Nav = NavMesh.AddNavMeshData(data);
-            var job = NavMeshBuilder.UpdateNavMeshDataAsync(data, settings, sources, bounds);
-            Waiting = true;
-            while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
-            Waiting = false;
+            if (Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount > 0)
+            {
+                // 뒤에서 짓게 하고, 끝날 때까지 화면을 이어 그린다
+                var job = NavMeshBuilder.UpdateNavMeshDataAsync(data, settings, sources, bounds);
+                Waiting = true;
+                while (!job.isDone) yield return Mathf.Lerp(0.15f, 1f, job.progress);
+                Waiting = false;
+                yield break;
+            }
+            // 브라우저판은 뒤에서 도는 일꾼이 없어 한꺼번에 지으면 그동안 화면이 멈춘다.
+            // 범위를 타일 한 줄씩 넓혀 가며 지으면 새로 들어온 타일만 짓는다
+            float voxel = settings.overrideVoxelSize ? settings.voxelSize : settings.agentRadius / 3f;
+            int tile = settings.overrideTileSize ? settings.tileSize : 256;
+            float row = tile * voxel, from = bounds.min.z, to = bounds.max.z;
+            var rows = new System.Text.StringBuilder();
+            var watch = new System.Diagnostics.Stopwatch();
+            for (float edge = Mathf.Floor(from / row) * row + row; ; edge += row)
+            {
+                float end = Mathf.Min(edge, to);
+                var part = bounds;
+                part.SetMinMax(bounds.min, new Vector3(bounds.max.x, bounds.max.y, end));
+                watch.Restart();
+                NavMeshBuilder.UpdateNavMeshData(data, settings, sources, part);
+                rows.Append(watch.ElapsedMilliseconds).Append(' ');
+                yield return Mathf.Lerp(0.15f, 1f, Mathf.InverseLerp(from, to, end));
+                if (end >= to) break;
+            }
+            m_StepLog.Append("(줄마다 ").Append(rows).Append(") ");
         }
 
         void SpawnAirdrop()

@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, industry·factory·hospital·port·residential·woods·resort·downtown: 지도별 장소, day: 시각별 하늘과 불빛, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, load: 출격할 때 멈추는 시간, industry·factory·hospital·port·residential·woods·resort·downtown: 지도별 장소, day: 시각별 하늘과 불빛, perfh: 은신처 항목별 비용, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -310,6 +310,13 @@ for (const [c, n] of (process.env.PERF_MAPS ? PERF_CARDS.filter(([c]) => process
   PERF_STEPS.push(['gfx', 1], ['kdown', 'w'], ['fps', n + ' 보통 걷기', 6000], ['kup', 'w'], ['reload']);
 }
 
+// 출격 멈춤 (load): LOAD_MAP 번호(기본 0)의 지도로 출격하며 화면이 멈춘 시간을 잰다. 준비 화면도 한 장 찍는다 (load_screen).
+// 0번은 처음부터 열려 있어 바로 재고, 나머지는 경험치를 올려 다시 불러온 뒤 잰다.
+const LOAD_MAP = Number(process.env.LOAD_MAP || 0);
+const LOAD_STEPS = [...(LOAD_MAP ? [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 12000], ['xp'], ['reload']] : []),
+  ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 3000], ['gap0'], ['click', MAP_X[LOAD_MAP], 731], ...(LOAD_MAP ? [['wait', 1500], ['click', 694, 658]] : []),
+  ['wait', 1500], ['shot', 'load_screen'], ['wait', 14000], ['gap1'], ['shot', 'load_done']];
+
 // 모든 지도를 여는 준비: 한 번 출격해 저장 파일을 만든 뒤 경험치를 올리고 다시 불러온다.
 const PREP = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', MAP_X[0], 731], ['wait', 4000], ['xp'], ['reload']];
 // 구역 조각의 좌표(HospitalPlan.cs 등)를 큰 지도 좌표로 옮긴다.
@@ -450,7 +457,7 @@ PERF_CARDS.forEach(([c], i) => {
     await route.fulfill({ response: res, body });
   });
   const logs = [];
-  page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
+  page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 900)); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765/index.html');
   for (let i = 0; i < 30; i++) {
@@ -459,9 +466,11 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
+    if (st[0] === 'gap0') { await page.evaluate(() => { let l = performance.now(); window.__g = []; const f = () => { const n = performance.now(); window.__g.push(Math.round(n - l)); l = n; requestAnimationFrame(f); }; requestAnimationFrame(f); }); continue; }
+    if (st[0] === 'gap1') { console.log('가장 긴 멈춤(ms): ' + await page.evaluate(() => window.__g.slice().sort((a, b) => b - a).slice(0, 8).join(', '))); continue; }
     if (st[0] === 'shot') await page.screenshot({ path: out + st[1] + '.png', clip: b });
     else if (st[0] === 'testtone') await page.evaluate(() => {   // 엿보기 확인용: 짧은 잡음을 직접 틀어 본다
       const S = window.__snd; if (!S || !S.ctx) return;
