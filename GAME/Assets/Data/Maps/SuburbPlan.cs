@@ -23,6 +23,14 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(34, -350, 40, 350));
             foreach (float x in new[] { -204f, 198f }) m.Roads.Add(new PlanRoad(x, -350, x + 6, 350));
             foreach (float z in new[] { 118f, -124f, 220f, -226f }) m.Roads.Add(new PlanRoad(-350, z, 350, z + 6));
+            // 블록 안쪽의 좁은 길: 건물과 건물을 잇는다
+            foreach (var r in new[]
+            {
+                (-127f, 226f, -123.5f, 350f), (-198f, 284f, -42f, 287.5f), (255f, 226f, 258.5f, 350f), (204f, 282f, 350f, 285.5f), (118f, 226f, 121.5f, 264f), (-272f, 226f, -268.5f, 267f),
+                (-300f, 4f, -296.5f, 118f), (-296.5f, 62f, -204f, 65.5f), (-198f, 53f, -42f, 56.5f), (-100f, 4f, -96.5f, 53f), (86f, 4f, 89.5f, 118f), (204f, 55f, 350f, 58.5f),
+                (-350f, -72f, -204f, -68.5f), (-198f, -62f, -42f, -58.5f), (40f, -78f, 198f, -74.5f), (204f, -74f, 350f, -70.5f),
+                (-178f, -350f, -174.5f, -226f), (-198f, -250f, -42f, -246.5f), (40f, -256f, 198f, -252.5f), (204f, -262f, 350f, -258.5f),
+            }) m.Roads.Add(new PlanRoad(r.Item1, r.Item2, r.Item3, r.Item4, false));
             Stamp(m, ResidentialPlan.District(), 0, 0, 0, false);
 
             Exit(m, "west", "서쪽 산책로", -338, 0);
