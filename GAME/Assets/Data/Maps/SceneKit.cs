@@ -372,6 +372,7 @@ namespace Dollcov.Data
         });
         internal static readonly Scene YardCinema = new Scene("마당 영화관", 16, 14, m =>
         {
+            m.NoTrees.Add(new PlanRoad(-7, -6, 7, 6));
             Put(m, K.BrokenWall, 0, 0, 5.8f); Put(m, K.Television, 0, 0, 4.6f); Put(m, K.Generator, 0, 5.4f, 4.6f); Put(m, K.CableReel, 0, 3, 4.8f);
             Put(m, K.Sofa, 180, -2.6f, 0.4f, 2.6f, 0.4f); Put(m, K.Bench, 180, -4.4f, -2.2f, 0, -2.4f, 4.4f, -2.2f); Put(m, K.Mannequin, 0, -5.8f, 1.4f, 5.6f, 0.6f, 1.6f, -3.6f); Put(m, K.StoneLantern, 0, -6.8f, 4, 6.8f, -4.6f); Put(m, K.Stall, 180, -4.4f, -5.2f);
             Loot(m, ContainerKind.Junk, -4.6f, 4.4f, 0.6f); Foe(m, 0, 2.4f, 4, -4.2f);
@@ -427,6 +428,7 @@ namespace Dollcov.Data
         });
         internal static readonly Scene SnowFort = new Scene("눈싸움 요새", 20, 14, m =>
         {
+            m.NoTrees.Add(new PlanRoad(-9, -6, 9, 6));   // 두 진지 사이가 서로 보여야 한다
             foreach (float s in new[] { -1f, 1f }) { Put(m, K.SnowPile, 90, s * 6, -2.8f, s * 6, 0, s * 6, 2.8f); Put(m, K.SnowPile, 0, s * 8.3f, 4.5f, s * 8.3f, -4.5f); Put(m, K.Snowman, s < 0f ? 90 : 270, s * 8, 1.4f); Put(m, K.Flagpole, 0, s * 8.6f, -1.6f); }
             Put(m, K.SnowPile, 20, -1.6f, 2.4f); Put(m, K.SnowPile, 340, 1.8f, -2.6f); Put(m, K.Boxes, 0, 0.6f, 5.4f);
             Loot(m, ContainerKind.Weapons, -7.6f, -2.2f, 0.6f); Loot(m, ContainerKind.Junk, 7.6f, 2.8f, 0.6f); Foe(m, -3.4f, 0, 3.6f, 0.6f);
