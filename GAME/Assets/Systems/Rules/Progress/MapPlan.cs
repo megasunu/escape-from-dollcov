@@ -45,7 +45,12 @@ namespace Dollcov.Core.Progress
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
-    public enum MarkLook { White, Yellow, Carpet, Tile, Dark, Green }
+    public enum MarkLook
+    {
+        White, Yellow, Carpet, Tile, Dark, Green,
+        /// <summary>바짝 깎은 잔디와 모래 웅덩이: 네모 안에 둥글게 그린다.</summary>
+        Turf, Sand
+    }
 
     /// <summary>바닥 표시 한 칸. 보기만 하는 것이라 아무것도 막지 않는다.</summary>
     public readonly struct PlanMark

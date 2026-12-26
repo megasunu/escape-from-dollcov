@@ -62,6 +62,18 @@ namespace Dollcov.Game
             float w = k.X1 - k.X0, d = k.Z1 - k.Z0;
             var mid = new Vector3((k.X0 + k.X1) * 0.5f, 0, (k.Z0 + k.Z1) * 0.5f);
             bool inside = Map.Plan.Indoors(mid.x, mid.z, 0f);
+            if (k.Look == MarkLook.Turf || k.Look == MarkLook.Sand)
+            {
+                bool turf = k.Look == MarkLook.Turf;
+                var fill = turf ? Color.Lerp(m_Look.Grass, new Color(0.46f, 0.66f, 0.3f), 0.6f) : new Color(0.78f, 0.7f, 0.5f);
+                int form = Mathf.Abs(Mathf.RoundToInt(mid.x * 3f) + Mathf.RoundToInt(mid.z * 7f));
+                m_Worn.Add(new Vector3(mid.x, Mathf.Min(w, d) * 0.5f, mid.z)); // 긴 풀이 덮지 않게
+                m_Kit.At(mid);
+                // 둘레 한 겹(깎다 만 잔디·젖은 모래)과 안쪽
+                m_Kit.Patch(mid + Vector3.up * 0.036f, w * 0.5f, d * 0.5f, 0, 26, turf ? 0.06f : 0.16f, Color.Lerp(fill, turf ? m_Look.Grass : m_Look.Dirt, 0.5f), turf ? Surf.Grass : Surf.Dirt, 0.7f, form);
+                m_Kit.Patch(mid + Vector3.up * 0.042f, w * 0.44f, d * 0.43f, 0, 26, turf ? 0.05f : 0.14f, fill, turf ? Surf.Grass : Surf.Dirt, 0.6f, form + 1);
+                return;
+            }
             Color col; var surf = Surf.Plaster; float lift = 0.004f, tex = 0.6f;
             switch (k.Look)
             {

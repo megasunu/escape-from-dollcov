@@ -139,10 +139,10 @@ namespace Dollcov.Data
             m.Keep.Add(new PlanRoad(166, -177, 289, -77));
             foreach (var (x, z) in new[] { (180f, -165f), (184f, -92f), (276f, -90f), (268f, -138f) })
             {
-                Mark(m, MarkLook.Green, x - 5, z - 4, x + 5, z + 4); Put(m, PlanProp.Flagpole, 0, x + 1.5f, z + 1);
+                Mark(m, MarkLook.Turf, x - 6, z - 5, x + 6, z + 5); Put(m, PlanProp.Flagpole, 0, x + 1.5f, z + 1);
                 m.EnemySpots.Add(new PlanPoint(x - 2, z - 2));
             }
-            foreach (var (x, z) in new[] { (192f, -158f), (197f, -100f), (262f, -98f), (280f, -127f), (205f, -122f) }) m.Roads.Add(new PlanRoad(x - 4, z - 2.5f, x + 4, z + 2.5f, false, true));
+            foreach (var (x, z) in new[] { (193f, -157f), (197f, -100f), (262f, -98f), (280f, -127f), (205f, -122f) }) Mark(m, MarkLook.Sand, x - 4.2f, z - 2.8f, x + 4.2f, z + 2.8f);
             foreach (float x in new[] { 174f, 285f }) Put(m, PlanProp.Bench, 90, x, -130, x, -112);
             Put(m, PlanProp.LuggageCart, 25, 196, -140, 258, -110); Put(m, PlanProp.Rock, 0, 212, -92, 252, -84); Put(m, PlanProp.Hedge, 0, 190, -130, 232, -100, 255, -120); Put(m, PlanProp.LogPile, 0, 225, -88);
             m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
