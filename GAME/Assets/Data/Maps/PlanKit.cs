@@ -304,6 +304,16 @@ namespace Dollcov.Data
             }
         }
 
+        /// <summary>길잡이가 되는 장소의 이름을 지도를 전체로 펼쳤을 때도 보이게 한다. 오솔길을 낸 뒤에 부른다 (큰 이름은 오솔길의 목적지에서 빠지므로).</summary>
+        internal static void Landmarks(MapPlan m, params string[] names)
+        {
+            for (int i = 0; i < m.Labels.Count; i++)
+            {
+                var l = m.Labels[i];
+                if (!l.Major && Array.IndexOf(names, l.Text) >= 0) m.Labels[i] = new PlanLabel(l.Text, l.At.X, l.At.Z, true);
+            }
+        }
+
         internal static void Trail(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
     }
 }

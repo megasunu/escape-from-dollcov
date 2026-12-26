@@ -298,7 +298,7 @@ namespace Dollcov.Data
         internal static void WeatherPost(MapPlan m, float x, float z)
         {
             m.Roads.Add(new PlanRoad(x - 15, z - 11, x + 15, z + 1, false)); m.NoTrees.Add(new PlanRoad(x - 17, z - 12, x + 17, z + 3));
-            Rooms(m, "기상 관측소", PlanLook.Metal, x, z + 9.6f, 0, "OLM", "SCK", depth: 5.6f, rich: 1.2f);
+            Rooms(m, "기상대", PlanLook.Metal, x, z + 10.6f, 0, "OLM", "SCK", rich: 1.2f);
             Put(m, PlanProp.RadarDish, 0, x - 11, z - 5); Put(m, PlanProp.RadioTower, 0, x + 11.6f, z - 7); Put(m, PlanProp.RadarDish, 120, x + 1, z - 7); Put(m, PlanProp.Beehive, 0, x - 4.6f, z - 4, x - 4.6f, z - 8); Put(m, PlanProp.Flagpole, 0, x + 6, z - 3);
             Put(m, PlanProp.Generator, 0, x + 12.4f, z - 0.6f); Put(m, PlanProp.PowerBox, 0, x + 6, z - 9); Put(m, PlanProp.Snowmobile, 30, x - 14, z + 5, x - 17, z + 6.6f); Put(m, PlanProp.SnowPile, 0, x + 14, z + 4.6f); Put(m, PlanProp.Boxes, 0, x - 12.4f, z + 0.4f);
             foreach (float dx in new[] { -13.5f, -9.4f, -5.3f, 5.3f, 9.4f, 13.5f }) Put(m, PlanProp.WireFence, 0, x + dx, z - 11.8f);

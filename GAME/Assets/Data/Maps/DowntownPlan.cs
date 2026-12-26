@@ -103,6 +103,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 140, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            Landmarks(m, "시립 미술관", "관람차", "북쪽 운동장");
             return m;
         }
 

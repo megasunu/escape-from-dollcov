@@ -1127,14 +1127,20 @@ namespace Dollcov.Game
                     m.S(-4.7f, 1.2f, 0, 3.7f, 2.9f, 3.9f, hair, Surf.Plaster, 0.04f, false, 5);
                     for (int k = 0; k < 7; k++) { float a = (90f + 30f * (k - 3) + 90f) * Mathf.Deg2Rad; m.S(-4.8f + Mathf.Cos(a) * 1.25f, 0.2f, Mathf.Sin(a) * 1.6f, 1.5f, 0.5f, 1.1f, hair * (0.86f + k % 3 * 0.08f), Surf.Plaster, 0.12f, false, k + 9); }
                     m.S(-4.5f, 1.65f, 0, 3.1f, 3.1f, 3.1f, skin);
+                    // 얼굴은 하늘을 본다: 정수리가 -x, 턱이 +x. 얼굴 겉면의 높이는 공의 식으로 구한다
+                    float Face(float x, float z) => 1.65f + Mathf.Sqrt(Mathf.Max(0f, 1.55f * 1.55f - (x + 4.5f) * (x + 4.5f) - z * z));
+                    m.S(-5.35f, 2.2f, 0, 1.9f, 1.9f, 3f, hair, Surf.Plaster, 0.03f, false, 6);
+                    for (int k = 0; k < 5; k++) m.S(-4.92f + k % 2 * 0.08f, 2.86f - Mathf.Abs(k - 2) * 0.2f, -1f + k * 0.5f, 0.62f, 0.36f, 0.56f, hair * (k % 2 == 0 ? 1.08f : 0.95f), Surf.Plaster, 0.04f, false, k + 30);
                     foreach (float s in new[] { -1f, 1f })
                     {
-                        m.S(-4.45f, 3.02f, s * 0.62f, 0.62f, 0.2f, 0.5f, s < 0 ? dark : Rgb(0.26f, 0.36f, 0.5f)); if (s > 0) m.S(-4.58f, 3.13f, 0.7f, 0.16f, 0.06f, 0.14f, lace);
-                        m.S(-3.95f, 2.86f, s * 0.95f, 0.5f, 0.2f, 0.42f, Rgb(0.86f, 0.6f, 0.56f)); m.B(-4.95f, 2.98f, s * 0.62f, 0.07f, 0.1f, 0.6f, hair * 0.7f, Surf.Plaster, s * 14f);
+                        // 한쪽 눈은 빠져 검은 구멍만 남았다
+                        m.S(-4.3f, Face(-4.3f, 0.58f) - 0.02f, s * 0.58f, 0.74f, 0.16f, 0.52f, dark);
+                        if (s > 0) { m.S(-4.24f, Face(-4.24f, 0.58f) + 0.02f, 0.58f, 0.56f, 0.14f, 0.4f, Rgb(0.26f, 0.42f, 0.6f)); m.S(-4.4f, Face(-4.4f, 0.5f) + 0.08f, 0.5f, 0.18f, 0.06f, 0.14f, lace); }
+                        m.S(-3.72f, Face(-3.72f, 0.82f) - 0.06f, s * 0.82f, 0.36f, 0.14f, 0.44f, Rgb(0.88f, 0.64f, 0.6f));
                     }
-                    m.S(-3.72f, 3.0f, 0, 0.16f, 0.12f, 0.4f, Rgb(0.7f, 0.32f, 0.32f));
-                    // 왼쪽 이마에서 눈까지 갈라진 금
-                    for (int k = 0; k < 5; k++) m.B(-5.35f + k * 0.22f, 2.82f + k * 0.075f, -0.5f - k % 2 * 0.14f, 0.3f, 0.05f, 0.045f, dark, Surf.Plaster, 0, k % 2 == 0 ? 34 : -30, 18 - k * 3);
+                    m.S(-3.5f, Face(-3.5f, 0) - 0.03f, 0, 0.12f, 0.1f, 0.34f, Rgb(0.66f, 0.3f, 0.3f));
+                    // 빠진 눈에서 뺨을 지나 턱까지 갈라진 금
+                    for (int k = 0; k < 5; k++) { float cx = -3.95f + k * 0.2f, cz = -0.86f - k % 2 * 0.13f - k * 0.03f; m.B(cx, Face(cx, cz) + 0.005f, cz, 0.27f, 0.03f, 0.05f, dark, Surf.Plaster, 0, k % 2 == 0 ? 32 : -28, -14 - k * 9); }
                     m.S(-5.9f, 1.9f, 1f, 0.9f, 0.9f, 1.3f, dress * 1.2f); m.S(-5.9f, 1.9f, -1f, 0.9f, 0.9f, 1.3f, dress * 1.2f);
                     // 몸통과 치마, 레이스
                     m.C(-2.2f, 1.25f, 0, 2.2f, 1.1f, 0.62f, dress, Surf.Plaster, 0, 90, 14); m.C(0.7f, 1.35f, 0, 3.8f, 2.2f, 1.05f, dress * 0.95f, Surf.Plaster, 0, 90, 16); m.C(2.62f, 1.35f, 0, 0.3f, 2.3f, 2.24f, lace, Surf.Plaster, 0, 90, 16);

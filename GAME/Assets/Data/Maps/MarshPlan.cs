@@ -88,6 +88,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 40, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            Landmarks(m, "좌초한 화물선", "물논");
             return m;
         }
 

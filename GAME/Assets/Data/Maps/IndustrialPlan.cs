@@ -96,6 +96,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -280, 340, 340);
             ScatterEnemies(m, rng, 110, -335, -315, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            Landmarks(m, "배 고치는 마당", "정수장", "골재장");
             return m;
         }
 
