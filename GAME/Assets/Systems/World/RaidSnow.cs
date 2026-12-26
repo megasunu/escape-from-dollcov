@@ -40,10 +40,10 @@ namespace Dollcov.Game
             foreach (var q in plan.Paved) Paint(q.X0, q.Z0, q.X1, q.Z1, cleared);
             // 흙길은 물이 스며들어, 비가 와도 웅덩이가 작고 옅게 고인다 (초록 값이 낮으면 포장이 아닌 바닥)
             foreach (var q in plan.Roads) Paint(q.X0, q.Z0, q.X1, q.Z1, rain && q.Dirt ? new Color32(cleared.r, 51, cleared.b, 255) : cleared);
-            // 눈 위의 발자국 길: 밟혀 다져져 바닥이 드문드문 비친다
+            // 눈 위의 발자국 길: 새 눈을 걷고, 다져진 눈은 RaidWear 의 SnowPath 가 그린다
             if (Snowy)
                 foreach (var l in plan.Paths)
-                    foreach (var p in l) Paint(p.X - 0.55f, p.Z - 0.55f, p.X + 0.55f, p.Z + 0.55f, new Color32(4, 150, 0, 255));
+                    foreach (var p in l) Paint(p.X - 0.55f, p.Z - 0.55f, p.X + 0.55f, p.Z + 0.55f, new Color32(4, 40, 0, 255));
             foreach (var q in plan.Ice) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 200, 0, 255));
             foreach (var q in plan.Waters) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 0, 0, 255));
             // 실내에는 쌓이지 않고 지붕 위에만 쌓인다

@@ -144,6 +144,14 @@ namespace Dollcov.Game
             // 넓은 마루는 널을 몇 줄로 나눠 깐다. 겹치는 자리가 깜빡이지 않게 방향마다 높이를 조금 달리한다
             int n = Mathf.CeilToInt(len / 0.42f), lanes = Mathf.Max(1, Mathf.RoundToInt(wide / 4f));
             float lift = b.WalkX ? 0.068f : 0.076f, lane = wide / lanes;
+            // 널 틈으로 풀밭이 아니라 어두운 밑이 보이게 받친다
+            int under = Mathf.Max(1, Mathf.CeilToInt(len / 12f));
+            for (int i = 0; i < under; i++)
+            {
+                var u = c + On(b.WalkX, -len * 0.5f + (i + 0.5f) * len / under, 0, b.WalkX ? 0.041f : 0.043f);
+                m_Kit.At(u);
+                m_Kit.Box(u, Dims(b.WalkX, len / under, wide, 0.01f), Quaternion.identity, wood * 0.32f, Surf.Wood, 0.4f);
+            }
             for (int k = 0; k < lanes; k++)
                 for (int i = 0; i < n; i++)
                 {
@@ -487,7 +495,8 @@ namespace Dollcov.Game
         // ── 물가 ──
 
         /// <summary>휴양지의 포장된 바닥 위 물은 맑은 수영장·온천이다.</summary>
-        bool IsPool(MapPlan plan, float x, float z) => Map.Layout == MapLayout.Resort && plan.Roads.Exists(q => q.Contains(x, z, 0f));
+        bool IsPool(MapPlan plan, float x, float z) => (Map.Layout == MapLayout.Resort && plan.Roads.Exists(q => q.Contains(x, z, 0f)))
+            || (Map.Layout == MapLayout.Residential && plan.Paved.Exists(q => q.Contains(x, z, 0f)));
 
         /// <summary>턱을 두르지 않는 자연스러운 못·호수인지: 바다·수영장·포장된 땅의 분수대가 아닌 물.</summary>
         bool IsNatural(MapPlan plan, PlanRoad w)
@@ -510,7 +519,8 @@ namespace Dollcov.Game
                 float side = e % 2 == 0 ? -1f : 1f;
                 float line = e == 0 ? w.Z0 : e == 1 ? w.Z1 : e == 2 ? w.X0 : w.X1;
                 float from = alongX ? w.X0 : w.Z0, to = alongX ? w.X1 : w.Z1;
-                for (float s = from; s < to; s += Rd(0.8f, 1.7f))
+                // 딱 모서리에서 시작하면 그 점이 어느 쪽 물에도 들지 않아, 맞닿은 변까지 진흙이 깔린다
+                for (float s = from + 0.08f; s < to; s += Rd(0.8f, 1.7f))
                 {
                     var outside = On(alongX, s, line + side * 0.6f, 0);
                     if (plan.InWater(outside.x, outside.z, 0f)) continue;     // 물끼리 맞닿은 변

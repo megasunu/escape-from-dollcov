@@ -40,9 +40,15 @@ namespace Dollcov.Game
 
         void DressWear(MapPlan plan)
         {
-            if (Snowy) return; // 눈에 덮여 보이지 않는다
             var keep = m_Road;
             m_Road = new System.Random(plan.LookSeed + 29);
+            if (Snowy)
+            {
+                // 흙과 돌바닥은 눈에 덮여 보이지 않고, 다져진 발자국 길만 남는다
+                foreach (var l in plan.Paths) SnowPath(plan, l);
+                m_Road = keep;
+                return;
+            }
             foreach (var i in plan.Items)
             {
                 float r = WornRadius(i.Kind);
@@ -121,6 +127,25 @@ namespace Dollcov.Game
                     float g = Rd(0.08f, 0.2f);
                     m_Kit.Blob(p + side * Rd(-0.6f, 0.6f) + Vector3.up * 0.04f, new Vector3(g * 1.3f, g * 0.6f, g), Quaternion.Euler(0, Rd(0, 360), 0), new Color(0.5f, 0.48f, 0.44f) * Rd(0.8f, 1.1f), Surf.Rock, 0.5f, i, 0.25f, true);
                 }
+            }
+        }
+
+        /// <summary>눈 위의 발자국 길: 다져져 푸르스름해진 눈과 좌우로 번갈아 찍힌 발자국.</summary>
+        void SnowPath(MapPlan plan, List<PlanPoint> line)
+        {
+            var packed = new Color(0.67f, 0.71f, 0.78f);
+            for (int i = 0; i < line.Count; i++)
+            {
+                var p = new Vector3(line[i].X, 0f, line[i].Z);
+                PlanPoint a = line[Mathf.Max(0, i - 1)], b = line[Mathf.Min(line.Count - 1, i + 1)];
+                var dir = new Vector3(b.X - a.X, 0, b.Z - a.Z).normalized;
+                var side = new Vector3(dir.z, 0, -dir.x);
+                float yaw = Mathf.Atan2(-dir.z, dir.x) * Mathf.Rad2Deg;
+                if (!OpenGrass(plan, p, 0.3f)) continue;
+                m_Kit.At(p);
+                m_Kit.Patch(p + Vector3.up * (0.041f + i % 3 * 0.0008f), 1.35f, Rd(1.05f, 1.25f), yaw, 10, 0.12f, packed * Rd(0.98f, 1.02f), Surf.Plaster, 0.4f, m_Road.Next(99999));
+                for (int k = 0; k < 2; k++)
+                    m_Kit.Patch(p + dir * (k * 0.6f + Rd(-0.08f, 0.08f)) + side * ((k == 0 ? 0.2f : -0.2f) + Rd(-0.07f, 0.07f)) + Vector3.up * 0.0445f, 0.17f, 0.075f, yaw + Rd(-12f, 12f), 8, 0.06f, packed * 0.72f, Surf.Plaster, 0.2f, m_Road.Next(99999));
             }
         }
 

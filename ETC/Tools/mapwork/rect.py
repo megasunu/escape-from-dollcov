@@ -6,7 +6,7 @@ m,w,d,near=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),[float(v) for v in 
 R=[];P=[]
 for l in open(O+m+'.txt'):
     l=l.split()
-    if l[0] in('road','rail','dirt','water','building','ice','paved'):
+    if l[0] in('road','path','rail','dirt','water','building','ice','paved'):
         if l[0]=='building' and '주유소' in l: continue
         x0,z0,x1,z1=map(float,l[1:5])
         if l[0]=='road' and (round(x1-x0),round(z1-z0))==(38,28): continue
