@@ -694,11 +694,11 @@ namespace Dollcov.Data
                 {
                     int roll = (row * 7 + i * 5) % 11; float cx = x - 13 + i * 4.6f + (i > 2 ? 2f : 0f), cz = z - 10.4f + row * 6.6f;
                     if (roll == 4 || roll == 9) { Put(m, roll == 4 ? PlanProp.GravelHeap : PlanProp.PalletStack, 0, cx, cz); continue; }
-                    Put(m, roll == 2 ? PlanProp.Ambulance : PlanProp.Car, (roll * 31) % 24 - 12 + (roll % 2) * 180, cx, cz);
+                    Put(m, roll == 2 ? PlanProp.Ambulance : PlanProp.Car, new[] { -27, 14, -8, 24, 0, -18, 30, -4, 11, 0, -22 }[roll] + (roll % 2) * 180 + 360, cx, cz);
                 }
             Put(m, PlanProp.Press, 0, x - 5, z + 10.6f); Put(m, PlanProp.Excavator, 60, x + 4, z + 10.4f); Put(m, PlanProp.Shed, 0, x + 12.4f, z + 12); Put(m, PlanProp.CableReel, 0, x + 9, z + 12); Put(m, PlanProp.Tank, 0, x - 14.6f, z + 9); Put(m, PlanProp.Bus, 88, x + 1, z + 14.2f);
             foreach (float s in new[] { -1f, 1f }) { for (int i = 0; i < 5; i++) if (i != 3) Put(m, PlanProp.WireFence, 90, x + s * 17.6f, z - 13 + i * 4.1f); m.Lamps.Add(new PlanPoint(x + s * 16.6f, z + 9.4f)); }
-            Loot(m, ContainerKind.Weapons, x + 15, z + 11.4f, 0.9f); Loot(m, ContainerKind.Junk, x - 1.4f, z + 11.4f, 0.9f); Loot(m, ContainerKind.Medical, x + 0.9f, z - 7, 0.7f); Foe(m, x + 1, z - 3, x + 8, z + 8, x - 10, z + 7, x + 16, z - 7);
+            Loot(m, ContainerKind.Weapons, x + 15, z + 11.4f, 0.9f); Loot(m, ContainerKind.Junk, x - 1.4f, z + 11.4f, 0.9f); Loot(m, ContainerKind.Medical, x + 0.9f, z - 7, 0.7f); Foe(m, x + 16, z + 3, x + 8, z + 8, x - 10, z + 7, x + 16, z - 7);
             m.Labels.Add(new PlanLabel("폐차장", x, z + 6.6f));
         }
 

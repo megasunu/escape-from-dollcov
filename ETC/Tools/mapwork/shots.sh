@@ -1,6 +1,6 @@
 #!/bin/bash
 # 사용: shots.sh <결과 폴더> 지도:자리,자리 …   게시된 브라우저판을 받아 지도마다 나란히 찍는다 (한 번에 지도 넷, 지도마다 자리 둘까지. 3~4분. 두 번째부터는 저장을 떠 둔 것으로 준비를 건너뛴다)
-# 지도마다 길 기록도 보인다: "(미리 지은 길)" 이 나와야 한다. 자리 이름은 web_screenshot.js 의 *_SPOTS.
+# 지도마다 길 기록도 보인다: "(미리 지은 길)" 이 나와야 한다. 자리 이름은 web_screenshot.js 의 *_SPOTS, 이름 없는 자리는 @x_z.
 cd "$(dirname "$0")/../../.."; R=$(realpath -m "$1"); shift; P=${PORT:-8790}; mkdir -p "$R"
 git fetch -q origin gh-pages; H=$(git rev-parse --short FETCH_HEAD); W=${MAP_OUT:-/tmp/dollcov-map}/web_$H
 git log -1 --format='게시판: %s' FETCH_HEAD

@@ -1156,14 +1156,16 @@ namespace Dollcov.Game
                 }
                 case PlanProp.FallenBalloon:
                 {
-                    // 빛깔이 번갈아 도는 천 자락이 겹겹이 주저앉고, 동쪽 끝에 아가리와 넘어진 바구니가 있다
+                    // 빛깔이 번갈아 도는 풍선이 길게 주저앉고, 동쪽 끝에 아가리와 넘어진 바구니가 있다
                     var a = Pick(Rgb(0.7f, 0.28f, 0.24f), Rgb(0.26f, 0.42f, 0.6f)); var b = Pick(Rgb(0.86f, 0.78f, 0.58f), Rgb(0.84f, 0.62f, 0.28f)); int n = m.V * 11 + 3; var wicker = Rgb(0.56f, 0.42f, 0.26f);
-                    for (int k = 0; k < 8; k++)
+                    // 천 조각은 꼭대기(서쪽)에서 아가리(동쪽)까지 길게 이어진다: 긴 자락 일곱을 나란히 겹쳐 놓는다
+                    for (int k = 0; k < 7; k++)
                     {
-                        float x = -4.6f + k * 1.05f, wide = Mathf.Sin((k + 1f) / 9.2f * Mathf.PI); float top = 1.7f + 2.6f * wide - (k * 5 % 3) * 0.35f;
-                        m.S(x, 0.05f, (k * 7 % 3 - 1) * 0.16f, 1.75f, top, 2.4f + 3.8f * wide, k % 2 == 0 ? a : b, Surf.Plaster, 0.11f, false, n + k);
+                        float z = (k - 3) * 0.86f, mid = 1f - Mathf.Abs(k - 3) / 4.2f; float len = 5.4f + 3.2f * mid;
+                        m.S(-0.9f - (1f - mid) * 0.35f, 0.05f, z, len, 1.7f + 2.3f * mid - (k * 5 % 3) * 0.3f, 1.62f, k % 2 == 0 ? a : b, Surf.Plaster, 0.08f, false, n + k);
                     }
-                    foreach (var (x, z, w) in new[] { (-3.4f, -2.1f, 1.9f), (-0.6f, 2.5f, 2.3f), (1.6f, -2.3f, 1.7f) }) m.S(x, 0.05f, z, w * 1.3f, 0.9f, w, Mathf.Abs(z) > 2.2f ? b * 0.94f : a * 0.94f, Surf.Plaster, 0.16f, false, n + 20 + (int)w);
+                    m.S(2.9f, 0.3f, 0, 2.4f, 1.3f, 1.7f, a * 0.92f, Surf.Plaster, 0.08f, false, n + 9);   // 아가리로 오므라드는 목
+                    m.S(-4.4f, 0.05f, 1.5f, 2f, 0.7f, 1.7f, b * 0.94f, Surf.Plaster, 0.16f, false, n + 21); m.S(0.8f, 0.05f, -2.9f, 2.6f, 0.6f, 1.2f, b * 0.9f, Surf.Plaster, 0.16f, false, n + 22);
                     m.C(3.75f, 0.6f, 0, 0.2f, 0.72f, 0.72f, s_Iron, Surf.Metal, 0, 78, 12); m.C(3.86f, 0.6f, 0, 0.12f, 0.6f, 0.6f, Rgb(0.08f, 0.07f, 0.06f), Surf.Plaster, 0, 78, 12);
                     foreach (float s in new[] { -1f, 1f }) { m.B(4.25f, 0.75f, s * 0.5f, 1f, 0.04f, 0.04f, Rgb(0.7f, 0.62f, 0.44f), Surf.Wood, 0, 0, 12); m.B(4.25f, 0.25f, s * 0.5f, 1f, 0.04f, 0.04f, Rgb(0.7f, 0.62f, 0.44f), Surf.Wood, 0, 0, -6); }
                     m.B(4.95f, 0.55f, 0, 1f, 1.06f, 1.1f, wicker, Surf.Wood, 0, 5, 9); m.B(4.52f, 0.55f, 0, 0.12f, 0.8f, 0.84f, Rgb(0.12f, 0.09f, 0.07f), Surf.Wood, 0, 5, 9); foreach (float y in new[] { 0.1f, 1.02f }) m.B(4.9f, y, 0, 1.08f, 0.1f, 1.18f, wicker * 0.8f, Surf.Wood, 0, 5, 9);

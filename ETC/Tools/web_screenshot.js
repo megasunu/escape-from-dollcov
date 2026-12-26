@@ -366,7 +366,8 @@ const WOODS_SPOTS = [['balloon', '-171,-268'], ['rangers', '-160,317'], ['guardi
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['pit', '-272,-268'], ['river', '-84,-174'], ['bridge', '6.5,-172'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
 const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000],
   ['click', ...mapAt(map)], ['wait', 1500], ['click', 694, 658], ['wait', 22000], ['tp', 'stay'], ['shot', name + '_01_spawn'], ['press', 'm'], ['wait', 1500], ['shot', name + '_02_map'], ['move', 800, 600], ['zoom', 5], ['wait', 1500], ['shot', name + '_03_map_near'], ['press', 'm'], ['zoom', -6],
-  ...spots.filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ...(process.env.WEATHER ? [['weather', process.env.WEATHER]] : []), ...(process.env.HOUR ? [['hour', process.env.HOUR]] : []), ['wait', 3500], ['shot', name + '_' + n],
+  // SPOTS 에 @94_-325 처럼 적으면 이름 없는 자리 (x, z) 도 찍는다
+  ...[...spots, ...(process.env.SPOTS || '').split(',').filter(s => s[0] === '@').map(s => [s, s.slice(1).replace('_', ',')])].filter(([n]) => !process.env.SPOTS || process.env.SPOTS.split(',').includes(n)).flatMap(([n, at]) => [['tp', at], ...(process.env.WEATHER ? [['weather', process.env.WEATHER]] : []), ...(process.env.HOUR ? [['hour', process.env.HOUR]] : []), ['wait', 3500], ['shot', name + '_' + n],
     // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
     ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];
 
