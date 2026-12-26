@@ -16,7 +16,7 @@ namespace Dollcov.Data
         /// 장소를 다 놓은 뒤, 바위·나무토막 따위를 뿌리기 전에 부른다. reach 는 한 줄기의 가장 먼 길이(m),
         /// links 는 이웃한 장소끼리 더 잇는 비율(%). 네모를 주면 그 안에서 떠나는 길만 낸다.
         /// </summary>
-        internal static void Footpaths(MapPlan m, int seed, float reach = 95f, int links = 60, float x0 = -350f, float z0 = -350f, float x1 = 350f, float z1 = 350f)
+        internal static void Footpaths(MapPlan m, int seed, float reach = 95f, int links = 60, bool signs = false, float x0 = -350f, float z0 = -350f, float x1 = 350f, float z1 = 350f)
         {
             var g = new Finder(m, seed);
             var from = new List<PlanPoint>();
@@ -55,6 +55,27 @@ namespace Dollcov.Data
                 if (rng.Next(100) >= links) continue;
                 var near = order.FindAll(q => q.p.To(o.p) > 24f && q.p.To(o.p) < reach * 0.9f);
                 if (near.Count > 0) g.Join(o.p, near[rng.Next(near.Count)].p, reach * 1.4f);
+            }
+            if (signs) foreach (var l in m.Paths) Signpost(m, g, l);
+        }
+
+        /// <summary>큰길에서 갈라지는 긴 오솔길의 들머리에 이정표를 세운다. 오솔길 쪽을 가리킨다.</summary>
+        static void Signpost(MapPlan m, Finder g, List<PlanPoint> l)
+        {
+            if (l.Count < 18 || !g.OnMain(l[l.Count - 1])) return;
+            int i = l.Count - 1;
+            while (i > 0 && g.OnMain(l[i])) i--;
+            if (i < 6) return;
+            PlanPoint at = l[i - 1], deep = l[i - 6];
+            float len = at.To(deep);
+            if (len < 1f) return;
+            float dx = (deep.X - at.X) / len, dz = (deep.Z - at.Z) / len;
+            foreach (float side in new[] { 1f, -1f })
+            {
+                float x = (float)Math.Round(at.X + dz * side * 1.5f, 2), z = (float)Math.Round(at.Z - dx * side * 1.5f, 2);
+                if (!PlanKit.Free(m, x, z, 0.2f)) continue;
+                m.Items.Add(new PlanItem(PlanProp.TrailSign, x, z, (float)Math.Round(Math.Atan2(dx, dz) * 180 / Math.PI + 360) % 360f));
+                return;
             }
         }
 
@@ -99,6 +120,7 @@ namespace Dollcov.Data
             int At(PlanPoint p) => Math.Min(m_Size - 1, Math.Max(0, I(p.Z))) * m_Size + Math.Min(m_Size - 1, Math.Max(0, I(p.X)));
             PlanPoint Mid(int i) => new PlanPoint(C(i % m_Size), C(i / m_Size));
 
+            public bool OnMain(PlanPoint p) => m_Main.Exists(r => r.Contains(p.X, p.Z, 0f));
             public bool OnNet(PlanPoint p) => m_Net[At(p)];
 
             public float ToRoad(PlanPoint p)

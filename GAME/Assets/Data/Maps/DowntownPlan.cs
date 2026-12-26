@@ -77,7 +77,7 @@ namespace Dollcov.Data
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
             Scatter(m, rng, PlanProp.Cliff, 12, -112, -228, 112, 288);
             Fill(m, rng, GardenPool, -114, -228, 114, 288, 30, 50);
-            PathKit.Footpaths(m, 19, 110f, 80, -115, -229, 115, 290);
+            PathKit.Footpaths(m, 19, 110f, 80, true, -115, -229, 115, 290);
             Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Barrier, 60, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Bench, 70, -112, -228, 112, 288);

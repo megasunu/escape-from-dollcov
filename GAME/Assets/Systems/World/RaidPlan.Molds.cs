@@ -146,7 +146,7 @@ namespace Dollcov.Game
                 case PlanProp.HayBale: return Surf.Leaf;
                 case PlanProp.StoneLantern: case PlanProp.Well: case PlanProp.Cliff: case PlanProp.GravelHeap: case PlanProp.StoneBlocks: return Surf.Rock;
                 case PlanProp.BrokenWall: return Surf.Brick;
-                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.FishRack: return Surf.Wood;
+                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.FishRack: case PlanProp.TrailSign: return Surf.Wood;
                 case PlanProp.SnowPile: case PlanProp.Snowman: return Surf.Dirt;
                 case PlanProp.ControlTower: case PlanProp.RadarDish: case PlanProp.Lighthouse: case PlanProp.Obelisk: return Surf.Concrete;
                 case PlanProp.Windmill: case PlanProp.Carousel: return Surf.Wood;
@@ -1012,6 +1012,17 @@ namespace Dollcov.Game
                     m.B(0, 2.3f, -3.3f, 0.9f, 0.3f, 0.7f, Rgb(0.35f, 0.36f, 0.36f)); m.B(0, 2.52f, 3.1f, 1.7f, 0.16f, 0.3f, Rgb(0.2f, 0.34f, 0.7f), Surf.Metal, 0, 0, 0, 0f);
                     m.B(0, 0.75f, 3.85f, 2.4f, 0.3f, 0.16f, chrome); foreach (float x in new[] { -0.85f, 0.85f }) m.B(x, 1.12f, 3.77f, 0.36f, 0.24f, 0.05f, Rgb(0.88f, 0.86f, 0.72f));
                     m.Wheels(1.05f, 0.5f, 0.32f, 2.6f, -1.4f, -2.6f);
+                    break;
+                }
+                case PlanProp.TrailSign:
+                {
+                    // 돌무더기에 박은 기둥과 화살 모양 널 둘: 위의 것은 오솔길 쪽, 아래 것은 큰길 쪽을 가리킨다
+                    var log = Pick(Rgb(0.42f, 0.33f, 0.24f), Rgb(0.38f, 0.33f, 0.28f), Rgb(0.46f, 0.36f, 0.25f)); var board = log * 1.3f;
+                    m.C(0, 1.1f, 0, 2.2f, 0.08f, 0.07f, log, Surf.Wood, m.V % 3 - 1, 0, 7);
+                    for (int k = 0; k < 5; k++) { float a = k * 1.26f; m.S(Mathf.Cos(a) * 0.2f, 0.06f, Mathf.Sin(a) * 0.2f, 0.24f, 0.2f, 0.22f, Rgb(0.48f, 0.47f, 0.44f), Surf.Rock, 0.2f, true, m.V + k); }
+                    m.B(0.07f, 1.82f, 0.3f, 0.05f, 0.24f, 0.9f, board, Surf.Wood, 0, 4); m.B(0.09f, 1.82f, 0.82f, 0.05f, 0.17f, 0.17f, board, Surf.Wood, 45, 4);
+                    m.B(-0.07f, 1.5f, m.V % 2 == 0 ? 0.12f : -0.2f, 0.05f, 0.2f, 0.75f, board * 0.9f, Surf.Wood, 0, m.V % 2 == 0 ? 68 : -76);
+                    foreach (float z in new[] { 0.08f, 0.26f, 0.44f }) m.B(0.1f, 1.82f, z, 0.015f, 0.09f, 0.11f, log * 0.45f, Surf.Wood, 0, 4);
                     break;
                 }
                 case PlanProp.StiltHut:

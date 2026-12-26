@@ -42,6 +42,8 @@ namespace Dollcov.Core.Progress
         StiltHut, Airboat, DeadTree, FishRack,
         // 동네 시설. 지붕(FuelCanopy·Gazebo)은 막지 않고, 기둥은 CanopyPost 로 따로 놓는다
         FuelCanopy, FuelPump, CanopyPost, Gazebo, MovieScreen, Bleachers, FireTruck,
+        /// <summary>오솔길 들머리의 나무 이정표. 앞(+z)이 오솔길 쪽이다.</summary>
+        TrailSign,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -284,6 +286,7 @@ namespace Dollcov.Core.Progress
                 case PlanProp.MovieScreen: return (16f, 9f, 1.4f);
                 case PlanProp.Bleachers: return (8f, 1.5f, 2.8f);
                 case PlanProp.FireTruck: return (2.6f, 2.9f, 7.8f);
+                case PlanProp.TrailSign: return (0.4f, 2.2f, 0.4f);
                 case PlanProp.StiltHut: return (5.2f, 4f, 4.6f);
                 case PlanProp.Airboat: return (2.3f, 2f, 4.6f);
                 case PlanProp.DeadTree: return (0.8f, 5f, 0.8f);
