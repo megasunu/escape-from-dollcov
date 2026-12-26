@@ -1052,6 +1052,22 @@ namespace Dollcov.Game
 
         void Placed(Vector3 p, float r) => m_Props.Add(new Vector3(p.x, p.z, r));
 
+        /// <summary>밤에 켜지는 돌등과 모닥불 (불 자리, w 는 빛 웅덩이의 반지름. 모닥불은 음수). 넷에 하나는 꺼져 있다.</summary>
+        List<Vector4> SmallFires()
+        {
+            var l = new List<Vector4>();
+            if (Map.Plan == null) return l;
+            foreach (var i in Map.Plan.Items)
+            {
+                bool fire = i.Kind == PlanProp.Campfire;
+                if (!fire && i.Kind != PlanProp.StoneLantern) continue;
+                // 꺼진 것은 자리로 정한다: 같은 지도에서는 늘 같은 등이 켜진다
+                if (Mathf.Abs(Mathf.RoundToInt(i.X * 5f) * 7 + Mathf.RoundToInt(i.Z * 5f) * 13) % 4 == 0) continue;
+                l.Add(new Vector4(i.X, fire ? 0.3f : 1.2f, i.Z, fire ? -4.8f : 3.2f));
+            }
+            return l;
+        }
+
         /// <summary>지도 생성 끝에 소품을 깔고 그물을 굽는다. 겉모습 난수만 쓰므로 지도 배치는 바뀌지 않는다.</summary>
         IEnumerable<float> PlaceProps(Vector3 spawn)
         {
@@ -1088,7 +1104,7 @@ namespace Dollcov.Game
             foreach (var c in crates) c.enabled = true;
             Step("모양을 다듬는 중");
             foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 1f, k);
-            StreetLights.Create(transform, m_LampHeads, m_RoomLamps);
+            StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires());
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>

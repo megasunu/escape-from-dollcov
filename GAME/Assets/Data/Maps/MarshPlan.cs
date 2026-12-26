@@ -147,6 +147,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.Airboat, 95, -176, 12, -128, 3); Put(m, PlanProp.Boat, 90, -170, 29.6f, -136, 29.8f); Put(m, PlanProp.Boat, 5, -154.6f, -8);
             Put(m, PlanProp.FishRack, 90, -193.6f, 40); Put(m, PlanProp.DeadTree, 0, -181, -5, -118, -2, -205, 20, -96, 24, -164, 24, -138, 22);
             foreach (var (x, z) in new[] { (-160.2f, 1.9f), (-139.8f, 13.1f), (-165.2f, 36.9f), (-134.8f, 36.9f) }) m.Lamps.Add(new PlanPoint(x, z));
+            foreach (var (x, z) in new[] { (-223f, 5f), (-223f, 10f), (-77f, 5f), (-77f, 10f), (-197.3f, -19.3f), (-102.7f, -19.3f), (-197.3f, 35.3f), (-102.7f, 35.3f) }) Put(m, PlanProp.StoneLantern, 0, x, z);
             Loot(m, ContainerKind.Weapons, -150, 12.6f, 0.9f); Loot(m, ContainerKind.Junk, -190, -18.5f, 0.8f); Loot(m, ContainerKind.Medical, -104, 27, 0.8f);
             Foe(m, -150, 5, -196.5f, 10, -103.5f, 12, -170, -18.5f, -128, 34.5f, -215, 7.5f, -86, 7.5f);
         }

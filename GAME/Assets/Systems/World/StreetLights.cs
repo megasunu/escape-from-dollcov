@@ -11,6 +11,7 @@ namespace Dollcov.Game
     public class StreetLights : MonoBehaviour
     {
         static readonly Color Warm = new Color(1f, 0.8f, 0.52f);
+        static readonly Color Fire = new Color(1f, 0.56f, 0.24f);
         const float PoolRadius = 6.5f;
         const float CheckEvery = 0.25f;
 
@@ -25,19 +26,24 @@ namespace Dollcov.Game
         /// <summary>건물 안 전등: 자리와 닿는 거리(w).</summary>
         readonly List<Vector4> m_Rooms = new List<Vector4>();
         Light[] m_RoomLights;
+        /// <summary>돌등과 모닥불: 자리와 빛 웅덩이의 반지름 (모닥불은 음수).</summary>
+        readonly List<Vector4> m_Fires = new List<Vector4>();
+        Light m_FireLight;
+        bool m_Flicker;
         MeshRenderer m_Renderer;
         /// <summary>불빛 세기 (0 꺼짐, 1 한밤).</summary>
         float m_Level = -1f;
         const float PoolMul = 1.5f, PoolAdd = 0.09f, HaloAdd = 0.9f, HeadLight = 1.3f, RoomLight = 1.2f;
 
         /// <summary>가로등 머리(전구)와 건물 안 전등 자리 목록으로 만든다. 셰이더가 없으면 점 조명만 쓴다.</summary>
-        public static StreetLights Create(Transform parent, List<Vector3> heads, List<Vector4> rooms)
+        public static StreetLights Create(Transform parent, List<Vector3> heads, List<Vector4> rooms, List<Vector4> fires = null)
         {
             var go = new GameObject("가로등 불빛");
             go.transform.SetParent(parent, false);
             var s = go.AddComponent<StreetLights>();
             s.m_Heads.AddRange(heads);
             s.m_Rooms.AddRange(rooms);
+            if (fires != null) s.m_Fires.AddRange(fires);
             s.BuildMesh();
             s.MakeLights();
             return s;
@@ -46,7 +52,7 @@ namespace Dollcov.Game
         void BuildMesh()
         {
             if (!s_Tried) { s_Tried = true; s_Shader = Shader.Find("Dollcov/Glow"); }
-            if (s_Shader == null || m_Heads.Count == 0) return;
+            if (s_Shader == null || m_Heads.Count + m_Fires.Count == 0) return;
             var v = new List<Vector3>();
             var c = new List<Color32>();
             var uv = new List<Vector2>();
@@ -61,6 +67,13 @@ namespace Dollcov.Game
                 Disc(v, c, uv, pool, new Vector3(h.x, y + 0.03f, h.z), PoolRadius, A(Warm, 1f));
                 // 등 밑의 빛무리 (위에서 비스듬히 내려다보면 등이 환하게 보인다)
                 Disc(v, c, uv, halo, new Vector3(h.x, h.y - 0.12f, h.z), 1.1f, A(Warm, 1f));
+            }
+            foreach (var f in m_Fires)
+            {
+                var tint = A(f.w < 0f ? Fire : Warm, 1f);
+                // 널마루(0.1m) 위에서도 묻히지 않는 높이
+                Disc(v, c, uv, pool, new Vector3(f.x, 0.125f, f.z), Mathf.Abs(f.w), tint);
+                Disc(v, c, uv, halo, new Vector3(f.x, f.y + 0.1f, f.z), f.w < 0f ? 0.95f : 0.6f, tint);
             }
             m_Mesh = new Mesh { name = "가로등 빛 웅덩이" };
             if (v.Count > 65000) m_Mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -110,6 +123,7 @@ namespace Dollcov.Game
             if (s_Shader == null) n = Mathf.Max(n, 2); // 웅덩이를 못 그리면 점 조명이라도
             m_Lights = new Light[n];
             for (int i = 0; i < n; i++) m_Lights[i] = MakeLight("가로등 조명", Warm);
+            if (n > 0 && m_Fires.Count > 0) { m_FireLight = MakeLight("돌등·모닥불", Fire); m_FireLight.range = 6.5f; }
             // 건물 안 전등은 지붕 아래라 둘이면 주인공이 있는 건물과 옆 건물이 밝다
             m_RoomLights = new Light[GameSettings.Graphics == 0 ? 1 : 2];
             for (int i = 0; i < m_RoomLights.Length; i++) m_RoomLights[i] = MakeLight("전등", new Color(1f, 0.75f, 0.45f));
@@ -151,6 +165,8 @@ namespace Dollcov.Game
 
         void Update()
         {
+            // 모닥불은 일렁인다
+            if (m_Flicker && m_FireLight != null) m_FireLight.intensity = HeadLight * m_Level * (0.8f + 0.35f * Mathf.PerlinNoise(Time.time * 5f, 0.3f));
             if (m_Lights == null || Time.time < m_NextCheck) return;
             m_NextCheck = Time.time + CheckEvery;
             var world = RaidWorld.Current;
@@ -162,9 +178,11 @@ namespace Dollcov.Game
             {
                 foreach (var l in m_Lights) l.enabled = false;
                 foreach (var l in m_RoomLights) l.enabled = false;
+                if (m_FireLight != null) m_FireLight.enabled = m_Flicker = false;
                 return;
             }
             LightRooms(player.transform.position);
+            LightFire(player.transform.position);
             // 주인공에게 가까운 등부터 (멀리 있는 등은 빛 웅덩이로 충분하다)
             Vector3 me = player.transform.position;
             m_Near.Clear();
@@ -185,6 +203,26 @@ namespace Dollcov.Game
                 }
                 else l.enabled = false;
             }
+        }
+
+        /// <summary>가장 가까운 돌등이나 모닥불 하나에만 진짜 조명을 켠다.</summary>
+        void LightFire(Vector3 me)
+        {
+            if (m_FireLight == null) return;
+            int best = -1;
+            float bestD = 22f * 22f;
+            for (int i = 0; i < m_Fires.Count; i++)
+            {
+                float dx = m_Fires[i].x - me.x, dz = m_Fires[i].z - me.z, d = dx * dx + dz * dz;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            m_FireLight.enabled = best >= 0;
+            m_Flicker = best >= 0 && m_Fires[best].w < 0f;
+            if (best < 0) return;
+            var f = m_Fires[best];
+            m_FireLight.transform.position = new Vector3(f.x, f.y + 0.7f, f.z);
+            m_FireLight.color = f.w < 0f ? Fire : Warm;
+            if (!m_Flicker) m_FireLight.intensity = HeadLight * 0.7f * m_Level;
         }
 
         /// <summary>가까운 건물 안 전등부터 켠다.</summary>
