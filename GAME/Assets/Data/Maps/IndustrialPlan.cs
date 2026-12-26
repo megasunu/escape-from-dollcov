@@ -30,6 +30,10 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(8, 164, 350, 172));
             m.Rails.Add(new PlanRoad(-254, -278, -250, 350));
 
+            // 노동자 주택가와 아파트 단지의 골목길
+            foreach (var r in new[] { (-90f, -62f, -86f, 82f), (-154f, -27f, 0f, -23.5f), (-86f, 61f, 0f, 64.5f), (85f, -62f, 88.5f, 164f), (8f, 50f, 218f, 53.5f), (8f, -10f, 218f, -6.5f) })
+                m.Roads.Add(new PlanRoad(r.Item1, r.Item2, r.Item3, r.Item4, false));
+
             m.Paved.Add(new PlanRoad(12, -204, 216, -76, false));      // 컨테이너 터미널 마당
             m.Paved.Add(new PlanRoad(-150, -204, -4, -76, false));     // 창고 거리
             m.Paved.Add(new PlanRoad(-345, -25, -270, 45, false));     // 제련소 마당

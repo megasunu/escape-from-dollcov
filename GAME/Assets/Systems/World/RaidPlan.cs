@@ -444,7 +444,7 @@ namespace Dollcov.Game
                 {
                     int levels = i.Kind == PlanProp.ContainerStack ? 2 : 1;
                     for (int lv = 0; lv < levels; lv++)
-                        Tall(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), w, 2.6f, d, PickD(LayoutAt(p) == MapLayout.Port ? s_PortCargo : s_Cargo), Surf.Metal, "화물 컨테이너");
+                        BuildCargoBox(root, new Fr(p + Vector3.up * (lv * 2.6f), i.Yaw), PickD(LayoutAt(p) == MapLayout.Port ? s_PortCargo : s_Cargo));
                     m_Containers.Add(new Vector4(p.x, 0, p.z, i.Yaw));
                     // 창고 안의 것은 지도에서 창고 그림과 겹치므로 뺀다
                     if (LayoutAt(p) == MapLayout.Port && !Map.Plan.Indoors(p.x, p.z, 0f))

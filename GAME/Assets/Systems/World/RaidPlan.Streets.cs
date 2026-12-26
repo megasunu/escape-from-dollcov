@@ -51,6 +51,7 @@ namespace Dollcov.Game
                     DressCrossing(a, b);
                 }
             DressWear(plan);
+            DressYards(plan);
             foreach (var k in plan.Marks) DrawMark(k);
             m_Kit.Shadow = true;
         }
