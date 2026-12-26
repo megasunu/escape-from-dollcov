@@ -177,6 +177,16 @@ namespace Dollcov.Data
             Put(m, PlanProp.Boxcar, 0, -252, -245, -252, -234, -252, -150, -252, -139, -252, -20, -252, -9, -252, 40, -252, 250, -252, 300);
             Put(m, PlanProp.Locomotive, 0, -252, -161, -252, 51, -252, 186); Put(m, PlanProp.CoalBunker, 0, -262, 200); Put(m, PlanProp.Lighthouse, 0, 331, -293); m.Labels.Add(new PlanLabel("등대", 331, -293));
             m.Roads.Add(new PlanRoad(-248, -220, -232, -140, false));   // 승강장
+            // 승강장 위: 노란 줄, 지붕 셋과 의자, 부리다 만 짐
+            m.Keep.Add(new PlanRoad(-248, -220, -232, -140)); Mark(m, MarkLook.Yellow, -247.2f, -219.6f, -246.9f, -140.4f); Mark(m, MarkLook.White, -246.7f, -219.6f, -246.6f, -140.4f);
+            foreach (float z in new[] { -208f, -180f, -152f })
+            {
+                Put(m, PlanProp.FuelCanopy, 90, -241, z); foreach (float dx in new[] { -2.4f, 2.4f }) Put(m, PlanProp.CanopyPost, 0, -241 + dx, z - 4.6f, -241 + dx, z + 4.6f);
+                Put(m, PlanProp.Bench, 90, -241.6f, z - 2, -241.6f, z + 2); m.Lamps.Add(new PlanPoint(-234, z + 7)); Foe(m, -237, z);
+            }
+            Put(m, PlanProp.LuggageCart, 12, -243.6f, -194); Put(m, PlanProp.LuggageCart, 170, -238, -166); Put(m, PlanProp.PalletStack, 0, -234.4f, -196, -234.4f, -194.4f, -236.2f, -195); Put(m, PlanProp.Boxes, 0, -243.4f, -166, -242, -165.4f, -235, -213); Put(m, PlanProp.Forklift, 40, -236.4f, -190);
+            Put(m, PlanProp.Container, 0, -240, -171); Put(m, PlanProp.Vending, 270, -233.4f, -186, -233.4f, -184.6f); Put(m, PlanProp.PhoneBooth, 0, -233.6f, -161); Put(m, PlanProp.Sandbags, 0, -240, -142.4f, -244, -217.6f); Put(m, PlanProp.RoadSign, 0, -245.6f, -187, -245.6f, -159);
+            Loot(m, ContainerKind.Weapons, -236, -169, 0.9f); Loot(m, ContainerKind.Junk, -238, -197, 0.8f); m.Labels.Add(new PlanLabel("화물역 승강장", -240, -186));
             Rooms(m, "화물역", PlanLook.Brick, -222, -180, 1, "OLOSR", "KOBSO");
             Big(m, "철도 정비창", PlanLook.Metal, Use.Works, -300, -120, 0, 34, 26, 5.5f);
             Big(m, "철도 창고", PlanLook.Metal, Use.Store, -300, -235, 0, 30, 22, 5f);
