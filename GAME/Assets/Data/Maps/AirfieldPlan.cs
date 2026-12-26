@@ -71,7 +71,7 @@ namespace Dollcov.Data
             Mine(m);
             Lake(m);
             Lodge(m, rng);
-            TownKit.Boneyard(m, -241, 2); TownKit.WeatherPost(m, -199, 304); TownKit.SnowFair(m, 191, -290);
+            TownKit.Boneyard(m, -241, 2); TownKit.WeatherPost(m, -199, 304); TownKit.SnowFair(m, 191, -290); TownKit.AntennaField(m, 191, 319);
             Runway(m);
 
             Name(m, "활주로", 0, 76, true);
@@ -118,7 +118,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 30, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "비행기 무덤", "기상대", "눈 축제 마당");
+            Landmarks(m, "비행기 무덤", "기상대", "눈 축제 마당", "안테나 밭");
             return m;
         }
 

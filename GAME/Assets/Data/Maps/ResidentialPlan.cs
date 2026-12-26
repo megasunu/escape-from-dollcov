@@ -103,7 +103,7 @@ namespace Dollcov.Data
             l.Build(name, look, 4, 9.2f).InnerZ(l.Px(7), z, z + 10, l.Pz(2.2f), l.Pz(7.8f)).InnerX(l.Pz(5), side.a, side.b);
             l.Put(PlanProp.Sofa, 270, 0.7f, 3.2f);
             l.Put(PlanProp.Rug, 0, 3.7f, 3.6f);
-            l.Put(PlanProp.Television, 90, 6.55f, 5f); l.Put(PlanProp.GrandClock, 180, 1.6f, 0.4f); l.Put(PlanProp.Planter, 0, 8.6f, 7.5f);
+            l.Put(PlanProp.Television, 90, 6.55f, 5f); l.Put(PlanProp.GrandClock, 180, 1.6f, 0.4f); l.Put(PlanProp.Planter, 0, 7.55f, 9.45f);
             l.Put(PlanProp.Kitchen, 0, 1.6f, 9.45f);
             l.Put(PlanProp.Fridge, 0, 3.4f, 9.4f);
             l.Put(PlanProp.Table, 0, 4.2f, 6.9f);

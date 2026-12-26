@@ -448,6 +448,60 @@ namespace Dollcov.Data
             Foe(m, x - 10, z - 2.8f, x + 6, z - 4.8f, x - 17, z - 13, x + 8, z + 8); m.Labels.Add(new PlanLabel("배 수리터", x - 8, z - 9.4f));
         }
 
+        /// <summary>
+        /// 생울타리 미로: 칸 4.8m, 가로 8 세로 5. 가운데 분수까지 길이 이어지고, 남쪽과 북쪽에 들머리가 있다. 46 × 32m.
+        /// 울타리는 허리 높이라 서면 서로 보이고 앉으면 가려진다. 막다른 길에 갇히지 않게 벽 넷 가운데 하나쯤을 더 텄다.
+        /// </summary>
+        internal static void HedgeMaze(MapPlan m, float x, float z, int seed)
+        {
+            const int W = 8, D = 5;
+            const float S = 4.8f;
+            m.NoTrees.Add(new PlanRoad(x - 21, z - 14, x + 21, z + 14)); m.Keep.Add(new PlanRoad(x - 19.4f, z - 12.4f, x + 19.4f, z + 12.4f));
+            var rng = new Random(seed);
+            var east = new bool[W, D]; var north = new bool[W, D];   // 터진 벽
+            var seen = new bool[W, D]; var path = new Stack<(int a, int b)>();
+            seen[0, 0] = true; path.Push((0, 0));
+            while (path.Count > 0)
+            {
+                var (a, b) = path.Peek();
+                var next = new List<(int a, int b)>();
+                foreach (var (da, db) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    if (a + da >= 0 && a + da < W && b + db >= 0 && b + db < D && !seen[a + da, b + db]) next.Add((a + da, b + db));
+                if (next.Count == 0) { path.Pop(); continue; }
+                var n = next[rng.Next(next.Count)];
+                if (n.a != a) east[Math.Min(a, n.a), b] = true; else north[a, Math.Min(b, n.b)] = true;
+                seen[n.a, n.b] = true; path.Push(n);
+            }
+            float X(float a) => x + (a - W * 0.5f) * S;
+            float Z(float b) => z + (b - D * 0.5f) * S;
+            bool Heart(int a, int b) => a >= 3 && a <= 4 && b == 2;   // 가운데 두 칸은 분수 자리
+            for (int a = 0; a < W; a++)
+                for (int b = 0; b < D; b++)
+                {
+                    if (a < W - 1 && !east[a, b] && !(Heart(a, b) && Heart(a + 1, b)) && rng.Next(100) >= 24) Put(m, PlanProp.Hedge, 90, X(a + 1), Z(b + 0.5f));
+                    if (b < D - 1 && !north[a, b] && rng.Next(100) >= 24) Put(m, PlanProp.Hedge, 0, X(a + 0.5f), Z(b + 1));
+                }
+            for (int a = 0; a < W; a++) { if (a != 2) Put(m, PlanProp.Hedge, 0, X(a + 0.5f), Z(0)); if (a != 5) Put(m, PlanProp.Hedge, 0, X(a + 0.5f), Z(D)); }
+            for (int b = 0; b < D; b++) { if (b != 3) Put(m, PlanProp.Hedge, 90, X(0), Z(b + 0.5f)); if (b != 1) Put(m, PlanProp.Hedge, 90, X(W), Z(b + 0.5f)); }
+            Put(m, PlanProp.Fountain, 0, x, z); Put(m, PlanProp.StoneLantern, 0, X(2.5f) - 1.4f, Z(0) - 1.6f, X(2.5f) + 1.4f, Z(0) - 1.6f, X(5.5f) - 1.4f, Z(D) + 1.6f, X(5.5f) + 1.4f, Z(D) + 1.6f);
+            m.Lamps.Add(new PlanPoint(x - 20.4f, z - 13)); m.Lamps.Add(new PlanPoint(x + 20.4f, z + 13));
+            Loot(m, ContainerKind.Weapons, X(0.5f), Z(4.5f), 1f); Loot(m, ContainerKind.Medical, X(7.5f), Z(0.5f), 0.9f); Loot(m, ContainerKind.Junk, X(6.5f), Z(3.5f), 0.8f);
+            Foe(m, X(1.5f), Z(2.5f), X(5.5f), Z(1.5f), X(6.5f), Z(4.5f), x - 3, z + 0.4f); m.Labels.Add(new PlanLabel("생울타리 미로", X(2.5f), Z(0) - 2.4f));
+        }
+
+        /// <summary>안테나 밭: 높은 철탑 넷과 접시 셋이 줄지어 서고 철망이 두른다. 멀리서도 보인다. 46 × 24m.</summary>
+        internal static void AntennaField(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 22, z - 15, x + 22, z + 4)); m.Roads.Add(new PlanRoad(x - 2, z - 15, x + 2, z + 3, false));
+            Put(m, PlanProp.Shed, 0, x - 5, z + 5.4f); Put(m, PlanProp.Tent, 90, x + 5.4f, z + 5.4f);   // 북쪽 끝이 출발 자리라 큰 건물은 두지 않는다
+            Put(m, PlanProp.RadioTower, 0, x - 15, z - 10, x - 8, z - 3, x + 8, z - 10, x + 15, z - 3); Put(m, PlanProp.RadarDish, 0, x - 15, z - 2); Put(m, PlanProp.RadarDish, 60, x - 7.4f, z - 10.4f); Put(m, PlanProp.RadarDish, 300, x + 8, z - 3);
+            Put(m, PlanProp.PowerBox, 0, x - 11.4f, z - 6.4f, x + 11.6f, z - 6.6f); Put(m, PlanProp.Generator, 0, x + 15.4f, z - 9); Put(m, PlanProp.CableReel, 0, x - 11.6f, z - 11.8f, x + 4.4f, z - 6.4f); Put(m, PlanProp.Boxes, 0, x - 4.4f, z - 6.6f); Put(m, PlanProp.Snowmobile, 24, x - 15, z + 7); Put(m, PlanProp.SnowPile, 0, x + 15, z + 6); Put(m, PlanProp.Sandbags, 0, x - 4, z - 13, x + 4, z - 13);
+            for (int i = 0; i < 10; i++) { float dx = -18.6f + i * 4.13f; if (i != 4 && i != 5) Put(m, PlanProp.WireFence, 0, x + dx, z - 15.4f); }
+            foreach (float s in new[] { -1f, 1f }) { for (int i = 0; i < 4; i++) Put(m, PlanProp.WireFence, 90, x + s * 21.4f, z - 13f + i * 4.1f); m.Lamps.Add(new PlanPoint(x + s * 3.2f, z - 9)); }
+            Loot(m, ContainerKind.Weapons, x + 18.6f, z - 12.6f, 0.9f); Loot(m, ContainerKind.Medical, x - 18.6f, z - 5.6f, 0.8f); Loot(m, ContainerKind.Junk, x + 12, z, 0.7f); Foe(m, x, z - 4, x - 11.4f, z, x + 12, z - 12, x + 4.4f, z - 1);
+            m.Labels.Add(new PlanLabel("안테나 밭", x, z - 14.2f));
+        }
+
         /// <summary>쓰러진 거인 인형: 하늘을 보고 누운 거대한 인형 둘레에 고물 줍는 이들의 자리가 있다. 30 × 24m.</summary>
         internal static void FallenGiant(MapPlan m, float x, float z)
         {
