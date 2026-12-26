@@ -143,6 +143,90 @@ namespace Dollcov.Game
             if (m.Parts.Count > 0) Attach(m, t);
         }
 
+        /// <summary>
+        /// 안쪽 칸막이벽에 거는 것: 액자, 벽시계, 게시판, 소화기, 연장판, 표지. 건물 갈래에 따라 다르고 벽이 숨을 때 함께 숨는다.
+        /// 벽 하나에 그물이 하나만 늘도록 질감은 한 가지만 쓴다.
+        /// </summary>
+        void HangInside(GameObject wall, PlanBuilding b, float len, System.Random r)
+        {
+            if (wall == null || !Surfaces.Available || len < 1.6f || b.Look == PlanLook.Glasshouse) return;
+            var m = new Mold();
+            float h = b.Height, half = PlanBuilding.WallThickness * 0.5f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                int slots = Mathf.Max(1, Mathf.FloorToInt(len / 3f));
+                for (int i = 0; i < slots; i++)
+                {
+                    if (r.Next(100) >= 46) continue;
+                    float at = -len * 0.5f + len * (i + 0.5f) / slots + (r.Next(-20, 21) * 0.01f);
+                    float s = side;
+                    void Box(float along, float y, float o, float wide, float high, float deep, Color c, float lean = 0f) => m.B(s * (half + o), y - h * 0.5f, at + along, deep, high, wide, c, Surf.Plaster, lean);
+                    int roll = r.Next(100);
+                    if (roll < 14) Clock();
+                    else if (Works(b.Look)) { if (roll < 44) Tools(); else if (roll < 74) Warning(); else Extinguisher(); }
+                    else if (b.Look == PlanLook.Hospital || b.Look == PlanLook.Lab) { if (roll < 40) Board(); else if (roll < 62) Chart(); else if (roll < 82) Cross(); else Extinguisher(); }
+                    else if (b.Look == PlanLook.Office || b.Look == PlanLook.Glass || b.Look == PlanLook.Shop) { if (roll < 46) Board(); else if (roll < 78) Poster(); else Extinguisher(); }
+                    else { if (roll < 62) Picture(0f, 0.62f + r.Next(4) * 0.12f); else if (roll < 84) { Picture(-0.48f, 0.4f); Picture(0.1f, 0.4f); Picture(0.62f, 0.34f); } else Shelf(); }
+
+                    void Clock()
+                    {
+                        // 여덟모로 겹친 둥근 판과 바늘
+                        for (int k = 0; k < 2; k++) m.B(s * (half + 0.03f), 2.05f - h * 0.5f, at, 0.05f, 0.42f, 0.42f, s_DarkIron, Surf.Plaster, k * 45f);
+                        for (int k = 0; k < 2; k++) m.B(s * (half + 0.045f), 2.05f - h * 0.5f, at, 0.05f, 0.35f, 0.35f, s_China, Surf.Plaster, k * 45f);
+                        Box(0.05f, 2.08f, 0.075f, 0.12f, 0.03f, 0.02f, s_DarkIron); Box(0, 2.12f, 0.075f, 0.03f, 0.16f, 0.02f, s_DarkIron);
+                    }
+                    void Picture(float off, float wide)
+                    {
+                        float high = wide * (r.Next(2) == 0 ? 0.76f : 1.2f), y = 1.72f, lean = r.Next(6) == 0 ? 7f : 0f;
+                        var frame = r.Next(2) == 0 ? new Color(0.4f, 0.28f, 0.17f) : new Color(0.62f, 0.5f, 0.26f);
+                        Box(off, y, 0.025f, wide, high, 0.05f, frame, lean); Box(off, y, 0.035f, wide - 0.1f, high - 0.1f, 0.05f, new Color(0.82f, 0.79f, 0.7f), lean);
+                        // 풍경이나 인형 얼굴
+                        if (r.Next(3) > 0) { var sky = new Color(0.5f, 0.62f, 0.7f); Box(off, y + high * 0.13f, 0.042f, wide - 0.18f, high * 0.42f, 0.05f, sky, lean); Box(off, y - high * 0.2f, 0.044f, wide - 0.18f, high * 0.24f, 0.05f, new Color(0.36f, 0.46f, 0.28f), lean); }
+                        else { Box(off, y, 0.042f, wide - 0.18f, high - 0.18f, 0.05f, new Color(0.34f, 0.26f, 0.3f), lean); Box(off, y - 0.02f, 0.05f, wide * 0.34f, high * 0.4f, 0.05f, s_Skin, lean); Box(off, y + high * 0.17f, 0.054f, wide * 0.42f, high * 0.16f, 0.05f, new Color(0.45f, 0.3f, 0.2f), lean); }
+                    }
+                    void Board()
+                    {
+                        Box(0, 1.65f, 0.025f, 1.3f, 0.85f, 0.05f, new Color(0.45f, 0.33f, 0.21f)); Box(0, 1.65f, 0.035f, 1.2f, 0.75f, 0.05f, new Color(0.66f, 0.53f, 0.36f));
+                        for (int k = r.Next(4, 8); k > 0; k--) Box(r.Next(-48, 49) * 0.01f, 1.65f + r.Next(-22, 23) * 0.01f, 0.05f, 0.2f, 0.26f, 0.03f, k % 4 == 0 ? new Color(0.86f, 0.76f, 0.42f) : k % 4 == 1 ? new Color(0.66f, 0.76f, 0.8f) : s_China, r.Next(-9, 10));
+                    }
+                    void Poster()
+                    {
+                        var c = s_Awning[r.Next(s_Awning.Length)]; float lean = r.Next(-3, 4);
+                        Box(0, 1.6f, 0.012f, 0.72f, 1f, 0.02f, s_China, lean); Box(0, 1.72f, 0.018f, 0.62f, 0.6f, 0.02f, c, lean); Box(0, 1.72f, 0.024f, 0.26f, 0.34f, 0.02f, s_Skin, lean); Box(0, 1.28f, 0.018f, 0.5f, 0.08f, 0.02f, c * 0.7f, lean); Box(0, 1.17f, 0.018f, 0.36f, 0.05f, 0.02f, s_DarkIron, lean);
+                    }
+                    void Chart()
+                    {
+                        Box(0, 1.65f, 0.015f, 0.56f, 0.95f, 0.03f, s_China);
+                        for (int k = 0; k < 5; k++) for (int q = 0; q <= k; q++) Box((q - k * 0.5f) * (0.14f - k * 0.012f), 2f - k * 0.16f, 0.032f, 0.1f - k * 0.015f, 0.1f - k * 0.015f, 0.01f, s_DarkIron);
+                    }
+                    void Cross()
+                    {
+                        Box(0, 1.9f, 0.03f, 0.5f, 0.5f, 0.06f, s_China); Box(0, 1.9f, 0.05f, 0.34f, 0.12f, 0.05f, new Color(0.72f, 0.2f, 0.2f)); Box(0, 1.9f, 0.05f, 0.12f, 0.34f, 0.05f, new Color(0.72f, 0.2f, 0.2f));
+                    }
+                    void Warning()
+                    {
+                        Box(0, 1.8f, 0.015f, 0.8f, 0.5f, 0.03f, new Color(0.82f, 0.66f, 0.2f)); for (int k = 0; k < 4; k++) Box(-0.3f + k * 0.2f, 1.62f, 0.032f, 0.08f, 0.1f, 0.02f, s_DarkIron, 28f);
+                        Box(0, 1.9f, 0.032f, 0.56f, 0.08f, 0.02f, s_DarkIron); Box(0, 1.78f, 0.032f, 0.4f, 0.05f, 0.02f, s_DarkIron);
+                    }
+                    void Extinguisher()
+                    {
+                        Box(0, 0.95f, 0.1f, 0.18f, 0.5f, 0.18f, new Color(0.72f, 0.18f, 0.15f)); Box(0, 1.24f, 0.1f, 0.08f, 0.1f, 0.08f, s_DarkIron); Box(0.08f, 1.1f, 0.12f, 0.04f, 0.32f, 0.04f, s_DarkIron); Box(0, 1.62f, 0.015f, 0.26f, 0.26f, 0.02f, new Color(0.72f, 0.18f, 0.15f)); Box(0, 1.62f, 0.022f, 0.1f, 0.16f, 0.02f, s_China);
+                    }
+                    void Tools()
+                    {
+                        Box(0, 1.6f, 0.02f, 1.5f, 0.8f, 0.04f, new Color(0.5f, 0.42f, 0.3f));
+                        for (int k = 0; k < 6; k++) { float a = -0.62f + k * 0.25f; Box(a, 1.6f, 0.05f, 0.05f, 0.4f, 0.03f, k % 2 == 0 ? new Color(0.6f, 0.36f, 0.2f) : s_PipeGray); Box(a, 1.8f, 0.055f, k % 3 == 0 ? 0.2f : 0.1f, 0.09f, 0.04f, s_DarkIron); }
+                    }
+                    void Shelf()
+                    {
+                        Box(0, 1.6f, 0.12f, 1.1f, 0.05f, 0.24f, new Color(0.45f, 0.32f, 0.2f));
+                        for (int k = 0; k < 7; k++) Box(-0.44f + k * 0.12f, 1.62f + 0.13f + k % 3 * 0.015f, 0.11f, 0.08f, 0.25f + k % 3 * 0.03f, 0.17f, s_Awning[(k + r.Next(3)) % s_Awning.Length] * 0.9f); Box(0.44f, 1.72f, 0.12f, 0.14f, 0.2f, 0.14f, s_China);
+                    }
+                }
+            }
+            if (m.Parts.Count > 0) Attach(m, wall.transform);
+        }
+
         /// <summary>바깥문 둘레: 차양이나 처마, 문등, 디딤돌. 문 위 벽에 붙어 함께 숨는다.</summary>
         void DressDoor(GameObject lintel, PlanBuilding b, HouseLook look, float width, float side)
         {

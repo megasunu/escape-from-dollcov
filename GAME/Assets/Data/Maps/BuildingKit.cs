@@ -77,6 +77,12 @@ namespace Dollcov.Data
                 int look = (seed + i * 5 + (south ? 0 : 2)) % ("BOSRCT".IndexOf(kind) >= 0 ? 4 : 3);
                 // 두 칸을 튼 넓은 방은 서로의 가구가 길을 막지 않도록 기본 배치만 쓴다
                 if (joined || (i + 1 < row.Length && char.IsLower(row[i + 1]))) look = 0;
+                // 욕실은 온 바닥, 부엌은 조리대 앞에 타일을 깐다
+                if (kind == 'W' || kind == 'K')
+                {
+                    float va = V(kind == 'W' ? 0.2f : D - 2.4f), vb = V(D - 0.2f);
+                    Mark(t, MarkLook.Tile, x0 + 0.2f, Math.Min(va, vb), x0 + bay - 0.2f, Math.Max(va, vb));
+                }
                 switch (kind)
                 {
                     case 'L':
