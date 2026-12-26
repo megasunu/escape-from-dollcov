@@ -56,6 +56,7 @@ namespace Dollcov.Data
             Laboratory(m, rng);
 
             GasStation(m, 260, -276, true);
+            RidingArena(m, -229, -305);
             m.Labels.Add(new PlanLabel("리조트 본관", 0, -200, true));
             m.Labels.Add(new PlanLabel("별장 단지", -200, -140, true));
             m.Labels.Add(new PlanLabel("온천·놀이 시설", 190, -190, true));

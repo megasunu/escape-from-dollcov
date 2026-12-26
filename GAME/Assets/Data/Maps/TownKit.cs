@@ -190,15 +190,42 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("정수장", x, z - 5));
         }
 
-        /// <summary>저탄장: 석탄 더미 사이를 운반대가 가로지른다. 38 × 28m.</summary>
-        internal static void CoalYard(MapPlan m, float x, float z)
+        /// <summary>골재장: 자갈 더미 사이를 운반대가 가로지른다. 38 × 28m.</summary>
+        internal static void GravelYard(MapPlan m, float x, float z)
         {
             m.Roads.Add(new PlanRoad(x - 18, z - 13, x + 18, z + 13, false, true)); m.NoTrees.Add(new PlanRoad(x - 19, z - 14, x + 19, z + 14));
             Put(m, PlanProp.GravelHeap, 0, x - 13, z + 8, x - 5.6f, z + 8.4f, x - 13, z - 7.6f, x + 12.6f, z - 8); Put(m, PlanProp.GravelHeap, 90, x + 3, z + 8);
             for (int i = 0; i < 3; i++) Put(m, PlanProp.Conveyor, 0, x - 8 + i * 6.2f, z);
             Put(m, PlanProp.CoalBunker, 0, x + 12.6f, z + 7); Put(m, PlanProp.Excavator, 40, x - 3, z - 7.6f); Put(m, PlanProp.Truck, 90, x + 4.6f, z - 9.6f); Put(m, PlanProp.Generator, 0, x - 16, z); Put(m, PlanProp.PalletStack, 0, x + 16, z - 1);
             Loot(m, ContainerKind.Weapons, x + 8.4f, z + 10.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 9, z - 11.4f, 0.7f); Foe(m, x, z + 3, x - 8.6f, z - 4, x + 13, z - 2.4f);
-            m.Lamps.Add(new PlanPoint(x - 17, z - 12)); m.Lamps.Add(new PlanPoint(x + 17, z + 12)); m.Labels.Add(new PlanLabel("저탄장", x, z));
+            m.Lamps.Add(new PlanPoint(x - 17, z - 12)); m.Lamps.Add(new PlanPoint(x + 17, z + 12)); m.Labels.Add(new PlanLabel("골재장", x, z));
+        }
+
+        /// <summary>승마장: 나무 울타리를 두른 모래 마당에 뛰어넘기 틀과 건초. 44 × 28m. 북쪽 울타리 가운데가 문이다.</summary>
+        internal static void RidingArena(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 22, z - 14, x + 22, z + 14)); m.Keep.Add(new PlanRoad(x - 19, z - 11, x + 19, z + 11));
+            Mark(m, MarkLook.Sand, x - 19, z - 11, x + 19, z + 11);
+            for (int i = 0; i < 10; i++) { float dx = -18.45f + i * 4.1f; Put(m, PlanProp.PicketFence, 0, x + dx, z - 12.6f); if (i != 4 && i != 5) Put(m, PlanProp.PicketFence, 0, x + dx, z + 12.6f); }
+            foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 6; i++) if (i != 2 || s > 0) Put(m, PlanProp.PicketFence, 90, x + s * 20.8f, z - 10.25f + i * 4.1f);
+            Put(m, PlanProp.LogPile, 90, x - 11, z + 1); Put(m, PlanProp.FallenTree, 90, x - 3, z - 4); Put(m, PlanProp.FallenTree, 80, x + 6, z + 4); Put(m, PlanProp.Barrier, 90, x + 13, z - 3); Put(m, PlanProp.HayBale, 20, x - 16, z - 8, x + 16, z + 8); Put(m, PlanProp.HayBale, 100, x + 1, z + 8);
+            foreach (float s in new[] { -1f, 1f }) { m.Lamps.Add(new PlanPoint(x + s * 20, z + 14)); Put(m, PlanProp.Bench, 180, x + s * 9, z - 14.4f); }
+            Loot(m, ContainerKind.Medical, x + 18.6f, z - 10, 0.7f); Loot(m, ContainerKind.Junk, x - 18.4f, z + 9.6f, 0.7f); Foe(m, x, z, x - 15, z + 4, x + 10, z - 8);
+            m.Labels.Add(new PlanLabel("승마장", x, z));
+        }
+
+        /// <summary>숲속 간이역: 끊긴 철길 한 토막에 기관차와 화차가 멈춰 섰고, 승강장과 작은 역사가 붙어 있다. 64 × 34m, 역사는 북쪽.</summary>
+        internal static void ForestHalt(MapPlan m, float x, float z)
+        {
+            m.Rails.Add(new PlanRoad(x - 31, z - 12, x + 31, z - 8)); m.NoTrees.Add(new PlanRoad(x - 32, z - 15, x + 32, z + 1));
+            Put(m, PlanProp.Locomotive, 90, x - 21, z - 10); Put(m, PlanProp.Boxcar, 90, x - 7.5f, z - 10, x + 4.5f, z - 10, x + 22, z - 10);
+            m.Roads.Add(new PlanRoad(x - 20, z - 6, x + 20, z, false));
+            foreach (float dx in new[] { -13f, 13f }) { Put(m, PlanProp.FuelCanopy, 0, x + dx, z - 3); foreach (float px in new[] { -4.6f, 4.6f }) Put(m, PlanProp.CanopyPost, 0, x + dx + px, z - 1.2f); Put(m, PlanProp.Bench, 0, x + dx, z - 1.4f); }
+            Rooms(m, "숲속 간이역", PlanLook.Cabin, x, z + 9.4f, 0, "OLR", "SKB", rich: 1.2f);
+            Put(m, PlanProp.Boxes, 0, x + 6, z - 4.8f, x + 24, z - 5); Put(m, PlanProp.WaterTower, 0, x - 26, z - 2); Put(m, PlanProp.LogPile, 90, x + 28, z - 2); Put(m, PlanProp.Barrier, 90, x + 30, z - 10); Put(m, PlanProp.Flagpole, 0, x + 17, z + 4); Put(m, PlanProp.PhoneBooth, 0, x - 15, z + 4);
+            foreach (float dx in new[] { -19f, 19f }) m.Lamps.Add(new PlanPoint(x + dx, z - 1));
+            Loot(m, ContainerKind.Weapons, x + 13.6f, z - 7.4f + 2.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 17.6f, z - 4.6f, 0.7f); Loot(m, ContainerKind.Medical, x + 13.4f, z - 13.8f, 0.7f); Foe(m, x, z - 3, x - 14, z - 14, x + 13, z - 7);
+            m.Labels.Add(new PlanLabel("숲속 간이역", x, z - 4, true));
         }
 
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>

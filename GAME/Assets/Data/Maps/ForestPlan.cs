@@ -103,6 +103,7 @@ namespace Dollcov.Data
             Monastery(m);
             Retreat(m);
             Lodge(m);
+            TownKit.ForestHalt(m, 272, -41);
             Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -168);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));

@@ -70,8 +70,16 @@ namespace Dollcov.Game
                 m_Worn.Add(new Vector3(mid.x, Mathf.Min(w, d) * 0.5f, mid.z)); // 긴 풀이 덮지 않게
                 m_Kit.At(mid);
                 // 둘레 한 겹(깎다 만 잔디·젖은 모래)과 안쪽
-                m_Kit.Patch(mid + Vector3.up * 0.036f, w * 0.5f, d * 0.5f, 0, 26, turf ? 0.06f : 0.16f, Color.Lerp(fill, turf ? m_Look.Grass : m_Look.Dirt, 0.5f), turf ? Surf.Grass : Surf.Dirt, 0.7f, form);
-                m_Kit.Patch(mid + Vector3.up * 0.042f, w * 0.44f, d * 0.43f, 0, 26, turf ? 0.05f : 0.14f, fill, turf ? Surf.Grass : Surf.Dirt, 0.6f, form + 1);
+                // 겹쳐 놓은 것은 나중 것이 위로 온다. 넓은 것은 모서리를 잘게 나눠 매끈하게
+                float up = 0f, rough = w * d > 260f ? 0.35f : 1f;
+                foreach (var o in Map.Plan.Marks)
+                {
+                    if (o.X0 == k.X0 && o.Z0 == k.Z0 && o.X1 == k.X1 && o.Z1 == k.Z1) break;
+                    if ((o.Look == MarkLook.Turf || o.Look == MarkLook.Sand) && o.X0 < k.X1 && o.X1 > k.X0 && o.Z0 < k.Z1 && o.Z1 > k.Z0) up += 0.009f;
+                }
+                mid.y = up;
+                m_Kit.Patch(mid + Vector3.up * 0.036f, w * 0.5f, d * 0.5f, 0, w * d > 260f ? 44 : 26, (turf ? 0.06f : 0.16f) * rough, Color.Lerp(fill, turf ? m_Look.Grass : m_Look.Dirt, 0.5f), turf ? Surf.Grass : Surf.Dirt, 0.7f, form);
+                m_Kit.Patch(mid + Vector3.up * 0.042f, w * 0.44f, d * 0.43f, 0, w * d > 260f ? 44 : 26, (turf ? 0.05f : 0.14f) * rough, fill, turf ? Surf.Grass : Surf.Dirt, 0.6f, form + 1);
                 return;
             }
             Color col; var surf = Surf.Plaster; float lift = 0.004f, tex = 0.6f;
@@ -85,6 +93,8 @@ namespace Dollcov.Game
                 default: col = new Color(0.32f, 0.5f, 0.42f); break;
             }
             float y = (inside ? 0.1f : 0.05f) + lift;
+            // 모래판과 잔디 위에 그린 줄은 그것보다 위로
+            if (!inside) foreach (var o in Map.Plan.Marks) if ((o.Look == MarkLook.Turf || o.Look == MarkLook.Sand) && mid.x > o.X0 && mid.x < o.X1 && mid.z > o.Z0 && mid.z < o.Z1) y += 0.009f;
             int nx = Mathf.Max(1, Mathf.CeilToInt(w / 24f)), nz = Mathf.Max(1, Mathf.CeilToInt(d / 24f));
             for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)

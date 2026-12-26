@@ -53,7 +53,7 @@ namespace Dollcov.Data
             North(m, rng);
 
             GasStation(m, 251, 270);
-            WaterPlant(m, 293, 241); CoalYard(m, -300, 244);
+            WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));
