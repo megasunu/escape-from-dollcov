@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Dollcov.Core.Progress;
 using Dollcov.Data;
 
@@ -12,17 +13,20 @@ static class MapDump
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         BaseContent.Register();
-        foreach (var map in MapDatabase.All)
+        // 지도마다 따로 지으므로 나란히 뽑고, 알림은 지도 차례대로 보인다
+        var maps = MapDatabase.All.ToArray(); var said = new string[maps.Length];
+        Parallel.For(0, maps.Length, n =>
         {
-            var m = map.Plan;
-            if (m == null) continue;
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var map = maps[n]; var m = map.Plan;
+            if (m == null) return;
             using (var o = new StreamWriter(Path.Combine(a[0], map.Id + ".txt")))
             {
                 o.WriteLine($"half {m.Half}");
                 foreach (var z in m.Zones) o.WriteLine($"zone {z.X0} {z.Z0} {z.X1} {z.Z1} {z.Layout}");
+                foreach (var r in m.NoTrees) o.WriteLine($"lawn {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.Paved) o.WriteLine($"paved {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.Ice) o.WriteLine($"ice {r.X0} {r.Z0} {r.X1} {r.Z1}");
-                foreach (var r in m.NoTrees) o.WriteLine($"lawn {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.Roads) o.WriteLine($"{(r.Dirt ? "dirt" : r.Asphalt ? "road" : "path")} {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var l in m.Paths) foreach (var p in l) o.WriteLine($"step {p.X} {p.Z}");
                 foreach (var r in m.Rails) o.WriteLine($"rail {r.X0} {r.Z0} {r.X1} {r.Z1}");
@@ -43,7 +47,8 @@ static class MapDump
                 foreach (var p in m.Spawns) o.WriteLine($"spawn {p.At.X} {p.At.Z}");
                 foreach (var l in m.Labels) o.WriteLine($"label {l.At.X} {l.At.Z} {(l.Major ? 1 : 0)} {l.Text}");
             }
-            Console.WriteLine($"{map.Id}: 건물 {m.Buildings.Count}, 물건 {m.Items.Count}, 나무 {m.Trees().Count}, 상자 {m.Crates.Count} (판마다 약 {m.Crates.Sum(c => c.Chance):0}), 적 자리 {m.EnemySpots.Count}, 정예 {m.EliteSpots.Count}, 물건 종류 {m.Items.Select(i => i.Kind).Distinct().Count()}");
-        }
+            said[n] = ($"{map.Id}: 건물 {m.Buildings.Count}, 물건 {m.Items.Count}, 나무 {m.Trees().Count}, 상자 {m.Crates.Count} (판마다 약 {m.Crates.Sum(c => c.Chance):0}), 적 자리 {m.EnemySpots.Count}, 정예 {m.EliteSpots.Count}, 물건 종류 {m.Items.Select(i => i.Kind).Distinct().Count()}");
+        });
+        foreach (var l in said) if (l != null) Console.WriteLine(l);
     }
 }

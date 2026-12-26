@@ -87,7 +87,7 @@ namespace Dollcov.Data
             // 북쪽 집들 뒤로 흐르는 개천: 찻길에는 돌다리, 뒷마당 사이에는 널빤지 다리
             River(m, true, 5f, new[] { (-350f, 170f), (-280f, 174f), (-201f, 171f), (-120f, 175f), (-39f, 171f), (37f, 172f), (110f, 168f), (201f, 172f), (280f, 175f), (350f, 171f) },
                 (-275f, 3f, false), (-201f, 12.5f, true), (-120f, 3f, false), (-39f, 12.5f, true), (0f, 3f, false), (37f, 12.5f, true), (118f, 3f, false), (201f, 12.5f, true), (275f, 3f, false));
-            foreach (float x in new[] { -120f, 118f, 275f })   // 서쪽 끝은 동네 수영장
+            foreach (float x in new[] { 118f, 275f })   // 서쪽 끝은 동네 수영장, 그 옆은 인형들의 잔치
                 foreach (float z in new[] { -172f })
                 {
                     // 집 뒤 공터: 작은 쉼터와 텃밭
@@ -100,7 +100,7 @@ namespace Dollcov.Data
             DriveIn(m, rng, 128, 88);
             Stadium(m, 275, 88);
             Bandstand(m, 0, 326);
-            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250); BusTerminal(m, -1, -96); CreekSide(m); PuppetShow(m, -1, -185);
+            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250); BusTerminal(m, -1, -96); CreekSide(m); PuppetShow(m, -1, -185); DollFeast(m, -121, -178);
             Rooms(m, "동부 경찰서", PlanLook.Office, 275, -92, 0, "OLVO", "SOKB", rich: 1.5f);
             m.Paved.Add(new PlanRoad(258, -118, 292, -101, false)); m.NoTrees.Add(new PlanRoad(257, -118, 293, -100));
             Put(m, PlanProp.Car, 0, 264, -112, 268, -112, 286, -112); Put(m, PlanProp.Barrier, 0, 278, -116);
@@ -153,7 +153,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당");
+            Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당", "인형들의 잔치");
             return m;
         }
 

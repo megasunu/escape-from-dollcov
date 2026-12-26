@@ -23,10 +23,13 @@ done
 EDITOR_REFS=""
 for f in "$D"/Managed/UnityEngine/UnityEditor*.dll; do EDITOR_REFS="$EDITOR_REFS -r:$f"; done
 
+rm -f "$OUT/data.ready"
+# 규칙·설계도·검사는 최적화해 컴파일한다 (검사 내용은 같고 도는 시간만 3분의 1쯤 준다)
 echo "[1/6] Core (Systems/Rules)"
-"$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Core.dll" $(find "$S/Rules" -name '*.cs')
+"$DOTNET" "$CSC" $COMMON -optimize+ -target:library -out:"$OUT/Dollcov.Core.dll" $(find "$S/Rules" -name '*.cs')
 echo "[2/6] Data"
-"$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Core.dll" $(find "$A/Data" -name '*.cs')
+"$DOTNET" "$CSC" $COMMON -optimize+ -target:library -out:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Core.dll" $(find "$A/Data" -name '*.cs')
+touch "$OUT/data.ready"   # 지도 그림(map_view.sh)이 이 두 파일을 그대로 가져다 쓴다
 # 게임·편집기 코드 컴파일은 규칙 검사와 서로 상관없으므로 뒤에서 함께 돌리고, 끝에서 결과를 모은다
 (set -e
 echo "[3/6] Game (Systems, Rules·Editor 제외)"
@@ -38,7 +41,7 @@ echo "[4/6] Editor"
 GAME_JOB=$!
 game_result() { if wait $GAME_JOB; then cat "$OUT/game.log"; else cat "$OUT/game.log"; exit 1; fi; }
 echo "[5/6] Core tests"
-"$DOTNET" "$CSC" $COMMON -target:exe -out:"$OUT/CoreTests.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" $(find "$REPO/ETC/Tools/CoreTests" -name '*.cs')
+"$DOTNET" "$CSC" $COMMON -optimize+ -target:exe -out:"$OUT/CoreTests.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" $(find "$REPO/ETC/Tools/CoreTests" -name '*.cs')
 echo '{"runtimeOptions":{"tfm":"net6.0","framework":{"name":"Microsoft.NETCore.App","version":"6.0.0"}}}' > "$OUT/CoreTests.runtimeconfig.json"
 echo "규칙 검사 실행"
 # 지도만 고칠 때: ONLY=maps 로 지도 검사만 돌린다

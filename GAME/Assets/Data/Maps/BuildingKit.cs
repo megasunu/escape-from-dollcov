@@ -332,7 +332,7 @@ namespace Dollcov.Data
                 t.EliteSpots.Add(new PlanPoint(vx + 3.2f, vz + 2.8f));
             }
             Floor(t, use, hw, hd);
-            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market ? (6.2f, 2.9f) : use == Use.Library ? (4.4f, 2.9f) : use == Use.Works ? (6.6f, 4.4f)
+            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market ? (6.2f, 2.9f) : use == Use.Library ? (5f, 2.9f) : use == Use.Works ? (6.6f, 4.4f)
                 : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (4.2f, 2.9f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
             int n = 0;
             float clear = Math.Max(3.4f, sx * 0.5f + 1.2f);
@@ -437,11 +437,23 @@ namespace Dollcov.Data
                     else { Put(t, PlanProp.Shelf, 0, x - 1.24f, z); Put(t, PlanProp.Shelf, 0, x + 1.24f, z); }
                     break;
                 case Use.Store:
-                    if (n % 9 == 4) { Put(t, PlanProp.PalletStack, 0, x - 0.9f, z); Put(t, PlanProp.PalletStack, 0, x + 0.9f, z); }
-                    else if (n % 9 == 7) { Put(t, PlanProp.CableReel, 0, x - 0.9f, z); Put(t, PlanProp.Generator, 0, x + 1.1f, z); }
-                    else if (n % 4 == 0) Put(t, PlanProp.Machine, 0, x, z);
-                    else if (n % 4 == 1) { Put(t, PlanProp.Boxes, 0, x - 0.7f, z); Put(t, PlanProp.Boxes, 0, x + 0.7f, z); }
-                    else Put(t, PlanProp.Shelf, 0, x, z);
+                    // 구역마다 쌓아 둔 것이 다르다: 선반 골목(서쪽 둘), 받침에 얹은 짐, 기계와 전선 타래
+                    if (q == 1)
+                    {
+                        Put(t, PlanProp.PalletStack, 0, x - 1.5f, z - 0.8f, x, z - 0.8f, x - 1.5f, z + 0.8f);
+                        if (n % 3 != 0) Put(t, PlanProp.PalletStack, 0, x + 1.5f, z - 0.8f); else Put(t, PlanProp.Boxes, 0, x + 1.5f, z + 0.8f);
+                    }
+                    else if (q == 3)
+                    {
+                        if (row % 2 == 0) { Put(t, PlanProp.Machine, 0, x - 1.1f, z); Put(t, PlanProp.Boxes, 0, x + 0.9f, z); }
+                        else { Put(t, PlanProp.CableReel, 0, x - 1.2f, z); Put(t, PlanProp.Generator, 0, x + 0.9f, z); }
+                    }
+                    else
+                    {
+                        Put(t, PlanProp.Shelf, 0, x - 1.24f, z - 1f, x + 1.24f, z - 1f);
+                        if (n % 4 == 1) { Put(t, PlanProp.Boxes, 0, x - 1.3f, z + 1f); Put(t, PlanProp.PalletStack, 0, x + 1f, z + 1f); }
+                        else Put(t, PlanProp.Shelf, 180, x - 1.24f, z + 1f, x + 1.24f, z + 1f);
+                    }
                     break;
                 case Use.Chapel: Put(t, PlanProp.Bench, z > 0 ? 0 : 180, x, z); break;
                 case Use.Museum:
@@ -461,8 +473,20 @@ namespace Dollcov.Data
                     else if (n % 5 == 3) { Put(t, PlanProp.Workbench, 0, x - 1.6f, z); Put(t, PlanProp.CableReel, 0, x + 1.4f, z + 0.4f); Put(t, PlanProp.PalletStack, 0, x + 0.2f, z + 2.6f); }
                     else { Put(t, PlanProp.Generator, 0, x - 1.4f, z); Put(t, PlanProp.LuggageCart, 0, x + 1.4f, z); Put(t, PlanProp.Boxes, 0, x - 1.4f, z + 2.4f); }
                     break;
-                case Use.Banquet: Put(t, n % 13 == 10 ? PlanProp.Piano : n % 13 == 6 ? PlanProp.Billiard : n % 4 == 3 ? PlanProp.Pillar : PlanProp.Table, 0, x, z); break;
-                case Use.Library: Put(t, n % 4 == 2 ? PlanProp.Desk : PlanProp.Bookshelf, 0, x, z); break;
+                case Use.Banquet:
+                    // 남쪽은 의자를 갖춘 식탁, 북서쪽은 악기와 춤추던 인형, 북동쪽은 놀이 탁자. 기둥이 사이사이 선다
+                    if (n % 4 == 3) { Put(t, PlanProp.Pillar, 0, x, z); Put(t, PlanProp.Planter, 0, x - 0.9f, z, x + 0.9f, z); }
+                    else if (q == 2 && row % 2 == 0) { Put(t, PlanProp.Piano, 0, x, z); Put(t, PlanProp.Mannequin, 0, x - 1.5f, z - 0.6f, x + 1.4f, z - 0.9f); }
+                    else if (q == 3 && row % 2 == 0) Put(t, PlanProp.Billiard, 90, x, z);
+                    else { Put(t, PlanProp.Table, 0, x, z); Put(t, PlanProp.Bench, 0, x, z + 1.15f); Put(t, PlanProp.Bench, 180, x, z - 1.15f); }
+                    break;
+                case Use.Library:
+                    // 문 가까이는 책 빌리는 곳, 남쪽과 북서쪽은 등을 맞댄 긴 책장, 북동쪽은 책상이 늘어선 열람실
+                    if (row == 0 && n < 4 && q < 2) { Put(t, PlanProp.CashDesk, 180, x - 1f, z, x + 0.9f, z); }
+                    else if (q == 3) { if (row % 2 == 0) Put(t, PlanProp.Desk, 0, x - 0.82f, z, x + 0.82f, z); else Put(t, PlanProp.Bench, 0, x, z); }
+                    else if (q == 2 && row % 3 == 1) { Put(t, PlanProp.Desk, 0, x - 1.1f, z); Put(t, PlanProp.GrandClock, 0, x + 1.2f, z); }
+                    else { Put(t, PlanProp.Bookshelf, 0, x - 0.91f, z + 0.21f, x + 0.91f, z + 0.21f); Put(t, PlanProp.Bookshelf, 180, x - 0.91f, z - 0.21f, x + 0.91f, z - 0.21f); }
+                    break;
                 case Use.Terminal:
                     // 남쪽은 탑승 수속대, 북쪽은 줄지은 대기 의자
                     if (z < 0f) { if (n % 5 == 4) { Put(t, PlanProp.Screen, 90, x, z); } else { Put(t, PlanProp.CashDesk, 180, x, z); Put(t, PlanProp.Boxes, 0, x, z + 1.3f); } }

@@ -525,6 +525,56 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("좌초한 화물선", x, z));
         }
 
+        /// <summary>
+        /// 야전 병원: 운동장에 세운 구호 천막 두 줄과 그 사이의 침대 골목. 남쪽에 구급차, 동쪽에 헬기가 앉은 자리. 44 × 34m.
+        /// </summary>
+        internal static void FieldHospital(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 21, z - 16, x + 21, z + 16)); m.Keep.Add(new PlanRoad(x - 21, z - 16, x + 21, z + 16));
+            m.Paved.Add(new PlanRoad(x - 20, z - 15, x + 6, z - 8.6f, false)); m.Paved.Add(new PlanRoad(x + 8, z - 2, x + 20, z + 10, false));
+            foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 6; i++) Put(m, PlanProp.Tent, s < 0f ? 180 : 0, x - 18 + i * 4.2f, z + 3.4f + s * 5.2f);
+            for (int i = 0; i < 5; i++) { Put(m, i % 2 == 0 ? PlanProp.Bed : PlanProp.OpTable, 90, x - 16 + i * 4.2f, z + (i % 2 == 0 ? 4.4f : 2.4f)); if (i % 2 == 0) Put(m, PlanProp.Screen, 90, x - 14.2f + i * 4.2f, z + 4.4f); }
+            Put(m, PlanProp.Ambulance, 90, x - 15, z - 11.6f); Put(m, PlanProp.Ambulance, 78, x - 7.4f, z - 12); Put(m, PlanProp.Truck, 90, x + 1.6f, z - 11.6f);
+            Put(m, PlanProp.Helicopter, 24, x + 14, z + 4); Outline(m, MarkLook.White, x + 9, z - 1, x + 19, z + 9, 0.2f);
+            Put(m, PlanProp.WaterTower, 0, x + 17, z - 11); Put(m, PlanProp.Generator, 0, x + 11, z - 7); Put(m, PlanProp.CableReel, 0, x + 13.6f, z - 6.6f); Put(m, PlanProp.PalletStack, 0, x + 8, z - 10.6f, x + 9.8f, z - 10.6f); Put(m, PlanProp.Boxes, 0, x + 8, z - 5, x - 19.4f, z + 3.4f);
+            Put(m, PlanProp.Sandbags, 0, x - 18, z - 15.4f, x - 10, z - 15.4f, x + 10, z + 13.4f, x + 16, z + 13.4f); Put(m, PlanProp.Barrier, 0, x - 3, z - 15.4f, x + 4, z - 15.4f); Put(m, PlanProp.Flagpole, 0, x + 6.6f, z + 1);
+            Put(m, PlanProp.Wheelchair, 40, x - 11.4f, z + 0.6f); Put(m, PlanProp.Wheelchair, 300, x + 4.6f, z + 5.6f); Put(m, PlanProp.StoneLantern, 0, x - 20, z - 6, x + 5.4f, z - 6);
+            m.Lamps.Add(new PlanPoint(x - 5, z + 13.4f)); m.Lamps.Add(new PlanPoint(x + 7, z - 13.6f));
+            Loot(m, ContainerKind.Medical, x - 9.8f, z + 5, 1f); Loot(m, ContainerKind.Medical, x + 5, z + 2.4f, 0.9f); Loot(m, ContainerKind.Medical, x - 11.2f, z - 9.4f, 0.7f); Loot(m, ContainerKind.Weapons, x + 18.4f, z - 3.6f, 0.8f);
+            Foe(m, x - 13.6f, z + 2, x - 1, z + 3.4f, x + 9, z + 3, x - 3, z - 9.4f); m.Labels.Add(new PlanLabel("야전 병원", x - 4, z - 6.6f));
+        }
+
+        /// <summary>인형들의 잔치 마당: 긴 식탁마다 옷걸이 인형이 둘러앉아 있고, 북쪽에 무대와 음식 가게가 선다. 40 × 26m.</summary>
+        internal static void DollFeast(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 19, z - 13, x + 19, z + 13)); m.Keep.Add(new PlanRoad(x - 19, z - 12, x + 19, z + 12));
+            m.Paved.Add(new PlanRoad(x - 13, z - 9.6f, x + 13, z + 4.6f, false));
+            for (int row = 0; row < 3; row++)
+            {
+                float tz = z - 7.4f + row * 4.6f;
+                foreach (float s in new[] { -1f, 1f })
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float tx = x + s * (2.7f + i * 1.42f);
+                        Put(m, PlanProp.Table, 0, tx, tz);
+                        int seat = (row * 5 + i * 3 + (s < 0f ? 1 : 0)) % 7;   // 비어 있는 자리도 있다
+                        if (seat != 2 && seat != 5) Put(m, PlanProp.Mannequin, 0, tx, tz + 1.1f);
+                        if (seat != 3 && seat != 0) Put(m, PlanProp.Mannequin, 180, tx, tz - 1.1f);
+                    }
+            }
+            Mark(m, MarkLook.Carpet, x - 5, z + 6.4f, x + 5, z + 11.4f); Outline(m, MarkLook.Yellow, x - 5, z + 6.4f, x + 5, z + 11.4f, 0.12f);
+            Put(m, PlanProp.Piano, 180, x - 2.8f, z + 10.4f); Put(m, PlanProp.Mannequin, 180, x, z + 9.4f, x + 1.6f, z + 10.2f, x + 3.2f, z + 9.4f);
+            Put(m, PlanProp.Stall, 180, x - 11, z + 8, x - 7.4f, z + 8.6f, x + 7.6f, z + 8.6f, x + 11.2f, z + 8); Put(m, PlanProp.Boxes, 0, x - 13.6f, z + 8.6f, x + 13.8f, z + 8.4f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Put(m, PlanProp.StoneLantern, 0, x + s * 13.8f, z - 9.4f, x + s * 13.8f, z - 2.6f, x + s * 13.8f, z + 4.4f, x + s * 5.8f, z + 6);
+                Put(m, PlanProp.Hedge, 90, x + s * 17.6f, z - 8, x + s * 17.6f, z - 3.8f, x + s * 17.6f, z + 0.4f); Put(m, PlanProp.Planter, 0, x + s * 1.6f, z - 11, x + s * 11, z - 11);
+            }
+            Put(m, PlanProp.Campfire, 0, x - 15.6f, z + 4); Put(m, PlanProp.Workbench, 0, x + 15.8f, z + 4.6f);
+            Loot(m, ContainerKind.Junk, x - 9.4f, z + 10.6f, 0.8f); Loot(m, ContainerKind.Medical, x + 9.4f, z + 10.6f, 0.8f); Loot(m, ContainerKind.Weapons, x, z + 11, 0.6f);
+            Foe(m, x, z - 5, x - 15.6f, z - 6, x + 15.6f, z - 1, x, z + 5); m.Labels.Add(new PlanLabel("인형들의 잔치", x, z - 12));
+        }
+
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>
         internal static void Bandstand(MapPlan m, float x, float z)
         {
