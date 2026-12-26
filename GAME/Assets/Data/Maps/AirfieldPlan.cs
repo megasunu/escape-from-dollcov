@@ -71,6 +71,7 @@ namespace Dollcov.Data
             Mine(m);
             Lake(m);
             Lodge(m, rng);
+            TownKit.Boneyard(m, -241, 2);
 
             Name(m, "활주로", 0, 76, true);
             Name(m, "여객 청사", 0, -84, true);

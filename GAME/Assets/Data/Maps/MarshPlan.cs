@@ -56,6 +56,7 @@ namespace Dollcov.Data
             Logging(m);
             Plant(m, rng);
             Edges(m);
+            TownKit.Paddies(m, 62, 211);
 
             // ── 늪 웅덩이 ──
             foreach (var (x, z, w, d) in new[]

@@ -228,6 +228,36 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("숲속 간이역", x, z - 4, true));
         }
 
+        /// <summary>물논: 네모난 논 아홉 배미 사이로 좁은 논둑이 바둑판처럼 난다. 논둑 위에서는 숨을 곳이 허수아비와 볏단뿐이다. 50 × 38m.</summary>
+        internal static void Paddies(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 25, z - 19, x + 25, z + 19)); m.Keep.Add(new PlanRoad(x - 24, z - 18, x + 24, z + 18));
+            for (int i = 0; i < 3; i++)
+                for (int k = 0; k < 3; k++)
+                {
+                    float cx = x + (i - 1) * 16f, cz = z + (k - 1) * 12f;
+                    if (i == 2 && k == 2) continue;                         // 북동쪽 한 배미는 타작마당
+                    m.Waters.Add(new PlanRoad(cx - 6.2f, cz - 4.2f, cx + 6.2f, cz + 4.2f));
+                }
+            Put(m, PlanProp.Shed, 180, x + 18, z + 15); Put(m, PlanProp.HayBale, 20, x + 12, z + 14.6f, x + 12.4f, z + 9.6f, x + 21, z + 9.4f); Put(m, PlanProp.Tractor, 60, x + 16.6f, z + 10.4f);
+            Put(m, PlanProp.Scarecrow, 0, x - 8, z - 6, x + 8, z + 6, x - 8, z + 6); Put(m, PlanProp.Boat, 90, x - 16, z - 0.4f); Put(m, PlanProp.PicketFence, 0, x - 20, z + 18.4f, x - 15.9f, z + 18.4f, x - 11.8f, z + 18.4f); Put(m, PlanProp.StoneLantern, 0, x + 8, z - 18.4f, x - 8, z - 18.4f);
+            Loot(m, ContainerKind.Weapons, x + 21.6f, z + 14, 0.8f); Loot(m, ContainerKind.Junk, x - 23, z - 5.4f, 0.7f); Loot(m, ContainerKind.Medical, x + 23, z - 17, 0.6f); Foe(m, x + 8, z - 6, x - 8, z, x + 14.4f, z + 12.4f);
+            m.Labels.Add(new PlanLabel("물논", x, z));
+        }
+
+        /// <summary>비행기 무덤: 부품을 떼어 내고 버린 동체와 꼬리날개가 눈밭에 늘어서 있다. 54 × 36m.</summary>
+        internal static void Boneyard(MapPlan m, float x, float z)
+        {
+            m.Roads.Add(new PlanRoad(x - 26, z - 2.6f, x + 26, z + 2.6f, false, true)); m.NoTrees.Add(new PlanRoad(x - 27, z - 18, x + 27, z + 18));
+            Put(m, PlanProp.PlaneWreck, 8, x - 20, z + 10); Put(m, PlanProp.PlaneWreck, 352, x - 4, z - 10.4f); Put(m, PlanProp.PlaneWreck, 14, x + 20, z + 10.6f);
+            Put(m, PlanProp.PlaneTail, 0, x - 11, z + 9); Put(m, PlanProp.PlaneTail, 186, x + 5, z - 9.4f); Put(m, PlanProp.PlaneTail, 92, x + 20, z - 9);
+            Put(m, PlanProp.SmallPlane, 30, x + 2, z + 9.4f); Put(m, PlanProp.SmallPlane, 160, x - 20, z - 9); Put(m, PlanProp.Helicopter, 75, x + 11, z + 11);
+            Put(m, PlanProp.PipeStack, 90, x - 12, z - 11); Put(m, PlanProp.CableReel, 0, x - 5.6f, z + 6, x + 12.4f, z - 6); Put(m, PlanProp.PalletStack, 0, x + 13, z - 13, x - 14.6f, z + 4.6f); Put(m, PlanProp.Workbench, 0, x - 2, z + 14); Put(m, PlanProp.Generator, 0, x + 24, z - 14);
+            foreach (float dx in new[] { -22f, -17.9f, -13.8f, 13.8f, 17.9f, 22f }) Put(m, PlanProp.WireFence, 0, x + dx, z + 17.4f, x + dx, z - 17.4f);
+            Loot(m, ContainerKind.Weapons, x - 15.6f, z + 13, 0.9f); Loot(m, ContainerKind.Weapons, x + 1, z - 13, 0.7f); Loot(m, ContainerKind.Medical, x + 14.6f, z + 6, 0.7f); Loot(m, ContainerKind.Junk, x + 23.6f, z + 4.4f, 0.7f);
+            Foe(m, x - 8, z, x + 16, z, x, z + 5, x + 9, z - 13); m.Labels.Add(new PlanLabel("비행기 무덤", x, z));
+        }
+
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>
         internal static void Bandstand(MapPlan m, float x, float z)
         {
