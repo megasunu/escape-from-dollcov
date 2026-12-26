@@ -100,7 +100,7 @@ namespace Dollcov.Data
             DriveIn(m, rng, 128, 88);
             Stadium(m, 275, 88);
             Bandstand(m, 0, 326);
-            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250); BusTerminal(m, -1, -96); CreekSide(m); PuppetShow(m, -1, -185); DollFeast(m, -121, -178);
+            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250); BusTerminal(m, -1, -96); CreekSide(m); PuppetShow(m, -1, -185); DollFeast(m, -121, -178); ScarecrowField(m, -226, -178);
             Rooms(m, "동부 경찰서", PlanLook.Office, 275, -92, 0, "OLVO", "SOKB", rich: 1.5f);
             m.Paved.Add(new PlanRoad(258, -118, 292, -101, false)); m.NoTrees.Add(new PlanRoad(257, -118, 293, -100));
             Put(m, PlanProp.Car, 0, 264, -112, 268, -112, 286, -112); Put(m, PlanProp.Barrier, 0, 278, -116);
@@ -153,7 +153,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당", "인형들의 잔치");
+            Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당", "인형들의 잔치", "허수아비 밭");
             return m;
         }
 

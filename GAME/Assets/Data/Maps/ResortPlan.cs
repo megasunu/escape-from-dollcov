@@ -55,7 +55,7 @@ namespace Dollcov.Data
             Leisure(m, rng);
             TownKit.SpiritRocks(m, -229, 250); TownKit.HedgeMaze(m, 122, 22, 4242);
             WeddingLawn(m, -298, 14);   // 숲에 통나무를 뿌리기 전에
-            TownKit.RoundTheater(m, -188, 300); TownKit.ArcheryRange(m, 252, 232);
+            TownKit.RoundTheater(m, -188, 300); TownKit.ArcheryRange(m, 252, 232); TownKit.BalloonCrash(m, -290, 226);
             Forest(m, rng);
             Laboratory(m, rng);
 
@@ -89,7 +89,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원", "원형 극장", "활터");
+            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원", "원형 극장", "활터", "떨어진 열기구");
             return m;
         }
 
