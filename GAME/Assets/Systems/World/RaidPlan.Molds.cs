@@ -80,10 +80,9 @@ namespace Dollcov.Game
             var (w, h, d) = PlanItem.SizeOf(i.Kind);
             // 갈래는 자리로 정한다: 같은 자리는 늘 같은 모습이고 다른 난수를 건드리지 않는다
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
-            // 이어 세운 울타리는 토막마다 빛깔이 달라지지 않게, 둘레 64m 안에서는 같은 갈래를 쓴다
-            if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge) v = (Mathf.FloorToInt((i.X - 20f) / 64f) * 5 + Mathf.FloorToInt((i.Z - 20f) / 64f) * 3 + 400) % 4;
-            // 허물어진 벽은 무너진 모양(0~3)은 토막마다, 벽돌인지 돌인지(+4)는 둘레마다 정한다
-            if (i.Kind == PlanProp.BrokenWall) v += (Mathf.FloorToInt((i.X - 20f) / 64f) + Mathf.FloorToInt((i.Z - 20f) / 64f) + 64) % 2 * 4;
+            // 이어 세운 울타리와 허물어진 벽은 한 장소 안에서 빛깔이 섞이지 않게, 가장 가까운 장소로 갈래를 정한다
+            if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge) v = PlaceHash(i) % 4;
+            if (i.Kind == PlanProp.BrokenWall) v += PlaceHash(i) / 4 % 2 * 4;   // 무너진 모양(0~3)은 토막마다, 벽돌인지 돌인지(+4)는 장소마다
             var surf = MoldSurf(i.Kind);
             bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
@@ -154,6 +153,21 @@ namespace Dollcov.Game
             }
             Placed(f.P, Mathf.Max(w, d) * 0.5f);
             return true;
+        }
+
+        /// <summary>물건에서 가장 가까운 장소 이름표의 자리로 만든 수. 같은 장소에 딸린 물건은 같은 값이 나온다.</summary>
+        int PlaceHash(PlanItem i)
+        {
+            float best = float.MaxValue;
+            int h = 0;
+            foreach (var l in Map.Plan.Labels)
+            {
+                float dx = l.At.X - i.X, dz = l.At.Z - i.Z, d = dx * dx + dz * dz;
+                if (d >= best) continue;
+                best = d;
+                h = Mathf.Abs(Mathf.RoundToInt(l.At.X) * 31 + Mathf.RoundToInt(l.At.Z) * 17);
+            }
+            return h;
         }
 
         /// <summary>도는 물건의 축 자리 (물건 기준). 돌지 않는 것은 없다.</summary>

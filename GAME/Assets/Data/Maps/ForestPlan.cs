@@ -148,7 +148,11 @@ namespace Dollcov.Data
             Rooms(m, "수도사 숙사", PlanLook.Stone, 2, 232, 0, "BBLBB", "BSBKW", rich: 1.2f);
             Put(m, PlanProp.Fountain, 0, 2, 272); Put(m, PlanProp.Well, 0, -18, 262);
             foreach (float x in new[] { -10f, 14f }) Put(m, PlanProp.StoneLantern, 0, x, 262, x, 284);
-            Put(m, PlanProp.Bench, 0, 2, 262, 2, 282);
+            // 안뜰: 십자 돌길과 양옆 회랑의 기둥, 약초밭과 생울타리
+            m.Roads.Add(new PlanRoad(0.4f, 240.6f, 3.6f, 300.4f, false)); m.Roads.Add(new PlanRoad(-15, 270.4f, 19, 273.6f, false));
+            Put(m, PlanProp.Bench, 90, -2, 264, 6, 264, -2, 280, 6, 280);
+            foreach (float x in new[] { -13.4f, 17.4f }) for (int i = 0; i < 6; i++) if (i != 3 || x > 0f) Put(m, PlanProp.Pillar, 0, x, 255 + i * 6.4f);
+            Put(m, PlanProp.GardenBed, 0, -6, 257, -6, 260, 10, 257, 10, 260, -6, 285, 10, 285, 10, 288); Put(m, PlanProp.Hedge, 0, -6, 266.6f, 10, 266.6f, -6, 277.4f, 10, 277.4f); Put(m, PlanProp.Statue, 0, -8.4f, 291); Put(m, PlanProp.StoneBlocks, 20, -9.4f, 287.6f);
             for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) Put(m, PlanProp.Grave, 0, 17 + i * 4.5f, 304 + k * 7);
             foreach (float z in new[] { 250f, 292f }) Put(m, PlanProp.BrokenWall, 0, -20, z, 24, z);
         }
