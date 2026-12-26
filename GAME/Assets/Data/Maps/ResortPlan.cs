@@ -220,6 +220,16 @@ namespace Dollcov.Data
             Put(m, PlanProp.WatchTower, 0, -148, 212, 148, 212, -148, 334, 175, 300);
             Put(m, PlanProp.Container, 0, 185, 235, 188, 235, 200, 240);
             Put(m, PlanProp.Ambulance, 90, 60, 215);
+            // 이착륙장과 마당에 칠한 줄: 두 문에서 들어와 가운데 길로 모인다
+            m.Keep.Add(new PlanRoad(190, 310, 210, 330));
+            Outline(m, MarkLook.Yellow, 189, 309, 211, 331, 0.3f); Mark(m, MarkLook.White, 195.5f, 315, 196.5f, 325); Mark(m, MarkLook.White, 203.5f, 315, 204.5f, 325); Mark(m, MarkLook.White, 196.5f, 319.5f, 203.5f, 320.5f);
+            foreach (var (x, z) in new[] { (188f, 308f), (212f, 308f), (188f, 332f), (212f, 332f) }) m.Lamps.Add(new PlanPoint(x, z));
+            Put(m, PlanProp.Helicopter, 30, 176, 322); Put(m, PlanProp.PalletStack, 0, 184, 334); Loot(m, ContainerKind.Weapons, 181, 315, 0.9f); Foe(m, 184, 326);
+            foreach (float x in new[] { -62.4f, -56.8f, 59.6f, 65.2f }) Mark(m, MarkLook.Yellow, x - 0.1f, 212, x + 0.1f, 274);
+            Mark(m, MarkLook.Yellow, -150, 273.9f, 148, 274.1f); Mark(m, MarkLook.Yellow, -150, 280.4f, 148, 280.6f);
+            for (int i = 0; i < 30; i++) Mark(m, MarkLook.White, -146 + i * 10, 277.1f, -142 + i * 10, 277.3f);
+            foreach (float x in new[] { -64f, 67f }) foreach (float z in new[] { 222f, 250f }) m.Lamps.Add(new PlanPoint(x, z));
+            foreach (float x in new[] { -130f, -95f, -40f, 35f, 90f, 135f }) m.Lamps.Add(new PlanPoint(x, 282.5f));
             // 담장: 네 칸마다 무너진 틈
             for (int i = 0; i < 74; i++)
             {

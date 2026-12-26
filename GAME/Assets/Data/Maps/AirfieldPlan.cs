@@ -72,6 +72,7 @@ namespace Dollcov.Data
             Lake(m);
             Lodge(m, rng);
             TownKit.Boneyard(m, -241, 2);
+            Runway(m);
 
             Name(m, "활주로", 0, 76, true);
             Name(m, "여객 청사", 0, -84, true);
@@ -148,6 +149,21 @@ namespace Dollcov.Data
             Rooms(m, "세관 검사소", PlanLook.Office, 302, -84, 0, "OLO", "SKO");
             Stacks(m, rng, 172, -52, 250, -4);
             Put(m, PlanProp.Airliner, 90, 288, -34); Put(m, PlanProp.BoardingStairs, 180, 296, -29); Put(m, PlanProp.Forklift, 40, 270, -22, 262, -42);
+        }
+
+        /// <summary>활주로 위의 엄폐물: 트인 600m 를 건널 때 디딤돌이 된다.</summary>
+        static void Runway(MapPlan m)
+        {
+            // 이륙하다 미끄러져 멈춘 여객기: 활주로 동쪽을 비스듬히 막는다
+            Put(m, PlanProp.Airliner, 62, 196, 70); Name(m, "미끄러진 여객기", 196, 70);
+            Put(m, PlanProp.LuggageCart, 30, 180, 82); Put(m, PlanProp.Boxes, 20, 186, 60, 207, 84, 211.5f, 82); Put(m, PlanProp.Sandbags, 60, 178, 66); Put(m, PlanProp.FireTruck, 100, 216, 63); Put(m, PlanProp.Barrier, 70, 172, 78, 224, 86);
+            Loot(m, ContainerKind.Medical, 190, 77.6f, 0.9f); Loot(m, ContainerKind.Weapons, 205, 60, 0.8f); Foe(m, 184, 74, 210, 76, 200, 57);
+            // 줄지어 눈을 밀다 버려진 제설차 셋과 밀어 놓은 눈
+            for (int i = 0; i < 3; i++) { float x = -140 - i * 12, z = 82 - i * 6.4f; Put(m, PlanProp.SnowPlow, 90, x, z); Put(m, PlanProp.SnowPile, 20 + i * 30, x + 7.6f, z - 2.2f, x + 10.4f, z + 1); }
+            Name(m, "제설차 행렬", -152, 76); Loot(m, ContainerKind.Junk, -146, 71, 0.8f); Foe(m, -146, 76, -172, 74);
+            // 한가운데의 검문 자리
+            Put(m, PlanProp.Sandbags, 0, -3, 71, 3, 71, -3, 81, 3, 81); Put(m, PlanProp.Sandbags, 90, -7, 76); Put(m, PlanProp.BarbedWire, 90, -13, 70, -13, 82, 13, 70, 13, 82); Put(m, PlanProp.Truck, 95, 24, 80); Put(m, PlanProp.Generator, 0, 5.6f, 78);
+            Loot(m, ContainerKind.Weapons, 0, 72.8f, 0.8f); Foe(m, 0, 76, 9, 74); Name(m, "활주로 검문소", 0, 84);
         }
 
         /// <summary>활주로 북쪽: 격납고 셋, 기상 관측소, 연료 탱크.</summary>
