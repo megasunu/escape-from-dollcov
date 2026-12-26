@@ -33,11 +33,19 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - `MapPlan` 에 난수로 채우는 목록을 더하면 `MapPlan.Store.cs` 의 저장 목록에도 넣는다.
 - 물건 자리를 뿌리는 씨앗이 이어지므로 `Create()` 앞쪽을 고치면 뒤의 자리도 바뀐다. 고친 뒤에는 정예·출발점 거리 검사를 꼭 본다.
 
-## 지금 상태 (2026-12-26, 세 번째 자리에서)
-- 끝난 것 (차례대로 `quality-pass.md` 끝부분에 있다): 새 장소 스물 남짓, 펼치는 지도 그림(`MapSheet`), 건물 안 방 배치와 벽 꾸밈, 큰 건물 속 나누기, 판정 계산 줄이기(전체 검사 약 22초).
-- 새 장소 도우미는 `TownKit` 에 있다: `BusTerminal, MineHead, FallenGiant, Stranded, WeatherPost, WeddingLawn, PuppetShow, FunFair, Circus, DrownedGraves, SnowFair, OpenSpring, SpiritRocks, Ranch, BoatYard, HedgeMaze, AntennaField`. 공업 항만 것은 `IndustrialPlan` 의 `DryDock, TruckLot, DollDump`.
-- 길잡이 장소는 `PlanKit.Landmarks` 에 이름을 더해야 전체 지도에 보인다. 건물 이름을 바꾸면 방 배치의 씨앗도 바뀐다.
-- 아직 화면으로 못 본 것: 생울타리 미로(`resort:maze`), 안테나 밭(`airfield:antenna`), 한 빛깔 허물어진 벽(`woods:well2`), 110m 밖에서 시작하는 떠돌이 분대.
-- 그리기 속도(`perf`)는 화면 장치가 없는 기계라 제한 시간 안에 끝나지 않았다. 촬영 기록의 출격 준비 시간으로 견준다.
-- 촬영과 검사를 겹쳐 돌리면 소리 합성 시간 검사가 넘칠 수 있다. 촬영이 끝난 뒤 다시 돌려 통과를 확인한다.
-- 다음에 할 것: 위의 못 본 것 확인 → 일곱 지도의 그림을 다시 보고 빈 곳 찾기.
+## 빌드와 촬영을 이어 거는 법 (세 번째 자리에서 쓴 방식)
+- 빌드가 도는 동안 만든 것은 제목 끝에 `[skip ci]` 를 붙여 올려 둔다. 뒤에서 앞 빌드가 끝나기를 기다렸다가 위의 `dispatches` 로 다음 빌드를 걸고, `wait_build.sh` 와 `shots.sh` 를 이어 부른다. 촬영마다 `PORT` 를 다르게 준다.
+- 문서와 도구만 고친 커밋은 빌드를 일으키지 않으므로 그냥 올려도 된다.
+- 촬영과 검사를 겹쳐 돌리면 소리 합성 시간 검사가 넘칠 수 있다(`check.sh` 가 까닭을 보인다). 코드 탓으로 여기지도, 그냥 넘기지도 말고, 촬영이 끝난 뒤 다시 돌려 통과를 확인한다.
+- 펼치는 지도 그림(`MapSheet`)은 엔진 없이 그려 볼 수 있다: `MapSheet.Paint(plan, 1400, 눈지도인지)` 를 부르는 짧은 콘솔 프로그램을 `Dollcov.Core.dll`, `Dollcov.Data.dll` 로 컴파일한다.
+
+## 지금 상태 (2026-12-26, 세 번째 자리가 끝난 때)
+- 끝난 것은 `quality-pass.md` 끝부분에 차례대로 있다. 큰 줄기: 새 장소 서른 남짓, 펼치는 지도 그림, 건물 안 방 배치와 벽 꾸밈, 큰 건물 속 나누기, 도는 풍차·회전목마·관람차, 저마다 다른 작은 장소(`SceneKit.Vary`), 판정 계산 줄이기(전체 검사 약 22초).
+- 새 장소 도우미는 `TownKit` 에 있다: `BusTerminal, MineHead, FallenGiant, Stranded, WeatherPost, WeddingLawn, PuppetShow, FunFair, Circus, DrownedGraves, SnowFair, OpenSpring, SpiritRocks, Ranch, BoatYard, HedgeMaze, AntennaField`. 공업 항만 것은 `IndustrialPlan` 의 `DryDock, TruckLot, DollDump`, 개천가는 `SuburbPlan.CreekSide`.
+- 길잡이 장소는 `PlanKit.Landmarks` 에 이름을 더해야 전체 지도에 보인다. 건물 이름을 바꾸면 방 배치의 씨앗도 바뀐다. 작은 장소의 물건은 적어 둔 자리 크기 밖으로 나가면 안 된다.
+- 아직 화면으로 못 본 것: 수도원 안뜰(`woods:abbey`)과 장소마다 한 빛깔인 허물어진 벽(`woods:well2`). 커밋 66f5295 의 빌드에 들어 있다.
+- 확인하지 못한 것: 떠돌이 분대가 넓은 지도에서 110m 밖에서 시작하게 고쳤는데, 출발 자리에서 일찍 당하는 일이 줄었는지는 놀이로 겪어 보지 않았다. 그리기 속도(`perf`)는 화면 장치가 없는 기계라 제한 시간 안에 끝나지 않았다.
+- 하지 않기로 한 것: 큰 흙길을 굽이치게 하는 일 (길을 토막 천여 개로 쪼개야 해서 무겁다).
+- 다음에 할 것
+  1. 위의 못 본 것을 찍어 확인한다.
+  2. 일곱 지도의 그림과 화면을 다시 보고 다음 거리를 정한다. 후보: 도심지 북쪽 운동장(-1, 196)과 주거 구역 주택가 사이 공터(-121, -179)의 새 장소, 되풀이가 많은 동네·공장 쪽 작은 장소 종류 늘리기, 비와 밤에 새 장소들 보기, 큰 건물 가운데 아직 고르게만 놓인 도서관·연회장·창고의 속.
