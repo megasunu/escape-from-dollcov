@@ -214,6 +214,7 @@ namespace Dollcov.Game
             Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.6f), deep, dark);
             s_SkyNow = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
             s_SideNow = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_NightEquator);
+            s_SunNow = s_Sun.intensity;
             Flash(s_FlashNow);
             RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_NightGround);
             var fog = Mix(s_Day.FogColor, new Color(0.76f, 0.55f, 0.44f), s_NightFog);
@@ -225,7 +226,7 @@ namespace Dollcov.Game
         }
 
         static Color s_SkyNow, s_SideNow;
-        static float s_FlashNow;
+        static float s_FlashNow, s_SunNow;
 
         /// <summary>번개: 0 이면 평소, 1 이면 하늘이 가장 하얗게 번쩍인 때.</summary>
         public static void Flash(float k)
@@ -234,6 +235,7 @@ namespace Dollcov.Game
             var white = new Color(0.8f, 0.86f, 1f);
             RenderSettings.ambientSkyColor = Color.Lerp(s_SkyNow, white, k);
             RenderSettings.ambientEquatorColor = Color.Lerp(s_SideNow, white * 0.8f, k);
+            if (s_Sun != null) s_Sun.intensity = s_SunNow + k * 1.3f;
         }
 
         /// <summary>번쩍이던 중에 비가 그치거나 판이 끝나면 되돌린다 (이미 다른 장면의 빛으로 바뀌었으면 건드리지 않는다).</summary>

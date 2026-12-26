@@ -992,7 +992,12 @@ namespace Dollcov.Game
         }
 
         /// <summary>반지름 r 인 소품을 p 에 놓아도 되는지 (길·문·탈출 지점·상자·다른 소품을 막지 않는지).</summary>
-        bool Clear(Vector3 p, float r, Spot spot)
+        bool Clear(Vector3 p, float r, Spot spot) => m_Tape.Next(p, () => ClearNow(p, r, spot));
+
+        /// <summary>빌드할 때 적어 둔 자리 판정. 구운 길과 같은 자리에 소품이 놓이게 한다.</summary>
+        SpotTape m_Tape = new SpotTape(null);
+
+        bool ClearNow(Vector3 p, float r, Spot spot)
         {
             float lim = HalfSize - 1f - r;
             if (Mathf.Abs(p.x) > lim || Mathf.Abs(p.z) > lim) return false;

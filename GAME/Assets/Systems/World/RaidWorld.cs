@@ -319,6 +319,11 @@ namespace Dollcov.Game
         {
             Step("땅을 고르는 중");
             var t = transform;
+            if (Map.Plan != null && Application.isPlaying)
+            {
+                var tape = Resources.Load<TextAsset>("Nav/" + Map.Id + "_spots");
+                if (tape != null) m_Tape = new SpotTape(tape.bytes);
+            }
             m_Look = GroundLook.For(Map);
             LaySnow();
             SowMeadow();
@@ -1345,9 +1350,10 @@ namespace Dollcov.Game
         /// 빌드할 때 부른다: 지도를 지어 보고 길찾기 바닥과, 실행할 때 지형이 같은지 대조할 지형표를 돌려준다.
         /// 판 난수를 달리해도 같은 지형이 나오는지 여러 번 지어 확인하고, 다르면 미리 넣지 않는다 (null).
         /// </summary>
-        public static NavMeshData Bake(MapDefinition map, out string print)
+        public static NavMeshData Bake(MapDefinition map, out string print, out byte[] tape)
         {
             print = null;
+            tape = null;
             NavMeshData data = null;
             for (int seed = 1; seed <= BakeSeeds; seed++)
             {
@@ -1359,6 +1365,7 @@ namespace Dollcov.Game
                     if (seed == 1)
                     {
                         print = NavPrint.Of(sources);
+                        tape = w.m_Tape.Written;
                         data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
                         Debug.Log($"[돌코프 빌드] 길 {map.Id}: 충돌체 {sources.Count}개");
                     }
@@ -1392,7 +1399,7 @@ namespace Dollcov.Game
                     m_StepLog.Append("(미리 지은 길) ");
                     yield break;
                 }
-                m_StepLog.Append("(길을 새로 지음: ").Append(differ ?? "자료 없음").Append(") ");
+                m_StepLog.Append("(길을 새로 지음: ").Append(differ ?? "자료 없음").Append(", ").Append(m_Tape.State).Append(") ");
             }
             // 지은 바닥은 지역마다 남겨 두고, 다시 출격하면 달라진 타일만 고친다
             if (!s_NavCache.TryGetValue(Map.Id, out var data) || data == null)

@@ -146,7 +146,7 @@ namespace Dollcov.Game
             }
             // 지붕: 골과 녹
             for (int k = 0; k < 9; k++) m.B(0, 2.55f, -2.4f + k * 0.6f, 2.1f, 0.03f, 0.1f, col * 0.88f);
-            m.S(0.35f, 2.545f, 0.9f - v * 0.7f, 0.9f, 0.03f, 1.3f, Color.Lerp(col, rust, 0.6f), Surf.Metal, 0.25f, true, v + 3);
+            if (v != 0) for (int k = 0; k < v; k++) m.S(-0.6f + (k * 7 + v * 3) % 5 * 0.3f, 2.545f, -2f + (k * 5 + v * 4) % 9 * 0.5f, 0.35f + (k + v) % 3 * 0.25f, 0.03f, 0.5f + (k * 2 + v) % 3 * 0.4f, Color.Lerp(col, rust, 0.3f + k * 0.1f), Surf.Metal, 0.3f, false, v * 5 + k);
             list = new List<(Surf, Mesh)>();
             foreach (var kv in m.Parts)
             {
