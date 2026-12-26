@@ -9,7 +9,7 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 ```
 - 그림: `/tmp/dollcov-map/mapview/<지도>.png` (1500칸 = 700m, x=(px-750)*0.4667, z=(750-py)*0.4667), 놓인 것 목록은 같은 이름의 `.txt`.
 - 지도 이름: `factory residential woods resort downtown airfield marsh`. 설계도는 `GAME/Assets/Data/Maps/*Plan.cs`.
-- 빈 자리 찾기: `mapwork/spot.py`, `mapwork/rect.py`. 사진 모으기: `mapwork/sheet.py`.
+- 빈 자리 찾기: `mapwork/gaps.py` (가장 넓게 빈 곳을 큰 것부터), `mapwork/spot.py`, `mapwork/rect.py`. 사진 모으기: `mapwork/sheet.py`.
 - `GAME/Assets` 에 새 파일을 더하면 `python3 ETC/Tools/gen_meta.py`.
 
 ## 한 차례의 흐름

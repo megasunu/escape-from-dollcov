@@ -54,7 +54,7 @@ namespace Dollcov.Data
             North(m, rng);
 
             GasStation(m, 251, 270);
-            TruckLot(m, new Random(77), -109, 292); DollDump(m, 119, 249); WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
+            TruckLot(m, new Random(77), -109, 292); DollDump(m, 119, 249); WaterPlant(m, 293, 241); GravelYard(m, -300, 244); CarGraveyard(m, 178, 113);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));
@@ -96,7 +96,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -280, 340, 340);
             ScatterEnemies(m, rng, 110, -335, -315, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "인형 폐기장", "배 고치는 마당", "정수장", "골재장");
+            Landmarks(m, "인형 폐기장", "배 고치는 마당", "정수장", "골재장", "폐차장");
             return m;
         }
 

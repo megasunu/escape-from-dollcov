@@ -57,6 +57,8 @@ namespace Dollcov.Core.Progress
         DollPile,
         /// <summary>숲의 신목: 속이 빈 아름드리 고목. 줄기에 금줄이 감기고 가지마다 작은 인형이 매달려 있다.</summary>
         GreatTree,
+        /// <summary>떨어진 열기구: 바람 빠진 줄무늬 풍선과 넘어진 바구니.</summary>
+        FallenBalloon,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -313,6 +315,7 @@ namespace Dollcov.Core.Progress
                 case PlanProp.SubwayStairs: return (3.4f, 1.15f, 6.4f);
                 case PlanProp.MineCart: return (1.4f, 1.25f, 2.1f);
                 case PlanProp.Beehive: return (0.75f, 1.2f, 0.75f);
+                case PlanProp.FallenBalloon: return (11f, 2.2f, 6.4f);
                 case PlanProp.GreatTree: return (4.4f, 11f, 4.4f);
                 case PlanProp.GiantDoll: return (13f, 3.4f, 5f);
                 case PlanProp.StiltHut: return (5.2f, 4f, 4.6f);

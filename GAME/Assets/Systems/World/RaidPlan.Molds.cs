@@ -232,7 +232,7 @@ namespace Dollcov.Game
                 case PlanProp.Stall: case PlanProp.PalletStack: case PlanProp.Shed: case PlanProp.PicnicTable: case PlanProp.Scarecrow: case PlanProp.CableReel:
                 case PlanProp.Piano: case PlanProp.Television: case PlanProp.SchoolDesk: case PlanProp.Billiard: case PlanProp.CashDesk: case PlanProp.SewingTable:
                 case PlanProp.Crib: case PlanProp.GrandClock: case PlanProp.Workbench: case PlanProp.BunkBed: return Surf.Wood;
-                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: case PlanProp.GiantDoll: case PlanProp.DollPile: return Surf.Plaster;
+                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: case PlanProp.GiantDoll: case PlanProp.DollPile: case PlanProp.FallenBalloon: return Surf.Plaster;
                 default: return Surf.Metal;
             }
         }
@@ -1152,6 +1152,21 @@ namespace Dollcov.Game
                     var log = Rgb(0.42f, 0.34f, 0.25f); foreach (float x in new[] { -1.7f, 1.7f }) foreach (float z in new[] { -1f, 1f }) m.C(x, 0.92f, z * 0.28f, 1.9f, 0.05f, 0.04f, log, Surf.Wood, z * 14f, 0, 6);
                     foreach (float y in new[] { 1.15f, 1.75f }) m.B(0, y, 0, 3.6f, 0.06f, 0.06f, log, Surf.Wood);
                     for (int k = 0; k < 14; k++) { if ((k + m.V) % 5 == 0) continue; float y = k % 2 == 0 ? 1.5f : 0.92f; m.S(-1.5f + k * 0.23f, y, 0, 0.09f, 0.4f, 0.05f, Rgb(0.62f, 0.6f, 0.52f), Surf.Metal, 0.05f, false, k); }
+                    break;
+                }
+                case PlanProp.FallenBalloon:
+                {
+                    // 빛깔이 번갈아 도는 천 자락이 겹겹이 주저앉고, 동쪽 끝에 아가리와 넘어진 바구니가 있다
+                    var a = Pick(Rgb(0.7f, 0.28f, 0.24f), Rgb(0.26f, 0.42f, 0.6f)); var b = Pick(Rgb(0.86f, 0.78f, 0.58f), Rgb(0.84f, 0.62f, 0.28f)); int n = m.V * 11 + 3; var wicker = Rgb(0.56f, 0.42f, 0.26f);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float x = -4.6f + k * 1.05f, wide = Mathf.Sin((k + 1f) / 9.2f * Mathf.PI); float top = 1.7f + 2.6f * wide - (k * 5 % 3) * 0.35f;
+                        m.S(x, 0.05f, (k * 7 % 3 - 1) * 0.16f, 1.75f, top, 2.4f + 3.8f * wide, k % 2 == 0 ? a : b, Surf.Plaster, 0.11f, false, n + k);
+                    }
+                    foreach (var (x, z, w) in new[] { (-3.4f, -2.1f, 1.9f), (-0.6f, 2.5f, 2.3f), (1.6f, -2.3f, 1.7f) }) m.S(x, 0.05f, z, w * 1.3f, 0.9f, w, Mathf.Abs(z) > 2.2f ? b * 0.94f : a * 0.94f, Surf.Plaster, 0.16f, false, n + 20 + (int)w);
+                    m.C(3.75f, 0.6f, 0, 0.2f, 0.72f, 0.72f, s_Iron, Surf.Metal, 0, 78, 12); m.C(3.86f, 0.6f, 0, 0.12f, 0.6f, 0.6f, Rgb(0.08f, 0.07f, 0.06f), Surf.Plaster, 0, 78, 12);
+                    foreach (float s in new[] { -1f, 1f }) { m.B(4.25f, 0.75f, s * 0.5f, 1f, 0.04f, 0.04f, Rgb(0.7f, 0.62f, 0.44f), Surf.Wood, 0, 0, 12); m.B(4.25f, 0.25f, s * 0.5f, 1f, 0.04f, 0.04f, Rgb(0.7f, 0.62f, 0.44f), Surf.Wood, 0, 0, -6); }
+                    m.B(4.95f, 0.55f, 0, 1f, 1.06f, 1.1f, wicker, Surf.Wood, 0, 5, 9); m.B(4.52f, 0.55f, 0, 0.12f, 0.8f, 0.84f, Rgb(0.12f, 0.09f, 0.07f), Surf.Wood, 0, 5, 9); foreach (float y in new[] { 0.1f, 1.02f }) m.B(4.9f, y, 0, 1.08f, 0.1f, 1.18f, wicker * 0.8f, Surf.Wood, 0, 5, 9);
                     break;
                 }
                 case PlanProp.GreatTree:
