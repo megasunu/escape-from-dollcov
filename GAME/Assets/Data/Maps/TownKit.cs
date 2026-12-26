@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
@@ -13,6 +14,62 @@ namespace Dollcov.Data
     /// </summary>
     static class TownKit
     {
+        /// <summary>
+        /// 길가에 나란히 세워 둔 차들: 몇 대씩 붙어 서고 사이가 빈다. 넓은 길은 양쪽, 좁은 길은 한쪽만. 교차로와 탈출구 앞은 비운다.
+        /// 상자와 적 자리, 가로등을 놓은 뒤, 흩뿌리기 전에 부른다.
+        /// </summary>
+        internal static void Curbside(MapPlan m, int seed, int chance)
+        {
+            var rng = new Random(seed);
+            foreach (var r in m.Roads.ToArray())
+            {
+                float w = r.X1 - r.X0, d = r.Z1 - r.Z0, wide = Math.Min(w, d), len = Math.Max(w, d);
+                if (!r.Asphalt || r.Dirt || wide < 7f || wide > 14f || len < 60f) continue;
+                bool alongX = w > d;
+                int only = rng.Next(2);
+                for (int side = 0; side < 2; side++)
+                {
+                    if (wide < 9f && side != only) continue;
+                    float u = side == 0 ? 1.45f : wide - 1.45f, s = 12f;
+                    while (s < len - 12f)
+                    {
+                        if (rng.Next(100) >= chance) { s += 6.2f + rng.Next(12); continue; }
+                        for (int n = 1 + rng.Next(4); n > 0 && s < len - 12f; n--, s += 5.9f)
+                        {
+                            float x = alongX ? r.X0 + s : r.X0 + u, z = alongX ? r.Z0 + u : r.Z0 + s;
+                            bool cross = false;
+                            foreach (var q in m.Roads)
+                                cross |= !(q.X0 == r.X0 && q.Z0 == r.Z0 && q.X1 == r.X1 && q.Z1 == r.Z1) && q.Contains(x, z, 6f) && (q.X1 - q.X0 > q.Z1 - q.Z0) != alongX;
+                            if (cross || !Free(m, x, z, 1.5f, true)) continue;
+                            Put(m, PlanProp.Car, ((alongX ? 90 : 0) + (side == 0 ? 180 : 0) + rng.Next(-3, 4) + 360) % 360, x, z);
+                        }
+                        s += 5f + rng.Next(14);
+                    }
+                }
+            }
+        }
+
+        /// <summary>멈춰 선 차 행렬: 네 줄로 늘어선 차와 버스가 바리케이드 앞에 막혀 있다. 동서로 뻗은 길의 가운데 (x, z), 길 폭 wide 에 맞춰 두 줄이나 네 줄.</summary>
+        internal static void Jam(MapPlan m, Random rng, float x, float z, float length, float wide)
+        {
+            var gaps = new List<PlanPoint>();
+            foreach (float dz in wide > 10f ? new[] { -4.4f, -1.5f, 1.5f, 4.4f } : new[] { -2.1f, 2.1f })
+                for (float s = -length * 0.5f + rng.Next(3); s < length * 0.5f - 5f; s += 5.8f + rng.Next(3))
+                {
+                    bool bus = rng.Next(12) == 0;
+                    float cx = x + s + (bus ? 2.6f : 0f);
+                    if (rng.Next(100) < 24) { gaps.Add(new PlanPoint(cx, z + dz)); continue; }
+                    if (!Free(m, cx, z + dz, 0.4f, true)) continue;
+                    Put(m, bus ? PlanProp.Bus : PlanProp.Car, 90 + rng.Next(-5, 6), cx, z + dz);
+                    if (bus) s += 5.4f;
+                }
+            // 빈자리에는 버리고 간 짐
+            foreach (var g in gaps)
+                if (Free(m, g.X, g.Z, 0f, true)) { if (rng.Next(3) == 0) Loot(m, ContainerKind.Junk, g.X, g.Z, 0.8f); else Foe(m, g.X, g.Z); }
+            for (int i = 0; i < (wide > 10f ? 4 : 2); i++) Put(m, i == 1 ? PlanProp.Sandbags : PlanProp.Barrier, 90 + rng.Next(-8, 9), x + length * 0.5f + 1f + i % 2 * 1.4f, z - (wide > 10f ? 4.2f : 1.6f) + i * 2.8f);
+            m.Labels.Add(new PlanLabel("멈춘 차 행렬", x, z));
+        }
+
         /// <summary>주유소: 지붕 덮인 주유기 두 줄과 매점. 지붕 밑은 트여 있어 가로질러 다닐 수 있다. 40 × 28m, 매점은 북쪽(shopSouth 면 남쪽).</summary>
         internal static void GasStation(MapPlan m, float x, float z, bool shopSouth = false)
         {

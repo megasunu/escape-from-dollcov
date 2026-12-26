@@ -4,6 +4,7 @@ using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
 using static Dollcov.Data.SceneKit;
+using static Dollcov.Data.TownKit;
 
 namespace Dollcov.Data
 {
@@ -70,11 +71,13 @@ namespace Dollcov.Data
             LampsAlong(m, true, North - 1.5f, -130, 130, 26);
             Walkways(m);
             StreetFurniture(m, rng, true);
+            Jam(m, rng, 60, South - 6, 96, 12); Jam(m, rng, -190, 41, 70, 8);
+            Curbside(m, 1901, 46);
             foreach (var (x0, z0, x1, z1) in new[] { (-346f, -346f, -150f, 346f), (150f, -346f, 346f, 346f), (-138f, -346f, 138f, -262f), (-138f, 312f, 138f, 346f) })
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
             Scatter(m, rng, PlanProp.Cliff, 12, -112, -228, 112, 288);
             Fill(m, rng, GardenPool, -114, -228, 114, 288, 30, 50);
-            Scatter(m, rng, PlanProp.Car, 150, -340, -340, 340, 340, -1, true);
+            Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Barrier, 60, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Bench, 70, -112, -228, 112, 288);
             Scatter(m, rng, PlanProp.Rock, 60, -112, -228, 112, 288);
