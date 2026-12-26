@@ -1379,6 +1379,14 @@ static class Program
             Check(Half * 2f / 5.9f > 105f && Half * 2f / 5.9f < 135f, map.Id + " 끝에서 끝까지 달려서 약 2분");
             var trees = m.Trees();
             Check(trees.Count == m.Trees().Count && trees.Count > 0 && trees[0].To(m.Trees()[0]) == 0f, map.Id + " 나무 자리는 늘 같음");
+            // 설계도 저장과 되읽기: 빌드가 구운 것을 게임이 그대로 쓴다
+            var saved = m.Save();
+            int itemsBefore = m.Items.Count;
+            var broken = new byte[saved.Length - 9];
+            System.Array.Copy(saved, broken, broken.Length);
+            Check(!m.Restore(broken) && !m.Restored && m.Items.Count == itemsBefore, map.Id + " 깨진 설계도는 읽지 않음");
+            Check(m.Restore(saved) && m.Restored && m.Items.Count == itemsBefore && m.Trees().Count == trees.Count, map.Id + " 설계도 되읽기");
+            Check(System.Linq.Enumerable.SequenceEqual(m.Save(), saved), map.Id + " 되읽은 설계도가 바이트까지 같음");
 
             // 설계도에 적은 자리가 벽·물건과 겹치지 않는지
             void Free(string what, PlanPoint p, float r) => Check(Math.Abs(p.X) < Half - r && Math.Abs(p.Z) < Half - r && !m.Hits(p.X, p.Z, r), N(what, p.X, p.Z) + " 자리가 비어 있음");

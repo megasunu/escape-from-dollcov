@@ -366,7 +366,7 @@ namespace Dollcov.Core.Progress
     /// 상자 속 물건과 적, 출발 자리, 보급고 자리만 판마다 달라진다. 좌표는 x 동쪽, z 북쪽 (미터, 가운데가 0).
     /// 엔진을 쓰지 않으므로 길이 막혔는지 규칙 검사로 확인할 수 있다.
     /// </summary>
-    public sealed class MapPlan
+    public sealed partial class MapPlan
     {
         /// <summary>나무 자리와 겉모습(색·잡동사니)을 정하는 씨앗. 바꾸면 모습이 달라진다.</summary>
         public int LookSeed = 1;
@@ -530,7 +530,9 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>나무 자리. 같은 설계도면 늘 같은 자리가 나온다 (길·건물·탈출구·상자·적 자리는 피한다).</summary>
-        public List<PlanPoint> Trees()
+        public List<PlanPoint> Trees() => m_Trees ?? GrowTrees();
+
+        List<PlanPoint> GrowTrees()
         {
             var rng = new Random(LookSeed);
             var keep = new List<(PlanPoint p, float r)>();

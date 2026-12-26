@@ -321,6 +321,12 @@ namespace Dollcov.Game
             var t = transform;
             if (Map.Plan != null && Application.isPlaying)
             {
+                // 편집기에서는 설계도를 고친 뒤 옛 자료가 남아 있을 수 있어 읽지 않는다 (빌드는 늘 새로 굽는다)
+                if (!Map.Plan.Restored && !Application.isEditor)
+                {
+                    var saved = Resources.Load<TextAsset>("Nav/" + Map.Id + "_plan");
+                    if (saved != null) Map.Plan.Restore(saved.bytes);
+                }
                 var tape = Resources.Load<TextAsset>("Nav/" + Map.Id + "_spots");
                 if (tape != null) m_Tape = new SpotTape(tape.bytes);
             }

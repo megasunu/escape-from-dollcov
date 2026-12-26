@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Dollcov.Core.Progress
+{
+    /// <summary>
+    /// 다 그린 설계도의 저장과 되읽기. 흩뿌리는 물건과 나무는 "놓을 수 있으면 놓는다" 를 난수로 거듭하는데, 실수 끝자리가 기계마다 달라
+    /// 한 번만 판정이 갈려도 그 뒤가 모두 밀린다. 그래서 빌드할 때 그린 설계도를 적어 넣고 게임은 그것을 읽어, 미리 지은 길과 늘 맞게 한다.
+    /// 건물과 탈출구처럼 손으로 적은 것은 갈릴 일이 없어 담지 않는다.
+    /// </summary>
+    public sealed partial class MapPlan
+    {
+        const int StoreMark = 0x44504C31;
+        List<PlanPoint> m_Trees;
+
+        /// <summary>저장해 둔 설계도를 읽어 들였는지.</summary>
+        public bool Restored { get; private set; }
+
+        List<PlanRoad>[] Areas => new[] { Roads, NoTrees, Rails, Paved, Keep, Ice, Waters };
+        List<PlanPoint>[] Points => new[] { NightLamps, Lamps, EnemySpots, EliteSpots, CacheSpots, RescueSpots };
+
+        public byte[] Save()
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream))
+            {
+                w.Write(StoreMark); w.Write(LookSeed); w.Write(Buildings.Count);
+                foreach (var l in Areas)
+                {
+                    w.Write(l.Count);
+                    foreach (var r in l) { w.Write(r.X0); w.Write(r.Z0); w.Write(r.X1); w.Write(r.Z1); w.Write(r.Asphalt); w.Write(r.Dirt); }
+                }
+                foreach (var l in Points) Write(w, l);
+                Write(w, Trees());
+                w.Write(Marks.Count);
+                foreach (var k in Marks) { w.Write((int)k.Look); w.Write(k.X0); w.Write(k.Z0); w.Write(k.X1); w.Write(k.Z1); }
+                w.Write(Items.Count);
+                foreach (var i in Items) { w.Write((short)i.Kind); w.Write(i.X); w.Write(i.Z); w.Write(i.Yaw); }
+                w.Write(Crates.Count);
+                foreach (var c in Crates) { w.Write((int)c.Kind); w.Write(c.X); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Chance); w.Write(c.Richness); }
+                w.Write(Labels.Count);
+                foreach (var l in Labels) { w.Write(l.Text); w.Write(l.At.X); w.Write(l.At.Z); w.Write(l.Major); }
+                w.Write(StoreMark);
+            }
+            return stream.ToArray();
+        }
+
+        /// <summary>저장한 설계도로 바꾼다. 다른 설계도의 것이거나 깨졌으면 아무것도 바꾸지 않고 거짓을 돌려준다.</summary>
+        public bool Restore(byte[] data)
+        {
+            var areas = new List<List<PlanRoad>>();
+            var points = new List<List<PlanPoint>>();
+            List<PlanPoint> trees;
+            var marks = new List<PlanMark>();
+            var items = new List<PlanItem>();
+            var crates = new List<PlanCrate>();
+            var labels = new List<PlanLabel>();
+            try
+            {
+                using var r = new BinaryReader(new MemoryStream(data));
+                if (r.ReadInt32() != StoreMark || r.ReadInt32() != LookSeed || r.ReadInt32() != Buildings.Count) return false;
+                for (int k = Areas.Length; k > 0; k--)
+                {
+                    var l = new List<PlanRoad>();
+                    for (int n = r.ReadInt32(); n > 0; n--) l.Add(new PlanRoad(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean(), r.ReadBoolean()));
+                    areas.Add(l);
+                }
+                for (int k = Points.Length; k > 0; k--) points.Add(Read(r));
+                trees = Read(r);
+                for (int n = r.ReadInt32(); n > 0; n--) marks.Add(new PlanMark((MarkLook)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+                for (int n = r.ReadInt32(); n > 0; n--) items.Add(new PlanItem((PlanProp)r.ReadInt16(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+                for (int n = r.ReadInt32(); n > 0; n--) crates.Add(new PlanCrate((Loot.ContainerKind)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+                for (int n = r.ReadInt32(); n > 0; n--) labels.Add(new PlanLabel(r.ReadString(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean()));
+                if (r.ReadInt32() != StoreMark) return false;
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException) { return false; }
+            for (int k = 0; k < areas.Count; k++) Swap(Areas[k], areas[k]);
+            for (int k = 0; k < points.Count; k++) Swap(Points[k], points[k]);
+            Swap(Marks, marks); Swap(Items, items); Swap(Crates, crates); Swap(Labels, labels);
+            m_Trees = trees;
+            m_Cells = null;
+            return Restored = true;
+        }
+
+        static void Swap<T>(List<T> to, List<T> from) { to.Clear(); to.AddRange(from); }
+
+        static void Write(BinaryWriter w, List<PlanPoint> l)
+        {
+            w.Write(l.Count);
+            foreach (var p in l) { w.Write(p.X); w.Write(p.Z); }
+        }
+
+        static List<PlanPoint> Read(BinaryReader r)
+        {
+            var l = new List<PlanPoint>();
+            for (int n = r.ReadInt32(); n > 0; n--) l.Add(new PlanPoint(r.ReadSingle(), r.ReadSingle()));
+            return l;
+        }
+    }
+}
