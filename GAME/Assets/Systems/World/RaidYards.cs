@@ -35,7 +35,26 @@ namespace Dollcov.Game
                     else Litter(p + Vector3.up * 0.052f, town);
                 }
             }
+            // 포장된 땅의 나무는 흙 칸에 심겨 있다
+            foreach (var t in plan.Trees())
+            {
+                var p = new Vector3(t.X, 0, t.Z);
+                if (OnPaving(p) && !Snowy) TreePit(p);
+            }
             m_Road = keep;
+        }
+
+        /// <summary>가로수 자리: 돌 테두리를 두른 네모난 흙 칸.</summary>
+        void TreePit(Vector3 p)
+        {
+            const float half = 0.95f;
+            m_Kit.At(p);
+            m_Kit.Box(p + Vector3.up * 0.043f, new Vector3(half * 2f, 0.012f, half * 2f), Quaternion.identity, m_Look.Dirt * 0.8f, Surf.Dirt, 1f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                m_Kit.Box(p + new Vector3(0, 0.05f, s * half), new Vector3(half * 2f + 0.16f, 0.09f, 0.16f), Quaternion.identity, m_Look.Concrete * 0.86f, Surf.Concrete, 0.7f);
+                m_Kit.Box(p + new Vector3(s * half, 0.05f, 0), new Vector3(0.16f, 0.09f, half * 2f - 0.16f), Quaternion.identity, m_Look.Concrete * 0.86f, Surf.Concrete, 0.7f);
+            }
         }
 
         static bool OpenYard(MapPlan plan, Vector3 p, float pad) =>

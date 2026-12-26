@@ -75,6 +75,10 @@ namespace Dollcov.Data
             Curbside(m, 1901, 46);
             foreach (var (x0, z0, x1, z1) in new[] { (-346f, -346f, -150f, 346f), (150f, -346f, 346f, 346f), (-138f, -346f, 138f, -262f), (-138f, 312f, 138f, 346f) })
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
+            // 빌딩가의 가로수
+            foreach (float x in new[] { -346f, -240f, 152f, 252f })
+                for (float z = -346f; z < 330f; z += 84.5f) m.Groves.Add(new PlanGrove(x, z, x + 92f, z + 84.5f, 9));
+            m.Groves.Add(new PlanGrove(-136, -346, 136, -264, 26)); m.Groves.Add(new PlanGrove(-136, 314, 136, 346, 12));
             Scatter(m, rng, PlanProp.Cliff, 12, -112, -228, 112, 288);
             Fill(m, rng, GardenPool, -114, -228, 114, 288, 30, 50);
             PathKit.Footpaths(m, 19, 110f, 80, true, -115, -229, 115, 290);
