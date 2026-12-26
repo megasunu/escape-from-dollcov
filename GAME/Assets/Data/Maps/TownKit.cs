@@ -418,6 +418,36 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("바위 제단", x, z - 10.4f));
         }
 
+        /// <summary>목장: 나무 울타리를 두른 풀밭 둘 사이로 통로가 나고 북쪽에 큰 헛간이 있다. 울타리는 총알을 막지 못한다. 46 × 36m.</summary>
+        internal static void Ranch(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 22, z - 17, x + 22, z + 5)); m.Keep.Add(new PlanRoad(x - 20, z - 14, x + 20, z + 1));
+            m.Roads.Add(new PlanRoad(x - 2, z - 17, x + 2, z + 5, false, true));
+            Big(m, "목장 헛간", PlanLook.Cabin, Use.Store, x, z + 11.4f, 0, 26, 12, 4.8f, false, 1.2f);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float c = x + s * 12f;
+                for (int i = 0; i < 4; i++) { float dx = -6.15f + i * 4.1f; Put(m, PlanProp.PicketFence, 0, c + dx, z - 15.4f); if (i != 1) Put(m, PlanProp.PicketFence, 0, c + dx, z + 2.4f); }
+                for (int i = 0; i < 4; i++) { float dz = -13f + i * 4.1f; Put(m, PlanProp.PicketFence, 90, c + s * 8.6f, z + dz); if (i != 2) Put(m, PlanProp.PicketFence, 90, c - s * 8.6f, z + dz); }
+            }
+            Put(m, PlanProp.HayBale, 0, x - 15, z - 4, x - 13.4f, z - 4.2f, x - 9, z - 11, x + 14, z - 9, x + 9, z - 2); Put(m, PlanProp.HayBale, 80, x - 14.2f, z - 2.4f, x + 15.6f, z - 7.8f); Put(m, PlanProp.LogPile, 90, x + 16, z - 1.6f); Put(m, PlanProp.Well, 0, x - 17, z - 12); Put(m, PlanProp.Tractor, 24, x + 11, z - 12.4f);
+            Put(m, PlanProp.Shed, 90, x - 18.6f, z + 8); Put(m, PlanProp.WaterTower, 0, x + 18.6f, z + 11); Put(m, PlanProp.Scarecrow, 0, x + 6, z - 6); Put(m, PlanProp.StoneLantern, 0, x - 2.8f, z - 16.6f, x + 2.8f, z - 16.6f); Put(m, PlanProp.PalletStack, 0, x + 15.4f, z + 6);
+            m.Lamps.Add(new PlanPoint(x - 15, z + 4.4f)); Loot(m, ContainerKind.Weapons, x - 18, z + 5.4f, 0.9f); Loot(m, ContainerKind.Medical, x + 18, z - 13.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 6, z - 13, 0.8f);
+            Foe(m, x, z - 6, x - 11, z - 7, x + 12, z - 5, x + 16, z + 9); m.Labels.Add(new PlanLabel("목장", x, z - 16));
+        }
+
+        /// <summary>배 수리터: 받침에 올린 나룻배와 바람배 사이에 작업장이 있고, 옆 못에 널다리가 뻗었다. 44 × 30m.</summary>
+        internal static void BoatYard(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 21, z - 14, x + 21, z + 3)); m.Roads.Add(new PlanRoad(x - 20, z - 9, x + 3, z + 1, false, true));
+            Lake(m, x + 12.4f, z - 5, 15, 17, 6601, new[] { (x + 2.6f, z - 6f, x + 12f, z - 3.6f) });
+            Rooms(m, "배 수리 작업장", PlanLook.Metal, x - 6, z + 9, 0, "HLS", "SHK", depth: 6.4f, rich: 1.3f);
+            Put(m, PlanProp.Boat, 8, x - 17, z - 5); Put(m, PlanProp.Boat, 350, x - 12.6f, z - 4.4f); Put(m, PlanProp.Airboat, 20, x - 7.6f, z - 5.4f); Put(m, PlanProp.Airboat, 170, x - 2.4f, z - 6); Put(m, PlanProp.Boat, 80, x + 14, z - 9);
+            Put(m, PlanProp.Workbench, 0, x - 14.8f, z - 10.6f); Put(m, PlanProp.FishRack, 0, x - 8, z - 11.4f, x - 2.4f, z - 11.6f); Put(m, PlanProp.CableReel, 0, x - 19.4f, z - 10); Put(m, PlanProp.LogPile, 0, x + 15, z + 7.4f); Put(m, PlanProp.StiltHut, 0, x + 16.4f, z + 12); Put(m, PlanProp.Tank, 0, x - 19, z + 8); Put(m, PlanProp.PalletStack, 0, x - 18.6f, z + 3.6f); Put(m, PlanProp.StoneLantern, 0, x + 1.8f, z - 7.6f, x + 1.8f, z - 2);
+            m.Lamps.Add(new PlanPoint(x - 10, z - 1.4f)); Loot(m, ContainerKind.Weapons, x - 19, z - 0.6f, 0.9f); Loot(m, ContainerKind.Medical, x + 10.8f, z - 4.8f, 0.9f); Loot(m, ContainerKind.Junk, x - 5, z - 13, 0.7f);
+            Foe(m, x - 10, z - 2.8f, x + 6, z - 4.8f, x - 17, z - 13, x + 8, z + 8); m.Labels.Add(new PlanLabel("배 수리터", x - 8, z - 9.4f));
+        }
+
         /// <summary>쓰러진 거인 인형: 하늘을 보고 누운 거대한 인형 둘레에 고물 줍는 이들의 자리가 있다. 30 × 24m.</summary>
         internal static void FallenGiant(MapPlan m, float x, float z)
         {
