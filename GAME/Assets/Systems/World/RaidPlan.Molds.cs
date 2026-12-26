@@ -80,6 +80,8 @@ namespace Dollcov.Game
             var (w, h, d) = PlanItem.SizeOf(i.Kind);
             // 갈래는 자리로 정한다: 같은 자리는 늘 같은 모습이고 다른 난수를 건드리지 않는다
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
+            // 이어 세운 울타리는 토막마다 빛깔이 달라지지 않게, 둘레 64m 안에서는 같은 갈래를 쓴다
+            if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge) v = (Mathf.FloorToInt((i.X - 20f) / 64f) * 5 + Mathf.FloorToInt((i.Z - 20f) / 64f) * 3 + 400) % 4;
             var surf = MoldSurf(i.Kind);
             bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
