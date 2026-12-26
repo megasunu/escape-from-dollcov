@@ -21,6 +21,7 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 ## 설계도 도우미 (`PlanKit`, `SceneKit`, `TownKit`)
 - 건물 `Rooms, Big`, 바닥 `Parking, Court, Mark/Outline, Trail`, 물건 `Put, Scatter, Fill`, 전리품과 적 `Loot, Foe, ScatterCrates, ScatterEnemies, ScatterSpots`, 길가 `Walkways, StreetFurniture, LampsAlong, Curbside, Jam`, 동네 시설 `GasStation, FireStation, DriveIn, Stadium, Bandstand`.
 - 좁은 콘크리트 안길: `Create()` 앞쪽에서 `m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false))`, 너비 약 3.5m. 비워 둘 곳은 `m.Keep`, 나무 없는 곳은 `m.NoTrees`.
+- 물과 길: 둥근 호수 `Lake`(널마루·섬·비울 자리·얼음), 오솔길 `PathKit.Footpaths`(장소를 다 놓은 뒤, 바위 따위를 뿌리기 전에), 산책로 등과 의자 `Promenade`.
 - 새 물건: `MapPlan.cs` 의 `PlanProp` 과 `PlanItem.SizeOf`, 모양은 `RaidPlan.Molds.cs` 의 `Shape` (바깥에 `wood, iron, paint, steel` 이름이 이미 있다). 높이 0 은 지나다닐 수 있음. 지붕은 `Roof` + `Occluder`.
 - `MarkLook.Turf`, `MarkLook.Sand`: 둥근 잔디와 모래.
 
@@ -30,12 +31,12 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - `MapPlan` 에 난수로 채우는 목록을 더하면 `MapPlan.Store.cs` 의 저장 목록에도 넣는다.
 - 물건 자리를 뿌리는 씨앗이 이어지므로 `Create()` 앞쪽을 고치면 뒤의 자리도 바뀐다. 고친 뒤에는 정예·출발점 거리 검사를 꼭 본다.
 
-## 지금 상태 (2026-12-26)
-- 끝난 것: 일곱 지도 모두, 동네 시설, 화물 마당과 컨테이너, 안길, 도심지 차 행렬, 리조트 골프장, 미리 지은 길이 버려지던 문제(일곱 지도 모두 `(미리 지은 길)` 확인).
-- 아직 화면으로 못 본 것: 돌격 인형이 겹치지 않고 멈추는 것(`EnemyAI.KeepApart`), 물건이 놓인 상점 선반, 습지의 마른 나무와 공기 배 가까이.
+## 지금 상태 (2026-12-26, 두 번째 자리)
+- 끝난 것: 일곱 지도의 오솔길과 이정표, 둥근 호수, 수상 마을(습지), 호수 섬(안개 숲), 저수지 널길(도심지), 군 기지 사격장·훈련장·군용차 대기소, 도심지 뒷골목 장소 넷, 산책로 등과 의자. 전체 검사 실패 0.
+- 아직 화면으로 못 본 것: 위의 새것 모두(커밋 b3ee02d 의 빌드를 기다린다), 돌격 인형이 겹치지 않고 멈추는 것, 상점 선반의 물건, 습지의 마른 나무와 공기 배.
+  찍을 자리: `marsh:float,floathall` `woods:isle,path` `downtown:causeway,lakepath` `airfield:range,icelake` `resort:prom,jetty` `residential:fishing`
 - 다음에 할 것
-  1. 위의 못 본 것을 찍어 확인하고 고치기.
-  2. 안개 숲과 가라앉은 습지의 빈 곳 채우기: 새 장소, 오솔길, 물가 세부.
-  3. 리조트 북쪽 연구소 마당과 남서쪽 숲, 산책로 둘레에 맞는 등과 의자.
-  4. 비행장 활주로와 군 기지 세부, 도심지 뒷골목.
-  5. 지도마다 멀리 보기와 가까이 보기로 어색한 곳 찾기 (떠 있는 물건, 겹친 바닥, 막힌 문).
+  1. 위의 자리를 찍어 확인하고 고치기. 일곱 지도 모두 `(미리 지은 길)` 이 나오는지도 본다.
+  2. 리조트 북쪽 연구소 마당과 남서쪽 숲, 비행장 활주로 세부.
+  3. 공업 항만과 주거 구역에 그 지도만의 새 장소.
+  4. 지도마다 어색한 곳 찾기 (떠 있는 물건, 겹친 바닥, 막힌 문).
