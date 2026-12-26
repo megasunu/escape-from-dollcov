@@ -16,6 +16,9 @@ namespace Dollcov.Game
             public PropKit Kit;
             public Fr F;
             public int V;
+            /// <summary>참이면 도는 부분만 그린다. 질감은 세계 좌표로 입히므로, 움직이는 그물에는 무늬를 넣지 않아야 미끄러져 보이지 않는다.</summary>
+            public bool Moving;
+            float Grain(float tex) => Moving ? 0f : tex;
             public readonly Dictionary<Surf, SurfMesh> Parts = new Dictionary<Surf, SurfMesh>();
 
             SurfMesh Of(Surf s) { if (!Parts.TryGetValue(s, out var m)) Parts[s] = m = new SurfMesh(); return m; }
@@ -25,7 +28,7 @@ namespace Dollcov.Game
             {
                 var r = Quaternion.Euler(rx, ry, rz);
                 if (Kit != null) Kit.Box(F.W(x, y, z), new Vector3(w, h, d), F.R * r, c, s, tex);
-                else Of(s).Box(new Vector3(x, y, z), new Vector3(w, h, d), r, c, tex);
+                else Of(s).Box(new Vector3(x, y, z), new Vector3(w, h, d), r, c, Grain(tex));
             }
 
             /// <summary>원기둥: 길이 h, 반지름 r0(아래)·r1(위).</summary>
@@ -33,14 +36,14 @@ namespace Dollcov.Game
             {
                 var r = Quaternion.Euler(rx, 0, rz);
                 if (Kit != null) Kit.Cyl(F.W(x, y, z), F.R * r, h, r0, r1, sides, c, s, 0.5f, top, bottom);
-                else Of(s).Cyl(new Vector3(x, y, z), r, h, r0, r1, sides, c, 0.5f, top, bottom);
+                else Of(s).Cyl(new Vector3(x, y, z), r, h, r0, r1, sides, c, Grain(0.5f), top, bottom);
             }
 
             /// <summary>공·덩어리.</summary>
             public void S(float x, float y, float z, float w, float h, float d, Color c, Surf s = Surf.Plaster, float jitter = 0f, bool flat = false, int seed = 3)
             {
                 if (Kit != null) Kit.Blob(F.W(x, y, z), new Vector3(w, h, d), F.R, c, s, 0.5f, seed, jitter, flat, c * 0.75f);
-                else Of(s).Blob(new Vector3(x, y, z), new Vector3(w, h, d), Quaternion.identity, c, 0.5f, seed, jitter, flat, c * 0.75f);
+                else Of(s).Blob(new Vector3(x, y, z), new Vector3(w, h, d), Quaternion.identity, c, Grain(0.5f), seed, jitter, flat, c * 0.75f);
             }
 
             /// <summary>네 귀퉁이 기둥 (반 너비 x, 반 깊이 z).</summary>
@@ -91,10 +94,24 @@ namespace Dollcov.Game
             else
             {
                 var g = Group(root, f, i.Kind.ToString());
-                foreach (var (s, mesh) in MeshesOf(i.Kind, v))
+                var hub = Hub(i.Kind);
+                Transform wheel = null;
+                if (hub.HasValue)
+                {
+                    // 도는 부분은 축에 매단 자식으로 따로 둔다 (가릴 때는 뿌리와 함께 숨는다)
+                    wheel = new GameObject("도는 부분").transform;
+                    wheel.SetParent(g, false);
+                    wheel.localPosition = hub.Value;
+                    var spin = wheel.gameObject.AddComponent<Spinner>();
+                    spin.Axis = i.Kind == PlanProp.Carousel ? Vector3.up : Vector3.forward;
+                    spin.Speed = i.Kind == PlanProp.Windmill ? 26f : i.Kind == PlanProp.Carousel ? 9f : 4f;
+                    spin.Seed = v * 3.7f + i.X * 0.1f;
+                }
+                foreach (var (s, mesh, moving) in PartsOf(i.Kind, v, hub.HasValue))
                 {
                     var go = new GameObject(s.ToString());
-                    go.transform.SetParent(g, false);
+                    go.transform.SetParent(moving ? wheel : g, false);
+                    if (moving) go.transform.localPosition = -hub.Value;
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = Surfaces.Painted(s);
@@ -134,11 +151,20 @@ namespace Dollcov.Game
             return true;
         }
 
-        List<(Surf surf, Mesh mesh)> MeshesOf(PlanProp kind, int v)
+        /// <summary>도는 물건의 축 자리 (물건 기준). 돌지 않는 것은 없다.</summary>
+        static Vector3? Hub(PlanProp k) => k == PlanProp.Windmill ? new Vector3(0, 7.6f, -2.7f) : k == PlanProp.Carousel ? Vector3.zero : (Vector3?)null;
+
+        IEnumerable<(Surf surf, Mesh mesh, bool moving)> PartsOf(PlanProp kind, int v, bool spins)
         {
-            int key = (int)kind * 8 + v;
+            foreach (var (s, mesh) in MeshesOf(kind, v, false)) yield return (s, mesh, false);
+            if (spins) foreach (var (s, mesh) in MeshesOf(kind, v, true)) yield return (s, mesh, true);
+        }
+
+        List<(Surf surf, Mesh mesh)> MeshesOf(PlanProp kind, int v, bool moving)
+        {
+            int key = (int)kind * 8 + v + (moving ? 4 : 0);
             if (m_Molds.TryGetValue(key, out var list)) return list;
-            var mold = new Mold { V = v };
+            var mold = new Mold { V = v, Moving = moving };
             Shape(mold, kind);
             list = new List<(Surf, Mesh)>();
             foreach (var kv in mold.Parts)
@@ -830,7 +856,8 @@ namespace Dollcov.Game
                 case PlanProp.Carousel:
                 {
                     var cream = Rgb(0.84f, 0.77f, 0.62f); var red = Rgb(0.62f, 0.24f, 0.2f); var gold = Rgb(0.74f, 0.58f, 0.26f);
-                    m.C(0, 0.2f, 0, 0.4f, 3.8f, 3.7f, Rgb(0.5f, 0.36f, 0.26f), Surf.Wood, 0, 0, 20); m.C(0, 0.42f, 0, 0.05f, 3.4f, 3.4f, cream * 0.85f, Surf.Wood, 0, 0, 20);
+                    if (!m.Moving) { m.C(0, 0.2f, 0, 0.4f, 3.8f, 3.7f, Rgb(0.5f, 0.36f, 0.26f), Surf.Wood, 0, 0, 20); break; }   // 받침은 그대로 있고 위만 돈다
+                    m.C(0, 0.42f, 0, 0.05f, 3.4f, 3.4f, cream * 0.85f, Surf.Wood, 0, 0, 20);
                     m.C(0, 2f, 0, 3.2f, 0.9f, 0.9f, cream, Surf.Plaster, 0, 0, 12);
                     for (int k = 0; k < 6; k++) { float a = k * 60f; var q = Quaternion.Euler(0, a, 0) * new Vector3(0, 0, 0.92f); m.B(q.x, 2f, q.z, 0.5f, 1.8f, 0.06f, k % 2 == 0 ? red : gold, Surf.Plaster, 0, a); }
                     m.C(0, 3.8f, 0, 0.5f, 3.9f, 3.9f, red, Surf.Wood, 0, 0, 20);
@@ -887,9 +914,13 @@ namespace Dollcov.Game
                 case PlanProp.Windmill:
                 {
                     var plank = Rgb(0.52f, 0.4f, 0.3f); var cap = Rgb(0.36f, 0.28f, 0.24f);
+                    if (!m.Moving)
+                    {
                     m.C(0, 0.5f, 0, 1f, 2.5f, 2.35f, Rgb(0.52f, 0.5f, 0.45f), Surf.Rock, 0, 0, 8); m.C(0, 4.4f, 0, 6.8f, 2.3f, 1.5f, plank, Surf.Wood, 0, 0, 8); m.C(0, 8.6f, 0, 1.7f, 1.75f, 0.35f, cap, Surf.RoofTile, 0, 0, 8);
                     m.B(0, 1.9f, -2.1f, 1f, 2f, 0.3f, cap, Surf.Wood); foreach (float y in new[] { 4.4f, 6.2f }) m.B(0, y, -1.95f + y * 0.03f, 0.7f, 0.8f, 0.3f, s_Glass, Surf.Metal, 0, 0, 0, 0f);
                     m.C(0, 7.6f, -2.1f, 1.4f, 0.16f, 0.16f, iron, Surf.Metal, 90);
+                    break;
+                    }
                     for (int k = 0; k < 4; k++)
                     {
                         float a = k * 90f + 20f + m.V * 9f; var up = Quaternion.Euler(0, 0, a) * Vector3.up; var side = Quaternion.Euler(0, 0, a) * Vector3.right;
