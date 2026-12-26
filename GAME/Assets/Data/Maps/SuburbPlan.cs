@@ -30,6 +30,8 @@ namespace Dollcov.Data
                 (-300f, 4f, -296.5f, 118f), (-296.5f, 62f, -204f, 65.5f), (-198f, 53f, -42f, 56.5f), (-100f, 4f, -96.5f, 53f), (86f, 4f, 89.5f, 118f), (204f, 55f, 350f, 58.5f),
                 (-350f, -72f, -204f, -68.5f), (-198f, -62f, -42f, -58.5f), (40f, -78f, 198f, -74.5f), (204f, -74f, 350f, -70.5f),
                 (-178f, -350f, -174.5f, -226f), (-198f, -250f, -42f, -246.5f), (40f, -256f, 198f, -252.5f), (204f, -262f, 350f, -258.5f),
+                // 개천 북쪽 둑의 산책로
+                (-350f, 179.5f, -204f, 183f), (-198f, 179.5f, -42f, 183f), (-36f, 179.5f, 34f, 183f), (40f, 179.5f, 198f, 183f), (204f, 179.5f, 350f, 183f),
             }) m.Roads.Add(new PlanRoad(r.Item1, r.Item2, r.Item3, r.Item4, false));
             Stamp(m, ResidentialPlan.District(), 0, 0, 0, false);
 
@@ -98,7 +100,7 @@ namespace Dollcov.Data
             DriveIn(m, rng, 128, 88);
             Stadium(m, 275, 88);
             Bandstand(m, 0, 326);
-            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250);
+            SwimmingPool(m, -270, -175); Ballpark(m, -232, 250); BusTerminal(m, -1, -96); CreekSide(m);
             Rooms(m, "동부 경찰서", PlanLook.Office, 275, -92, 0, "OLVO", "SOKB", rich: 1.5f);
             m.Paved.Add(new PlanRoad(258, -118, 292, -101, false)); m.NoTrees.Add(new PlanRoad(257, -118, 293, -100));
             Put(m, PlanProp.Car, 0, 264, -112, 268, -112, 286, -112); Put(m, PlanProp.Barrier, 0, 278, -116);
@@ -152,6 +154,30 @@ namespace Dollcov.Data
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             return m;
+        }
+
+        /// <summary>개천가: 남쪽 둑의 빨래터와 텃밭, 뒤집어 둔 나룻배, 물을 바라보는 의자.</summary>
+        static void CreekSide(MapPlan m)
+        {
+            int n = 0;
+            foreach (float x in new[] { -318f, -240f, -160f, -78f, 72f, 158f, 238f, 312f })
+            {
+                switch (n++ % 4)
+                {
+                    case 0:   // 빨래터: 납작돌과 빨랫줄
+                        m.Paved.Add(new PlanRoad(x - 5, 160, x + 5, 165.6f, false)); Put(m, PlanProp.ClothesLine, 0, x - 2.4f, 161, x + 2.4f, 162.8f); Put(m, PlanProp.Bench, 0, x + 6.8f, 163); Put(m, PlanProp.Boxes, 0, x - 6.4f, 162);
+                        Loot(m, ContainerKind.Medical, x - 6.4f, 164.4f, 0.6f); Foe(m, x, 164.6f); m.Labels.Add(new PlanLabel("개천 빨래터", x, 163)); break;
+                    case 1:   // 낚시꾼 자리
+                        Put(m, PlanProp.Boat, 70, x - 4, 162.4f); Put(m, PlanProp.FishRack, 0, x + 3, 161); Put(m, PlanProp.Campfire, 0, x + 3, 164); Put(m, PlanProp.Boxes, 0, x + 6, 163);
+                        Loot(m, ContainerKind.Junk, x + 6, 161, 0.7f); Foe(m, x + 0.4f, 163.4f); break;
+                    case 2:   // 둑의 텃밭
+                        Put(m, PlanProp.GardenBed, 0, x - 5, 160.6f, x - 1.4f, 160.6f, x + 2.2f, 160.6f, x - 5, 163.2f, x - 1.4f, 163.2f); Put(m, PlanProp.Scarecrow, 0, x + 2, 163.4f); Put(m, PlanProp.Shed, 0, x + 6.4f, 161.4f);
+                        Loot(m, ContainerKind.Junk, x + 6.4f, 164, 0.6f); break;
+                    default:  // 물가 쉼터
+                        Put(m, PlanProp.PicnicTable, 0, x - 3, 162); Put(m, PlanProp.Bench, 0, x + 2, 164); Put(m, PlanProp.StoneLantern, 0, x - 6, 163.6f, x + 5, 163.6f); Put(m, PlanProp.Planter, 0, x + 3, 161);
+                        Loot(m, ContainerKind.Weapons, x + 5, 161.4f, 0.4f); Foe(m, x, 160.6f); break;
+                }
+            }
         }
 
         /// <summary>동서 길 두 줄을 따라 마주 보는 작은 집들.</summary>

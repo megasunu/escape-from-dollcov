@@ -85,9 +85,14 @@ namespace Dollcov.Core.Progress
         public float Line, From, To;
         public PlanDoor[] Doors = Array.Empty<PlanDoor>();
 
-        /// <summary>문을 뺀 막힌 구간들.</summary>
+        List<(float from, float to)> m_Solids;
+        PlanDoor[] m_SolidDoors;
+        float m_SolidFrom, m_SolidTo;
+
+        /// <summary>문을 뺀 막힌 구간들. 벽이나 문이 바뀌지 않았으면 앞서 구한 것을 그대로 준다 (받은 쪽에서 고치지 않는다).</summary>
         public List<(float from, float to)> Solids()
         {
+            if (m_Solids != null && m_SolidDoors == Doors && m_SolidFrom == From && m_SolidTo == To) return m_Solids;
             var doors = new List<PlanDoor>(Doors);
             doors.Sort((a, b) => a.At.CompareTo(b.At));
             var l = new List<(float, float)>();
@@ -98,6 +103,8 @@ namespace Dollcov.Core.Progress
                 at = d.At + d.Width * 0.5f;
             }
             l.Add((at, To));
+            m_SolidDoors = Doors; m_SolidFrom = From; m_SolidTo = To;
+            m_Solids = l;
             return l;
         }
     }
@@ -457,9 +464,34 @@ namespace Dollcov.Core.Progress
         /// <summary>칸에 담을 때 두는 여유. 이보다 큰 반지름으로 물으면 전부 훑는다.</summary>
         const float CellPad = 4f;
 
+        /// <summary>막는 물건 하나의 판정 값: 자리와 반쪽 크기, 방향. 물을 때마다 크기와 각도를 다시 구하지 않게 미리 담는다.</summary>
+        readonly struct Solid
+        {
+            readonly float m_X, m_Z, m_W, m_D;
+            readonly double m_Cos, m_Sin;
+
+            public Solid(PlanItem i, float w, float d)
+            {
+                m_X = i.X; m_Z = i.Z; m_W = w * 0.5f; m_D = d * 0.5f;
+                double a = i.Yaw * Math.PI / 180.0;
+                m_Cos = Math.Cos(a); m_Sin = Math.Sin(a);
+            }
+
+            public bool Hits(float x, float z, float r)
+            {
+                float dx = x - m_X, dz = z - m_Z;
+                // 어느 방향으로 돌려도 닿지 않을 만큼 먼 물건은 바로 넘긴다
+                float far = m_W + m_D + r * 1.5f + 0.01f;
+                if (dx > far || dx < -far || dz > far || dz < -far) return false;
+                // 방향만큼 거꾸로 돌려 물건 기준 좌표로 본다
+                float lx = (float)(dx * m_Cos - dz * m_Sin), lz = (float)(dx * m_Sin + dz * m_Cos);
+                return Math.Abs(lx) < m_W + r && Math.Abs(lz) < m_D + r;
+            }
+        }
+
         sealed class Cell
         {
-            public readonly List<PlanItem> Items = new List<PlanItem>();
+            public readonly List<Solid> Items = new List<Solid>();
             public readonly List<PlanBuilding> Buildings = new List<PlanBuilding>();
             public readonly List<PlanRoad> Waters = new List<PlanRoad>();
         }
@@ -484,7 +516,8 @@ namespace Dollcov.Core.Progress
                 var (w, h, d) = PlanItem.SizeOf(i.Kind);
                 if (h <= 0f) continue;
                 float reach = (float)Math.Sqrt(w * w + d * d) * 0.5f;
-                Fill(i.X - reach, i.Z - reach, i.X + reach, i.Z + reach, c => c.Items.Add(i));
+                var solid = new Solid(i, w, d);
+                Fill(i.X - reach, i.Z - reach, i.X + reach, i.Z + reach, c => c.Items.Add(solid));
             }
             for (; m_CellBuildings < Buildings.Count; m_CellBuildings++)
             {
@@ -540,6 +573,9 @@ namespace Dollcov.Core.Progress
             if (buildings == null) return false;
             const float t = PlanBuilding.WallThickness * 0.5f;
             foreach (var b in buildings)
+            {
+                // 건물 밖으로 충분히 떨어진 자리는 벽마다 재지 않는다
+                if (x < b.X0 - r - 0.5f || x > b.X1 + r + 0.5f || z < b.Z0 - r - 0.5f || z > b.Z1 + r + 0.5f) continue;
                 foreach (var w in b.Walls)
                 {
                     float across = w.AlongX ? z : x, along = w.AlongX ? x : z;
@@ -547,24 +583,24 @@ namespace Dollcov.Core.Progress
                     foreach (var (from, to) in w.Solids())
                         if (along > from - r && along < to + r) return true;
                 }
+            }
             return false;
         }
 
         public bool HitsItem(float x, float z, float r)
         {
-            var cell = CellAt(x, z);
-            var items = r > CellPad ? Items : cell?.Items;
-            if (items == null) return false;
-            foreach (var i in items)
+            if (r > CellPad)
             {
-                var (w, h, d) = PlanItem.SizeOf(i.Kind);
-                if (h <= 0f) continue;
-                double a = i.Yaw * Math.PI / 180.0;
-                float dx = x - i.X, dz = z - i.Z;
-                // 방향만큼 거꾸로 돌려 물건 기준 좌표로 본다
-                float lx = (float)(dx * Math.Cos(a) - dz * Math.Sin(a)), lz = (float)(dx * Math.Sin(a) + dz * Math.Cos(a));
-                if (Math.Abs(lx) < w * 0.5f + r && Math.Abs(lz) < d * 0.5f + r) return true;
+                foreach (var i in Items)
+                {
+                    var (w, h, d) = PlanItem.SizeOf(i.Kind);
+                    if (h > 0f && new Solid(i, w, d).Hits(x, z, r)) return true;
+                }
+                return false;
             }
+            var cell = CellAt(x, z);
+            if (cell == null) return false;
+            foreach (var i in cell.Items) if (i.Hits(x, z, r)) return true;
             return false;
         }
 

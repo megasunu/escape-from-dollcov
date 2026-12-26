@@ -156,7 +156,8 @@ namespace Dollcov.Data
                 if (m_Cost[i] != 0f) return m_Cost[i];
                 var p = Mid(i);
                 float c;
-                if (m_Plan.HitsWall(p.X, p.Z, 0.95f) || m_Plan.HitsItem(p.X, p.Z, 0.95f) || m_Plan.InWater(p.X, p.Z, 0.72f) || m_Plan.Indoors(p.X, p.Z, 0.9f) || m_Plan.Rails.Exists(r => r.Contains(p.X, p.Z, 0f))) c = -1f;
+                if (m_Plan.HitsWall(p.X, p.Z, 0.95f) || m_Plan.HitsItem(p.X, p.Z, 0.95f) || m_Plan.InWater(p.X, p.Z, 0.72f) || m_Plan.Indoors(p.X, p.Z, 0.9f) || m_Plan.Rails.Exists(r => r.Contains(p.X, p.Z, 0f))
+                    || m_Plan.Ice.Exists(r => r.Contains(p.X, p.Z, 0.72f))) c = -1f;
                 else if (m_Net[i]) c = 0.45f;
                 else
                 {

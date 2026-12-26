@@ -95,13 +95,7 @@ namespace Dollcov.Data
         static void Pond(MapPlan m, Random rng, float x, float z, float w, float d)
         {
             if (!Empty(m, x - w * 0.5f, z - d * 0.5f, x + w * 0.5f, z + d * 0.5f)) return;
-            int n = Math.Max(4, (int)(d / 4.5f));
-            float lean = rng.Next(-20, 21) * 0.01f;
-            for (int i = 0; i < n; i++)
-            {
-                float t = (i + 0.5f) / n * 2f - 1f, half = w * 0.42f * (float)Math.Sqrt(1f - t * t * 0.9f) * (0.86f + rng.Next(28) * 0.01f), c = x + t * lean * w * 0.4f;
-                m.Waters.Add(new PlanRoad(c - half, z + (i / (float)n - 0.5f) * d, c + half, z + ((i + 1) / (float)n - 0.5f) * d));
-            }
+            Lake(m, x, z, w * 0.94f, d, rng.Next(10000));
         }
 
         /// <summary>가운데 섬: 성당과 회관, 물가의 오두막들.</summary>

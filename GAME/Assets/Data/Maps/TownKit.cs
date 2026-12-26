@@ -176,6 +176,28 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("야구장", x, z));
         }
 
+        /// <summary>버스 종점: 지붕 덮인 승강장 셋 사이로 버스가 서 있고 매표소가 붙어 있다. 버스 사이가 좁은 골목이 된다. 58 × 36m, 매표소는 북쪽.</summary>
+        internal static void BusTerminal(MapPlan m, float x, float z)
+        {
+            m.Paved.Add(new PlanRoad(x - 27, z - 17, x + 27, z + 4, false)); m.NoTrees.Add(new PlanRoad(x - 28, z - 18, x + 28, z + 5)); m.Keep.Add(new PlanRoad(x - 27, z - 17, x + 27, z + 4));
+            foreach (float dx in new[] { -16f, 0f, 16f })
+            {
+                // 승강장 하나: 지붕, 기둥 넷, 의자, 양옆의 버스 자리와 노란 줄
+                Put(m, PlanProp.FuelCanopy, 90, x + dx, z - 5);
+                foreach (float px in new[] { -2.2f, 2.2f }) Put(m, PlanProp.CanopyPost, 0, x + dx + px, z - 9.4f, x + dx + px, z - 0.6f);
+                Put(m, PlanProp.Bench, 90, x + dx, z - 7.4f, x + dx, z - 2.4f); Mark(m, MarkLook.Tile, x + dx - 2.6f, z - 10.4f, x + dx + 2.6f, z + 0.4f);
+                foreach (float s in new[] { -1f, 1f }) Mark(m, MarkLook.Yellow, x + dx + s * 2.9f - 0.08f, z - 11, x + dx + s * 2.9f + 0.08f, z + 1);
+                Put(m, PlanProp.RoadSign, 0, x + dx, z - 11.6f);
+            }
+            Put(m, PlanProp.Bus, 0, x - 20.6f, z - 5, x - 4.6f, z - 4.4f, x + 11.4f, z - 5.6f); Put(m, PlanProp.Bus, 184, x - 11.2f, z - 6); Put(m, PlanProp.Bus, 78, x + 18, z - 14.4f);
+            Rooms(m, "버스 매표소", PlanLook.Shop, x - 6, z + 12.6f, 0, "TLTO", "SKWS", rich: 1.1f);
+            Put(m, PlanProp.Vending, 180, x + 9, z + 5.4f, x + 10.4f, z + 5.4f); Put(m, PlanProp.PhoneBooth, 0, x + 12.6f, z + 6); Put(m, PlanProp.Dumpster, 0, x + 22, z + 6.6f); Put(m, PlanProp.Billboard, 0, x + 17, z + 13);
+            Put(m, PlanProp.Barrier, 0, x - 24, z - 15.6f); Put(m, PlanProp.Sandbags, 90, x + 24.6f, z - 4); Put(m, PlanProp.BikeRack, 0, x - 24, z + 6.6f); Put(m, PlanProp.Boxes, 0, x + 4.6f, z - 13);
+            foreach (float dx in new[] { -25.6f, 25.6f }) { m.Lamps.Add(new PlanPoint(x + dx, z - 16)); m.Lamps.Add(new PlanPoint(x + dx, z + 3)); }
+            Loot(m, ContainerKind.Junk, x - 16, z - 13, 0.8f); Loot(m, ContainerKind.Medical, x + 22, z + 1.6f, 0.7f); Loot(m, ContainerKind.Weapons, x + 21.6f, z + 11.6f, 0.6f); Foe(m, x - 8, z - 1, x + 7.4f, z - 6, x - 14, z - 14.4f, x + 21, z - 8);
+            m.Labels.Add(new PlanLabel("버스 종점", x, z - 5));
+        }
+
         /// <summary>정수장: 네모난 침전지 넷 사이로 좁은 둑길이 십자로 난다. 44 × 34m.</summary>
         internal static void WaterPlant(MapPlan m, float x, float z)
         {

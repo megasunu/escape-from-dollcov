@@ -74,7 +74,7 @@ namespace Dollcov.Data
                 void C(ContainerKind k, float u, float v, float chance, float more = 1f) => Crate(t, k, U(u), V(v), 0, chance, rich * more);
                 float B = bay, D = depth, mid = depth * 0.5f;
                 // 같은 글자라도 건물과 칸에 따라 배치가 다르다 (늘 같은 자리는 늘 같은 모습)
-                int look = (seed + i * 5 + (south ? 0 : 2)) % 3;
+                int look = (seed + i * 5 + (south ? 0 : 2)) % ("BOSRCT".IndexOf(kind) >= 0 ? 4 : 3);
                 // 두 칸을 튼 넓은 방은 서로의 가구가 길을 막지 않도록 기본 배치만 쓴다
                 if (joined || (i + 1 < row.Length && char.IsLower(row[i + 1]))) look = 0;
                 switch (kind)
@@ -103,6 +103,13 @@ namespace Dollcov.Data
                             P(PlanProp.Planter, 0, B - 0.65f, D - 0.65f);
                             P(PlanProp.Rug, 90, 2.4f, 3.2f);
                         }
+                        else if (look == 3)
+                        {
+                            // 인형을 모으던 사람의 방
+                            P(PlanProp.Bed, 0, 2.2f, D - 1.3f);
+                            P(PlanProp.DollRack, 90, B - 0.55f, D - 1.7f); P(PlanProp.DollRack, 90, B - 0.55f, 1.7f);
+                            P(PlanProp.Mannequin, 0, 3.8f, D - 0.6f); P(PlanProp.Rug, 0, 3.4f, 2.8f);
+                        }
                         else
                         {
                             // 이층 침대 방
@@ -128,6 +135,12 @@ namespace Dollcov.Data
                             P(PlanProp.Planter, 0, B - 0.65f, D - 0.65f);
                             P(PlanProp.Locker, 90, B - 0.5f, 1.7f);
                         }
+                        else if (look == 3)
+                        {
+                            // 회의실: 붙여 놓은 탁자와 화면
+                            P(PlanProp.Table, 0, 3.2f, mid); P(PlanProp.Table, 0, 4.6f, mid);
+                            P(PlanProp.Television, 0, 3.9f, D - 0.5f); P(PlanProp.Planter, 0, B - 0.65f, D - 0.65f); P(PlanProp.Bookshelf, 90, B - 0.45f, 1.4f);
+                        }
                         else
                         {
                             // 소장실: 큰 책상과 손님 의자
@@ -142,6 +155,7 @@ namespace Dollcov.Data
                     case 'S':
                         if (look == 0) { P(PlanProp.Shelf, 0, 3.1f, D - 0.6f); P(PlanProp.Shelf, 0, B - 1.6f, 2.2f); P(PlanProp.Boxes, 0, B - 0.95f, D - 0.95f); }
                         else if (look == 1) { P(PlanProp.Shelf, 0, 3.1f, D - 0.6f); P(PlanProp.Boxes, 0, 3.7f, mid - 0.2f); P(PlanProp.PalletStack, 0, B - 1f, D - 1f); P(PlanProp.Boxes, 0, B - 0.95f, 1.2f); }
+                        else if (look == 3) { P(PlanProp.PalletStack, 0, 2.8f, D - 1f); P(PlanProp.PalletStack, 0, 4.3f, D - 1f); P(PlanProp.Boxes, 0, B - 0.95f, D - 0.95f); P(PlanProp.Shelf, 0, 4.7f, 1.5f); }
                         else { P(PlanProp.Shelf, 90, 3.3f, D - 1.5f); P(PlanProp.Workbench, 90, B - 0.7f, 1.6f); P(PlanProp.CableReel, 0, B - 1f, D - 0.9f); }
                         C(ContainerKind.Weapons, 0.75f, D - 0.8f, 0.6f);
                         C(ContainerKind.Junk, B - 0.8f, mid + 0.3f, 0.6f);
@@ -165,6 +179,7 @@ namespace Dollcov.Data
                             P(PlanProp.Sofa, 180, 3.6f, mid - 0.7f); P(PlanProp.Sofa, 90, B - 0.7f, mid + 0.8f); P(PlanProp.Vending, 90, B - 0.7f, 1.2f);
                         }
                         else if (look == 2) { P(PlanProp.Billiard, 90, 3.7f, mid + 0.9f); P(PlanProp.Arcade, 0, B - 0.7f, D - 0.65f); P(PlanProp.Arcade, 0, B - 1.6f, D - 0.65f); P(PlanProp.Table, 0, B - 1.1f, 1.5f); }
+                        else if (look == 3) { P(PlanProp.PicnicTable, 0, 2.4f, D - 1.5f); P(PlanProp.PicnicTable, 0, 5f, D - 1.5f); P(PlanProp.Vending, 90, B - 0.7f, 1.2f); P(PlanProp.Planter, 0, 4.4f, 0.8f); }
                         else { P(PlanProp.Table, 0, 2f, D - 1.5f); P(PlanProp.Table, 0, 4.7f, D - 1.5f); P(PlanProp.Table, 0, 4.7f, 1.7f); }
                         if (i % 3 == 1) C(ContainerKind.Junk, 0.75f, mid, 0.5f);
                         break;
@@ -180,6 +195,12 @@ namespace Dollcov.Data
                             // 표본 실험실
                             P(PlanProp.Shelf, 0, 2.6f, D - 0.6f); P(PlanProp.Capsule, 0, B - 0.9f, D - 0.9f);
                             P(PlanProp.Workbench, 0, 3.4f, mid); P(PlanProp.Aquarium, 90, B - 0.6f, 1.5f);
+                        }
+                        else if (look == 3)
+                        {
+                            // 재활실
+                            P(PlanProp.Bed, 0, 2.1f, D - 1.3f); P(PlanProp.Wheelchair, 0, 3.2f, D - 0.9f); P(PlanProp.Wheelchair, 40, 4f, 2f);
+                            P(PlanProp.Shelf, 90, B - 0.55f, mid); P(PlanProp.Sink, 90, B - 0.5f, 1f);
                         }
                         else
                         {
@@ -214,6 +235,12 @@ namespace Dollcov.Data
                             // 찬거리 가게
                             P(PlanProp.Fridge, 0, 1.9f, D - 0.6f); P(PlanProp.Fridge, 0, 2.8f, D - 0.6f); P(PlanProp.Shelf, 0, B - 1.6f, D - 0.6f);
                             P(PlanProp.Shelf, 0, 3.6f, mid); P(PlanProp.CashDesk, 90, B - 0.7f, 1.4f);
+                        }
+                        else if (look == 3)
+                        {
+                            // 장난감 가게
+                            P(PlanProp.DollRack, 0, 2.9f, D - 0.6f); P(PlanProp.Mannequin, 0, 4.8f, D - 0.6f); P(PlanProp.Mannequin, 0, 5.7f, D - 0.6f);
+                            P(PlanProp.Table, 0, 4f, mid + 0.2f); P(PlanProp.CashDesk, 90, B - 0.7f, 1.4f);
                         }
                         else { P(PlanProp.Shelf, 0, 3.2f, D - 0.6f); P(PlanProp.Shelf, 0, 4.4f, 2.3f); P(PlanProp.DollRack, 90, B - 0.55f, D - 1.7f); }
                         C(i % 2 == 0 ? ContainerKind.Medical : ContainerKind.Weapons, 0.75f, D - 0.8f, 0.6f);

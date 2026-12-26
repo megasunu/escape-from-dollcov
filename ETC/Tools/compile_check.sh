@@ -27,20 +27,27 @@ echo "[1/6] Core (Systems/Rules)"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Core.dll" $(find "$S/Rules" -name '*.cs')
 echo "[2/6] Data"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Core.dll" $(find "$A/Data" -name '*.cs')
+# 게임·편집기 코드 컴파일은 규칙 검사와 서로 상관없으므로 뒤에서 함께 돌리고, 끝에서 결과를 모은다
+(set -e
 echo "[3/6] Game (Systems, Rules·Editor 제외)"
 "$DOTNET" "$CSC" $COMMON -target:library -out:"$OUT/Dollcov.Game.dll" $ENGINE_REFS -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" \
   $(find "$S" -name '*.cs' -not -path "$S/Rules/*" -not -path "$S/Editor/*")
 echo "[4/6] Editor"
 "$DOTNET" "$CSC" $COMMON -target:library -define:UNITY_EDITOR -out:"$OUT/Dollcov.Editor.dll" $ENGINE_REFS $EDITOR_REFS -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Game.dll" $(find "$S/Editor" -name '*.cs')
+) > "$OUT/game.log" 2>&1 &
+GAME_JOB=$!
+game_result() { if wait $GAME_JOB; then cat "$OUT/game.log"; else cat "$OUT/game.log"; exit 1; fi; }
 echo "[5/6] Core tests"
 "$DOTNET" "$CSC" $COMMON -target:exe -out:"$OUT/CoreTests.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" $(find "$REPO/ETC/Tools/CoreTests" -name '*.cs')
 echo '{"runtimeOptions":{"tfm":"net6.0","framework":{"name":"Microsoft.NETCore.App","version":"6.0.0"}}}' > "$OUT/CoreTests.runtimeconfig.json"
-echo "컴파일 성공 — 규칙 검사 실행"
+echo "규칙 검사 실행"
 # 지도만 고칠 때: ONLY=maps 로 지도 검사만 돌린다
-if [ -n "$ONLY" ]; then "$DOTNET" "$OUT/CoreTests.dll" "$ONLY"; exit; fi
+if [ -n "$ONLY" ]; then "$DOTNET" "$OUT/CoreTests.dll" "$ONLY"; game_result; exit; fi
 # 규칙 검사와 소리 검사는 서로 상관없으므로 함께 돌린다
 (set -o pipefail; bash "$REPO/ETC/Tools/sfx_check.sh" | tail -3) > "$OUT/sfx.log" 2>&1 &
 SFX=$!
-"$DOTNET" "$OUT/CoreTests.dll"
+RULES=0; "$DOTNET" "$OUT/CoreTests.dll" || RULES=$?
+game_result
+[ $RULES = 0 ] || exit $RULES
 echo "[6/6] 효과음 합성 검사"
 if wait $SFX; then cat "$OUT/sfx.log"; else cat "$OUT/sfx.log"; exit 1; fi

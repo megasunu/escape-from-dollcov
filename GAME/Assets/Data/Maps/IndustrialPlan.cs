@@ -1,4 +1,5 @@
 using System;
+using Dollcov.Core.Loot;
 using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
@@ -151,6 +152,16 @@ namespace Dollcov.Data
             Big(m, "철도 창고", PlanLook.Metal, Use.Store, -300, -235, 0, 30, 22, 5f);
             Rooms(m, "역무원 숙소", PlanLook.Brick, -300, -180, 0, "BLBB", "KRSW");
             Stacks(m, rng, -210, -272, -170, -212);
+            // 조차장의 곁철길 둘: 멈춰 선 화차 줄 사이가 긴 골목이 된다. 사이사이 건널 틈이 있다
+            m.Rails.Add(new PlanRoad(-264, -222, -260, -78)); m.Rails.Add(new PlanRoad(-274, -222, -270, -78)); m.NoTrees.Add(new PlanRoad(-276, -224, -258, -76));
+            Put(m, PlanProp.Boxcar, 0, -262, -212, -262, -201, -262, -176, -262, -165, -262, -126, -262, -115, -262, -92, -272, -194, -272, -183, -272, -145, -272, -134, -272, -103, -272, -92);
+            Put(m, PlanProp.Locomotive, 0, -272, -211, -262, -146);
+            Put(m, PlanProp.Barrier, 0, -262, -79, -272, -79, -262, -221, -272, -221);
+            Put(m, PlanProp.Boxes, 0, -267, -198, -267.4f, -120, -266.6f, -121.6f); Put(m, PlanProp.PalletStack, 0, -267, -170, -266.8f, -98); Put(m, PlanProp.CableReel, 0, -267, -150); Put(m, PlanProp.LogPile, 90, -267, -184); Put(m, PlanProp.PipeStack, 0, -279.6f, -196); Put(m, PlanProp.WaterTower, 0, -280.5f, -150);
+            foreach (float z in new[] { -206f, -155f, -110f, -84f }) m.Lamps.Add(new PlanPoint(-267, z));
+            Loot(m, ContainerKind.Weapons, -267, -176, 0.9f); Loot(m, ContainerKind.Junk, -267, -128, 0.8f); Loot(m, ContainerKind.Medical, -272, -164, 0.7f); Loot(m, ContainerKind.Junk, -267, -215, 0.7f);
+            Foe(m, -267, -190, -262, -155.6f, -272, -119, -267, -90, -272, -172);
+            m.Labels.Add(new PlanLabel("곁철길", -267, -140));
             Parking(m, rng, -190, -105, 40, 30);
 
             Big(m, "제련소", PlanLook.Factory, Use.Works, -300, 0, 0, 46, 34, 6f, true, 1.2f);
