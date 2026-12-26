@@ -570,6 +570,7 @@ namespace Dollcov.Data
                 Put(m, PlanProp.StoneLantern, 0, x + s * 13.8f, z - 9.4f, x + s * 13.8f, z - 2.6f, x + s * 13.8f, z + 4.4f, x + s * 5.8f, z + 6);
                 Put(m, PlanProp.Hedge, 90, x + s * 17.6f, z - 8, x + s * 17.6f, z - 3.8f, x + s * 17.6f, z + 0.4f); Put(m, PlanProp.Planter, 0, x + s * 1.6f, z - 11, x + s * 11, z - 11);
             }
+            Put(m, PlanProp.StoneLantern, 0, x, z - 2.8f, x, z + 3.6f);   // 밤에도 식탁이 보이게 가운데 통로에
             Put(m, PlanProp.Campfire, 0, x - 15.6f, z + 4); Put(m, PlanProp.Workbench, 0, x + 15.8f, z + 4.6f);
             Loot(m, ContainerKind.Junk, x - 9.4f, z + 10.6f, 0.8f); Loot(m, ContainerKind.Medical, x + 9.4f, z + 10.6f, 0.8f); Loot(m, ContainerKind.Weapons, x, z + 11, 0.6f);
             Foe(m, x, z - 5, x - 15.6f, z - 6, x + 15.6f, z - 1, x, z + 5); m.Labels.Add(new PlanLabel("인형들의 잔치", x, z - 12));
@@ -669,7 +670,7 @@ namespace Dollcov.Data
                     if (row == 0 && (i == 0 || i == 4)) continue;
                     Put(m, PlanProp.Bleachers, 180f - (i - 2) * 12f * (float)1.8, px, pz);
                 }
-            Put(m, PlanProp.Mannequin, 180, x - 3, z + 8, x + 2, z + 9, x + 4.4f, z + 7); Put(m, PlanProp.Piano, 180, x - 5.4f, z + 9.8f); Put(m, PlanProp.StoneLantern, 0, x - 8.4f, z + 4, x + 8.4f, z + 4, x - 13, z - 2, x + 13, z - 2);
+            Put(m, PlanProp.Mannequin, 180, x - 3, z + 8, x + 2, z + 9, x + 4.4f, z + 7); Put(m, PlanProp.Piano, 180, x - 5.4f, z + 9.8f); Put(m, PlanProp.StoneLantern, 0, x - 8.4f, z + 4, x + 8.4f, z + 4, x - 13, z - 2, x + 13, z - 2, x - 4.4f, z + 11.8f, x + 4.4f, z + 11.8f);
             Loot(m, ContainerKind.Weapons, x + 6, z + 13, 0.9f); Loot(m, ContainerKind.Medical, x - 9.8f, z + 7, 0.8f); Loot(m, ContainerKind.Junk, x + 17, z + 8, 0.7f); Foe(m, x, z + 4, x - 14, z + 6, x + 11, z + 8, x, z - 4.4f);
             m.Labels.Add(new PlanLabel("원형 극장", x, z + 1));
         }

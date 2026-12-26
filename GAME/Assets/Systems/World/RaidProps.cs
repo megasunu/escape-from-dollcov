@@ -1069,6 +1069,7 @@ namespace Dollcov.Game
                 // 지하철 입구의 둥근 등(앞은 -z 쪽), 곡마단 천막 안, 회전목마 지붕 밑
                 if (i.Kind == PlanProp.SubwayStairs) { float r = i.Yaw * Mathf.Deg2Rad; l.Add(new Vector4(i.X - Mathf.Sin(r) * 3.4f, 2.6f, i.Z - Mathf.Cos(r) * 3.4f, 4f)); continue; }
                 if (i.Kind == PlanProp.BigTop) { l.Add(new Vector4(i.X, 2.8f, i.Z, 7f)); continue; }
+                if (i.Kind == PlanProp.Gazebo) { l.Add(new Vector4(i.X, 2.6f, i.Z, 4.4f)); continue; }   // 정자 지붕 밑
                 if (i.Kind == PlanProp.Carousel) { l.Add(new Vector4(i.X, 3.2f, i.Z, 5f)); continue; }
                 if (!fire && i.Kind != PlanProp.StoneLantern) continue;
                 // 꺼진 것은 자리로 정한다: 같은 지도에서는 늘 같은 등이 켜진다
