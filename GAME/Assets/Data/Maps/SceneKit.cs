@@ -114,7 +114,65 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Medical, -4.4f, -2.8f, 0.8f); Loot(m, ContainerKind.Medical, 6.6f, 4.8f, 0.6f); Foe(m, 0, -0.6f);
         });
 
+        // ── 도심지 뒷골목 ──
+
+        internal static readonly Scene BackAlley = new Scene("뒷골목", 18, 11, m =>
+        {
+            Put(m, K.BrokenWall, 0, -6, 4.4f, -0.8f, 4.4f, 4.4f, 4.4f); Put(m, K.Dumpster, 0, -6.6f, 2.6f, -3.6f, 2.8f, 5.6f, 2.6f); Put(m, K.Boxes, 20, -1.2f, 2.8f, 7.6f, 0.4f); Put(m, K.PowerBox, 0, 2.2f, 3.2f);
+            Put(m, K.GardenWall, 0, -5.4f, -4.4f, -1.2f, -4.4f, 6, -4.4f); Put(m, K.Vending, 180, 3, -3.6f); Put(m, K.PalletStack, 0, -6.4f, -2.8f); Mark(m, MarkLook.Dark, -8, -3.8f, 8, 3.8f);
+            Loot(m, ContainerKind.Junk, 0.8f, 2.8f, 0.8f); Loot(m, ContainerKind.Weapons, -4, -3, 0.45f); Foe(m, 0, -0.6f, 5, -1);
+        });
+        internal static readonly Scene TentCity = new Scene("길 위의 천막촌", 19, 14, m =>
+        {
+            Put(m, K.Tent, 8, -7, 3.6f, -3.4f, 3.8f); Put(m, K.Tent, 352, 0.4f, 3.6f, 4, 3.8f); Put(m, K.Tent, 185, -6.4f, -3.8f); Put(m, K.Campfire, 0, -1.4f, -0.4f); Put(m, K.ClothesLine, 0, 5.6f, -4.8f); Put(m, K.Sofa, 90, 1.4f, -0.6f); Put(m, K.Table, 0, -4.4f, -0.4f);
+            Put(m, K.Boxes, 0, 7.6f, 1, -1.8f, -4.8f); Put(m, K.Generator, 0, 7.6f, 4.4f); Put(m, K.CableReel, 0, 1.4f, -3);
+            Loot(m, ContainerKind.Medical, -2.6f, -2.6f, 0.6f); Loot(m, ContainerKind.Junk, 5.2f, 0.4f, 0.7f); Foe(m, 3.4f, -1.6f, -7.2f, -0.6f);
+        });
+        internal static readonly Scene StreetFront = new Scene("시가전 자리", 20, 14, m =>
+        {
+            Put(m, K.Bus, 90, -2.6f, 3.4f); Put(m, K.Car, 70, 6, 3.6f); Put(m, K.Sandbags, 0, -6.4f, -1.4f, -3.4f, -1.4f, 3.4f, -1.4f); Put(m, K.Sandbags, 90, 7.4f, -1.6f); Put(m, K.BarbedWire, 0, -5, -4.6f, -1.2f, -4.6f, 2.6f, -4.6f, 6.4f, -4.6f); Put(m, K.Barrier, 20, 0.4f, -2.4f);
+            Loot(m, ContainerKind.Weapons, 1, 0.4f, 0.7f); Loot(m, ContainerKind.Medical, -6.6f, 0.8f, 0.5f); Foe(m, -1.4f, 0, 5.2f, 0.2f);
+        });
+        internal static readonly Scene PocketGarden = new Scene("골목 쉼터", 15, 12, m =>
+        {
+            Mark(m, MarkLook.Tile, -6, -4.6f, 6, 4.6f); Put(m, K.Gazebo, 0, 0, 0.4f);
+            for (int i = 0; i < 6; i++) { double a = Math.PI * (i / 3.0 + 1 / 6.0); Put(m, K.CanopyPost, 0, 3.1f * (float)Math.Cos(a), 0.4f + 3.1f * (float)Math.Sin(a)); }
+            Put(m, K.Bench, 0, 0, 2); Put(m, K.Bench, 90, -5.4f, 0, 5.4f, 0); Put(m, K.Planter, 0, -5.4f, 4, 5.4f, 4, -5.4f, -3.8f, 5.4f, -3.8f); Put(m, K.StoneLantern, 0, -2.4f, -4, 2.4f, -4);
+            Loot(m, ContainerKind.Junk, 0.8f, 0.2f, 0.6f); Foe(m, -0.8f, -0.4f);
+        });
+
+        // ── 군 기지 ──
+
+        internal static readonly Scene ShootingRange = new Scene("사격장", 33, 21, m =>
+        {
+            m.Keep.Add(new PlanRoad(-14, -4, 14, 7)); Pad(m, -14, -8.5f, 14, -4.6f);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -11.2f + i * 5.6f;
+                Mark(m, MarkLook.Yellow, x - 2.8f, -4.6f, x - 2.68f, 7); Put(m, K.Mannequin, 180, x, i % 2 == 0 ? 6.4f : 3); Put(m, K.Sandbags, 0, x, -4);
+            }
+            Mark(m, MarkLook.Yellow, 14, -4.6f, 14.12f, 7); Mark(m, MarkLook.White, -14, -4.8f, 14, -4.66f);
+            Put(m, K.StoneBlocks, 0, -13.6f, 9, -9.4f, 9.1f, -5.2f, 9, 5.4f, 9, 9.6f, 9.1f, 13.8f, 9);
+            Put(m, K.WireFence, 90, -15.8f, -6, -15.8f, -1.8f, -15.8f, 2.4f, 15.8f, -6, 15.8f, -1.8f, 15.8f, 2.4f); Put(m, K.Table, 0, -6, -7.8f, 5.4f, -7.8f); Put(m, K.Boxes, 0, -12.6f, -8); Put(m, K.Flagpole, 0, 13.4f, -9.4f);
+            Loot(m, ContainerKind.Weapons, -3, -7.6f, 1f); Loot(m, ContainerKind.Weapons, 9, -7.6f, 0.8f); Foe(m, 0, -6, 8.4f, -6, -12.6f, 0);
+        });
+        internal static readonly Scene DrillGround = new Scene("훈련장", 34, 17, m =>
+        {
+            Soil(m, -15.5f, -6.6f, 15.5f, 6.6f); m.NoTrees.Add(new PlanRoad(-16, -8, 16, 8));
+            Put(m, K.BrokenWall, 90, -13, 3.6f, -13, -3.6f); Put(m, K.JungleGym, 0, -9.4f, 3); Put(m, K.LogPile, 90, -9.4f, -3.4f); Put(m, K.PipeStack, 0, -5.6f, 3); Put(m, K.BarbedWire, 0, -0.4f, 2, -0.4f, 4.4f, -0.4f, -2.4f, -0.4f, -4.8f); Put(m, K.GardenWall, 90, 3, 3.6f, 3, -3.6f);
+            Put(m, K.Sandbags, 90, 6, 1.6f, 6, -4.4f); Put(m, K.CableReel, 0, 8.6f, 3.6f, 8.6f, -2.2f, 10.6f, 0.8f); Put(m, K.Barrier, 70, 12.6f, -3.6f); Put(m, K.Barrier, 100, 13, 3.4f);
+            Loot(m, ContainerKind.Weapons, 14.2f, 0.4f, 0.8f); Loot(m, ContainerKind.Medical, -14.6f, 0, 0.6f); Foe(m, -4.6f, -4.4f, 4.6f, 0, 11, -5.6f);
+        });
+        internal static readonly Scene MotorPool = new Scene("군용차 대기소", 24, 15, m =>
+        {
+            Pad(m, -11, -6.5f, 11, 6.5f); foreach (float x in new[] { -8.8f, -4.4f, 0f, 4.4f }) Mark(m, MarkLook.White, x - 2.2f, -1.4f, x - 2.08f, 6);
+            Put(m, K.Truck, 180, -8.8f, 2.2f, -4.4f, 2.4f, 4.4f, 2.2f); Put(m, K.Tank, 0, 9.4f, 4.4f); Put(m, K.Generator, 90, 9.6f, 0.6f); Put(m, K.PalletStack, 0, 0, 5); Put(m, K.Boxes, 0, -9.6f, -5); Put(m, K.Workbench, 0, 2, -5.4f); Put(m, K.Barrier, 0, 7.4f, -5.2f);
+            Loot(m, ContainerKind.Weapons, 0, 1.6f, 0.8f); Loot(m, ContainerKind.Junk, 5, -5, 0.6f); Foe(m, -2, -3.8f, 7, -2);
+        });
+        internal static readonly Scene[] ArmyPool = { ShootingRange, DrillGround, MotorPool };
+
         // ── 공장·부두 ──
+
 
         internal static readonly Scene Construction = new Scene("공사장", 22, 17, m =>
         {
@@ -269,7 +327,7 @@ namespace Dollcov.Data
         internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint };
         internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast };
         internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones };
-        internal static readonly Scene[] CityPool = { Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark };
+        internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark };
 
         /// <summary>네모가 비어 있는지: 건물(둘레 2.5m)·길·철로·물·물건·이미 정한 자리를 피한다.</summary>
         internal static bool Empty(MapPlan m, float x0, float z0, float x1, float z1)
@@ -314,6 +372,34 @@ namespace Dollcov.Data
                     }
                 }
             return used.Count;
+        }
+
+        /// <summary>콘크리트 산책로 양옆의 등과 의자, 화분. 의자는 길을 바라본다. 장소를 채우기 전에 부른다.</summary>
+        internal static void Promenade(MapPlan m, float gap = 30f)
+        {
+            foreach (var r in m.Roads.ToArray())
+            {
+                float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
+                if (r.Asphalt || r.Dirt || Math.Min(w, d) > 5f || Math.Max(w, d) < 60f) continue;
+                bool alongX = w > d;
+                float from = alongX ? r.X0 : r.Z0, to = alongX ? r.X1 : r.Z1, low = alongX ? r.Z0 : r.X0, high = alongX ? r.Z1 : r.X1;
+                int n = 0;
+                for (float s = from + 8f; s < to - 6f; s += gap * 0.5f, n++)
+                {
+                    float side = n % 4 < 2 ? 1f : -1f, edge = side > 0 ? high : low;
+                    PlanPoint At(float along, float off) => alongX ? new PlanPoint(along, edge + side * off) : new PlanPoint(edge + side * off, along);
+                    if (n % 2 == 0)
+                    {
+                        var l = At(s, 0.9f);
+                        if (Free(m, l.X, l.Z, 0.5f)) m.Lamps.Add(l);
+                        continue;
+                    }
+                    var b = At(s, 1.1f);
+                    if (!Free(m, b.X, b.Z, 1f)) continue;
+                    m.Items.Add(new PlanItem(K.Bench, b.X, b.Z, alongX ? (side > 0 ? 0 : 180) : (side > 0 ? 90 : 270)));
+                    foreach (float o in new[] { -1.9f, 1.9f }) { var p = At(s + o, 1.2f); if (Free(m, p.X, p.Z, 0.1f)) m.Items.Add(new PlanItem(K.Planter, p.X, p.Z)); }
+                }
+            }
         }
 
         static readonly PlanProp[] s_TownStreet = { K.Hydrant, K.Mailbox, K.Bench, K.RoadSign, K.PhoneBooth, K.Dumpster, K.BikeRack, K.Vending, K.Hydrant, K.PowerBox, K.BusStop, K.Planter };

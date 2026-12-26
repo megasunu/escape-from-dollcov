@@ -134,6 +134,7 @@ namespace Dollcov.Data
             foreach (float x in new[] { -205.5f, 205.5f }) LampsAlong(m, false, x, -320, 320);
             foreach (float x in new[] { -43.5f, 41.5f }) { LampsAlong(m, false, x, 90, 330); LampsAlong(m, false, x, -330, -90); }
             Walkways(m);
+            Promenade(m, 44f);
             StreetFurniture(m, rng, true);
             Curbside(m, 2720, 22);
             Scatter(m, rng, PlanProp.BrokenWall, 18, -340, -340, 340, 340);

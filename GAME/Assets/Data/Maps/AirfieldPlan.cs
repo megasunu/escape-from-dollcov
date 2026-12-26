@@ -93,6 +93,7 @@ namespace Dollcov.Data
             Fill(m, rng, ColdPool, -138, -112, 326, -52, 26, 75);
             Fill(m, rng, ColdPool, 104, -52, 326, 22, 26, 70);
             Fill(m, rng, ColdPool, -326, 92, 326, 156, 24, 70);
+            Fill(m, rng, ArmyPool, -345, 172, 34, 290, 38, 100);
             Fill(m, rng, ColdPool, -345, 168, 345, 260, 25);
             Fill(m, rng, ColdWildPool, -345, 268, 345, 345, 26);
             Fill(m, rng, ColdWildPool, -345, -345, 345, -240, 27, 75);
