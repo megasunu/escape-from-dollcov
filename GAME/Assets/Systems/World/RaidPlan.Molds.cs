@@ -1023,6 +1023,12 @@ namespace Dollcov.Game
                     m.B(0.07f, 1.82f, 0.3f, 0.05f, 0.24f, 0.9f, board, Surf.Wood, 0, 4); m.B(0.09f, 1.82f, 0.82f, 0.05f, 0.17f, 0.17f, board, Surf.Wood, 45, 4);
                     m.B(-0.07f, 1.5f, m.V % 2 == 0 ? 0.12f : -0.2f, 0.05f, 0.2f, 0.75f, board * 0.9f, Surf.Wood, 0, m.V % 2 == 0 ? 68 : -76);
                     foreach (float z in new[] { 0.08f, 0.26f, 0.44f }) m.B(0.1f, 1.82f, z, 0.015f, 0.09f, 0.11f, log * 0.45f, Surf.Wood, 0, 4);
+                    if (m.V == 1)
+                    {
+                        // 밤길을 비추는 매단 등 (불빛은 SmallFires)
+                        m.B(0.14f, 1.52f, -0.05f, 0.26f, 0.04f, 0.04f, iron, Surf.Metal); m.B(0.25f, 1.3f, -0.05f, 0.15f, 0.2f, 0.15f, Rgb(0.95f, 0.78f, 0.45f), Surf.Plaster);
+                        m.C(0.25f, 1.43f, -0.05f, 0.08f, 0.13f, 0.03f, iron, Surf.Metal, 0, 0, 6); m.B(0.25f, 1.19f, -0.05f, 0.18f, 0.03f, 0.18f, iron, Surf.Metal);
+                    }
                     break;
                 }
                 case PlanProp.StiltHut:

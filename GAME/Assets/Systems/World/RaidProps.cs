@@ -1052,6 +1052,9 @@ namespace Dollcov.Game
 
         void Placed(Vector3 p, float r) => m_Props.Add(new Vector3(p.x, p.z, r));
 
+        /// <summary>등이 달린 이정표인지. BuildMolded 의 갈래(v) 계산과 같아야 한다.</summary>
+        static bool SignLit(PlanItem i) => Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4 == 1;
+
         /// <summary>밤에 켜지는 돌등과 모닥불 (불 자리, w 는 빛 웅덩이의 반지름. 모닥불은 음수). 넷에 하나는 꺼져 있다.</summary>
         List<Vector4> SmallFires()
         {
@@ -1060,9 +1063,12 @@ namespace Dollcov.Game
             foreach (var i in Map.Plan.Items)
             {
                 bool fire = i.Kind == PlanProp.Campfire;
+                int spot = Mathf.Abs(Mathf.RoundToInt(i.X * 5f) * 7 + Mathf.RoundToInt(i.Z * 5f) * 13);
+                // 이정표는 넷에 하나만 등이 달렸다 (등 모양은 Shape 가 같은 갈래로 그린다)
+                if (i.Kind == PlanProp.TrailSign && SignLit(i)) { l.Add(new Vector4(i.X, 1.25f, i.Z, 2.6f)); continue; }
                 if (!fire && i.Kind != PlanProp.StoneLantern) continue;
                 // 꺼진 것은 자리로 정한다: 같은 지도에서는 늘 같은 등이 켜진다
-                if (Mathf.Abs(Mathf.RoundToInt(i.X * 5f) * 7 + Mathf.RoundToInt(i.Z * 5f) * 13) % 4 == 0) continue;
+                if (spot % 4 == 0) continue;
                 l.Add(new Vector4(i.X, fire ? 0.3f : 1.2f, i.Z, fire ? -4.8f : 3.2f));
             }
             return l;
