@@ -83,6 +83,12 @@ namespace Dollcov.Data
                     float va = V(kind == 'W' ? 0.2f : D - 2.4f), vb = V(D - 0.2f);
                     Mark(t, MarkLook.Tile, x0 + 0.2f, Math.Min(va, vb), x0 + bay - 0.2f, Math.Max(va, vb));
                 }
+                // 두 칸을 튼 방의 한가운데: 깔개를 깐다. 상자가 그 곁에 있어 막는 물건은 두지 않는다
+                if (joined && (kind == 'R' || kind == 'L'))
+                {
+                    float cz = V(mid);
+                    Mark(t, MarkLook.Carpet, x0 - 2.1f, cz - 1.9f, x0 + 2.1f, cz + 1.9f); Outline(t, MarkLook.Yellow, x0 - 2.1f, cz - 1.9f, x0 + 2.1f, cz + 1.9f, 0.1f);
+                }
                 switch (kind)
                 {
                     case 'L':
