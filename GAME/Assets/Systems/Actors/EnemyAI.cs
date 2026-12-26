@@ -478,6 +478,7 @@ namespace Dollcov.Game
 
             float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
             CheckStuck(dt, speed);
+            KeepApart(dt);
 
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
@@ -664,12 +665,27 @@ namespace Dollcov.Game
             if (m_Gun.Item.LoadedAmmo < m_Gun.Stats.MagazineSize / 2 && m_Gun.StartReload(n => n, 999)) Sfx.Reload(m_Gun, Visual, transform, false);
         }
 
+        /// <summary>목표와 몸이 겹치면 옆으로 밀려난다 (길찾기 일꾼끼리는 비켜 가지만 주인공은 피하지 않는다).</summary>
+        void KeepApart(float dt)
+        {
+            if (m_Target == null || m_Target.IsDead || !m_Agent.isOnNavMesh) return;
+            var off = transform.position - m_Target.transform.position;
+            if (Mathf.Abs(off.y) > 1.2f) return;
+            off.y = 0f;
+            float d = off.magnitude;
+            if (d >= 0.62f) return;
+            var dir = d > 0.02f ? off / d : transform.right;
+            m_Agent.Move(dir * Mathf.Min(0.62f - d, 2.5f * dt));
+        }
+
         void UpdateRusher()
         {
             Vector3 to = m_Target.transform.position - transform.position;
             float dist = new Vector3(to.x, 0, to.z).magnitude;
             if (!m_TargetVisible && Time.time - m_LastSeen > 6f) { EnterSearch(); return; }
-            SetDestination(m_TargetVisible ? m_Target.transform.position : m_LastKnown);
+            // 때릴 수 있는 거리(1.6m)에 들면 멈춘다: 끝까지 걸어가면 몸이 겹친다
+            if (m_TargetVisible && dist < 1.05f) StopMoving();
+            else SetDestination(m_TargetVisible ? m_Target.transform.position : m_LastKnown);
             if (dist < 2.2f && m_TargetVisible)
             {
                 var flat = new Vector3(to.x, 0, to.z);
