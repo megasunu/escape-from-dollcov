@@ -252,12 +252,15 @@ namespace Dollcov.Data
 
         /// <summary>
         /// 가장자리가 둥글고 들쭉날쭉한 호수. decks 는 물 위에 띄운 널마루(건물도 올릴 수 있다), isles 는 둥근 섬 (가운데 x, z 와 반지름 둘).
-        /// 물가에서 시작하는 널마루는 호수 밖으로 몇 m 나가게 적는다.
+        /// 물가에서 시작하는 널마루는 호수 밖으로 몇 m 나가게 적는다. gaps 는 마루 없이 물만 비우는 자리, ice 면 언 호수다.
         /// </summary>
-        internal static void Lake(MapPlan m, float cx, float cz, float w, float d, int seed, (float x0, float z0, float x1, float z1)[] decks = null, (float x, float z, float rx, float rz)[] isles = null)
+        internal static void Lake(MapPlan m, float cx, float cz, float w, float d, int seed, (float x0, float z0, float x1, float z1)[] decks = null, (float x, float z, float rx, float rz)[] isles = null,
+            (float x0, float z0, float x1, float z1)[] gaps = null, bool ice = false)
         {
             decks = decks ?? new (float, float, float, float)[0];
             isles = isles ?? new (float, float, float, float)[0];
+            var cut = new List<(float x0, float z0, float x1, float z1)>(decks);
+            if (gaps != null) cut.AddRange(gaps);
             var rng = new Random(seed);
             var wave = new float[8];
             for (int i = 0; i < wave.Length; i++) wave[i] = rng.Next(628) * 0.01f;
@@ -265,7 +268,7 @@ namespace Dollcov.Data
             var cuts = new List<float>();
             int rows = Math.Max(6, (int)(d / 2.2f));
             for (int i = 0; i <= rows; i++) cuts.Add(low + d * i / rows);
-            foreach (var k in decks) { if (k.z0 > low && k.z0 < top) cuts.Add(k.z0); if (k.z1 > low && k.z1 < top) cuts.Add(k.z1); }
+            foreach (var k in cut) { if (k.z0 > low && k.z0 < top) cuts.Add(k.z0); if (k.z1 > low && k.z1 < top) cuts.Add(k.z1); }
             cuts.Sort();
             float Edge(float t, int o) => (float)(Math.Pow(1.0 - Math.Pow(Math.Abs(t), 2.4), 1.0 / 2.4) * (0.94 + 0.05 * Math.Sin(t * 5.3 + wave[o]) + 0.035 * Math.Sin(t * 12.1 + wave[o + 1])));
             for (int i = 1; i < cuts.Count; i++)
@@ -284,7 +287,7 @@ namespace Dollcov.Data
                     }
                     spans = next;
                 }
-                foreach (var k in decks) if (k.z0 < b - 0.01f && k.z1 > a + 0.01f) Cut(k.x0, k.x1);
+                foreach (var k in cut) if (k.z0 < b - 0.01f && k.z1 > a + 0.01f) Cut(k.x0, k.x1);
                 for (int k = 0; k < isles.Length; k++)
                 {
                     float u = (z - isles[k].z) / isles[k].rz;
@@ -292,7 +295,7 @@ namespace Dollcov.Data
                     float half = isles[k].rx * (float)Math.Sqrt(1f - u * u);
                     Cut(isles[k].x - half * (0.95f + 0.07f * (float)Math.Sin(u * 6f + wave[4])), isles[k].x + half * (0.95f + 0.07f * (float)Math.Sin(u * 5f + wave[5])));
                 }
-                foreach (var s in spans) if (s.to - s.from > 0.3f) m.Waters.Add(new PlanRoad(s.from, a, s.to, b));
+                foreach (var s in spans) if (s.to - s.from > 0.3f) (ice ? m.Ice : m.Waters).Add(new PlanRoad(s.from, a, s.to, b));
             }
             foreach (var k in decks)
             {

@@ -249,8 +249,8 @@ namespace Dollcov.Data
         /// <summary>꽁꽁 언 호수: 가로지르면 빠르지만 숨을 곳이 얼음낚시 막사뿐이다.</summary>
         static void Lake(MapPlan m)
         {
-            m.Ice.Add(new PlanRoad(-150, -322, 50, -262)); m.Ice.Add(new PlanRoad(-128, -334, 0, -322)); m.Ice.Add(new PlanRoad(-164, -312, -150, -274));
-            m.Ice.Add(new PlanRoad(50, -308, 68, -274)); m.Ice.Add(new PlanRoad(-100, -262, 20, -254));
+            PlanKit.Lake(m, -48, -292, 236, 80, 712, isles: new[] { (44f, -300f, 9f, 7f) }, ice: true);
+            Put(m, PlanProp.StoneLantern, 0, 44, -297); Put(m, PlanProp.Statue, 0, 44, -300); Put(m, PlanProp.Rock, 30, 39, -302, 49, -301);
             foreach (var (x, z, yaw) in new[] { (-120f, -300f, 0f), (-84f, -278f, 90f), (-52f, -312f, 180f), (-20f, -286f, 0f), (18f, -300f, 270f) })
             {
                 Put(m, PlanProp.Shed, yaw, x, z);

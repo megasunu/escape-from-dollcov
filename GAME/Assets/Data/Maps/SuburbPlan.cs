@@ -104,7 +104,9 @@ namespace Dollcov.Data
             Put(m, PlanProp.Sandbags, 0, 262, -106, 288, -106); Put(m, PlanProp.Flagpole, 0, 275, -106);
             Big(m, "곡물 창고", PlanLook.Metal, Use.Store, 305, -318, 0, 30, 20, 5f, false, 1.1f);
             Put(m, PlanProp.GardenBed, 0, 226, -330, 232, -330, 238, -330, 226, -325, 232, -325, 238, -325, 226, -320, 232, -320, 238, -320); Put(m, PlanProp.Scarecrow, 0, 235, -315); Put(m, PlanProp.Tractor, 20, 250, -326);
-            m.Waters.Add(new PlanRoad(-300, -310, -245, -265)); m.Waters.Add(new PlanRoad(-290, -265, -262, -255)); // 연못
+            // 연못과 낚시 마루
+            Lake(m, -272, -283, 64, 56, 272, new[] { (-273.5f, -276f, -270.5f, -248f), (-279f, -287f, -265f, -276f) }); m.Labels.Add(new PlanLabel("연못", -272, -296));
+            Put(m, PlanProp.Bench, 0, -275.5f, -285.4f, -268.5f, -285.4f); Put(m, PlanProp.Boxes, 0, -278, -277); Put(m, PlanProp.Boat, 75, -285, -272, -259, -290); Loot(m, ContainerKind.Medical, -266, -277, 0.8f); Foe(m, -272, -281);
 
             Put(m, PlanProp.Windmill, 0, 130, -268); m.Labels.Add(new PlanLabel("풍차", 130, -268)); Put(m, PlanProp.Carousel, 0, 150, -66); m.Labels.Add(new PlanLabel("회전목마", 150, -66));
             m.Labels.Add(new PlanLabel("개천", 80, 171)); m.Labels.Add(new PlanLabel("옛 동네", 0, 50, true));
@@ -136,6 +138,7 @@ namespace Dollcov.Data
             Curbside(m, 2720, 22);
             Scatter(m, rng, PlanProp.BrokenWall, 18, -340, -340, 340, 340);
             Fill(m, rng, TownPool, -345, -345, 345, 345, 25);
+            PathKit.Footpaths(m, 21, 70f, 35);
             Scatter(m, rng, PlanProp.Car, 90, -340, -340, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Hedge, 110, -340, -340, 340, 340, 0);
             Scatter(m, rng, PlanProp.Hedge, 60, -340, -340, 340, 340, 90);

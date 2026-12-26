@@ -81,6 +81,7 @@ namespace Dollcov.Data
             Fill(m, rng, IndustryPool, -345, -60, 345, 120);
             Fill(m, rng, IndustryPool, -245, 128, 345, 345);
             Fill(m, rng, WildPool, -345, 128, -258, 345);
+            PathKit.Footpaths(m, 91, 75f, 35, -350, -68, 350, 350);
             Fill(m, rng, QuayPool, -345, -278, 345, -72, 24, 70);
             Scatter(m, rng, PlanProp.Car, 60, -340, -285, 340, 340, -1, true);
             Scatter(m, rng, PlanProp.Boxes, 90, -340, -280, 340, 340);
