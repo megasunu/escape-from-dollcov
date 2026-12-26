@@ -365,7 +365,7 @@ const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 
 
 // 까마귀와 번개 (nature): 주거 구역 풀밭에서 까마귀 떼를 앉히고 날리고, 비 오는 날 번개가 번쩍인 순간을 찍는다.
 const NATURE_STEPS = [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(1)], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
-  ['tp', '275,92'], ['weather', 'Clear'], ['zoom', 6], ['wait', 2500], ['crows', 0.6, 0.36], ['crows', 0.36, 0.4], ['wait', 1500], ['shot', 'nature_01_crows'], ['blast', 0.9, 0.3], ['wait', 900], ['shot', 'nature_02_flush'],
+  ['tp', '275,92'], ['weather', 'Clear'], ['zoom', 2], ['wait', 2500], ['crows', 0.62, 0.12], ['crows', 0.34, 0.12], ['wait', 600], ['shot', 'nature_01_crows'], ['blast', 0.9, 0.3], ['wait', 900], ['shot', 'nature_02_flush'],
   ['zoom', -6], ['tp', '275,-108'], ['weather', 'Rain'], ['wait', 3000], ['shot', 'nature_03_rain'], ['flash', '0.6'], ['wait', 300], ['shot', 'nature_04_bolt']];
 
 // 낮밤 (day): 고른 지도(DAY_MAP, 기본 0)의 한 자리(DAY_AT, 기본 병원 앞 네거리)에 서서 시각만 바꿔 가며 찍는다.

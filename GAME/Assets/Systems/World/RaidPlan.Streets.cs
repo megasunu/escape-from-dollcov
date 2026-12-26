@@ -370,7 +370,9 @@ namespace Dollcov.Game
         void DressLot(PlanRoad r)
         {
             var white = new Color(0.8f, 0.79f, 0.74f);
-            for (float z = r.Z0 + 3.4f; z < r.Z1 - 3f; z += 10.5f)
+            // 주유소 마당에는 차 대는 줄이 없다
+            bool pumps = Map.Plan.Items.Exists(i => i.Kind == PlanProp.FuelCanopy && r.Contains(i.X, i.Z, 0f));
+            for (float z = r.Z0 + 3.4f; z < r.Z1 - 3f && !pumps; z += 10.5f)
                 for (float x = r.X0 + 0.7f; x < r.X1 - 0.4f; x += 3.4f)
                 {
                     if (!RdC(0.1f)) Mark(false, z, x, 4.9f, 0.12f, Color.Lerp(white, m_Look.Asphalt, Rd(0.05f, 0.5f)));

@@ -54,12 +54,12 @@ namespace Dollcov.Data
             for (int row = 0; row < 3; row++)
                 for (int i = 0; i < 9; i++)
                 {
-                    float cx = x - 26 + i * 6.5f, cz = z + 9 - row * 11f;
-                    Mark(m, MarkLook.White, cx - 1.9f, cz - 2.6f, cx - 1.8f, cz + 2.6f);
+                    // 주차선은 길 꾸미기(DressLot)가 3.4m × 10.5m 간격으로 긋는다: 한 칸씩 걸러 그 사이에 세운다
+                    float cx = x - 28.6f + i * 6.8f, cz = z + 12.9f - row * 10.5f;
                     int roll = rng.Next(100);
                     if (roll < 56) Put(m, PlanProp.Car, rng.Next(-7, 8), cx, cz);
                     else if (roll < 66) Put(m, PlanProp.Barrier, rng.Next(0, 90), cx, cz);
-                    if (roll % 5 == 0) Foe(m, cx + 3.2f, cz - 5f);
+                    if (roll % 5 == 0) Foe(m, cx + 3.4f, cz - 5f);
                 }
             Rooms(m, "영사실과 매점", PlanLook.Shop, x, z - 31, 0, "TOT", "SMK", rich: 1.2f);
             Put(m, PlanProp.PicnicTable, 0, x + 18, z - 27, x + 24, z - 29); Put(m, PlanProp.Vending, 0, x - 17, z - 25);
@@ -86,6 +86,7 @@ namespace Dollcov.Data
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>
         internal static void Bandstand(MapPlan m, float x, float z)
         {
+            m.Paved.Add(new PlanRoad(x - 6, z - 10.5f, x + 6, z - 4.2f, false)); m.NoTrees.Add(new PlanRoad(x - 9, z - 11, x + 9, z + 5));
             Put(m, PlanProp.Gazebo, 0, x, z);
             for (int i = 0; i < 6; i++) { double a = Math.PI * (i / 3.0 + 1 / 6.0); Put(m, PlanProp.CanopyPost, 0, x + 3.1f * (float)Math.Cos(a), z + 3.1f * (float)Math.Sin(a)); }
             Put(m, PlanProp.Bench, 0, x - 4, z - 7, x, z - 7, x + 4, z - 7, x - 4, z - 9, x + 4, z - 9);

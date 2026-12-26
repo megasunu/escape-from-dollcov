@@ -99,6 +99,8 @@ namespace Dollcov.Data
             Stadium(m, 275, 88);
             Bandstand(m, 0, 326);
             Rooms(m, "동부 경찰서", PlanLook.Office, 275, -92, 0, "OLVO", "SOKB", rich: 1.5f);
+            m.Paved.Add(new PlanRoad(258, -118, 292, -101, false)); m.NoTrees.Add(new PlanRoad(257, -118, 293, -100));
+            Put(m, PlanProp.Car, 0, 264, -112, 268, -112, 286, -112); Put(m, PlanProp.Barrier, 0, 278, -116);
             Put(m, PlanProp.Sandbags, 0, 262, -106, 288, -106); Put(m, PlanProp.Flagpole, 0, 275, -106);
             Big(m, "곡물 창고", PlanLook.Metal, Use.Store, 305, -318, 0, 30, 20, 5f, false, 1.1f);
             Put(m, PlanProp.GardenBed, 0, 226, -330, 232, -330, 238, -330, 226, -325, 232, -325, 238, -325, 226, -320, 232, -320, 238, -320); Put(m, PlanProp.Scarecrow, 0, 235, -315); Put(m, PlanProp.Tractor, 20, 250, -326);
