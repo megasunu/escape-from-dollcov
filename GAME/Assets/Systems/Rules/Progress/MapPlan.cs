@@ -398,6 +398,10 @@ namespace Dollcov.Core.Progress
         public readonly List<PlanRoad> Ice = new List<PlanRoad>();
         /// <summary>바다나 저수지. 걸어 들어갈 수 없지만 총알은 넘어간다.</summary>
         public readonly List<PlanRoad> Waters = new List<PlanRoad>();
+        /// <summary>사람이 밟아 난 오솔길. 한 줄기는 <see cref="PathStep"/> 간격의 점들이다. 보기만 하며, 나무와 소품이 비켜 선다.</summary>
+        public readonly List<List<PlanPoint>> Paths = new List<List<PlanPoint>>();
+        /// <summary>오솔길 점 사이의 거리와 오솔길 너비의 절반 (m).</summary>
+        public const float PathStep = 1.2f, PathHalf = 0.7f;
         /// <summary>강을 건너는 다리. 물이 끊긴 자리에 놓으며, 난간은 양옆 물이 이미 막고 있어 보기만 한다.</summary>
         public readonly List<PlanBridge> Bridges = new List<PlanBridge>();
         /// <summary>참이면 물이 남쪽 바다다: 남쪽 담장을 틔우고 수평선까지 물을 깐다.</summary>
@@ -428,7 +432,14 @@ namespace Dollcov.Core.Progress
         /// <summary>(x, z) 가운데 반지름 r 인 자리가 벽이나 물건, 바다에 닿는지 (나무는 빼고).</summary>
         public bool Hits(float x, float z, float r) => HitsWall(x, z, r) || HitsItem(x, z, r) || InWater(x, z, r);
 
-        public bool InWater(float x, float z, float r) => Waters.Exists(w => w.Contains(x, z, r));
+        public bool InWater(float x, float z, float r)
+        {
+            if (Waters.Count == 0) return false;
+            var waters = r > CellPad ? Waters : CellAt(x, z)?.Waters;
+            if (waters == null) return false;
+            foreach (var w in waters) if (w.Contains(x, z, r)) return true;
+            return false;
+        }
 
         /// <summary>(x, z) 가 속한 구역의 겉모습. 구역이 없으면 def.</summary>
         public MapLayout LayoutAt(float x, float z, MapLayout def)
@@ -447,21 +458,22 @@ namespace Dollcov.Core.Progress
         {
             public readonly List<PlanItem> Items = new List<PlanItem>();
             public readonly List<PlanBuilding> Buildings = new List<PlanBuilding>();
+            public readonly List<PlanRoad> Waters = new List<PlanRoad>();
         }
 
         Dictionary<long, Cell> m_Cells;
-        int m_CellItems = -1, m_CellBuildings = -1;
+        int m_CellItems = -1, m_CellBuildings = -1, m_CellWaters = -1;
 
         static int CellOf(float v) => (int)Math.Floor(v / CellSize);
         static long KeyOf(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
 
-        /// <summary>물건이나 건물이 늘었으면 늘어난 것만 칸에 담는다 (설계도는 더하기만 한다).</summary>
+        /// <summary>물건이나 건물, 물이 늘었으면 늘어난 것만 칸에 담는다 (설계도는 더하기만 한다).</summary>
         Cell CellAt(float x, float z)
         {
-            if (m_Cells == null || m_CellItems > Items.Count || m_CellBuildings > Buildings.Count)
+            if (m_Cells == null || m_CellItems > Items.Count || m_CellBuildings > Buildings.Count || m_CellWaters > Waters.Count)
             {
                 m_Cells = new Dictionary<long, Cell>();
-                m_CellItems = m_CellBuildings = 0;
+                m_CellItems = m_CellBuildings = m_CellWaters = 0;
             }
             for (; m_CellItems < Items.Count; m_CellItems++)
             {
@@ -476,6 +488,11 @@ namespace Dollcov.Core.Progress
                 var b = Buildings[m_CellBuildings];
                 Fill(b.X0, b.Z0, b.X1, b.Z1, c => c.Buildings.Add(b));
             }
+            for (; m_CellWaters < Waters.Count; m_CellWaters++)
+            {
+                var w = Waters[m_CellWaters];
+                Fill(w.X0, w.Z0, w.X1, w.Z1, c => c.Waters.Add(w));
+            }
             return m_Cells.TryGetValue(KeyOf(CellOf(x), CellOf(z)), out var cell) ? cell : null;
         }
 
@@ -487,6 +504,30 @@ namespace Dollcov.Core.Progress
                     if (!m_Cells.TryGetValue(KeyOf(cx, cz), out var c)) m_Cells[KeyOf(cx, cz)] = c = new Cell();
                     add(c);
                 }
+        }
+
+        Dictionary<long, List<PlanPoint>> m_PathCells;
+        int m_PathsSeen;
+
+        /// <summary>(x, z) 가운데 반지름 r 인 자리가 오솔길에 닿는지. r 은 칸 크기보다 작아야 한다.</summary>
+        public bool OnPath(float x, float z, float r)
+        {
+            if (Paths.Count == 0) return false;
+            if (m_PathCells == null || m_PathsSeen > Paths.Count) { m_PathCells = new Dictionary<long, List<PlanPoint>>(); m_PathsSeen = 0; }
+            for (; m_PathsSeen < Paths.Count; m_PathsSeen++)
+                foreach (var p in Paths[m_PathsSeen])
+                {
+                    long key = KeyOf(CellOf(p.X), CellOf(p.Z));
+                    if (!m_PathCells.TryGetValue(key, out var l)) m_PathCells[key] = l = new List<PlanPoint>();
+                    l.Add(p);
+                }
+            float reach = r + PathHalf;
+            var at = new PlanPoint(x, z);
+            for (int cx = CellOf(x - reach); cx <= CellOf(x + reach); cx++)
+                for (int cz = CellOf(z - reach); cz <= CellOf(z + reach); cz++)
+                    if (m_PathCells.TryGetValue(KeyOf(cx, cz), out var l))
+                        foreach (var p in l) if (p.To(at) < reach) return true;
+            return false;
         }
 
         public bool HitsWall(float x, float z, float r)
@@ -571,6 +612,7 @@ namespace Dollcov.Core.Progress
                     if (Indoors(p.X, p.Z, 3f) || Hits(p.X, p.Z, 1.5f)) continue;
                     if (Roads.Exists(r => r.Contains(p.X, p.Z, 1.5f)) || Rails.Exists(r => r.Contains(p.X, p.Z, 1.5f))) continue;
                     if (NoTrees.Exists(r => r.Contains(p.X, p.Z, 0f)) || Keep.Exists(r => r.Contains(p.X, p.Z, 0.5f)) || Ice.Exists(r => r.Contains(p.X, p.Z, 1f))) continue;
+                    if (OnPath(p.X, p.Z, 0.7f)) continue;
                     if (near.TryGetValue(KeyOf((int)Math.Floor(p.X / T), (int)Math.Floor(p.Z / T)), out var close) && close.Exists(k => k.p.To(p) < k.r)) continue;
                     trees.Add(p);
                     Mark(p, 3.2f);

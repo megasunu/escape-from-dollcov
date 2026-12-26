@@ -960,6 +960,14 @@ namespace Dollcov.Game
             if (World.Map.Plan != null)
                 foreach (var q in World.Map.Plan.Bridges)
                     Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.46f, 0.38f, 0.28f));
+            // 오솔길은 가까이 볼 때만 점선으로
+            if (World.Map.Plan != null && detail)
+                foreach (var l in World.Map.Plan.Paths)
+                    for (int i = 0; i < l.Count; i += 2)
+                    {
+                        var p = ToMap(new Vector3(l[i].X, 0, l[i].Z));
+                        Box(p - Vector2.one * 1.5f, p + Vector2.one * 1.5f, new Color(0.4f, 0.35f, 0.26f));
+                    }
             foreach (var b in World.MapRects)
             {
                 var a = ToMap(new Vector3(b.xMin, 0, b.yMax));

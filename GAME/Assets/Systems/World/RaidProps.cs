@@ -974,6 +974,7 @@ namespace Dollcov.Game
                 if (Map.Plan.InWater(p.x, p.z, r) || Map.Plan.Ice.Exists(q => q.Contains(p.x, p.z, r))) return true;
                 foreach (var rail in Map.Plan.Rails)
                     if (rail.Contains(p.x, p.z, r)) return true;
+                if (Map.Plan.OnPath(p.x, p.z, r - 0.15f)) return true;
             }
             if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 2.5f + r || Mathf.Abs(p.z - m_PathZ) < 2.5f + r)) return true;
             return false;

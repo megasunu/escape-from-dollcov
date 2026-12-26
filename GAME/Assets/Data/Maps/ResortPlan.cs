@@ -72,6 +72,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Cliff, 26, -340, 0, 340, 205); Scatter(m, rng, PlanProp.Cliff, 5, -340, -340, -90, -262);
             Fill(m, rng, WildPool, -345, 0, 345, 200, 44, 60);
             Fill(m, rng, QuayPool, -150, 208, 210, 336, 30, 70);
+            PathKit.Footpaths(m, 51);
             Scatter(m, rng, PlanProp.Car, 26, -340, -340, 340, -250, -1, true);
             Scatter(m, rng, PlanProp.Hedge, 60, -290, -250, 290, -20, 0);
             Scatter(m, rng, PlanProp.Hedge, 40, -290, -250, 290, -20, 90);

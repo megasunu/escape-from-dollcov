@@ -96,6 +96,7 @@ namespace Dollcov.Data
             Fill(m, rng, ColdPool, -345, 168, 345, 260, 25);
             Fill(m, rng, ColdWildPool, -345, 268, 345, 345, 26);
             Fill(m, rng, ColdWildPool, -345, -345, 345, -240, 27, 75);
+            PathKit.Footpaths(m, 71, 80f, 40);
 
             foreach (var (x0, z0, x1, z1, n) in new[]
             {

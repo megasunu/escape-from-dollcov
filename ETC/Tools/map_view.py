@@ -32,6 +32,7 @@ for spec in want:
             x, z, yaw, w, dp = map(float, r[1:6]); a = math.radians(yaw)
             pts = [P(x + u * w / 2 * math.cos(a) + v * dp / 2 * math.sin(a), z - u * w / 2 * math.sin(a) + v * dp / 2 * math.cos(a)) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             d.polygon(pts, fill=ITEM.get(r[7], (120, 88, 140)) if float(r[6]) > 0 else (190, 150, 140))
+        elif r[0] == 'step': dot(r, .75, (170, 138, 96))
         elif r[0] == 'tree': dot(r, 1.6, (44, 92, 44))
         elif r[0] == 'crate': dot(r, .7, (250, 200, 40))
         elif r[0] == 'lamp': dot(r, .5, (255, 245, 170))

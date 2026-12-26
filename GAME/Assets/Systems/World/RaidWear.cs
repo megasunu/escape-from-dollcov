@@ -65,6 +65,7 @@ namespace Dollcov.Game
                     float side = w.AlongX ? (w.Line > (b.Z0 + b.Z1) * 0.5f ? 1f : -1f) : (w.Line > (b.X0 + b.X1) * 0.5f ? 1f : -1f), at = w.Line + side * 1.7f;
                     foreach (var d in w.Doors) Trodden(plan, w.AlongX ? new Vector3(d.At, 0, at) : new Vector3(at, 0, d.At), 1.1f + d.Width * 0.3f);
                 }
+            foreach (var l in plan.Paths) Footpath(plan, l);
             m_Road = keep;
         }
 
@@ -89,6 +90,37 @@ namespace Dollcov.Game
                 m_Kit.Patch(q + Vector3.up * Rd(0.04f, 0.042f), r * Rd(0.32f, 0.55f), r * Rd(0.24f, 0.42f), Rd(0f, 360f), 9, 0.35f, edge, Surf.Dirt, 1f, m_Road.Next(99999));
             }
             m_Kit.Patch(p + Vector3.up * 0.0435f, r * Rd(0.7f, 0.85f), r * Rd(0.6f, 0.75f), Rd(0f, 360f), 12, 0.25f, Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.12f), Surf.Dirt, 1f, m_Road.Next(99999));
+        }
+
+        /// <summary>굽이치는 오솔길: 한 줄로 이어진 흙과 군데군데 파고든 풀, 드문드문 박힌 돌.</summary>
+        void Footpath(MapPlan plan, List<PlanPoint> line)
+        {
+            var soil = Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.1f);
+            var edge = Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.45f);
+            float wide = Rd(0.55f, 0.75f);
+            for (int i = 0; i < line.Count; i++)
+            {
+                var p = new Vector3(line[i].X, 0f, line[i].Z);
+                PlanPoint a = line[Mathf.Max(0, i - 1)], b = line[Mathf.Min(line.Count - 1, i + 1)];
+                var dir = new Vector3(b.X - a.X, 0, b.Z - a.Z).normalized;
+                var side = new Vector3(dir.z, 0, -dir.x);
+                float yaw = Mathf.Atan2(-dir.z, dir.x) * Mathf.Rad2Deg;
+                if (!OpenGrass(plan, p, 0.3f)) continue;
+                m_Worn.Add(new Vector3(p.x, wide * 1.15f, p.z));
+                m_Kit.At(p);
+                // 끝으로 갈수록 가늘어지지 않게 고르게 깔되, 이웃한 조각끼리 높이를 달리해 깜빡이지 않게 한다
+                m_Kit.Patch(p + Vector3.up * (0.041f + i % 3 * 0.0008f), MapPlan.PathStep * Rd(0.8f, 1.05f), wide * Rd(0.8f, 1.15f), yaw + Rd(-9f, 9f), 9, 0.2f, soil, Surf.Dirt, 1f, m_Road.Next(99999));
+                if (RdC(0.45f))
+                {
+                    var q = p + side * (RdC(0.5f) ? 1f : -1f) * wide * Rd(0.75f, 1.2f);
+                    if (OpenGrass(plan, q, 0.35f)) m_Kit.Patch(q + Vector3.up * 0.039f, Rd(0.5f, 1f), Rd(0.22f, 0.42f), yaw + Rd(-15f, 15f), 8, 0.35f, edge, Surf.Dirt, 1f, m_Road.Next(99999));
+                }
+                if (RdC(0.07f))
+                {
+                    float g = Rd(0.08f, 0.2f);
+                    m_Kit.Blob(p + side * Rd(-0.6f, 0.6f) + Vector3.up * 0.04f, new Vector3(g * 1.3f, g * 0.6f, g), Quaternion.Euler(0, Rd(0, 360), 0), new Color(0.5f, 0.48f, 0.44f) * Rd(0.8f, 1.1f), Surf.Rock, 0.5f, i, 0.25f, true);
+                }
+            }
         }
 
         /// <summary>둥글게 깐 돌바닥. 바깥 겹일수록 빠진 돌이 많고 틈에 풀이 보인다.</summary>

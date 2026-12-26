@@ -1394,6 +1394,23 @@ static class Program
             foreach (var p in m.EnemySpots) Free("적", p, Agent);
             Check(m.EliteSpots.Count >= map.Elites && map.Elites > 0, map.Id + $" 정예 자리 수 {m.EliteSpots.Count}");
             foreach (var p in m.EliteSpots) Free("정예", p, Agent);
+            // 물 찾아보기(칸)와 전부 훑기가 같은 답을 내는지
+            bool wet = true;
+            for (float x = -Half + 1.3f; x < Half; x += 6.7f)
+                for (float z = -Half + 1.7f; z < Half; z += 6.7f)
+                    foreach (float r in new[] { 0f, 0.45f, 3.9f }) wet &= m.InWater(x, z, r) == m.Waters.Exists(w => w.Contains(x, z, r));
+            Check(wet, map.Id + " 물 찾아보기");
+            // 오솔길: 벽·물건·물을 지나지 않고 끊기지 않으며, 나무가 길을 막지 않는다
+            foreach (var l in m.Paths)
+            {
+                for (int i = 0; i < l.Count; i++)
+                {
+                    if (m.Hits(l[i].X, l[i].Z, 0.3f)) Check(false, N("오솔길이 막힘", l[i].X, l[i].Z));
+                    if (i > 0 && l[i].To(l[i - 1]) > MapPlan.PathStep + 0.05f) Check(false, N("오솔길이 끊김", l[i].X, l[i].Z));
+                }
+                Check(l.Count > 2 && m.OnPath(l[1].X, l[1].Z, 0f), map.Id + " 오솔길 줄기");
+            }
+            Check(!trees.Exists(t => m.OnPath(t.X, t.Z, 0.4f)), map.Id + " 오솔길 위의 나무");
             // 건물끼리, 건물과 길·철로·물이 겹치지 않는지
             for (int i = 0; i < m.Buildings.Count; i++)
             {

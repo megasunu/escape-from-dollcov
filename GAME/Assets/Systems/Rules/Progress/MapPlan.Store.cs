@@ -11,7 +11,7 @@ namespace Dollcov.Core.Progress
     /// </summary>
     public sealed partial class MapPlan
     {
-        const int StoreMark = 0x44504C31;
+        const int StoreMark = 0x44504C32;
         List<PlanPoint> m_Trees;
 
         /// <summary>저장해 둔 설계도를 읽어 들였는지.</summary>
@@ -33,6 +33,8 @@ namespace Dollcov.Core.Progress
                 }
                 foreach (var l in Points) Write(w, l);
                 Write(w, Trees());
+                w.Write(Paths.Count);
+                foreach (var l in Paths) Write(w, l);
                 w.Write(Marks.Count);
                 foreach (var k in Marks) { w.Write((int)k.Look); w.Write(k.X0); w.Write(k.Z0); w.Write(k.X1); w.Write(k.Z1); }
                 w.Write(Items.Count);
@@ -52,6 +54,7 @@ namespace Dollcov.Core.Progress
             var areas = new List<List<PlanRoad>>();
             var points = new List<List<PlanPoint>>();
             List<PlanPoint> trees;
+            var paths = new List<List<PlanPoint>>();
             var marks = new List<PlanMark>();
             var items = new List<PlanItem>();
             var crates = new List<PlanCrate>();
@@ -68,6 +71,7 @@ namespace Dollcov.Core.Progress
                 }
                 for (int k = Points.Length; k > 0; k--) points.Add(Read(r));
                 trees = Read(r);
+                for (int n = r.ReadInt32(); n > 0; n--) paths.Add(Read(r));
                 for (int n = r.ReadInt32(); n > 0; n--) marks.Add(new PlanMark((MarkLook)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
                 for (int n = r.ReadInt32(); n > 0; n--) items.Add(new PlanItem((PlanProp)r.ReadInt16(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
                 for (int n = r.ReadInt32(); n > 0; n--) crates.Add(new PlanCrate((Loot.ContainerKind)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
@@ -77,9 +81,10 @@ namespace Dollcov.Core.Progress
             catch (Exception e) when (e is IOException || e is ArgumentException) { return false; }
             for (int k = 0; k < areas.Count; k++) Swap(Areas[k], areas[k]);
             for (int k = 0; k < points.Count; k++) Swap(Points[k], points[k]);
-            Swap(Marks, marks); Swap(Items, items); Swap(Crates, crates); Swap(Labels, labels);
+            Swap(Marks, marks); Swap(Items, items); Swap(Crates, crates); Swap(Labels, labels); Swap(Paths, paths);
             m_Trees = trees;
             m_Cells = null;
+            m_PathCells = null;
             return Restored = true;
         }
 

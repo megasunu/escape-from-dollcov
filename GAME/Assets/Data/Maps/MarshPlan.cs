@@ -72,6 +72,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Airboat, 16, -335, -335, 335, 335);
             Scatter(m, rng, PlanProp.BrokenWall, 18, -335, -335, 335, 335);
             Fill(m, rng, MarshPool, -345, -345, 345, 345, 27, 78);
+            PathKit.Footpaths(m, 81);
             foreach (float x in new[] { -290f, -190f, -110f, 15f, 140f, 215f, 300f })
                 foreach (float z in new[] { -295f, -200f, -120f, 5f, 130f, 212f, 300f })
                     m.Groves.Add(new PlanGrove(x - 48, z - 42, x + 48, z + 42, x == 15f && z == 5f ? 16 : 36));

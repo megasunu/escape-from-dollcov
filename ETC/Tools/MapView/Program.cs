@@ -24,6 +24,7 @@ static class MapDump
                 foreach (var r in m.Ice) o.WriteLine($"ice {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.NoTrees) o.WriteLine($"lawn {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.Roads) o.WriteLine($"{(r.Dirt ? "dirt" : r.Asphalt ? "road" : "path")} {r.X0} {r.Z0} {r.X1} {r.Z1}");
+                foreach (var l in m.Paths) foreach (var p in l) o.WriteLine($"step {p.X} {p.Z}");
                 foreach (var r in m.Rails) o.WriteLine($"rail {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var r in m.Waters) o.WriteLine($"water {r.X0} {r.Z0} {r.X1} {r.Z1}");
                 foreach (var b in m.Buildings)
