@@ -357,16 +357,21 @@ namespace Dollcov.Data
             Put(m, K.FishRack, 0, -4.6f, 3.6f, -0.4f, 3.8f); Put(m, K.FishRack, 0, -4.4f, 0.8f); Put(m, K.Shed, 90, 5.6f, 2.6f); Put(m, K.PicnicTable, 0, 0.6f, 0); Put(m, K.GardenBed, 0, -4.4f, -3.2f, -0.6f, -3.4f); Put(m, K.LogPile, 90, 6, -2.6f); Put(m, K.Boxes, 0, 3, 3.8f); Put(m, K.StoneLantern, 0, 3, -4.4f);
             Loot(m, ContainerKind.Medical, 3.2f, 1.6f, 0.7f); Loot(m, ContainerKind.Junk, -6.8f, -1, 0.5f); Foe(m, -1.6f, -1.4f);
         });
+        internal static readonly Scene DollScraps = new Scene("버려진 인형 무더기", 16, 12, m =>
+        {
+            Put(m, K.DollPile, 20, -4.4f, 2.6f); Put(m, K.DollPile, 90, 4.6f, -1.4f); Put(m, K.Dumpster, 0, 0.6f, 4.2f); Put(m, K.Boxes, 0, 3.4f, 3.6f, -1.4f, -3.8f); Put(m, K.PalletStack, 0, -5.4f, -2.8f); Put(m, K.Mannequin, 40, 0.4f, 0.8f, 6.4f, 2.4f);
+            Loot(m, ContainerKind.Junk, 1.4f, -4, 0.7f); Loot(m, ContainerKind.Medical, -6.8f, -0.4f, 0.5f); Foe(m, -1.4f, -0.8f);
+        });
         internal static readonly Scene[] MarshPool = { FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost, OldWell, Trench, Mushrooms };
         internal static readonly Scene[] ColdPool = { SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
         internal static readonly Scene[] ColdWildPool = { ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves, RockDen, OldWell, Trench };
         internal static readonly Scene[] TownPool = { Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
-        internal static readonly Scene[] IndustryPool = { Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry };
-        internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint };
-        internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms };
+        internal static readonly Scene[] IndustryPool = { Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry, DollScraps };
+        internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps };
+        internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps };
         internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary };
         internal static readonly Scene[] CityGapPool = { NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
-        internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark };
+        internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps };
 
         /// <summary>네모가 비어 있는지: 건물(둘레 2.5m)·길·철로·물·물건·이미 정한 자리를 피한다.</summary>
         internal static bool Empty(MapPlan m, float x0, float z0, float x1, float z1)
@@ -399,6 +404,7 @@ namespace Dollcov.Data
                     for (int tries = 0; tries < 9; tries++)
                     {
                         var s = pool[rng.Next(pool.Length)];
+                        if (s == DollScraps && used.FindAll(u => u.s == s).Count >= 4) continue;   // 자주 보이면 무뎌진다
                         int turns = rng.Next(4), sway = (int)(step * 0.35f);
                         float cx = (int)x + rng.Next(-sway, sway + 1), cz = (int)z + rng.Next(-sway, sway + 1);
                         float hw = (turns % 2 == 0 ? s.W : s.D) * 0.5f, hd = (turns % 2 == 0 ? s.D : s.W) * 0.5f;
