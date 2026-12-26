@@ -53,6 +53,8 @@ namespace Dollcov.Core.Progress
         SubwayStairs,
         /// <summary>곡마단의 줄무늬 천막 지붕. 막지 않으며 밑에 들어서면 숨는다. 기둥은 CanopyPost 로 따로 놓는다.</summary>
         BigTop,
+        /// <summary>버려진 인형 더미: 머리와 팔다리, 해진 옷이 뒤엉켜 있다.</summary>
+        DollPile,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -304,6 +306,7 @@ namespace Dollcov.Core.Progress
                 case PlanProp.FireTruck: return (2.6f, 2.9f, 7.8f);
                 case PlanProp.TrailSign: return (0.4f, 2.2f, 0.4f);
                 case PlanProp.MineMouth: return (9f, 4.6f, 6f);
+                case PlanProp.DollPile: return (3.8f, 1.5f, 3.2f);
                 case PlanProp.BigTop: return (18f, 0f, 18f);
                 case PlanProp.SubwayStairs: return (3.4f, 1.15f, 6.4f);
                 case PlanProp.MineCart: return (1.4f, 1.25f, 2.1f);

@@ -54,7 +54,7 @@ namespace Dollcov.Data
             North(m, rng);
 
             GasStation(m, 251, 270);
-            TruckLot(m, new Random(77), -109, 292); WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
+            TruckLot(m, new Random(77), -109, 292); DollDump(m, 119, 249); WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));
@@ -96,7 +96,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -280, 340, 340);
             ScatterEnemies(m, rng, 110, -335, -315, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "배 고치는 마당", "정수장", "골재장");
+            Landmarks(m, "인형 폐기장", "배 고치는 마당", "정수장", "골재장");
             return m;
         }
 
@@ -154,6 +154,18 @@ namespace Dollcov.Data
             foreach (float dx in new[] { -26f, 26f }) { m.Lamps.Add(new PlanPoint(x + dx, z - 15)); m.Lamps.Add(new PlanPoint(x + dx, z + 14)); }
             Loot(m, ContainerKind.Weapons, x - 25.4f, z - 2, 0.9f); Loot(m, ContainerKind.Weapons, x + 2, z - 9, 0.7f); Loot(m, ContainerKind.Junk, x + 20, z + 9, 0.8f); Loot(m, ContainerKind.Medical, x - 15, z + 9, 0.7f);
             Foe(m, x - 6, z - 9, x + 7, z + 8, x + 24, z - 6, x - 24.6f, z + 6); m.Labels.Add(new PlanLabel("배 고치는 마당", x, z));
+        }
+
+        /// <summary>인형 폐기장: 불량 인형을 띠에 실어 소각로로 보내던 곳. 더미 사이가 골목이 된다. 42 × 30m, 소각로는 북쪽.</summary>
+        static void DollDump(MapPlan m, float x, float z)
+        {
+            m.Roads.Add(new PlanRoad(x - 19, z - 13, x + 19, z + 5, false, true)); m.NoTrees.Add(new PlanRoad(x - 20, z - 14, x + 20, z + 13)); m.Paved.Add(new PlanRoad(x - 8, z + 5, x + 8, z + 12, false));
+            Put(m, PlanProp.Kiln, 0, x - 3, z + 9, x + 2.4f, z + 9); Put(m, PlanProp.Chimney, 0, x + 6.6f, z + 9.6f); Put(m, PlanProp.Conveyor, 90, x - 3, z + 3.6f, x - 3, z - 2.6f); Put(m, PlanProp.Tank, 0, x - 7, z + 9.4f);
+            Put(m, PlanProp.DollPile, 0, x - 9, z + 1, x + 4, z - 3, x + 13, z + 1.4f); Put(m, PlanProp.DollPile, 90, x - 14.6f, z - 3, x + 9, z - 8); Put(m, PlanProp.DollPile, 40, x - 7.6f, z - 7.6f, x + 1, z - 9.6f, x + 16, z - 6); Put(m, PlanProp.DollPile, 140, x + 5.4f, z + 3.4f, x - 16.4f, z + 2.6f);
+            Put(m, PlanProp.Excavator, 130, x + 13.6f, z - 11); Put(m, PlanProp.Truck, 80, x - 12, z - 11.4f); Put(m, PlanProp.Capsule, 0, x - 12, z + 9.6f, x - 13.6f, z + 9.6f); Put(m, PlanProp.DollRack, 0, x + 12, z + 8.6f, x + 15, z + 8.6f); Put(m, PlanProp.Generator, 0, x + 10.6f, z + 6.6f); Put(m, PlanProp.Dumpster, 0, x - 17, z + 7);
+            foreach (float s in new[] { -1f, 1f }) { for (int i = 0; i < 4; i++) Put(m, PlanProp.WireFence, 90, x + s * 20.6f, z - 11 + i * 4.1f); m.Lamps.Add(new PlanPoint(x + s * 18, z + 11)); }
+            Loot(m, ContainerKind.Medical, x + 1, z + 3, 0.9f); Loot(m, ContainerKind.Weapons, x + 18, z + 6, 0.9f); Loot(m, ContainerKind.Junk, x - 4, z - 11, 0.8f); Foe(m, x, z, x - 11.6f, z - 0.6f, x + 9, z - 1.6f, x + 12, z - 4, x, z + 6.4f);
+            m.Labels.Add(new PlanLabel("인형 폐기장", x, z - 12.6f));
         }
 
         /// <summary>화물차 주차장: 나란히 선 화물차 사이가 좁은 골목이 된다. 46 × 28m.</summary>

@@ -216,7 +216,7 @@ namespace Dollcov.Game
                 case PlanProp.Stall: case PlanProp.PalletStack: case PlanProp.Shed: case PlanProp.PicnicTable: case PlanProp.Scarecrow: case PlanProp.CableReel:
                 case PlanProp.Piano: case PlanProp.Television: case PlanProp.SchoolDesk: case PlanProp.Billiard: case PlanProp.CashDesk: case PlanProp.SewingTable:
                 case PlanProp.Crib: case PlanProp.GrandClock: case PlanProp.Workbench: case PlanProp.BunkBed: return Surf.Wood;
-                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: case PlanProp.GiantDoll: return Surf.Plaster;
+                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: case PlanProp.GiantDoll: case PlanProp.DollPile: return Surf.Plaster;
                 default: return Surf.Metal;
             }
         }
@@ -1178,6 +1178,26 @@ namespace Dollcov.Game
                     for (int k = 0; k < 16; k++) { var q = Quaternion.Euler(0, k * 22.5f, 0) * Vector3.forward * 9.12f; m.S(q.x, 2.84f, q.z, 0.7f, 0.5f, 0.7f, k % 2 == 0 ? cream : red * 0.9f, Surf.Plaster, 0, false, k); }
                     foreach (var (x, z, w) in new[] { (3.4f, 3.9f, 1.1f), (-4.9f, 1.6f, 0.8f), (0.8f, -6.2f, 1.3f) }) { float r = Mathf.Sqrt(x * x + z * z), a = Mathf.Atan2(x, z) * Mathf.Rad2Deg; m.B(x, 7.09f - r * 0.415f, z, w, 0.05f, 0.34f, Rgb(0.1f, 0.09f, 0.1f), Surf.Plaster, 22.7f, a, 0); }
                     m.C(0, 7.6f, 0, 1.8f, 0.06f, 0.05f, wood, Surf.Wood, 0, 0, 6); m.B(0.55f, 8.2f, 0, 1f, 0.5f, 0.04f, red, Surf.Plaster); m.S(0, 8.55f, 0, 0.2f, 0.2f, 0.2f, Rgb(0.76f, 0.6f, 0.26f));
+                    break;
+                }
+                case PlanProp.DollPile:
+                {
+                    // 옷 무더기 위에 머리와 팔다리가 어지럽게 얹혔다. 자리는 갈래마다 다른 고른 나선으로 정한다
+                    var cloth = new[] { Rgb(0.5f, 0.32f, 0.36f), Rgb(0.34f, 0.4f, 0.5f), Rgb(0.56f, 0.5f, 0.4f), Rgb(0.4f, 0.44f, 0.34f) }; var hairs = new[] { Rgb(0.44f, 0.3f, 0.19f), Rgb(0.62f, 0.52f, 0.34f), Rgb(0.2f, 0.18f, 0.2f), Rgb(0.58f, 0.34f, 0.3f) };
+                    m.S(0, 0.15f, 0, 3.6f, 1.5f, 3f, cloth[m.V] * 0.75f, Surf.Plaster, 0.1f, true, m.V + 2);
+                    float High(float x, float z) => Mathf.Max(0.08f, 0.15f + 0.75f * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x / 3.24f - z * z / 2.25f)));
+                    for (int k = 0; k < 24; k++)
+                    {
+                        float a = k * 137.5f * Mathf.Deg2Rad + m.V, r = Mathf.Sqrt((k + 0.5f) / 24f), x = Mathf.Cos(a) * r * 1.62f, z = Mathf.Sin(a) * r * 1.3f, y = High(x, z); int q = (k * 5 + m.V * 3) % 9;
+                        if (q < 3)
+                        {
+                            // 머리: 절반은 눈이 보인다
+                            m.S(x, y + 0.1f, z, 0.36f, 0.38f, 0.36f, s_Skin * (0.86f + k % 3 * 0.05f)); m.S(x - 0.03f, y + 0.18f, z + 0.05f, 0.4f, 0.32f, 0.38f, hairs[(k + m.V) % 4], Surf.Plaster, 0.06f, false, k);
+                            if (q < 2) foreach (float s in new[] { -0.07f, 0.07f }) m.S(x + s, y + 0.13f, z - 0.165f, 0.06f, 0.08f, 0.05f, Rgb(0.1f, 0.09f, 0.1f));
+                        }
+                        else if (q < 7) { m.C(x, y + 0.04f, z, 0.52f, 0.07f, 0.055f, s_Skin * (0.84f + k % 4 * 0.04f), Surf.Plaster, 70f + k * 23f % 40f, k * 47f, 7); m.S(x + 0.06f, y + 0.05f, z + 0.05f, 0.15f, 0.15f, 0.15f, s_Skin * 0.76f); }
+                        else m.S(x, y, z, 0.8f, 0.3f, 0.6f, cloth[(k + 1) % 4], Surf.Plaster, 0.16f, true, k + 40);
+                    }
                     break;
                 }
                 case PlanProp.MineCart:
