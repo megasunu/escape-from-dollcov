@@ -57,7 +57,7 @@ namespace Dollcov.Game
                 double sum = double.Parse(p[2], CultureInfo.InvariantCulture);
                 if (now.TryGetValue(key, out var c) && c.n == n && Math.Abs(c.sum - sum) < Slack) continue;
                 bad++;
-                first ??= $"{key}: {n}개 {sum:0.000} → {c.n}개 {c.sum:0.000}";
+                if (bad <= 4) first += $" [{(key / 1000 - 500) * Cell:0},{(key % 1000 - 500) * Cell:0}] {n}개 {sum:0.000} → {c.n}개 {c.sum:0.000}";
             }
             if (bad == 0 && seen == now.Count) return null;
             return $"구역 {seen}/{now.Count} 가운데 {bad} 다름, {first}";

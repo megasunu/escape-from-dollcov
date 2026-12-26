@@ -1071,6 +1071,7 @@ namespace Dollcov.Game
             foreach (var s in m_EnemySpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
             foreach (var s in m_EliteSpots) m_Keep.Add(new Vector3(s.x, s.z, 1.2f));
 
+            Reseed(1);
             PlaceStreet();
             yield return 0.05f;
             PlaceAlongWalls();
@@ -1156,17 +1157,34 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>
+        /// 고정 지도의 겉모습 난수를 소품마다 새로 시작한다. 어느 한 곳에서 난수를 쓴 횟수가 기계마다 달라도 (실수 끝자리로 갈리는 반복)
+        /// 뒤따르는 소품의 자리가 밀리지 않아, 빌드할 때 미리 지은 길과 어긋나지 않는다.
+        /// </summary>
+        void Reseed(int k)
+        {
+            if (Map.Plan == null) return;
+            unchecked
+            {
+                uint h = (uint)(Map.Plan.LookSeed * 7919 + k) * 2654435761u;
+                h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+                m_Deco = new System.Random((int)(h >> 1));
+            }
+        }
+
         delegate float PropMaker(Vector3 p, float yaw);
 
         /// <summary>건물 벽 옆: 문은 비우고 벽에 붙여 소품을 둔다.</summary>
         void PlaceAlongWalls()
         {
+            int at = 0;
             foreach (var b in m_Buildings)
             {
                 var c = new Vector3(b.x, 0, b.y);
                 float w = b.z, d = b.w;
                 for (int side = 0; side < 4; side++)
                 {
+                    Reseed(1000 + at++ * 8);
                     int n = DI(1, 4);
                     var nrm = side == 0 ? Vector3.back : side == 1 ? Vector3.right : side == 2 ? Vector3.forward : Vector3.left;
                     var along = new Vector3(nrm.z, 0, -nrm.x);
@@ -1174,6 +1192,7 @@ namespace Dollcov.Game
                     float depth = side % 2 == 0 ? d * 0.5f : w * 0.5f;
                     for (int i = 0; i < n; i++)
                     {
+                        Reseed(1000 + at * 8 - 7 + i);
                         float t = D(-half + 1f, half - 1f);
                         float yaw = Mathf.Atan2(nrm.x, nrm.z) * Mathf.Rad2Deg;
                         WallProp(c + nrm * depth + along * t, nrm, yaw);
@@ -1236,8 +1255,10 @@ namespace Dollcov.Game
         /// <summary>컨테이너 둘레의 화물·드럼통·상자.</summary>
         void PlaceCargo()
         {
+            int at = 0;
             foreach (var c in m_Containers)
             {
+                Reseed(20000 + at++);
                 if (!DC(0.5f)) continue;
                 var rot = Quaternion.Euler(0, c.w, 0);
                 for (int tries = 0; tries < 3; tries++)
@@ -1265,6 +1286,7 @@ namespace Dollcov.Game
             if (HalfSize > 100f) count = (int)(count * HalfSize * HalfSize / (75f * 75f) * 0.5f);
             for (int i = count * 3; i > 0 && count > 0; i--)
             {
+                Reseed(40000 + i);
                 var p = new Vector3(D(-HalfSize + 3, HalfSize - 3), 0, D(-HalfSize + 3, HalfSize - 3));
                 float roll = D(0, 1), yaw = D(0, 360);
                 float r;
@@ -1349,11 +1371,13 @@ namespace Dollcov.Game
         {
             // 넓은 지도는 성기게 놓는다 (칸마다 풀 포기가 십여 개라 그물이 커진다)
             float gap = HalfSize > 100f ? 17f : 8f;
+            int at = 0;
             for (float x = -HalfSize + 6f; x <= HalfSize - 6f; x += gap)
             {
                 yield return Mathf.InverseLerp(-HalfSize, HalfSize, x);
                 for (float z = -HalfSize + 6f; z <= HalfSize - 6f; z += gap)
                 {
+                    Reseed(80000 + at++);
                     var p = new Vector3(x + D(-3f, 3f), 0, z + D(-3f, 3f));
                     var layout = LayoutAt(p);
                     if (HalfSize > 100f && OnPaving(p)) continue;
