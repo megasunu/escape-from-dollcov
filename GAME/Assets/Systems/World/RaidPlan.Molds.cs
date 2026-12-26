@@ -144,16 +144,16 @@ namespace Dollcov.Game
             {
                 case PlanProp.Sandbags: case PlanProp.GardenBed: case PlanProp.Sandbox: return Surf.Dirt;
                 case PlanProp.HayBale: return Surf.Leaf;
-                case PlanProp.StoneLantern: case PlanProp.Well: case PlanProp.Cliff: case PlanProp.GravelHeap: case PlanProp.StoneBlocks: return Surf.Rock;
+                case PlanProp.StoneLantern: case PlanProp.Well: case PlanProp.Cliff: case PlanProp.GravelHeap: case PlanProp.StoneBlocks: case PlanProp.MineMouth: return Surf.Rock;
                 case PlanProp.BrokenWall: return Surf.Brick;
-                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.FishRack: case PlanProp.TrailSign: return Surf.Wood;
+                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.FishRack: case PlanProp.TrailSign: case PlanProp.Beehive: return Surf.Wood;
                 case PlanProp.SnowPile: case PlanProp.Snowman: return Surf.Dirt;
                 case PlanProp.ControlTower: case PlanProp.RadarDish: case PlanProp.Lighthouse: case PlanProp.Obelisk: return Surf.Concrete;
                 case PlanProp.Windmill: case PlanProp.Carousel: return Surf.Wood;
                 case PlanProp.Stall: case PlanProp.PalletStack: case PlanProp.Shed: case PlanProp.PicnicTable: case PlanProp.Scarecrow: case PlanProp.CableReel:
                 case PlanProp.Piano: case PlanProp.Television: case PlanProp.SchoolDesk: case PlanProp.Billiard: case PlanProp.CashDesk: case PlanProp.SewingTable:
                 case PlanProp.Crib: case PlanProp.GrandClock: case PlanProp.Workbench: case PlanProp.BunkBed: return Surf.Wood;
-                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: return Surf.Plaster;
+                case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: case PlanProp.Mannequin: case PlanProp.GiantDoll: return Surf.Plaster;
                 default: return Surf.Metal;
             }
         }
@@ -1073,6 +1073,78 @@ namespace Dollcov.Game
                     var log = Rgb(0.42f, 0.34f, 0.25f); foreach (float x in new[] { -1.7f, 1.7f }) foreach (float z in new[] { -1f, 1f }) m.C(x, 0.92f, z * 0.28f, 1.9f, 0.05f, 0.04f, log, Surf.Wood, z * 14f, 0, 6);
                     foreach (float y in new[] { 1.15f, 1.75f }) m.B(0, y, 0, 3.6f, 0.06f, 0.06f, log, Surf.Wood);
                     for (int k = 0; k < 14; k++) { if ((k + m.V) % 5 == 0) continue; float y = k % 2 == 0 ? 1.5f : 0.92f; m.S(-1.5f + k * 0.23f, y, 0, 0.09f, 0.4f, 0.05f, Rgb(0.62f, 0.6f, 0.52f), Surf.Metal, 0.05f, false, k); }
+                    break;
+                }
+                case PlanProp.MineMouth:
+                {
+                    // 바위 언덕에 버팀목을 짜 세운 굴 입구. 안은 무너진 돌과 어둠뿐이다
+                    var stone = m.V % 2 == 0 ? Rgb(0.49f, 0.47f, 0.42f) : Rgb(0.45f, 0.44f, 0.41f); int n = m.V * 13 + 7; var log = Rgb(0.36f, 0.27f, 0.19f); var moss = Rgb(0.3f, 0.4f, 0.2f);
+                    m.S(-2.9f, 1.1f, 0.4f, 4.2f, 5.4f, 5.4f, stone, Surf.Rock, 0.12f, true, n); m.S(2.9f, 1f, 0.5f, 4.2f, 5f, 5.2f, stone * 0.95f, Surf.Rock, 0.12f, true, n + 1); m.S(0, 2.6f, 1.2f, 5.4f, 4f, 4.6f, stone * 1.05f, Surf.Rock, 0.12f, true, n + 2);
+                    m.S(-3.9f, 0.2f, -1.9f, 1.7f, 1.4f, 1.6f, stone * 0.9f, Surf.Rock, 0.16f, true, n + 3); m.S(3.8f, 0.2f, -1.8f, 1.5f, 1.2f, 1.7f, stone * 1.04f, Surf.Rock, 0.16f, true, n + 4);
+                    m.B(0, 1.25f, -1.6f, 2.5f, 2.5f, 1.4f, Rgb(0.03f, 0.03f, 0.035f), Surf.Plaster, 0, 0, 0, 0f);
+                    foreach (float z in new[] { -2.7f, -2f }) { foreach (float x in new[] { -1.35f, 1.35f }) m.B(x, 1.3f, z, 0.3f, 2.6f, 0.3f, log, Surf.Wood, 0, 0, x * -2f); m.B(0, 2.7f, z, 3.5f, 0.34f, 0.34f, log * 1.1f, Surf.Wood, 0, 0, z < -2.5f ? 2f : -1f); }
+                    for (int k = 0; k < 5; k++) m.B(-1.3f + k * 0.65f, 2.92f, -2.35f, 0.5f, 0.07f, 1.3f, log * (0.9f + k % 2 * 0.2f), Surf.Wood, 0, k * 2 - 4);
+                    m.B(-0.2f, 1.5f, -2.88f, 3f, 0.2f, 0.06f, log * 1.5f, Surf.Wood, 0, 0, 24); m.B(0.2f, 1.2f, -2.92f, 3f, 0.2f, 0.06f, log * 1.4f, Surf.Wood, 0, 0, -19);
+                    m.B(0, 3.25f, -2.75f, 1.5f, 0.5f, 0.07f, Rgb(0.74f, 0.6f, 0.24f), Surf.Wood, 0, 0, -4); m.B(0, 3.25f, -2.8f, 1.1f, 0.1f, 0.03f, Rgb(0.15f, 0.13f, 0.1f), Surf.Wood, 0, 0, -4);
+                    m.S(-1.9f, 3.6f, 0.6f, 2.6f, 0.6f, 2.8f, moss, Surf.Leaf, 0.14f, false, n + 5); m.S(1.6f, 4.3f, 1.2f, 2.8f, 0.5f, 2.6f, moss * 0.92f, Surf.Leaf, 0.14f, false, n + 6);
+                    break;
+                }
+                case PlanProp.SubwayStairs:
+                {
+                    // 위에서 보면 어둠으로 내려가는 계단: 디딤판이 안쪽일수록 낮고 어둡다. 난간과 초록 등
+                    var stone = Rgb(0.55f, 0.55f, 0.52f); var green = Pick(Rgb(0.16f, 0.36f, 0.26f), Rgb(0.2f, 0.3f, 0.42f));
+                    foreach (float s in new[] { -1f, 1f }) { m.B(s * 1.55f, 0.2f, 0, 0.3f, 0.4f, 6.4f, stone, Surf.Concrete); m.B(s * 1.55f, 1.1f, 0, 0.09f, 0.08f, 6.3f, green); for (int k = 0; k < 13; k++) m.B(s * 1.55f, 0.74f, -3f + k * 0.5f, 0.05f, 0.7f, 0.05f, green * 0.9f); }
+                    m.B(0, 0.2f, 3.05f, 3.4f, 0.4f, 0.3f, stone, Surf.Concrete); m.B(0, 1.1f, 3.08f, 3.2f, 0.08f, 0.09f, green); for (int k = 0; k < 6; k++) m.B(-1.25f + k * 0.5f, 0.74f, 3.08f, 0.05f, 0.7f, 0.05f, green * 0.9f);
+                    for (int k = 0; k < 9; k++) m.B(0, 0.36f - k * 0.034f, -2.85f + k * 0.62f, 2.8f, 0.05f, 0.62f, Rgb(0.5f, 0.5f, 0.47f) * Mathf.Max(0.05f, 1f - k * 0.13f), Surf.Concrete, 0, 0, 0, 0.5f);
+                    m.B(0, 0.75f, -3.1f, 2.8f, 0.1f, 0.08f, Rgb(0.78f, 0.6f, 0.2f)); m.B(0, 0.45f, -3.1f, 2.8f, 0.1f, 0.08f, Rgb(0.78f, 0.6f, 0.2f));
+                    foreach (float s in new[] { -1f, 1f }) { m.C(s * 1.55f, 1.4f, -3.05f, 2.2f, 0.07f, 0.06f, green); m.S(s * 1.55f, 2.65f, -3.05f, 0.42f, 0.42f, 0.42f, m.V % 2 == 0 ? Rgb(0.42f, 0.7f, 0.5f) : Rgb(0.75f, 0.74f, 0.66f)); }
+                    m.B(0, 2.1f, -3.05f, 3f, 0.42f, 0.08f, green * 0.8f); m.B(0, 2.1f, -3.1f, 2.4f, 0.12f, 0.02f, Rgb(0.88f, 0.87f, 0.8f), Surf.Plaster);
+                    break;
+                }
+                case PlanProp.MineCart:
+                {
+                    var rust = Pick(s_Rusty, Rgb(0.36f, 0.33f, 0.31f), Rgb(0.4f, 0.27f, 0.2f)); bool ore = m.V % 3 != 1;
+                    foreach (float x in new[] { -0.5f, 0.5f }) foreach (float z in new[] { -0.6f, 0.6f }) m.C(x, 0.2f, z, 0.1f, 0.2f, 0.2f, iron, Surf.Metal, 0, 90, 10);
+                    m.B(0, 0.36f, 0, 0.9f, 0.12f, 1.9f, iron); m.B(0, 0.5f, 0, 0.95f, 0.1f, 1.7f, rust * 0.8f);
+                    foreach (float s in new[] { -1f, 1f }) { m.B(s * 0.6f, 0.86f, 0, 0.06f, 0.72f, 1.95f, rust, Surf.Metal, 0, 0, s * -14f); m.B(0, 0.86f, s * 0.95f, 1.24f, 0.72f, 0.06f, rust * 0.93f, Surf.Metal, s * 9f); m.B(s * 0.68f, 1.2f, 0, 0.09f, 0.07f, 2.06f, rust * 0.7f); }
+                    if (ore) { m.S(0, 1f, 0, 1.15f, 0.5f, 1.75f, Rgb(0.33f, 0.31f, 0.3f), Surf.Rock, 0.2f, true, m.V + 4); for (int k = 0; k < 4; k++) m.S(-0.3f + k * 0.2f, 1.22f, -0.5f + k * 0.34f, 0.2f, 0.16f, 0.2f, Rgb(0.42f, 0.5f, 0.6f), Surf.Rock, 0.2f, true, k + m.V); }
+                    else m.B(0, 0.6f, 0, 1f, 0.05f, 1.75f, Rgb(0.12f, 0.1f, 0.09f), Surf.Dirt);
+                    break;
+                }
+                case PlanProp.Beehive:
+                {
+                    var box = Pick(Rgb(0.8f, 0.72f, 0.5f), Rgb(0.55f, 0.66f, 0.68f), Rgb(0.78f, 0.62f, 0.34f), Rgb(0.72f, 0.72f, 0.66f));
+                    m.Legs(0.26f, 0.26f, 0.26f, 0.07f, wood * 0.8f, Surf.Wood); m.B(0, 0.29f, -0.04f, 0.68f, 0.06f, 0.78f, wood, Surf.Wood);
+                    m.B(0, 0.5f, 0, 0.6f, 0.36f, 0.6f, box, Surf.Wood); m.B(0, 0.83f, 0, 0.6f, 0.28f, 0.6f, box * 0.92f, Surf.Wood, 0, m.V % 3 - 1); m.B(0, 1.02f, 0, 0.72f, 0.09f, 0.72f, Rgb(0.56f, 0.57f, 0.56f), Surf.Metal);
+                    m.B(0, 0.36f, -0.31f, 0.36f, 0.05f, 0.03f, Rgb(0.08f, 0.06f, 0.05f), Surf.Wood); m.S(0.1f, 1.1f, 0.05f, 0.26f, 0.16f, 0.2f, Rgb(0.5f, 0.49f, 0.46f), Surf.Rock, 0.2f, true, m.V);
+                    break;
+                }
+                case PlanProp.GiantDoll:
+                {
+                    // 금 간 도자기 얼굴이 하늘을 본다. 옷은 바래고 이끼가 올랐다
+                    var skin = s_Skin * 0.94f; var dress = Pick(Rgb(0.5f, 0.32f, 0.38f), Rgb(0.32f, 0.4f, 0.5f), Rgb(0.42f, 0.44f, 0.34f)); var hair = Pick(Rgb(0.46f, 0.32f, 0.2f), Rgb(0.62f, 0.52f, 0.34f), Rgb(0.3f, 0.24f, 0.24f)); var lace = Rgb(0.8f, 0.77f, 0.7f); var moss = Rgb(0.32f, 0.42f, 0.22f); var dark = Rgb(0.1f, 0.08f, 0.09f);
+                    // 머리카락은 땅에 부채처럼 퍼지고, 머리는 그 위에 얹혔다
+                    m.S(-4.7f, 1.2f, 0, 3.7f, 2.9f, 3.9f, hair, Surf.Plaster, 0.04f, false, 5);
+                    for (int k = 0; k < 7; k++) { float a = (90f + 30f * (k - 3) + 90f) * Mathf.Deg2Rad; m.S(-4.8f + Mathf.Cos(a) * 1.25f, 0.2f, Mathf.Sin(a) * 1.6f, 1.5f, 0.5f, 1.1f, hair * (0.86f + k % 3 * 0.08f), Surf.Plaster, 0.12f, false, k + 9); }
+                    m.S(-4.5f, 1.65f, 0, 3.1f, 3.1f, 3.1f, skin);
+                    foreach (float s in new[] { -1f, 1f })
+                    {
+                        m.S(-4.45f, 3.02f, s * 0.62f, 0.62f, 0.2f, 0.5f, s < 0 ? dark : Rgb(0.26f, 0.36f, 0.5f)); if (s > 0) m.S(-4.58f, 3.13f, 0.7f, 0.16f, 0.06f, 0.14f, lace);
+                        m.S(-3.95f, 2.86f, s * 0.95f, 0.5f, 0.2f, 0.42f, Rgb(0.86f, 0.6f, 0.56f)); m.B(-4.95f, 2.98f, s * 0.62f, 0.07f, 0.1f, 0.6f, hair * 0.7f, Surf.Plaster, s * 14f);
+                    }
+                    m.S(-3.72f, 3.0f, 0, 0.16f, 0.12f, 0.4f, Rgb(0.7f, 0.32f, 0.32f));
+                    // 왼쪽 이마에서 눈까지 갈라진 금
+                    for (int k = 0; k < 5; k++) m.B(-5.35f + k * 0.22f, 2.82f + k * 0.075f, -0.5f - k % 2 * 0.14f, 0.3f, 0.05f, 0.045f, dark, Surf.Plaster, 0, k % 2 == 0 ? 34 : -30, 18 - k * 3);
+                    m.S(-5.9f, 1.9f, 1f, 0.9f, 0.9f, 1.3f, dress * 1.2f); m.S(-5.9f, 1.9f, -1f, 0.9f, 0.9f, 1.3f, dress * 1.2f);
+                    // 몸통과 치마, 레이스
+                    m.C(-2.2f, 1.25f, 0, 2.2f, 1.1f, 0.62f, dress, Surf.Plaster, 0, 90, 14); m.C(0.7f, 1.35f, 0, 3.8f, 2.2f, 1.05f, dress * 0.95f, Surf.Plaster, 0, 90, 16); m.C(2.62f, 1.35f, 0, 0.3f, 2.3f, 2.24f, lace, Surf.Plaster, 0, 90, 16);
+                    m.C(-1.12f, 1.28f, 0, 0.3f, 1.14f, 1.14f, lace * 0.92f, Surf.Plaster, 0, 90, 14); for (int k = 0; k < 3; k++) m.S(-2.9f + k * 0.62f, 2.02f + k * 0.12f, 0, 0.24f, 0.14f, 0.24f, Rgb(0.72f, 0.58f, 0.28f), Surf.Metal);
+                    // 팔: 하나는 몸 옆으로, 하나는 어깨에서 빠져 뒹군다
+                    m.S(-2.9f, 1.2f, 1.2f, 0.9f, 0.9f, 0.9f, dress * 1.1f); m.C(-1.7f, 0.5f, 1.95f, 2.2f, 0.34f, 0.3f, skin, Surf.Plaster, 0, 90, 10); m.S(-0.5f, 0.5f, 1.98f, 0.72f, 0.6f, 0.66f, skin * 0.93f);
+                    m.S(-2.9f, 1.2f, -1.1f, 0.7f, 0.7f, 0.7f, dark); m.C(-1.5f, 0.4f, -2.05f, 2.1f, 0.32f, 0.28f, skin, Surf.Plaster, 0, 90, 10); m.S(-2.7f, 0.42f, -2.05f, 0.6f, 0.6f, 0.6f, skin * 0.86f); m.S(-0.3f, 0.4f, -2.02f, 0.66f, 0.5f, 0.62f, skin * 0.93f);
+                    // 다리와 구두
+                    foreach (float s in new[] { -1f, 1f }) { m.C(3.6f, 0.9f, s * 0.8f, 1.9f, 0.46f, 0.5f, skin, Surf.Plaster, 0, 90, 10); m.S(4.5f, 0.88f, s * 0.82f, 0.95f, 0.95f, 0.95f, skin * 0.86f); m.C(5.2f, 0.8f, s * 0.86f, 1.1f, 0.42f, 0.42f, lace, Surf.Plaster, 0, 90, 10); m.S(5.95f, 0.95f, s * 0.9f, 1f, 1.8f, 0.95f, dark * 1.8f); }
+                    m.S(0.9f, 3.05f, 0.5f, 2.2f, 0.4f, 1.5f, moss, Surf.Leaf, 0.16f, false, 21); m.S(-2f, 1.9f, -0.6f, 1.1f, 0.4f, 0.8f, moss * 0.9f, Surf.Leaf, 0.16f, false, 22); m.S(-5.2f, 2.5f, 1.05f, 0.9f, 0.4f, 0.7f, moss * 1.05f, Surf.Leaf, 0.16f, false, 23);
                     break;
                 }
                 case PlanProp.GravelHeap:

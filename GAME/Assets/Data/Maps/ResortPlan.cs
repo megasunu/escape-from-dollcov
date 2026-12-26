@@ -53,6 +53,7 @@ namespace Dollcov.Data
 
             Hotel(m, rng);
             Leisure(m, rng);
+            WeddingLawn(m, -298, 14);   // 숲에 통나무를 뿌리기 전에
             Forest(m, rng);
             Laboratory(m, rng);
 

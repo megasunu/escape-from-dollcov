@@ -330,14 +330,20 @@ namespace Dollcov.Data
             Put(m, K.StiltHut, 0, -7, 2.6f, 7, 2.6f); Put(m, K.FishRack, 90, 0, 3); Put(m, K.Boat, 90, -5, -5.2f); Put(m, K.Boxes, 0, 1.4f, -1.6f, 9, -4.4f); Put(m, K.Campfire, 0, 4.2f, -4);
             Loot(m, ContainerKind.Weapons, -1.2f, 6, 0.4f); Loot(m, ContainerKind.Junk, 0.2f, -5.6f, 0.6f); Foe(m, 1.8f, -6.2f, -10, -3);
         });
+        internal static readonly Scene Apiary = new Scene("양봉장", 16, 12, m =>
+        {
+            Put(m, K.Beehive, 0, -5.6f, 3.4f, -3.2f, 3.7f, -0.8f, 3.4f); Put(m, K.Beehive, 8, -4.4f, 0.8f, -2f, 1f, 0.4f, 0.7f); Put(m, K.Beehive, 350, -5.4f, -1.9f, -3f, -1.7f);
+            Put(m, K.Shed, 90, 6, 3.2f); Put(m, K.Workbench, 90, 6.4f, -0.4f); Put(m, K.Boxes, 0, 4.4f, -3); Put(m, K.PicketFence, 0, -5, 5.2f, -0.9f, 5.2f, -5, -4.8f, -0.9f, -4.8f); Put(m, K.PicketFence, 90, -7.4f, 3, -7.4f, -1.1f);
+            Loot(m, ContainerKind.Medical, 3.4f, 4.4f, 0.7f); Loot(m, ContainerKind.Junk, 6, -3.2f, 0.5f); Foe(m, 2.6f, -0.6f);
+        });
         internal static readonly Scene[] MarshPool = { FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost };
         internal static readonly Scene[] ColdPool = { SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
         internal static readonly Scene[] ColdWildPool = { ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves };
         internal static readonly Scene[] TownPool = { Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
         internal static readonly Scene[] IndustryPool = { Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry };
         internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint };
-        internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast };
-        internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones };
+        internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary };
+        internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary };
         internal static readonly Scene[] CityGapPool = { NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
         internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark };
 

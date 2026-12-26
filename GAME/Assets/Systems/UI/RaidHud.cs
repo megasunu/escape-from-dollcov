@@ -90,6 +90,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
+            if (m_Sheet != null) Destroy(m_Sheet);
             Cursor.visible = true;
             GameInput.MapShown = false;
             Time.timeScale = 1f;
@@ -894,6 +895,24 @@ namespace Dollcov.Game
         /// <summary>지도 배율. 1 은 전체, 휠을 올리면 주인공 둘레를 크게 본다.</summary>
         float m_MapZoom = 1f;
 
+        Texture2D m_Sheet;
+        MapPlan m_SheetOf;
+
+        /// <summary>지도의 밑그림. 처음 펼칠 때 한 번 그리고, 설계도가 없는 지도면 없다.</summary>
+        Texture2D Sheet()
+        {
+            var plan = World.Map.Plan;
+            if (plan == null) return null;
+            if (m_Sheet != null && m_SheetOf == plan) return m_Sheet;
+            if (m_Sheet != null) Destroy(m_Sheet);
+            const int n = 1400;   // 700m 지도에서 1m 가 두 화소
+            m_Sheet = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "지도 밑그림", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            m_Sheet.LoadRawTextureData(MapSheet.Paint(plan, n, World.Map.Layout == MapLayout.Snow));
+            m_Sheet.Apply(false, true);
+            m_SheetOf = plan;
+            return m_Sheet;
+        }
+
         void DrawMap(float W, float H)
         {
             float size = Mathf.Min(W, H) - 200;
@@ -932,47 +951,19 @@ namespace Dollcov.Game
 
             void DrawMapMarks()
             {
-            if (World.Map.Plan != null)
+            var sheet = Sheet();
+            if (sheet != null)
             {
-                void Area(Core.Progress.PlanRoad q, Color col)
-                {
-                    var a = ToMap(new Vector3(q.X0, 0, q.Z1));
-                    var c = ToMap(new Vector3(q.X1, 0, q.Z0));
-                    Box(a, c, col);
-                }
-                foreach (var q in World.Map.Plan.Ice) Area(q, new Color(0.3f, 0.45f, 0.56f));
-                foreach (var q in World.Map.Plan.Paved) Area(q, new Color(0.3f, 0.31f, 0.31f));
+                // 밤에는 같은 그림을 어둡고 푸르게 본다
+                var was = GUI.color;
+                if (World.IsNight) GUI.color = new Color(0.55f, 0.6f, 0.74f, was.a);
+                GUI.DrawTextureWithTexCoords(r, sheet, new Rect((cx - view + half) / (half * 2f), (cz - view + half) / (half * 2f), view / half, view / half), false);
+                GUI.color = was;
             }
-            foreach (var b in World.MapRoads)
+            else
             {
-                var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
-                var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
-                Box(a, c, new Color(0.19f, 0.2f, 0.2f));
-            }
-            if (World.Map.Plan != null)
-                foreach (var q in World.Map.Plan.Waters)
-                {
-                    // 강과 웅덩이는 좁은 띠를 이어 붙인 것이라, 띠 사이에 틈이 보이지 않게 바깥쪽으로 맞춘다
-                    var a = ToMap(new Vector3(q.X0, 0, q.Z1));
-                    var c = ToMap(new Vector3(q.X1, 0, q.Z0));
-                    Box(new Vector2(Mathf.Floor(a.x), Mathf.Floor(a.y)), new Vector2(Mathf.Ceil(c.x), Mathf.Ceil(c.y)), new Color(0.12f, 0.22f, 0.29f));
-                }
-            if (World.Map.Plan != null)
-                foreach (var q in World.Map.Plan.Bridges)
-                    Box(ToMap(new Vector3(q.X0, 0, q.Z1)), ToMap(new Vector3(q.X1, 0, q.Z0)), new Color(0.46f, 0.38f, 0.28f));
-            // 오솔길은 가까이 볼 때만 점선으로
-            if (World.Map.Plan != null && detail)
-                foreach (var l in World.Map.Plan.Paths)
-                    for (int i = 0; i < l.Count; i += 2)
-                    {
-                        var p = ToMap(new Vector3(l[i].X, 0, l[i].Z));
-                        Box(p - Vector2.one * 1.5f, p + Vector2.one * 1.5f, new Color(0.4f, 0.35f, 0.26f));
-                    }
-            foreach (var b in World.MapRects)
-            {
-                var a = ToMap(new Vector3(b.xMin, 0, b.yMax));
-                var c = ToMap(new Vector3(b.xMax, 0, b.yMin));
-                Box(a, c, new Color(0.5f, 0.48f, 0.44f), true);
+                foreach (var b in World.MapRoads) Box(ToMap(new Vector3(b.xMin, 0, b.yMax)), ToMap(new Vector3(b.xMax, 0, b.yMin)), new Color(0.19f, 0.2f, 0.2f));
+                foreach (var b in World.MapRects) Box(ToMap(new Vector3(b.xMin, 0, b.yMax)), ToMap(new Vector3(b.xMax, 0, b.yMin)), new Color(0.5f, 0.48f, 0.44f), true);
             }
             if (World.Map.Plan != null)
                 foreach (var l in World.Map.Plan.Labels)

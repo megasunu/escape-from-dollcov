@@ -44,6 +44,13 @@ namespace Dollcov.Core.Progress
         FuelCanopy, FuelPump, CanopyPost, Gazebo, MovieScreen, Bleachers, FireTruck,
         /// <summary>오솔길 들머리의 나무 이정표. 앞(+z)이 오솔길 쪽이다.</summary>
         TrailSign,
+        // 숲의 이야기가 있는 자리
+        /// <summary>바위 언덕에 난 갱도 입구 (굴은 무너져 막혔다). 앞은 -z 쪽이다.</summary>
+        MineMouth, MineCart, Beehive,
+        /// <summary>하늘을 보고 쓰러진 거대한 인형. 머리는 -x 쪽이다.</summary>
+        GiantDoll,
+        /// <summary>땅속으로 내려가는 지하철 입구 (철문이 내려져 있다). 앞은 -z 쪽이다.</summary>
+        SubwayStairs,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -294,6 +301,11 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Bleachers: return (8f, 1.5f, 2.8f);
                 case PlanProp.FireTruck: return (2.6f, 2.9f, 7.8f);
                 case PlanProp.TrailSign: return (0.4f, 2.2f, 0.4f);
+                case PlanProp.MineMouth: return (9f, 4.6f, 6f);
+                case PlanProp.SubwayStairs: return (3.4f, 1.15f, 6.4f);
+                case PlanProp.MineCart: return (1.4f, 1.25f, 2.1f);
+                case PlanProp.Beehive: return (0.75f, 1.2f, 0.75f);
+                case PlanProp.GiantDoll: return (13f, 3.4f, 5f);
                 case PlanProp.StiltHut: return (5.2f, 4f, 4.6f);
                 case PlanProp.Airboat: return (2.3f, 2f, 4.6f);
                 case PlanProp.DeadTree: return (0.8f, 5f, 0.8f);

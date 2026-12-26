@@ -71,7 +71,7 @@ namespace Dollcov.Data
             Mine(m);
             Lake(m);
             Lodge(m, rng);
-            TownKit.Boneyard(m, -241, 2);
+            TownKit.Boneyard(m, -241, 2); TownKit.WeatherPost(m, -199, 304);
             Runway(m);
 
             Name(m, "활주로", 0, 76, true);

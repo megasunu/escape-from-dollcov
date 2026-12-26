@@ -54,7 +54,7 @@ namespace Dollcov.Data
             North(m, rng);
 
             GasStation(m, 251, 270);
-            WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
+            TruckLot(m, new Random(77), -109, 292); WaterPlant(m, 293, 241); GravelYard(m, -300, 244);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));
@@ -138,8 +138,38 @@ namespace Dollcov.Data
             Big(m, "조선소", PlanLook.Factory, Use.Works, 285, -240, 0, 44, 32, 6f, true, 1.3f);
             Big(m, "선박 수리소", PlanLook.Metal, Use.Store, 285, -165, 0, 30, 22, 5f);
             Rooms(m, "조선소 사무동", PlanLook.Office, 285, -100, 2, "SOLOR", "KBCOS");
-            Put(m, PlanProp.Boat, 0, 325, -245, 325, -232, 250, -150);
-            Put(m, PlanProp.Boat, 90, 250, -205);
+            Put(m, PlanProp.Boat, 0, 325, -245, 325, -232, 250, -150); DryDock(m, 285, -199);
+            Put(m, PlanProp.Boat, 90, 250, -182);
+        }
+
+        /// <summary>배 고치는 마당: 받침돌 위에 올린 배를 크레인 둘이 굽어본다. 56 × 34m. 배 양옆으로 긴 골목이 난다.</summary>
+        static void DryDock(MapPlan m, float x, float z)
+        {
+            m.Paved.Add(new PlanRoad(x - 28, z - 16, x + 28, z + 15, false)); m.NoTrees.Add(new PlanRoad(x - 29, z - 17, x + 29, z + 16)); m.Keep.Add(new PlanRoad(x - 28, z - 16, x + 28, z + 15));
+            Put(m, PlanProp.Ship, 0, x, z); Outline(m, MarkLook.Yellow, x - 24, z - 6.6f, x + 24, z + 6.6f, 0.2f);
+            PortPlan.Crane(m, x - 14, z - 11.4f); PortPlan.Crane(m, x + 13, z + 11);
+            Put(m, PlanProp.PipeStack, 90, x - 2, z - 13); Put(m, PlanProp.Workbench, 0, x - 4, z + 8, x + 5, z - 8.4f); Put(m, PlanProp.Generator, 0, x - 8, z + 8.6f); Put(m, PlanProp.CableReel, 0, x - 11, z + 9, x + 20, z - 9); Put(m, PlanProp.PalletStack, 0, x - 20, z + 9, x - 18.4f, z + 9.4f, x + 10, z - 13);
+            Put(m, PlanProp.Container, 90, x - 21, z + 13); Put(m, PlanProp.Container, 0, x + 25.6f, z + 9); Put(m, PlanProp.Tank, 0, x + 24.6f, z - 13); Put(m, PlanProp.Machine, 0, x + 17, z - 13.4f); Put(m, PlanProp.Forklift, 60, x - 25, z - 10); Put(m, PlanProp.Boxes, 0, x + 1.4f, z + 8.4f, x - 25.6f, z + 3); Put(m, PlanProp.Barrier, 90, x + 26, z - 2, x + 26, z + 2);
+            foreach (float dx in new[] { -26f, 26f }) { m.Lamps.Add(new PlanPoint(x + dx, z - 15)); m.Lamps.Add(new PlanPoint(x + dx, z + 14)); }
+            Loot(m, ContainerKind.Weapons, x - 25.4f, z - 2, 0.9f); Loot(m, ContainerKind.Weapons, x + 2, z - 9, 0.7f); Loot(m, ContainerKind.Junk, x + 20, z + 9, 0.8f); Loot(m, ContainerKind.Medical, x - 15, z + 9, 0.7f);
+            Foe(m, x - 6, z - 9, x + 7, z + 8, x + 24, z - 6, x - 24.6f, z + 6); m.Labels.Add(new PlanLabel("배 고치는 마당", x, z));
+        }
+
+        /// <summary>화물차 주차장: 나란히 선 화물차 사이가 좁은 골목이 된다. 46 × 28m.</summary>
+        static void TruckLot(MapPlan m, Random rng, float x, float z)
+        {
+            m.Roads.Add(new PlanRoad(x - 21, z - 12, x + 21, z + 12)); m.NoTrees.Add(new PlanRoad(x - 22, z - 13, x + 22, z + 13));
+            for (int row = 0; row < 2; row++)
+                for (int i = 0; i < 9; i++)
+                {
+                    float cx = x - 17.6f + i * 4.4f, cz = z + (row == 0 ? 6.6f : -6.6f);
+                    int roll = rng.Next(10);
+                    if (roll < 6) Put(m, PlanProp.Truck, (row == 0 ? 180 : 0) + rng.Next(-2, 3), cx, cz);
+                    else if (roll < 8) Put(m, PlanProp.Container, 0, cx, cz);
+                    else if (roll == 8) Put(m, PlanProp.PalletStack, 0, cx, cz); else Loot(m, ContainerKind.Junk, cx, cz, 0.8f);
+                }
+            Put(m, PlanProp.FuelPump, 0, x + 19.6f, z); Put(m, PlanProp.Barrier, 90, x - 20, z - 1.4f); Loot(m, ContainerKind.Weapons, x - 20, z + 10.6f, 0.8f); Foe(m, x, z, x - 12, z + 0.6f, x + 13, z - 0.6f);
+            foreach (float dx in new[] { -20.4f, 20.4f }) m.Lamps.Add(new PlanPoint(x + dx, z - 11)); m.Labels.Add(new PlanLabel("화물차 주차장", x, z));
         }
 
         static void RailYard(MapPlan m, Random rng)

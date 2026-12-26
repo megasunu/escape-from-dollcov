@@ -64,6 +64,13 @@ namespace Dollcov.Data
 
             Park(m, rng);
             Blocks(m, rng);
+            // 지하철 입구: 앞 건물과 뒤 건물 사이의 너른 틈에
+            foreach (var (x, z, a) in new[] { (-180f, -139f, 0), (-180f, 3f, 180), (-180f, 130f, 0), (180f, -139f, 180), (180f, 71f, 0), (180f, 198f, 180), (-30f, -300f, 0) })
+            {
+                float f = a == 0 ? -1f : 1f;
+                Put(m, PlanProp.SubwayStairs, a, x, z); Put(m, PlanProp.StoneLantern, 0, x - 3.4f, z + f * 4, x + 3.4f, z + f * 4); Put(m, PlanProp.Mailbox, a, x + 3.4f, z); Put(m, PlanProp.Bench, 90, x - 3.6f, z);
+                Mark(m, MarkLook.Tile, x - 4.4f, z - 5.6f, x + 4.4f, z + 5.6f); Loot(m, ContainerKind.Junk, x + 3.4f, z - f * 2.6f, 0.6f); Foe(m, x, z + f * 6.4f); Name(m, "지하철 입구", x, z);
+            }
 
             foreach (float x in new[] { West - 13.5f, East + 13.5f, -251.5f, 251.5f }) LampsAlong(m, false, x, -330, 330, 30);
             foreach (float x in new[] { West + 1.5f, East - 1.5f }) LampsAlong(m, false, x, -240, 290, 30);
@@ -127,7 +134,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.Statue, 0, -105, -222); Name(m, "서남 원형 광장", -105, -240);
 
             // ── 넓은 풀밭과 가로수 산책로 ──
-            Put(m, PlanProp.FerrisWheel, 20, -80, -205); Name(m, "관람차", -80, -205);
+            Put(m, PlanProp.FerrisWheel, 20, -80, -205); Name(m, "관람차", -80, -205); TownKit.FunFair(m, -52, -213);
             m.NoTrees.Add(new PlanRoad(-110, -168, -30, -112)); Name(m, "넓은 풀밭", -70, -140);
             Path(m, 12, -171, 22, -112); Name(m, "가로수 산책로", 17, -145);
             for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, 10.8f, -166 + i * 9, 23.2f, -166 + i * 9); }
