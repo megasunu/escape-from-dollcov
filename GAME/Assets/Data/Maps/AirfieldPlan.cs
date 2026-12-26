@@ -71,7 +71,7 @@ namespace Dollcov.Data
             Mine(m);
             Lake(m);
             Lodge(m, rng);
-            TownKit.Boneyard(m, -241, 2); TownKit.WeatherPost(m, -199, 304);
+            TownKit.Boneyard(m, -241, 2); TownKit.WeatherPost(m, -199, 304); TownKit.SnowFair(m, 191, -290);
             Runway(m);
 
             Name(m, "활주로", 0, 76, true);
@@ -118,7 +118,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 30, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "비행기 무덤", "기상대");
+            Landmarks(m, "비행기 무덤", "기상대", "눈 축제 마당");
             return m;
         }
 
@@ -291,7 +291,7 @@ namespace Dollcov.Data
             Rooms(m, "승강기 관리소", PlanLook.Metal, 230, -316, 0, "OLM", "SBK");
             for (int i = 0; i < 4; i++) Put(m, PlanProp.Snowmobile, 0, 262 + i * 2.6f, -290);
             for (int i = 0; i < 4; i++) Put(m, PlanProp.LiftPylon, 90, 246 + i * 14, -330);
-            Put(m, PlanProp.Obelisk, 0, 150, -300); Put(m, PlanProp.Snowman, 0, 200, -284, 160, -286); Put(m, PlanProp.PicnicTable, 0, 186, -286, 174, -288);
+            Put(m, PlanProp.Obelisk, 0, 150, -300); Put(m, PlanProp.Snowman, 0, 200, -284, 160, -286); Put(m, PlanProp.PicnicTable, 0, 160, -291, 160, -296);
         }
     }
 }

@@ -58,7 +58,7 @@ namespace Dollcov.Data
             Laboratory(m, rng);
 
             GasStation(m, 260, -276, true);
-            RidingArena(m, -229, -305);
+            RidingArena(m, -229, -305); OpenSpring(m, -298, -281);
             m.Labels.Add(new PlanLabel("리조트 본관", 0, -200, true));
             m.Labels.Add(new PlanLabel("별장 단지", -200, -140, true));
             m.Labels.Add(new PlanLabel("온천·놀이 시설", 190, -190, true));
@@ -87,7 +87,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "야외 예식장", "승마장");
+            Landmarks(m, "야외 예식장", "승마장", "노천탕");
             return m;
         }
 

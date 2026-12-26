@@ -365,6 +365,48 @@ namespace Dollcov.Data
             Foe(m, x + 4, cz, x - 4, cz - 1, x - 11, z, x + 12, z + 4, x + 9, z - 11, x - 18, z + 6); m.Labels.Add(new PlanLabel("떠돌이 곡마단", x, z - 10.6f));
         }
 
+        /// <summary>잠긴 묘지: 물이 차오른 못 둘 사이로 묘비 줄이 이어지고, 북쪽에 돌 납골당이 있다. 46 × 34m.</summary>
+        internal static void DrownedGraves(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 23, z - 17, x + 23, z + 6));
+            Lake(m, x - 13.5f, z - 7.6f, 14, 12, 4401); Lake(m, x + 14, z - 3.4f, 13, 15, 4402);
+            Rooms(m, "돌 납골당", PlanLook.Stone, x, z + 9.4f, 0, "SLS", "SRS", depth: 6.4f, rich: 1.4f);
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 4; k++) if ((i * 3 + k) % 7 != 4) Put(m, PlanProp.Grave, (i * 5 + k * 3) % 9 - 4, x - 4.2f + i * 2.8f, z - 3 - k * 3.4f);
+            for (int k = 0; k < 4; k++) { Put(m, PlanProp.Grave, k * 4 - 6, x - 21.4f, z - 12 + k * 4); Put(m, PlanProp.Grave, 6 - k * 3, x + 22, z - 10 + k * 4); }
+            Put(m, PlanProp.Statue, 0, x - 5.8f, z - 0.8f, x + 5.8f, z - 0.8f); Put(m, PlanProp.StoneLantern, 0, x - 2.4f, z - 0.4f, x + 2.4f, z - 0.4f, x - 6.4f, z - 15.4f, x + 7, z - 15.4f); Put(m, PlanProp.Obelisk, 0, x + 15, z - 14);
+            Put(m, PlanProp.DeadTree, 0, x - 18, z + 1, x + 20, z + 6, x - 5.8f, z - 9); Put(m, PlanProp.BrokenWall, 0, x - 12, z - 16.4f, x + 1, z - 16.6f); Put(m, PlanProp.BrokenWall, 90, x - 23, z + 7, x + 23, z + 9); Put(m, PlanProp.Boat, 40, x + 17, z + 13);
+            Loot(m, ContainerKind.Weapons, x - 14, z + 2, 0.9f); Loot(m, ContainerKind.Medical, x + 9, z - 13.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 20.4f, z - 15, 0.7f); Foe(m, x, z - 1, x + 6, z - 9, x - 19.4f, z - 2, x + 16, z + 7.4f);
+            m.Labels.Add(new PlanLabel("잠긴 묘지", x, z - 14.6f));
+        }
+
+        /// <summary>눈 축제 마당: 눈덩이로 쌓은 미로 가운데에 얼음 기둥이 서고, 둘레에 노점과 눈사람이 있다. 46 × 32m.</summary>
+        internal static void SnowFair(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 22, z - 15, x + 22, z + 15)); m.Keep.Add(new PlanRoad(x - 12, z - 11, x + 12, z + 11));
+            // 미로: 네모 둘을 겹치되 바깥은 남북으로, 안은 동서로 트였다. 눈벽은 허리 높이라 앉으면 가려지고 서면 보인다
+            for (float d = -9.6f; d <= 9.7f; d += 2.74f) { if (Math.Abs(d) > 2f) Put(m, PlanProp.SnowPile, 0, x + d, z + 9.6f, x + d, z - 9.6f); if (Math.Abs(d) < 8.4f) Put(m, PlanProp.SnowPile, 90, x - 11f, z + d, x + 11f, z + d); }
+            for (float d = -5.4f; d <= 5.5f; d += 2.7f) { Put(m, PlanProp.SnowPile, 0, x + d, z + 5.2f, x + d, z - 5.2f); if (Math.Abs(d) > 2f && Math.Abs(d) < 5f) Put(m, PlanProp.SnowPile, 90, x - 6.6f, z + d, x + 6.6f, z + d); }
+            Put(m, PlanProp.Obelisk, 0, x, z); Put(m, PlanProp.Snowman, 180, x - 3.4f, z - 2, x + 3.4f, z - 2, x - 3.4f, z + 2.2f); Put(m, PlanProp.Snowman, 30, x - 14, z - 9, x + 14.4f, z + 7);
+            Put(m, PlanProp.Stall, 90, x - 17, z + 5, x - 17, z - 1); Put(m, PlanProp.Stall, 270, x + 17, z + 1, x + 17, z - 5); Put(m, PlanProp.Bench, 0, x - 5, z + 13.6f, x + 5, z + 13.6f); Put(m, PlanProp.Snowmobile, 40, x + 18, z + 11); Put(m, PlanProp.Boxes, 0, x - 19.6f, z + 8.4f, x + 19.6f, z - 8.6f); Put(m, PlanProp.Campfire, 0, x - 17, z - 10); Put(m, PlanProp.StoneLantern, 0, x - 3, z - 13, x + 3, z - 13); Put(m, PlanProp.Billboard, 0, x + 12, z + 13.8f);
+            m.Lamps.Add(new PlanPoint(x - 13.6f, z + 12)); m.Lamps.Add(new PlanPoint(x + 13.6f, z - 12.4f));
+            Loot(m, ContainerKind.Weapons, x + 3.4f, z + 2.4f, 0.9f); Loot(m, ContainerKind.Medical, x - 8.8f, z + 7.2f, 0.8f); Loot(m, ContainerKind.Junk, x + 19.6f, z + 4, 0.7f); Foe(m, x, z - 3.4f, x - 8.8f, z, x + 8.8f, z - 2, x + 14.6f, z - 1);
+            m.Labels.Add(new PlanLabel("눈 축제 마당", x, z - 13.6f));
+        }
+
+        /// <summary>노천탕: 바위를 두른 온천 못 셋과 갈아입는 집, 나무 울타리. 46 × 34m, 집은 북쪽.</summary>
+        internal static void OpenSpring(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 22, z - 16, x + 22, z + 3)); m.Keep.Add(new PlanRoad(x - 20, z - 14, x + 20, z + 1));
+            m.Roads.Add(new PlanRoad(x - 1.6f, z - 16, x + 1.6f, z + 1.6f, false)); Lake(m, x - 11.4f, z - 6.4f, 15, 12, 5501); Lake(m, x + 10, z - 9.4f, 13, 8, 5502); Lake(m, x + 12.4f, z - 0.6f, 9, 6, 5503);
+            Rooms(m, "노천탕 갈아입는 집", PlanLook.Cabin, x, z + 10.4f, 0, "WLRB", "KWSB", rich: 1.2f);
+            Put(m, PlanProp.Rock, 20, x - 18.4f, z - 13.8f, x + 18.4f, z - 13.6f); Put(m, PlanProp.StoneLantern, 0, x - 3, z - 13, x + 3, z - 14.4f, x - 3, z - 1, x + 3, z - 4.4f, x - 19, z - 2.6f, x + 18.6f, z - 5); Put(m, PlanProp.Bench, 90, x - 2.6f, z - 7); Put(m, PlanProp.PicnicTable, 0, x - 17, z + 3.4f); Put(m, PlanProp.Boxes, 0, x + 15, z + 5); Put(m, PlanProp.Planter, 0, x + 5.6f, z - 4.6f, x + 18, z + 3.6f);
+            for (int i = 0; i < 10; i++) { float dx = -18.6f + i * 4.12f; if (i != 4 && i != 5) Put(m, PlanProp.PicketFence, 0, x + dx, z - 16.6f); }
+            foreach (float s in new[] { -1f, 1f }) for (int i = 0; i < 4; i++) Put(m, PlanProp.PicketFence, 90, x + s * 21.6f, z - 14.4f + i * 4.1f);
+            m.Lamps.Add(new PlanPoint(x - 4, z - 15)); m.Lamps.Add(new PlanPoint(x + 15.6f, z + 3.4f));
+            Loot(m, ContainerKind.Medical, x - 19.4f, z + 0.6f, 0.9f); Loot(m, ContainerKind.Weapons, x + 20, z - 9, 0.8f); Loot(m, ContainerKind.Junk, x + 4, z - 12.4f, 0.7f); Foe(m, x, z - 5, x - 17, z + 6, x + 5, z - 14.6f);
+            m.Labels.Add(new PlanLabel("노천탕", x, z - 15.4f));
+        }
+
         /// <summary>쓰러진 거인 인형: 하늘을 보고 누운 거대한 인형 둘레에 고물 줍는 이들의 자리가 있다. 30 × 24m.</summary>
         internal static void FallenGiant(MapPlan m, float x, float z)
         {
