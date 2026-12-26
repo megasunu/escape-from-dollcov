@@ -82,6 +82,8 @@ namespace Dollcov.Game
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
             // 이어 세운 울타리는 토막마다 빛깔이 달라지지 않게, 둘레 64m 안에서는 같은 갈래를 쓴다
             if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge) v = (Mathf.FloorToInt((i.X - 20f) / 64f) * 5 + Mathf.FloorToInt((i.Z - 20f) / 64f) * 3 + 400) % 4;
+            // 허물어진 벽은 무너진 모양(0~3)은 토막마다, 벽돌인지 돌인지(+4)는 둘레마다 정한다
+            if (i.Kind == PlanProp.BrokenWall) v += (Mathf.FloorToInt((i.X - 20f) / 64f) + Mathf.FloorToInt((i.Z - 20f) / 64f) + 64) % 2 * 4;
             var surf = MoldSurf(i.Kind);
             bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
@@ -1269,7 +1271,7 @@ namespace Dollcov.Game
                 }
                 case PlanProp.BrokenWall:
                 {
-                    var brick = Pick(Rgb(0.58f, 0.36f, 0.29f), Rgb(0.6f, 0.56f, 0.48f), Rgb(0.54f, 0.34f, 0.28f), Rgb(0.5f, 0.46f, 0.4f)); var tops = new[] { 2.4f, 2.2f, 1.5f, 1.8f, 0.9f, 0.6f, 1.2f, 0.4f };
+                    var brick = m.V < 4 ? Rgb(0.56f, 0.35f, 0.285f) : Rgb(0.55f, 0.51f, 0.44f); var tops = new[] { 2.4f, 2.2f, 1.5f, 1.8f, 0.9f, 0.6f, 1.2f, 0.4f };
                     for (int k = 0; k < 8; k++) { float t = tops[(k + m.V) % 8]; m.B(-2.18f + k * 0.62f, t * 0.5f, 0, 0.63f, t, 0.34f, brick * (0.94f + k % 3 * 0.04f), Surf.Brick); }
                     for (int k = 0; k < 9; k++) m.B(-2.2f + k * 0.55f, 0.1f, (k % 2 * 2 - 1) * (0.32f + k % 3 * 0.08f), 0.3f, 0.2f, 0.22f, brick * 0.85f, Surf.Brick, k * 13, k * 47); m.B(0, 0.04f, 0, 4.8f, 0.08f, 0.5f, Rgb(0.5f, 0.49f, 0.46f), Surf.Concrete);
                     break;
