@@ -35,6 +35,9 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(-336, -112, -328, 158));           // 서쪽 둘레길
             m.Roads.Add(new PlanRoad(328, -112, 336, 158));             // 동쪽 둘레길
             m.Roads.Add(new PlanRoad(36, 166, 44, 350));
+            // 마을과 기지의 안길
+            foreach (var r in new[] { (-350f, -178f, -204f, -174.5f), (-196f, -181f, 120f, -177.5f), (128f, -180.5f, 350f, -177f), (-248f, 166f, -244.5f, 262f), (-56f, 166f, -52.5f, 262f), (138f, 166f, 141.5f, 262f) })
+                m.Roads.Add(new PlanRoad(r.Item1, r.Item2, r.Item3, r.Item4, false));
             Trail(m, -350, 262, 36, 267);
             Trail(m, 44, 262, 350, 267);
             m.Paved.Add(new PlanRoad(-150, -58, 150, 24, false));       // 주기장
