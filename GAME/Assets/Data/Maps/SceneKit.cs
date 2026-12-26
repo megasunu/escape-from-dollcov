@@ -141,6 +141,17 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Junk, 0.8f, 0.2f, 0.6f); Foe(m, -0.8f, -0.4f);
         });
 
+        internal static readonly Scene NewsStand = new Scene("신문 가판대", 10, 8, m =>
+        {
+            Mark(m, MarkLook.Tile, -4, -3, 4, 3); Put(m, K.Stall, 0, -1.6f, 1.6f); Put(m, K.PhoneBooth, 0, 2.8f, 2); Put(m, K.Bench, 0, 0, -2); Put(m, K.Mailbox, 0, 3.6f, -1.6f); Put(m, K.Boxes, 0, -3.6f, -1.6f);
+            Loot(m, ContainerKind.Junk, 1.2f, 0, 0.5f);
+        });
+        internal static readonly Scene DeliveryBay = new Scene("짐 내리는 자리", 12, 9, m =>
+        {
+            Outline(m, MarkLook.Yellow, -5, -3.6f, 5, 3.6f); Put(m, K.Truck, 90, -0.6f, 1.2f); Put(m, K.PalletStack, 0, -3.6f, -2.2f, 3.8f, -2.4f); Put(m, K.Boxes, 0, 0, -2.4f);
+            Loot(m, ContainerKind.Weapons, 1.9f, -2.4f, 0.4f); Foe(m, -1.8f, -1.6f);
+        });
+
         // ── 군 기지 ──
 
         internal static readonly Scene ShootingRange = new Scene("사격장", 33, 21, m =>
@@ -327,6 +338,7 @@ namespace Dollcov.Data
         internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint };
         internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast };
         internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones };
+        internal static readonly Scene[] CityGapPool = { NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
         internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark };
 
         /// <summary>네모가 비어 있는지: 건물(둘레 2.5m)·길·철로·물·물건·이미 정한 자리를 피한다.</summary>

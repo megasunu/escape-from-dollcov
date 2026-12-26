@@ -74,7 +74,10 @@ namespace Dollcov.Data
             Jam(m, rng, 60, South - 6, 96, 12); Jam(m, rng, -190, 41, 70, 8);
             Curbside(m, 1901, 46);
             foreach (var (x0, z0, x1, z1) in new[] { (-346f, -346f, -150f, 346f), (150f, -346f, 346f, 346f), (-138f, -346f, 138f, -262f), (-138f, 312f, 138f, 346f) })
+            {
                 Fill(m, rng, CityPool, x0, z0, x1, z1, 22);
+                Fill(m, rng, CityGapPool, x0, z0, x1, z1, 15, 55);   // 남은 틈에는 작은 것
+            }
             // 빌딩가의 가로수
             foreach (float x in new[] { -346f, -240f, 152f, 252f })
                 for (float z = -346f; z < 330f; z += 84.5f) m.Groves.Add(new PlanGrove(x, z, x + 92f, z + 84.5f, 9));
@@ -221,6 +224,12 @@ namespace Dollcov.Data
                     var g = second[side * 8 + r];
                     bool wide = r == 3 && side == 0;
                     Big(m, g.name, g.look, g.use, s * 209, rows[r], r % 2 == 0 ? 0 : 2, 38, wide ? 44 : 30, 6f, wide || r == 1, 1.2f);
+                    // 정문 앞 타일 광장: 화분과 의자, 깃대
+                    float way = r % 2 == 0 ? -1f : 1f, face = rows[r] + way * (wide ? 22f : 15f), gx = s * 209;
+                    Mark(m, MarkLook.Tile, gx - 17, Math.Min(face + way * 0.6f, face + way * 9.6f), gx + 17, Math.Max(face + way * 0.6f, face + way * 9.6f));
+                    foreach (float dx in new[] { -15.6f, -5f, 5f, 15.6f }) Put(m, PlanProp.Planter, 0, gx + dx, face + way * 8.4f);
+                    foreach (float dx in new[] { -10.3f, 10.3f }) Put(m, PlanProp.Bench, way < 0 ? 180 : 0, gx + dx, face + way * 8.4f);
+                    Put(m, PlanProp.Flagpole, 0, gx - 15.6f, face + way * 3); Put(m, r % 3 == 0 ? PlanProp.Statue : PlanProp.BikeRack, 0, gx + 14.6f, face + way * 3.4f);
                     int k = (r + side * 2) % 4;
                     Rooms(m, (side == 0 ? "서쪽 " : "동쪽 ") + new[] { "사무 건물", "주상 아파트", "상가 건물", "관청" }[k], new[] { PlanLook.Glass, PlanLook.Brick, PlanLook.Shop, PlanLook.Office }[k],
                         s * 300, rows[r] - 12, 0, outer[k], outerN[k], height: 5.6f);

@@ -18,6 +18,7 @@ namespace Dollcov.Data
         {
             var m = new MapPlan { LookSeed = 5150, Half = MapPlan.LargeHalf };
             var rng = new Random(5150);
+            m.Zones.Add(new PlanZone(MapLayout.Resort, -156, 205, 215, 340));   // 연구소 마당은 숲이 아니다: 통나무 대신 짐과 드럼통
             m.Zones.Add(new PlanZone(MapLayout.Woods, -350, 15, 350, 350));
 
             m.Roads.Add(new PlanRoad(-4, -350, 4, -262));               // 진입로
