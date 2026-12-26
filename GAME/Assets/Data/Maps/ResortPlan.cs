@@ -53,6 +53,7 @@ namespace Dollcov.Data
 
             Hotel(m, rng);
             Leisure(m, rng);
+            TownKit.SpiritRocks(m, -229, 250);
             WeddingLawn(m, -298, 14);   // 숲에 통나무를 뿌리기 전에
             Forest(m, rng);
             Laboratory(m, rng);
@@ -87,7 +88,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "야외 예식장", "승마장", "노천탕");
+            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단");
             return m;
         }
 
@@ -151,7 +152,7 @@ namespace Dollcov.Data
             foreach (var (x, z) in new[] { (193f, -157f), (197f, -100f), (262f, -98f), (280f, -127f), (205f, -122f) }) Mark(m, MarkLook.Sand, x - 4.2f, z - 2.8f, x + 4.2f, z + 2.8f);
             foreach (float x in new[] { 174f, 285f }) Put(m, PlanProp.Bench, 90, x, -130, x, -112);
             Put(m, PlanProp.LuggageCart, 25, 196, -140, 258, -110); Put(m, PlanProp.Rock, 0, 212, -92, 252, -84); Put(m, PlanProp.Hedge, 0, 190, -130, 232, -100, 255, -120); Put(m, PlanProp.LogPile, 0, 225, -88);
-            m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
+            PlanKit.Lake(m, 230, -137, 40, 28, 230, isles: new[] { (234f, -136f, 5f, 4f) }); Put(m, PlanProp.StoneLantern, 0, 234, -136); Put(m, PlanProp.Boat, 60, 222, -141);
             Big(m, "결혼식 예배당", PlanLook.Chapel, Use.Chapel, 115, -98, 0, 20, 28, 5.5f);
             Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "GBLBBK", "BSBRrW");
             Big(m, "보일러동", PlanLook.Metal, Use.Works, 160, -45, 0, 28, 20, 4.8f);

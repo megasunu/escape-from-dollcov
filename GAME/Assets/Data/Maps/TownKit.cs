@@ -407,6 +407,17 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("노천탕", x, z - 15.4f));
         }
 
+        /// <summary>바위 제단: 바위 언덕 여섯이 둥글게 둘러선 안에 석상과 돌등, 바친 물건들이 있다. 들고나는 틈은 남쪽과 동서 셋뿐이다. 40 × 32m.</summary>
+        internal static void SpiritRocks(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 9, z - 14, x + 9, z + 7)); m.Keep.Add(new PlanRoad(x - 8, z - 8, x + 8, z + 6));
+            foreach (var (dx, dz, a) in new[] { (0f, 12f, 0f), (-10.4f, 8.6f, 322f), (10.4f, 8.6f, 38f), (-15.4f, -5.6f, 75f), (15.4f, -5.6f, 285f), (-8.6f, -14.4f, 20f), (9f, -14.4f, 160f) }) Put(m, PlanProp.Cliff, a, x + dx, z + dz);
+            Mark(m, MarkLook.Sand, x - 6, z - 6, x + 6, z + 6); Put(m, PlanProp.Statue, 180, x, z + 4.6f); Put(m, PlanProp.Campfire, 0, x, z - 1);
+            Put(m, PlanProp.StoneLantern, 0, x - 3, z + 3, x + 3, z + 3, x - 5.4f, z - 1.4f, x + 5.4f, z - 1.4f, x - 2.4f, z - 8.4f, x + 2.4f, z - 8.4f); Put(m, PlanProp.Mannequin, 0, x - 1.8f, z + 1.6f, x + 1.8f, z + 1.6f); Put(m, PlanProp.Mannequin, 40, x - 3.4f, z - 3); Put(m, PlanProp.Boxes, 0, x + 4.4f, z + 5.4f); Put(m, PlanProp.Bench, 180, x, z - 5.4f);
+            Loot(m, ContainerKind.Weapons, x - 4.6f, z + 5, 1f); Loot(m, ContainerKind.Medical, x + 6.4f, z + 2.4f, 0.9f); Foe(m, x + 2.6f, z - 3, x - 5.6f, z + 1.6f, x, z - 13);
+            m.Labels.Add(new PlanLabel("바위 제단", x, z - 10.4f));
+        }
+
         /// <summary>쓰러진 거인 인형: 하늘을 보고 누운 거대한 인형 둘레에 고물 줍는 이들의 자리가 있다. 30 × 24m.</summary>
         internal static void FallenGiant(MapPlan m, float x, float z)
         {

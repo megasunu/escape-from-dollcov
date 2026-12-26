@@ -30,6 +30,7 @@ namespace Dollcov.Core.Progress
             foreach (var q in plan.Ice) s.Box(q.X0, q.Z0, q.X1, q.Z1, 96, 128, 148);
             s.Footpaths();
             s.Streets();
+            s.Grounds();
             s.Rails();
             s.Water();
             foreach (var b in plan.Bridges) s.Box(b.X0, b.Z0, b.X1, b.Z1, b.Stone ? 118 : 122, b.Stone ? 114 : 99, b.Stone ? 106 : 70);
@@ -132,6 +133,33 @@ namespace Dollcov.Core.Progress
                     int len = (int)(4.5f * m_Scale);
                     for (int i = 0; i <= len; i++) Dot(Px(x) + (w > d ? i : 0), Px(z) + (w > d ? 0 : i), 112, 109, 92);
                 }
+            }
+        }
+
+        /// <summary>바닥에 깐 것 가운데 멀리서도 보이는 것: 잔디, 모래, 경기장 바닥, 타일과 붉은 깔개. 건물 안의 것은 지붕에 가린다.</summary>
+        void Grounds()
+        {
+            foreach (var k in m_Plan.Marks)
+            {
+                if (k.X1 - k.X0 < 1f || k.Z1 - k.Z0 < 1f) continue;
+                int r, g, b;
+                switch (k.Look)
+                {
+                    case MarkLook.Turf: r = 92; g = 122; b = 66; break;
+                    case MarkLook.Sand: r = 152; g = 136; b = 98; break;
+                    case MarkLook.Green: r = 78; g = 110; b = 84; break;
+                    case MarkLook.Tile: r = 122; g = 119; b = 110; break;
+                    case MarkLook.Carpet: r = 126; g = 62; b = 56; break;
+                    default: continue;
+                }
+                if (k.Look != MarkLook.Turf && k.Look != MarkLook.Sand) { Box(k.X0, k.Z0, k.X1, k.Z1, r, g, b); continue; }
+                float cx = (k.X0 + k.X1) * 0.5f, cz = (k.Z0 + k.Z1) * 0.5f, hw = (k.X1 - k.X0) * 0.5f, hd = (k.Z1 - k.Z0) * 0.5f;
+                for (int y = Px(k.Z0); y <= Px(k.Z1); y++)
+                    for (int x = Px(k.X0); x <= Px(k.X1); x++)
+                    {
+                        float u = ((x + 0.5f) / m_Scale - m_Plan.Half - cx) / hw, v = ((y + 0.5f) / m_Scale - m_Plan.Half - cz) / hd;
+                        if (u * u + v * v <= 1f) Dot(x, y, r, g, b);
+                    }
             }
         }
 
