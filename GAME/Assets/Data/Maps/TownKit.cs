@@ -342,7 +342,7 @@ namespace Dollcov.Data
             for (int i = 0; i < 6; i++) for (int k = 0; k < 4; k++) if ((i + k) % 2 == 0) Mark(m, MarkLook.Tile, x - 11.4f + i * 3.8f, z - 8 + k * 4, x - 7.6f + i * 3.8f, z - 4 + k * 4);
             Put(m, PlanProp.SlideTower, 0, x + 8, z + 3); Put(m, PlanProp.Stall, 180, x - 9, z + 6.6f, x - 5, z + 6.6f, x - 1, z + 6.6f); Put(m, PlanProp.Stall, 0, x - 9, z - 6.6f, x - 5, z - 6.6f); Put(m, PlanProp.Arcade, 180, x + 0.4f, z - 7, x + 1.5f, z - 7, x + 2.6f, z - 7, x + 3.7f, z - 7);
             Put(m, PlanProp.PicnicTable, 20, x - 6, z); Put(m, PlanProp.PicnicTable, 0, x - 1.6f, z + 1.4f); Put(m, PlanProp.Vending, 180, x + 9.4f, z - 7); Put(m, PlanProp.PhoneBooth, 0, x + 11, z - 7); Put(m, PlanProp.Dumpster, 90, x - 11.6f, z); Put(m, PlanProp.Mannequin, 200, x + 2, z + 6.4f); Put(m, PlanProp.Billboard, 0, x - 3, z + 9.8f);
-            m.Lamps.Add(new PlanPoint(x - 12.6f, z - 4)); m.Lamps.Add(new PlanPoint(x + 12.6f, z - 4));
+            m.Lamps.Add(new PlanPoint(x - 12.6f, z - 4)); m.Lamps.Add(new PlanPoint(x + 12.6f, z - 4)); m.Lamps.Add(new PlanPoint(x + 3.6f, z + 0.6f));
             Loot(m, ContainerKind.Junk, x - 7, z + 4, 0.7f); Loot(m, ContainerKind.Weapons, x + 11.4f, z + 8, 0.8f); Loot(m, ContainerKind.Medical, x + 6.4f, z - 7.4f, 0.7f); Foe(m, x + 2, z - 2, x - 9, z + 2, x + 4, z + 8);
             m.Labels.Add(new PlanLabel("놀이 마당", x, z));
         }
@@ -359,7 +359,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.CanopyPost, 0, x, cz - 1.4f, x, cz + 1.4f); Put(m, PlanProp.Mannequin, 200, x + 2, cz + 1); Put(m, PlanProp.Mannequin, 150, x - 2.2f, cz + 0.4f); Put(m, PlanProp.Mannequin, 20, x + 0.6f, cz - 3); Put(m, PlanProp.HayBale, 30, x - 2, cz - 2.4f);
             Put(m, PlanProp.Carousel, 0, x + 18, z - 9); Put(m, PlanProp.Stall, 0, x - 4, z - 12.4f); Put(m, PlanProp.Stall, 180, x + 5, z - 12.4f); Put(m, PlanProp.Billboard, 0, x, z - 16.4f);
             Put(m, PlanProp.Truck, 74, x - 17, z + 11); Put(m, PlanProp.Container, 0, x - 21, z + 1); Put(m, PlanProp.Container, 90, x - 15, z - 5); Put(m, PlanProp.Shed, 90, x + 14, z + 12); Put(m, PlanProp.Boxes, 0, x + 13, z + 8, x - 14.6f, z + 4, x + 21, z + 2); Put(m, PlanProp.HayBale, 0, x + 17, z + 5, x + 18.8f, z + 5.4f);
-            Put(m, PlanProp.Tent, 100, x + 19, z + 13); Put(m, PlanProp.Campfire, 0, x - 15, z - 11); Put(m, PlanProp.Bench, 0, x - 15, z - 13.6f); Put(m, PlanProp.PicketFence, 0, x - 9.4f, z - 14.6f, x + 10, z - 14.6f); Put(m, PlanProp.StoneLantern, 0, x - 2, z - 9.4f, x + 2, z - 9.4f);
+            Put(m, PlanProp.Tent, 100, x + 19, z + 13); Put(m, PlanProp.Campfire, 0, x - 15, z - 11); Put(m, PlanProp.Bench, 0, x - 15, z - 13.6f); Put(m, PlanProp.PicketFence, 0, x - 9.4f, z - 14.6f, x + 10, z - 14.6f); Put(m, PlanProp.StoneLantern, 0, x - 2, z - 9.2f, x + 2, z - 9.2f);
             m.Lamps.Add(new PlanPoint(x - 11.6f, z - 9)); m.Lamps.Add(new PlanPoint(x + 11.6f, z - 4));
             Loot(m, ContainerKind.Weapons, x - 18, z - 1.4f, 0.9f); Loot(m, ContainerKind.Medical, x + 12, z + 14.6f, 0.8f); Loot(m, ContainerKind.Junk, x + 3, cz - 2, 0.8f); Loot(m, ContainerKind.Weapons, x - 13, z + 13.4f, 0.7f);
             Foe(m, x + 4, cz, x - 4, cz - 1, x - 11, z, x + 12, z + 4, x + 9, z - 11, x - 18, z + 6); m.Labels.Add(new PlanLabel("떠돌이 곡마단", x, z - 10.6f));
