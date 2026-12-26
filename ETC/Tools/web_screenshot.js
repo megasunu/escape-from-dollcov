@@ -344,7 +344,7 @@ const INDUSTRY_SPOTS = [['yard', '-240,-180'], ['smelter', '-300,0'], ['tanks', 
 // 폐쇄 주거 구역의 새 구역 (SuburbPlan.cs)
 const SUBURB_SPOTS = [['fuel', '-236,86'], ['under', '-229,103'], ['fire', '-134,66'], ['drivein', '128,92'], ['stadium', '275,92'], ['band', '0,315'], ['police', '275,-108'], ['houses', '-180,122'], ['apts', '-125,285'], ['school', '120,305'], ['mart', '-270,-45'], ['market', '-130,-285'], ['hotel', '270,40'], ['church', '-270,285'], ['green', '165,-285'], ['windmill', '130,-276'], ['merry', '150,-73']];
 // 산속 리조트 (ResortPlan.cs)
-const RESORT_SPOTS = [['dome', '-285,272'], ['ridge', '285,280'], ['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
+const RESORT_SPOTS = [['golf', '188,-160'], ['villas', '-160,-140'], ['dome', '-285,272'], ['ridge', '285,280'], ['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
   ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labyard', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305'], ['wheel', '262,-172'], ['slide', '0,-209'], ['tennis', '105,-160']];
 // 도심지 (DowntownPlan.cs)
 const CITY_SPOTS = [['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],

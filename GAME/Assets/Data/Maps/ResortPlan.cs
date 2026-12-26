@@ -25,6 +25,12 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(298, -254, 306, 272));             // 연구소 보급로
             m.Roads.Add(new PlanRoad(150, 264, 298, 272));
             m.Roads.Add(new PlanRoad(-306, -254, -298, -4));            // 별장길
+            // 별장 단지와 놀이 시설의 산책로
+            foreach (var r in new[]
+            {
+                (-298f, -197f, -75f, -193.5f), (-298f, -142f, -75f, -138.5f), (-298f, -87f, -75f, -83.5f), (-96f, -254f, -92.5f, -9f),
+                (84f, -254f, 87.5f, -9f), (87.5f, -183f, 298f, -179.5f), (87.5f, -73f, 298f, -69.5f),
+            }) m.Roads.Add(new PlanRoad(r.Item1, r.Item2, r.Item3, r.Item4, false));
             Trail(m, -350, 95, 298, 100);
             Trail(m, -62, -92, -57, 204);                               // 숲길 둘
             Trail(m, 60, -92, 65, 204);
@@ -129,7 +135,16 @@ namespace Dollcov.Data
                 m.Roads.Add(new PlanRoad(x - 12, -170, x + 12, -138, false));   // 테니스장
                 Court(m, x, -154);
             }
-            m.NoTrees.Add(new PlanRoad(165, -180, 290, -80));               // 잔디 골프장
+            m.NoTrees.Add(new PlanRoad(165, -178, 290, -76));               // 잔디 골프장: 깃발 꽂은 잔디 넷과 모래 웅덩이
+            m.Keep.Add(new PlanRoad(166, -177, 289, -77));
+            foreach (var (x, z) in new[] { (180f, -165f), (184f, -92f), (276f, -90f), (268f, -138f) })
+            {
+                Mark(m, MarkLook.Green, x - 5, z - 4, x + 5, z + 4); Put(m, PlanProp.Flagpole, 0, x + 1.5f, z + 1);
+                m.EnemySpots.Add(new PlanPoint(x - 2, z - 2));
+            }
+            foreach (var (x, z) in new[] { (192f, -158f), (197f, -100f), (262f, -98f), (280f, -127f), (205f, -122f) }) m.Roads.Add(new PlanRoad(x - 4, z - 2.5f, x + 4, z + 2.5f, false, true));
+            foreach (float x in new[] { 174f, 285f }) Put(m, PlanProp.Bench, 90, x, -130, x, -112);
+            Put(m, PlanProp.LuggageCart, 25, 196, -140, 258, -110); Put(m, PlanProp.Rock, 0, 212, -92, 252, -84); Put(m, PlanProp.Hedge, 0, 190, -130, 232, -100, 255, -120); Put(m, PlanProp.LogPile, 0, 225, -88);
             m.Waters.Add(new PlanRoad(215, -150, 245, -130)); m.Waters.Add(new PlanRoad(222, -130, 238, -122));
             Big(m, "결혼식 예배당", PlanLook.Chapel, Use.Chapel, 115, -98, 0, 20, 28, 5.5f);
             Rooms(m, "직원 숙소", PlanLook.Brick, 245, -45, 0, "GBLBBK", "BSBRrW");
