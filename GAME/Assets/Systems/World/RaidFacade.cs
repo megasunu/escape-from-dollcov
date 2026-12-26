@@ -170,9 +170,8 @@ namespace Dollcov.Game
 
                     void Clock()
                     {
-                        // 여덟모로 겹친 둥근 판과 바늘
-                        for (int k = 0; k < 2; k++) m.B(s * (half + 0.03f), 2.05f - h * 0.5f, at, 0.05f, 0.42f, 0.42f, s_DarkIron, Surf.Plaster, k * 45f);
-                        for (int k = 0; k < 2; k++) m.B(s * (half + 0.045f), 2.05f - h * 0.5f, at, 0.05f, 0.35f, 0.35f, s_China, Surf.Plaster, k * 45f);
+                        // 벽을 보고 누운 둥근 판과 바늘
+                        m.C(s * (half + 0.03f), 2.05f - h * 0.5f, at, 0.06f, 0.26f, 0.26f, s_DarkIron, Surf.Plaster, 0, 90, 14); m.C(s * (half + 0.035f), 2.05f - h * 0.5f, at, 0.07f, 0.22f, 0.22f, s_China, Surf.Plaster, 0, 90, 14);
                         Box(0.05f, 2.08f, 0.075f, 0.12f, 0.03f, 0.02f, s_DarkIron); Box(0, 2.12f, 0.075f, 0.03f, 0.16f, 0.02f, s_DarkIron);
                     }
                     void Picture(float off, float wide)

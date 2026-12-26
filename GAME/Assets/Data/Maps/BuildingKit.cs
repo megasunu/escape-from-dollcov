@@ -321,17 +321,18 @@ namespace Dollcov.Data
                 t.EliteSpots.Add(new PlanPoint(vx + 3.2f, vz + 2.8f));
             }
             Floor(t, use, hw, hd);
-            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market || use == Use.Library ? (4.4f, 2.9f)
+            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market ? (6.2f, 2.9f) : use == Use.Library ? (4.4f, 2.9f) : use == Use.Works ? (6.6f, 4.4f)
                 : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (4.2f, 2.9f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
             int n = 0;
+            float clear = Math.Max(3.4f, sx * 0.5f + 1.2f);
             // 가운데에서 바깥으로 네 귀퉁이에 거울처럼 놓는다 (통로 폭 2.4m 이상)
             for (float ax = 1.9f + sx * 0.5f; ax < hw - 1f - sx * 0.35f; ax += sx)
-                for (float az = 1.7f + sz * 0.5f; az < hd - 1.4f - sz * 0.35f; az += sz, n++)
+                for (int row = 0; 1.7f + sz * (row + 0.5f) < hd - 1.4f - sz * 0.35f; row++, n++)
                     for (int q = 0; q < 4; q++)
                     {
-                        float px = q % 2 == 0 ? -ax : ax, pz = q < 2 ? -az : az;
-                        if (vault && px > vx - 3.4f && pz > vz - 2.8f) continue;
-                        Furnish(t, use, px, pz, n + q);
+                        float az = 1.7f + sz * (row + 0.5f), px = q % 2 == 0 ? -ax : ax, pz = q < 2 ? -az : az;
+                        if (vault && px > vx - clear && pz > vz - 2.8f) continue;
+                        Furnish(t, use, px, pz, n + q, row, q);
                     }
             WallSide(t, use, hw, hd, vault, (int)Math.Abs(x + z * 3f));
             Crate(t, ContainerKind.Weapons, -hw + 0.8f, hd - 0.8f, 0, 0.8f, rich);
@@ -411,14 +412,18 @@ namespace Dollcov.Data
             }
         }
 
-        static void Furnish(MapPlan t, Use use, float x, float z, int n)
+        /// <summary>칸 하나를 채운다. row 는 가운데 통로에서 몇째 줄인지, q 는 네 귀퉁이 가운데 어디인지 (0 남서, 1 남동, 2 북서, 3 북동).</summary>
+        static void Furnish(MapPlan t, Use use, float x, float z, int n, int row, int q)
         {
             switch (use)
             {
                 case Use.Market:
-                    if (n % 11 == 6) Put(t, PlanProp.CashDesk, z > 0 ? 0 : 180, x, z);
-                    else if (n % 11 == 9) { Put(t, PlanProp.Mannequin, 0, x - 0.8f, z); Put(t, PlanProp.Mannequin, 0, x + 0.8f, z); }
-                    else Put(t, n % 5 == 4 ? PlanProp.DollRack : PlanProp.Shelf, 0, x, z);
+                    // 구역마다 파는 것이 다르다: 식료품, 냉장고, 옷, 장난감. 진열대를 둘씩 붙여 긴 줄을 만든다
+                    if (row == 0 && n % 3 == 0) { Put(t, PlanProp.CashDesk, z > 0 ? 0 : 180, x - 1.3f, z); Put(t, PlanProp.CashDesk, z > 0 ? 0 : 180, x + 1.3f, z); }
+                    else if (q == 1) { for (int k = 0; k < 4; k++) Put(t, PlanProp.Fridge, k % 2 * 180, x - 1.35f + k * 0.9f, z); }
+                    else if (q == 2 && row % 2 == 0) { Put(t, PlanProp.Mannequin, 0, x - 2f, z); Put(t, PlanProp.Wardrobe, 0, x - 0.4f, z); Put(t, PlanProp.Mannequin, 0, x + 1.1f, z); Put(t, PlanProp.Mannequin, 0, x + 2f, z); }
+                    else if (q == 3) { Put(t, PlanProp.DollRack, 0, x - 1.24f, z); Put(t, PlanProp.DollRack, 0, x + 1.24f, z); }
+                    else { Put(t, PlanProp.Shelf, 0, x - 1.24f, z); Put(t, PlanProp.Shelf, 0, x + 1.24f, z); }
                     break;
                 case Use.Store:
                     if (n % 9 == 4) { Put(t, PlanProp.PalletStack, 0, x - 0.9f, z); Put(t, PlanProp.PalletStack, 0, x + 0.9f, z); }
@@ -429,11 +434,12 @@ namespace Dollcov.Data
                     break;
                 case Use.Chapel: Put(t, PlanProp.Bench, z > 0 ? 0 : 180, x, z); break;
                 case Use.Museum:
-                    if (n % 9 == 5) Put(t, PlanProp.Aquarium, 0, x, z);
-                    else if (n % 9 == 8) Put(t, PlanProp.Mannequin, 0, x, z);
-                    else if (n % 3 == 0) Put(t, PlanProp.Statue, 0, x, z);
-                    else if (n % 3 == 1) Put(t, PlanProp.Capsule, 0, x, z);
-                    else Put(t, PlanProp.Bench, 0, x, z);
+                    // 귀퉁이마다 전시실 하나: 석상, 표본 장치, 물고기, 인형 옷. 넷에 하나는 쉬어 가는 의자
+                    if (n % 4 == 2) Put(t, PlanProp.Bench, 0, x, z);
+                    else if (q == 0) Put(t, PlanProp.Statue, 0, x, z);
+                    else if (q == 1) Put(t, PlanProp.Capsule, z > 0 ? 0 : 180, x, z);
+                    else if (q == 2) Put(t, PlanProp.Aquarium, 0, x, z);
+                    else { Put(t, PlanProp.Mannequin, 0, x - 0.7f, z); Put(t, PlanProp.Mannequin, 0, x + 0.7f, z); }
                     break;
                 case Use.Garage:
                     if (n % 7 == 5) { Put(t, PlanProp.Workbench, 0, x, z + 1.2f); Put(t, PlanProp.CableReel, 0, x, z - 1.4f); }
@@ -457,11 +463,11 @@ namespace Dollcov.Data
                     else Put(t, PlanProp.GardenBed, 0, x, z);
                     break;
                 case Use.Works:
-                    if (n % 9 == 7) { Put(t, PlanProp.Workbench, 0, x, z + 0.7f); Put(t, PlanProp.Boxes, 0, x, z - 0.8f); }
-                    else if (n % 9 == 3) Put(t, PlanProp.ServerRack, 0, x, z);
-                    else if (n % 4 == 0) Put(t, PlanProp.Press, 0, x, z);
-                    else if (n % 4 == 1) Put(t, PlanProp.Tank, 0, x, z);
-                    else Put(t, PlanProp.Machine, 0, x, z);
+                    // 줄마다 하는 일이 다르다: 나르는 띠, 찍고 깎는 기계, 원료 통과 작업대. 띠는 길게 이어져 몸을 가려 준다
+                    if (row % 3 == 0) { Put(t, PlanProp.Conveyor, 0, x, z); if (n % 3 == 0) Put(t, PlanProp.Boxes, 0, x, z + (z > 0 ? 1.5f : -1.5f)); }
+                    else if (row % 3 == 1) { Put(t, PlanProp.Press, 0, x - 1.4f, z); Put(t, PlanProp.Machine, 0, x + 1.4f, z); }
+                    else if (n % 2 == 0) { Put(t, PlanProp.Tank, 0, x - 1.4f, z); Put(t, PlanProp.ServerRack, 0, x + 1.3f, z); }
+                    else { Put(t, PlanProp.Workbench, 0, x - 1.2f, z); Put(t, PlanProp.PalletStack, 0, x + 1.4f, z); }
                     break;
             }
         }

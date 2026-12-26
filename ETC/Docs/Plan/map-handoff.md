@@ -26,7 +26,7 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - `MarkLook.Turf`, `MarkLook.Sand`: 둥근 잔디와 모래.
 
 ## 지켜야 할 것
-- 빌드가 막 시작했을 때가 아니면 `GAME` 을 더 올리지 않는다. 빌드 중에 올려야 하면 커밋 제목 끝에 `[skip ci]` 를 붙인다: 새 빌드가 돌지 않으므로 도는 빌드도 취소되지 않고, 그 내용은 다음 차례의 빌드에 함께 들어간다.
+- 빌드가 막 시작했을 때가 아니면 `GAME` 을 더 올리지 않는다. 빌드 중에 올려야 하면 커밋 제목 끝에 `[skip ci]` 를 붙인다: 새 빌드가 돌지 않으므로 도는 빌드도 취소되지 않고, 그 내용은 다음 차례의 빌드에 함께 들어간다. 뒤이어 올릴 것이 없으면 `gh api -X POST repos/megasunu/escape-from-dollcov/actions/workflows/build.yml/dispatches -f ref=claude/ecstatic-euler-4dpf76` 로 빌드만 돌린다.
 - 촬영은 한 번에 지도 넷까지. 빌드를 기다린 뒤 이어 찍게 뒤에서 한 줄로 건다: `wait_build.sh <커밋> && shots.sh …`.
 - 검사가 보는 것: 겹침, 벽, 걸어서 닿음, 탈출구(출발점마다 열린 것 3 + 조건 1, 90m 넘게), 정예 자리는 모든 출발점에서 52m 이상, 적 자리 수. 검사를 끄거나 느슨하게 해서 통과시키지 않는다.
 - 고정 지도의 충돌체는 판 난수에 따라 달라지면 안 된다. 소품은 `Reseed` 로 물건마다 난수를 새로 시작한다.
