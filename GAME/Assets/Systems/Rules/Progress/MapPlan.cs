@@ -40,6 +40,8 @@ namespace Dollcov.Core.Progress
         Cliff, BrokenWall, GravelHeap, StoneBlocks,
         // 늪지
         StiltHut, Airboat, DeadTree, FishRack,
+        // 동네 시설. 지붕(FuelCanopy·Gazebo)은 막지 않고, 기둥은 CanopyPost 로 따로 놓는다
+        FuelCanopy, FuelPump, CanopyPost, Gazebo, MovieScreen, Bleachers, FireTruck,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -270,6 +272,13 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Obelisk: return (3, 9, 3);
                 case PlanProp.CoalBunker: return (5, 6.6f, 7);
                 case PlanProp.Cliff: return (8.4f, 4.4f, 5.4f);
+                case PlanProp.FuelCanopy: return (11f, 0f, 7f);
+                case PlanProp.Gazebo: return (7.4f, 0f, 7.4f);
+                case PlanProp.CanopyPost: return (0.44f, 3.5f, 0.44f);
+                case PlanProp.FuelPump: return (1.3f, 1.65f, 0.7f);
+                case PlanProp.MovieScreen: return (16f, 9f, 1.4f);
+                case PlanProp.Bleachers: return (8f, 1.5f, 2.8f);
+                case PlanProp.FireTruck: return (2.6f, 2.9f, 7.8f);
                 case PlanProp.StiltHut: return (5.2f, 4f, 4.6f);
                 case PlanProp.Airboat: return (2.3f, 2f, 4.6f);
                 case PlanProp.DeadTree: return (0.8f, 5f, 0.8f);

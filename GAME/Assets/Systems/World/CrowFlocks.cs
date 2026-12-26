@@ -212,25 +212,31 @@ namespace Dollcov.Game
                 foreach (var x in Actor.All) near |= x != null && !x.IsDead && (x.transform.position - p).sqrMagnitude < 100f;
                 foreach (var x in m_Flocks) near |= (x.At - p).sqrMagnitude < 400f;
                 if (near) continue;
-                var f = new Flock { At = p };
-                for (int i = Random.Range(4, 9); i > 0; i--)
-                {
-                    var b = Hatch();
-                    var off = Random.insideUnitCircle * 1.9f;
-                    b.Body.position = p + new Vector3(off.x, 0.05f, off.y);
-                    b.Body.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
-                    b.Body.localScale = Vector3.one * Random.Range(1.05f, 1.3f);
-                    // 접은 날개: 몸 옆에 붙여 뒤로 눕힌다
-                    b.Right.localRotation = Quaternion.Euler(0, 62f, -62f);
-                    b.Left.localRotation = Quaternion.Euler(0, -62f, 62f);
-                    b.Phase = Random.Range(0f, 6.28f);
-                    b.Next = Time.time + Random.Range(0f, 1.5f);
-                    b.Flying = false;
-                    f.Birds.Add(b);
-                }
-                m_Flocks.Add(f);
+                Land(p);
                 return;
             }
+        }
+
+        /// <summary>그 자리에 한 떼를 내려앉힌다 (화면 찍기 도구도 부른다).</summary>
+        public void Land(Vector3 p)
+        {
+            var f = new Flock { At = p };
+            for (int i = Random.Range(4, 9); i > 0; i--)
+            {
+                var b = Hatch();
+                var off = Random.insideUnitCircle * 1.9f;
+                b.Body.position = p + new Vector3(off.x, 0.05f, off.y);
+                b.Body.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                b.Body.localScale = Vector3.one * Random.Range(1.05f, 1.3f);
+                // 접은 날개: 몸 옆에 붙여 뒤로 눕힌다
+                b.Right.localRotation = Quaternion.Euler(0, 62f, -62f);
+                b.Left.localRotation = Quaternion.Euler(0, -62f, 62f);
+                b.Phase = Random.Range(0f, 6.28f);
+                b.Next = Time.time + Random.Range(0f, 1.5f);
+                b.Flying = false;
+                f.Birds.Add(b);
+            }
+            m_Flocks.Add(f);
         }
     }
 }

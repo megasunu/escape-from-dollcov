@@ -4,6 +4,7 @@ using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
 using static Dollcov.Data.SceneKit;
+using static Dollcov.Data.TownKit;
 
 namespace Dollcov.Data
 {
@@ -48,6 +49,7 @@ namespace Dollcov.Data
             Forest(m, rng);
             Laboratory(m, rng);
 
+            GasStation(m, 260, -276, true);
             m.Labels.Add(new PlanLabel("리조트 본관", 0, -200, true));
             m.Labels.Add(new PlanLabel("별장 단지", -200, -140, true));
             m.Labels.Add(new PlanLabel("온천·놀이 시설", 190, -190, true));

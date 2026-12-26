@@ -78,7 +78,8 @@ namespace Dollcov.Game
             // 갈래는 자리로 정한다: 같은 자리는 늘 같은 모습이고 다른 난수를 건드리지 않는다
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
             var surf = MoldSurf(i.Kind);
-            bool tall = h > 1.7f && Surfaces.Available;
+            bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo, tall = (h > 1.7f || cover) && Surfaces.Available;
+            if (cover && !tall) return true;
             if (!tall)
             {
                 var mold = new Mold { Kit = m_Kit, F = f, V = v };
@@ -99,6 +100,13 @@ namespace Dollcov.Game
                     mr.sharedMaterial = Surfaces.Painted(s);
                     mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                }
+                if (cover)
+                {
+                    // 밑으로 지나다니는 지붕: 충돌은 없고, 밑에 들어서면 건물 지붕처럼 숨는다
+                    var turned = f.R * new Vector3(w, 0, d);
+                    g.gameObject.AddComponent<Roof>().Area = new Bounds(f.P + Vector3.up * 1.7f, new Vector3(Mathf.Abs(turned.x), 4f, Mathf.Abs(turned.z)));
+                    return true;
                 }
                 if (Skeletal(i.Kind)) FootBlock(g, new Vector3(w, 0.5f, d));
                 else
@@ -931,6 +939,79 @@ namespace Dollcov.Game
                     m.S(-1.2f, 1.2f, 0.2f, 6f, 6f, 5.2f, stone, Surf.Rock, 0.12f, true, n); m.S(2.3f, 0.7f, -0.2f, 4.2f, 4.4f, 4.6f, stone * 0.93f, Surf.Rock, 0.14f, true, n + 1); m.S(-3f, 0.4f, -0.7f, 2.8f, 2.8f, 3.4f, stone * 1.06f, Surf.Rock, 0.14f, true, n + 2);
                     m.S(0.6f, 0.2f, -2f, 3.2f, 1.7f, 2f, stone * 0.88f, Surf.Rock, 0.16f, true, n + 3); m.S(3.7f, 0.1f, 1.2f, 1.8f, 1.4f, 1.6f, stone, Surf.Rock, 0.16f, true, n + 4); m.S(-1.8f, 0.1f, 2.4f, 2.4f, 1.3f, 1.2f, stone * 0.9f, Surf.Rock, 0.16f, true, n + 5);
                     var moss = Rgb(0.3f, 0.4f, 0.2f); m.S(-1f, 4f, 0.3f, 3.2f, 0.6f, 2.8f, moss, Surf.Leaf, 0.14f, false, n + 6); m.S(2.3f, 2.75f, 0, 2.2f, 0.5f, 2f, moss * 0.9f, Surf.Leaf, 0.14f, false, n + 7);
+                    break;
+                }
+                case PlanProp.FuelCanopy:
+                {
+                    // 주유소 지붕: 흰 판에 색 띠, 밑면에 등
+                    var band = Pick(Rgb(0.72f, 0.24f, 0.2f), Rgb(0.2f, 0.42f, 0.62f), Rgb(0.24f, 0.5f, 0.34f), Rgb(0.8f, 0.55f, 0.18f)); var white = Rgb(0.76f, 0.75f, 0.7f);
+                    m.B(0, 3.68f, 0, 11f, 0.36f, 7f, white); m.B(0, 3.72f, 0, 11.12f, 0.2f, 7.12f, band); m.B(0, 3.88f, 0, 10.5f, 0.06f, 6.5f, white * 0.8f);
+                    for (int k = 0; k < 5; k++) m.B(-4.2f + k * 2.1f, 3.93f, 0, 0.07f, 0.06f, 6.4f, white * 0.62f);
+                    m.B(2.6f, 4.05f, 1.2f, 1.2f, 0.3f, 1f, Rgb(0.5f, 0.51f, 0.5f)); m.S(-2.4f, 3.93f, -1.4f, 1.6f, 0.05f, 1.1f, Rgb(0.46f, 0.34f, 0.24f), Surf.Dirt, 0.2f, true, m.V + 3);
+                    foreach (float x in new[] { -3f, 3f }) m.B(x, 3.48f, 0, 1.4f, 0.05f, 0.4f, Rgb(0.95f, 0.93f, 0.8f), Surf.Plaster, 0, 0, 0, 0f);
+                    break;
+                }
+                case PlanProp.Gazebo:
+                {
+                    // 정자 지붕과 마룻바닥: 여섯모로 솟은 기와, 꼭대기 구슬
+                    var tile = Pick(Rgb(0.34f, 0.46f, 0.42f), Rgb(0.5f, 0.3f, 0.25f)); var frame = Rgb(0.74f, 0.71f, 0.63f);
+                    m.C(0, 0.06f, 0, 0.1f, 3.6f, 3.6f, Rgb(0.5f, 0.4f, 0.29f), Surf.Wood, 0, 0, 6); m.C(0, 0.03f, 0, 0.06f, 3.95f, 3.95f, Rgb(0.54f, 0.53f, 0.49f), Surf.Rock, 0, 0, 6);
+                    m.C(0, 3.55f, 0, 0.18f, 3.7f, 3.7f, frame, Surf.Wood, 0, 0, 6); m.C(0, 4.2f, 0, 1.15f, 3.95f, 0.7f, tile, Surf.RoofTile, 0, 0, 6); m.C(0, 5f, 0, 0.5f, 0.75f, 0.12f, tile * 0.9f, Surf.RoofTile, 0, 0, 6);
+                    m.S(0, 5.35f, 0, 0.3f, 0.34f, 0.3f, Rgb(0.7f, 0.56f, 0.26f), Surf.Metal);
+                    break;
+                }
+                case PlanProp.CanopyPost:
+                {
+                    m.C(0, 1.75f, 0, 3.5f, 0.15f, 0.13f, Rgb(0.72f, 0.7f, 0.64f), Surf.Metal, 0, 0, 10); m.C(0, 0.18f, 0, 0.36f, 0.26f, 0.22f, Rgb(0.55f, 0.54f, 0.5f), Surf.Concrete, 0, 0, 10); m.B(0, 3.42f, 0, 0.5f, 0.12f, 0.5f, Rgb(0.6f, 0.58f, 0.53f));
+                    break;
+                }
+                case PlanProp.FuelPump:
+                {
+                    var body = Pick(Rgb(0.72f, 0.24f, 0.2f), Rgb(0.2f, 0.42f, 0.62f), Rgb(0.24f, 0.5f, 0.34f), Rgb(0.8f, 0.55f, 0.18f));
+                    m.B(0, 0.08f, 0, 1.3f, 0.16f, 0.7f, Rgb(0.6f, 0.59f, 0.54f), Surf.Concrete); m.B(0, 0.8f, 0, 0.8f, 1.3f, 0.46f, Rgb(0.74f, 0.73f, 0.68f)); m.B(0, 0.5f, 0, 0.83f, 0.6f, 0.48f, body); m.B(0, 1.54f, 0, 0.86f, 0.2f, 0.5f, body);
+                    foreach (float z in new[] { -0.24f, 0.24f }) { m.B(0, 1.18f, z, 0.56f, 0.34f, 0.03f, Rgb(0.1f, 0.13f, 0.13f)); m.B(0, 1.24f, z * 1.06f, 0.4f, 0.08f, 0.02f, Rgb(0.5f, 0.62f, 0.45f)); }
+                    foreach (float x in new[] { -0.48f, 0.48f }) { m.B(x, 1f, 0, 0.12f, 0.3f, 0.16f, Rgb(0.13f, 0.13f, 0.14f)); m.C(x * 1.08f, 0.62f, 0.05f, 0.7f, 0.03f, 0.03f, Rgb(0.1f, 0.1f, 0.1f), Surf.Plaster, 8, 0, 6); }
+                    break;
+                }
+                case PlanProp.MovieScreen:
+                {
+                    // 자동차 극장의 막: 앞(-z)이 희고 뒤는 버팀대. 판 몇 장이 떨어져 나갔다
+                    var beam = Rgb(0.34f, 0.35f, 0.36f);
+                    foreach (float x in new[] { -7f, -2.4f, 2.4f, 7f }) { m.B(x, 4.4f, 0.25f, 0.28f, 8.8f, 0.28f, beam); m.B(x, 2f, 0.5f, 0.16f, 4.3f, 0.16f, beam * 0.9f, Surf.Metal, 6); }
+                    foreach (float y in new[] { 2.4f, 5.6f, 8.6f }) m.B(0, y, 0.12f, 15.8f, 0.2f, 0.16f, beam);
+                    for (int ix = 0; ix < 6; ix++)
+                        for (int iy = 0; iy < 3; iy++)
+                        {
+                            int k = (ix * 5 + iy * 7 + m.V * 3) % 19; if (k == 0) continue;
+                            m.B(-6.65f + ix * 2.66f, 3.4f + iy * 2.2f, -0.02f, 2.62f, 2.16f, 0.08f, Rgb(0.8f, 0.8f, 0.76f) * (0.88f + k * 0.007f), Surf.Plaster, 0, 0, k == 7 ? 4f : 0f);
+                        }
+                    m.B(0, 9f, -0.05f, 16f, 0.16f, 0.5f, beam); m.B(0, 1.2f, 0f, 15.8f, 2.2f, 0.2f, Rgb(0.46f, 0.32f, 0.27f), Surf.Brick);
+                    break;
+                }
+                case PlanProp.Bleachers:
+                {
+                    var seat = Pick(Rgb(0.6f, 0.45f, 0.28f), Rgb(0.3f, 0.45f, 0.58f), Rgb(0.58f, 0.32f, 0.26f)); var beam = Rgb(0.42f, 0.43f, 0.43f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float y = 0.36f + k * 0.34f, z = -1.05f + k * 0.68f;
+                        if ((k + m.V) % 5 != 4) m.B(0, y, z, 7.9f, 0.07f, 0.36f, seat * (0.9f + k * 0.04f), Surf.Wood); m.B(0, y - 0.22f, z + 0.32f, 7.9f, 0.05f, 0.28f, seat * 0.72f, Surf.Wood);
+                        foreach (float x in new[] { -3.6f, -1.2f, 1.2f, 3.6f }) m.B(x, y * 0.5f, z, 0.08f, y, 0.08f, beam);
+                    }
+                    foreach (float x in new[] { -3.6f, -1.2f, 1.2f, 3.6f }) m.B(x, 0.75f, 0f, 0.07f, 0.09f, 2.75f, beam, Surf.Metal, -26.5f);
+                    break;
+                }
+                case PlanProp.FireTruck:
+                {
+                    // 불자동차: 운전칸, 짐칸 문, 위에 눕힌 사다리, 푸른 경광등
+                    var red = Rgb(0.66f, 0.15f, 0.12f) * (0.92f + m.V * 0.04f); var chrome = Rgb(0.6f, 0.61f, 0.6f);
+                    m.B(0, 0.62f, 0, 2.2f, 0.3f, 7.6f, Rgb(0.16f, 0.16f, 0.17f)); m.B(0, 1.5f, 2.7f, 2.4f, 1.6f, 2.1f, red); m.B(0, 1.95f, 2.72f, 2.44f, 0.62f, 1.9f, s_Glass, Surf.Metal, 0, 0, 0, 0f); m.B(0, 2.36f, 2.65f, 2.42f, 0.16f, 2.15f, red * 1.06f);
+                    foreach (float x in new[] { -1.16f, 1.16f }) foreach (float z in new[] { 1.8f, 2.75f, 3.65f }) m.B(x, 1.95f, z, 0.12f, 0.66f, 0.12f, red);
+                    m.B(0, 1.45f, -1.2f, 2.42f, 1.5f, 5.3f, red); m.B(0, 1f, 0, 2.5f, 0.14f, 7.7f, Rgb(0.8f, 0.78f, 0.7f));
+                    foreach (float x in new[] { -1.22f, 1.22f }) for (int k = 0; k < 3; k++) { m.B(x, 1.55f, 0.6f - k * 1.6f, 0.04f, 0.95f, 1.4f, chrome); for (int j = 0; j < 4; j++) m.B(x * 1.02f, 1.24f + j * 0.22f, 0.6f - k * 1.6f, 0.02f, 0.03f, 1.36f, chrome * 0.7f); }
+                    foreach (float x in new[] { -0.36f, 0.36f }) m.B(x, 2.5f, -0.6f, 0.09f, 0.12f, 6f, chrome); for (int k = 0; k < 13; k++) m.B(0, 2.5f, 2.2f - k * 0.46f, 0.7f, 0.06f, 0.06f, chrome * 0.85f);
+                    m.B(0, 2.3f, -3.3f, 0.9f, 0.3f, 0.7f, Rgb(0.35f, 0.36f, 0.36f)); m.B(0, 2.52f, 3.1f, 1.7f, 0.16f, 0.3f, Rgb(0.2f, 0.34f, 0.7f), Surf.Metal, 0, 0, 0, 0f);
+                    m.B(0, 0.75f, 3.85f, 2.4f, 0.3f, 0.16f, chrome); foreach (float x in new[] { -0.85f, 0.85f }) m.B(x, 1.12f, 3.77f, 0.36f, 0.24f, 0.05f, Rgb(0.88f, 0.86f, 0.72f));
+                    m.Wheels(1.05f, 0.5f, 0.32f, 2.6f, -1.4f, -2.6f);
                     break;
                 }
                 case PlanProp.StiltHut:

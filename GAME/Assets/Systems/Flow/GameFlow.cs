@@ -171,6 +171,19 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 까마귀 한 떼를 내려앉힌다.</summary>
+        public void TestCrows(string at)
+        {
+            var flocks = FindAnyObjectByType<CrowFlocks>();
+            if (flocks != null && TestGround(at, out var p)) flocks.Land(p);
+        }
+
+        /// <summary>개발용 (화면 찍기 도구): 번개가 번쩍인 순간의 밝기로 멈춰 둔다 (0 이면 되돌린다).</summary>
+        public void TestFlash(string k)
+        {
+            if (float.TryParse(k, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v)) SceneLighting.Flash(Mathf.Clamp01(v));
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 화면 자리가 가리키는 땅에서 수류탄 폭발을 일으킨다.</summary>
         public void TestBlast(string at)
         {

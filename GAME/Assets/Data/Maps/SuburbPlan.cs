@@ -4,6 +4,7 @@ using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
 using static Dollcov.Data.SceneKit;
+using static Dollcov.Data.TownKit;
 
 namespace Dollcov.Data
 {
@@ -83,6 +84,16 @@ namespace Dollcov.Data
                     Put(m, PlanProp.Fountain, 0, x, z); Put(m, PlanProp.Bench, 0, x - 5, z + 6, x + 5, z + 6, x - 5, z - 6, x + 5, z - 6);
                     Put(m, PlanProp.Swing, 0, x + 15, z); Put(m, PlanProp.Slide, 0, x - 15, z);
                 }
+            // ── 동네 시설 ──
+            GasStation(m, -236, 98, true);
+            FireStation(m, -130, 84);
+            DriveIn(m, rng, 128, 88);
+            Stadium(m, 275, 88);
+            Bandstand(m, 0, 326);
+            Rooms(m, "동부 경찰서", PlanLook.Office, 275, -92, 0, "OLVO", "SOKB", rich: 1.5f);
+            Put(m, PlanProp.Sandbags, 0, 262, -106, 288, -106); Put(m, PlanProp.Flagpole, 0, 275, -106);
+            Big(m, "곡물 창고", PlanLook.Metal, Use.Store, 305, -318, 0, 30, 20, 5f, false, 1.1f);
+            Put(m, PlanProp.GardenBed, 0, 226, -330, 232, -330, 238, -330, 226, -325, 232, -325, 238, -325, 226, -320, 232, -320, 238, -320); Put(m, PlanProp.Scarecrow, 0, 235, -315); Put(m, PlanProp.Tractor, 20, 250, -326);
             m.Waters.Add(new PlanRoad(-300, -310, -245, -265)); m.Waters.Add(new PlanRoad(-290, -265, -262, -255)); // 연못
 
             Put(m, PlanProp.Windmill, 0, 130, -268); m.Labels.Add(new PlanLabel("풍차", 130, -268)); Put(m, PlanProp.Carousel, 0, 150, -66); m.Labels.Add(new PlanLabel("회전목마", 150, -66));

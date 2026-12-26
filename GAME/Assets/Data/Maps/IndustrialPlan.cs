@@ -3,6 +3,7 @@ using Dollcov.Core.Progress;
 using static Dollcov.Data.PlanKit;
 using static Dollcov.Data.BuildingKit;
 using static Dollcov.Data.SceneKit;
+using static Dollcov.Data.TownKit;
 
 namespace Dollcov.Data
 {
@@ -47,6 +48,7 @@ namespace Dollcov.Data
             Workers(m, rng);
             North(m, rng);
 
+            GasStation(m, 251, 270);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));

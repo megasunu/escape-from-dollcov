@@ -23,8 +23,8 @@ namespace Dollcov.Data
 
         static void Pad(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false));
         static void Soil(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
-        static void Loot(MapPlan m, ContainerKind k, float x, float z, float chance = 0.5f) => Crate(m, k, x, z, 0, chance * 0.6f);   // 집 안보다 드물게
-        static void Foe(MapPlan m, params float[] xz) { for (int i = 0; i + 1 < xz.Length; i += 2) m.EnemySpots.Add(new PlanPoint(xz[i], xz[i + 1])); }
+        internal static void Loot(MapPlan m, ContainerKind k, float x, float z, float chance = 0.5f) => Crate(m, k, x, z, 0, chance * 0.6f);   // 집 안보다 드물게
+        internal static void Foe(MapPlan m, params float[] xz) { for (int i = 0; i + 1 < xz.Length; i += 2) m.EnemySpots.Add(new PlanPoint(xz[i], xz[i + 1])); }
 
         // ── 동네 ──
 
