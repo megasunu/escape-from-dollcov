@@ -1,0 +1,41 @@
+# 지도 작업 이어받기
+
+지도 다듬기를 여러 작업 자리(세션)가 이어서 할 때 보는 문서다. **일을 넘기기 전에 맨 아래 "지금 상태"를 고쳐 쓴다.**
+
+## 준비
+```
+bash ETC/Tools/mapwork/unity_libs.sh          # 유니티 라이브러리 (한 번만)
+bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1~2분. "실패 0" 이어야 올린다
+```
+- 그림: `/tmp/dollcov-map/mapview/<지도>.png` (1500칸 = 700m, x=(px-750)*0.4667, z=(750-py)*0.4667), 놓인 것 목록은 같은 이름의 `.txt`.
+- 지도 이름: `factory residential woods resort downtown airfield marsh`. 설계도는 `GAME/Assets/Data/Maps/*Plan.cs`.
+- 빈 자리 찾기: `mapwork/spot.py`, `mapwork/rect.py`. 사진 모으기: `mapwork/sheet.py`.
+- `GAME/Assets` 에 새 파일을 더하면 `python3 ETC/Tools/gen_meta.py`.
+
+## 한 차례의 흐름
+1. 지도 그림과 화면을 보고 허전하거나 어색한 곳을 고른다 → 고친다 → `check.sh`.
+2. 커밋하고 올린다. `claude/**` 에 `GAME` 이 바뀌어 올라가면 "게임 빌드"가 돌고(8~16분) 게시까지 저절로 된다. **새로 올리면 돌던 빌드가 취소되므로** 앞 빌드가 끝난 뒤 올린다. 기다리기: `mapwork/wait_build.sh <커밋>` 을 뒤에서 돌리고 그동안 다음 것을 만든다.
+3. 게시되면 `mapwork/shots.sh <폴더> resort:green woods:retreat` 로 찍어 **눈으로 본다**. 자리 이름은 `ETC/Tools/web_screenshot.js` 의 `*_SPOTS` 에 더한다 (한 지도 안에서 이름이 겹치면 안 된다). 기록에 `(미리 지은 길)` 이 나오는지도 본다.
+4. `quality-pass.md` 에 한 줄, 놀이하는 사람에게 보이는 것은 `ETC/Docs/Design/how-to-play.md` 에 적는다.
+
+## 설계도 도우미 (`PlanKit`, `SceneKit`, `TownKit`)
+- 건물 `Rooms, Big`, 바닥 `Parking, Court, Mark/Outline, Trail`, 물건 `Put, Scatter, Fill`, 전리품과 적 `Loot, Foe, ScatterCrates, ScatterEnemies, ScatterSpots`, 길가 `Walkways, StreetFurniture, LampsAlong, Curbside, Jam`, 동네 시설 `GasStation, FireStation, DriveIn, Stadium, Bandstand`.
+- 좁은 콘크리트 안길: `Create()` 앞쪽에서 `m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false))`, 너비 약 3.5m. 비워 둘 곳은 `m.Keep`, 나무 없는 곳은 `m.NoTrees`.
+- 새 물건: `MapPlan.cs` 의 `PlanProp` 과 `PlanItem.SizeOf`, 모양은 `RaidPlan.Molds.cs` 의 `Shape` (바깥에 `wood, iron, paint, steel` 이름이 이미 있다). 높이 0 은 지나다닐 수 있음. 지붕은 `Roof` + `Occluder`.
+- `MarkLook.Turf`, `MarkLook.Sand`: 둥근 잔디와 모래.
+
+## 지켜야 할 것
+- 검사가 보는 것: 겹침, 벽, 걸어서 닿음, 탈출구(출발점마다 열린 것 3 + 조건 1, 90m 넘게), 정예 자리는 모든 출발점에서 52m 이상, 적 자리 수. 검사를 끄거나 느슨하게 해서 통과시키지 않는다.
+- 고정 지도의 충돌체는 판 난수에 따라 달라지면 안 된다. 소품은 `Reseed` 로 물건마다 난수를 새로 시작한다.
+- `MapPlan` 에 난수로 채우는 목록을 더하면 `MapPlan.Store.cs` 의 저장 목록에도 넣는다.
+- 물건 자리를 뿌리는 씨앗이 이어지므로 `Create()` 앞쪽을 고치면 뒤의 자리도 바뀐다. 고친 뒤에는 정예·출발점 거리 검사를 꼭 본다.
+
+## 지금 상태 (2026-12-26)
+- 끝난 것: 일곱 지도 모두, 동네 시설, 화물 마당과 컨테이너, 안길, 도심지 차 행렬, 리조트 골프장, 미리 지은 길이 버려지던 문제(일곱 지도 모두 `(미리 지은 길)` 확인).
+- 아직 화면으로 못 본 것: 돌격 인형이 겹치지 않고 멈추는 것(`EnemyAI.KeepApart`), 물건이 놓인 상점 선반, 습지의 마른 나무와 공기 배 가까이.
+- 다음에 할 것
+  1. 위의 못 본 것을 찍어 확인하고 고치기.
+  2. 안개 숲과 가라앉은 습지의 빈 곳 채우기: 새 장소, 오솔길, 물가 세부.
+  3. 리조트 북쪽 연구소 마당과 남서쪽 숲, 산책로 둘레에 맞는 등과 의자.
+  4. 비행장 활주로와 군 기지 세부, 도심지 뒷골목.
+  5. 지도마다 멀리 보기와 가까이 보기로 어색한 곳 찾기 (떠 있는 물건, 겹친 바닥, 막힌 문).

@@ -1,0 +1,11 @@
+#!/bin/bash
+# 사용: shots.sh <결과 폴더> 지도:자리,자리 …   게시된 브라우저판을 받아 지도마다 나란히 찍는다 (한 번에 지도 넷, 지도마다 자리 둘까지. 3~5분)
+# 지도마다 길 기록도 보인다: "(미리 지은 길)" 이 나와야 한다. 자리 이름은 web_screenshot.js 의 *_SPOTS.
+cd "$(dirname "$0")/../../.."; R=$(realpath -m "$1"); shift; P=${PORT:-8790}; mkdir -p "$R"
+git fetch -q origin gh-pages; H=$(git rev-parse --short FETCH_HEAD); W=${MAP_OUT:-/tmp/dollcov-map}/web_$H
+git log -1 --format='게시판: %s' FETCH_HEAD
+[ -d "$W" ] || { mkdir -p "$W"; git archive FETCH_HEAD | tar -x -C "$W"; }
+python3 -m http.server $P --bind 127.0.0.1 --directory "$W" >/dev/null 2>&1 & SRV=$!; trap 'kill $SRV' EXIT; sleep 1
+export GAME_URL=http://127.0.0.1:$P/index.html WEATHER=${WEATHER:-Clear}; J=()
+for a in "$@"; do f=${a%%:*}; SPOTS=${a#*:} timeout 290 node ETC/Tools/web_screenshot.js "$R/$f" "$f" > "$R/$f.log" 2>&1 & J+=($!); done; wait "${J[@]}"
+for a in "$@"; do f=${a%%:*}; echo "$f: $(grep -o '(길을 새로.*자리 기록[^)]*)\|(미리 지은 길)' "$R/$f.log" | cut -c1-260 | tr '\n' ' ') $(grep -i '게임 오류' "$R/$f.log" | head -3)"; done
