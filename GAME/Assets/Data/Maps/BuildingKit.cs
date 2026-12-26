@@ -74,7 +74,7 @@ namespace Dollcov.Data
                 void C(ContainerKind k, float u, float v, float chance, float more = 1f) => Crate(t, k, U(u), V(v), 0, chance, rich * more);
                 float B = bay, D = depth, mid = depth * 0.5f;
                 // 같은 글자라도 건물과 칸에 따라 배치가 다르다 (늘 같은 자리는 늘 같은 모습)
-                int look = (seed + i * 5 + (south ? 0 : 2)) % ("BOSRCT".IndexOf(kind) >= 0 ? 4 : 3);
+                int look = (seed + i * 5 + (south ? 0 : 2)) % ("BOS".IndexOf(kind) >= 0 ? 5 : "RCT".IndexOf(kind) >= 0 ? 4 : 3);
                 // 두 칸을 튼 넓은 방은 서로의 가구가 길을 막지 않도록 기본 배치만 쓴다
                 if (joined || (i + 1 < row.Length && char.IsLower(row[i + 1]))) look = 0;
                 // 욕실은 온 바닥, 부엌은 조리대 앞에 타일을 깐다
@@ -109,6 +109,11 @@ namespace Dollcov.Data
                             P(PlanProp.Planter, 0, B - 0.65f, D - 0.65f);
                             P(PlanProp.Rug, 90, 2.4f, 3.2f);
                         }
+                        else if (look == 4)
+                        {
+                            // 책 읽던 사람의 침실
+                            P(PlanProp.Bed, 0, 2.2f, D - 1.3f); P(PlanProp.Bookshelf, 0, 4.2f, D - 0.45f); P(PlanProp.Bookshelf, 90, B - 0.45f, mid); P(PlanProp.Sofa, 180, 4.2f, 0.8f); P(PlanProp.Rug, 0, 3.6f, 2.8f);
+                        }
                         else if (look == 3)
                         {
                             // 인형을 모으던 사람의 방
@@ -125,6 +130,12 @@ namespace Dollcov.Data
                             P(PlanProp.Table, 0, 4.2f, 2.3f);
                         }
                         C(i % 3 == 0 ? ContainerKind.Medical : ContainerKind.Junk, 0.75f, D - 0.8f, 0.45f);
+                        break;
+                    case 'O' when look == 4:
+                    case 'S' when look == 4:
+                        // 농성하던 방: 문을 겨눈 모래주머니 뒤에 잠자리와 먹을 것
+                        P(PlanProp.Sandbags, 0, 4.2f, 2.3f); P(PlanProp.BunkBed, 0, 2.2f, D - 1.3f); P(PlanProp.Table, 0, 4.2f, D - 1.4f); P(PlanProp.Boxes, 0, B - 0.95f, D - 0.95f); P(PlanProp.Generator, 90, B - 0.75f, 3.8f);
+                        C(ContainerKind.Weapons, 0.75f, D - 0.8f, 0.6f);
                         break;
                     case 'O':
                         if (look == 0)
