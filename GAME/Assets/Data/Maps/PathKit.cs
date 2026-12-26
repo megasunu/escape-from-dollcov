@@ -46,7 +46,7 @@ namespace Dollcov.Data
 
             // 길에 가까운 곳부터 내면, 먼 곳은 먼저 난 길로 합쳐진다
             var order = new List<(float d, PlanPoint p)>();
-            foreach (var p in from) order.Add((g.ToRoad(p), p));
+            foreach (var p in from) if (g.Near(p, out var at)) order.Add((g.ToRoad(at), at));
             order.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.p.X != b.p.X ? a.p.X.CompareTo(b.p.X) : a.p.Z.CompareTo(b.p.Z));
             foreach (var o in order) g.Join(o.p, null, reach);
             var rng = new Random(seed);
@@ -135,7 +135,7 @@ namespace Dollcov.Data
                 var p = Mid(i);
                 float c;
                 if (m_Net[i]) c = 0.45f;
-                else if (m_Plan.Hits(p.X, p.Z, 0.95f) || m_Plan.Indoors(p.X, p.Z, 0.9f) || m_Plan.Rails.Exists(r => r.Contains(p.X, p.Z, 0f))) c = -1f;
+                else if (m_Plan.HitsWall(p.X, p.Z, 0.95f) || m_Plan.HitsItem(p.X, p.Z, 0.95f) || m_Plan.InWater(p.X, p.Z, 0.72f) || m_Plan.Indoors(p.X, p.Z, 0.9f) || m_Plan.Rails.Exists(r => r.Contains(p.X, p.Z, 0f))) c = -1f;
                 else
                 {
                     // 부드러운 얼룩을 비용에 섞어 곧은 길을 피한다
@@ -227,8 +227,15 @@ namespace Dollcov.Data
                     soft.Add(line[line.Count - 1]);
                     line = soft;
                 }
+                var steps = Walk(line);
                 // 매만지다 물건에 닿았으면 찾은 칸을 그대로 따른다
-                if (line.Exists(p => m_Plan.Hits(p.X, p.Z, 0.5f))) { line.Clear(); foreach (int i in run) line.Add(Mid(i)); }
+                if (steps.Exists(p => m_Plan.Hits(p.X, p.Z, 0.45f))) steps = Walk(run.ConvertAll(Mid));
+                if (steps.Count > 2) m_Plan.Paths.Add(steps);
+            }
+
+            /// <summary>꺾은줄을 고른 간격의 점으로 바꾼다.</summary>
+            static List<PlanPoint> Walk(List<PlanPoint> line)
+            {
                 var steps = new List<PlanPoint> { line[0] };
                 float left = MapPlan.PathStep;
                 for (int i = 1; i < line.Count; i++)
@@ -238,7 +245,7 @@ namespace Dollcov.Data
                     for (; s <= len; s += MapPlan.PathStep) steps.Add(new PlanPoint((float)Math.Round(a.X + (b.X - a.X) * s / len, 2), (float)Math.Round(a.Z + (b.Z - a.Z) * s / len, 2)));
                     left = s - len;
                 }
-                if (steps.Count > 2) m_Plan.Paths.Add(steps);
+                return steps;
             }
         }
 

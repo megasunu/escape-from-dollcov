@@ -60,12 +60,12 @@ namespace Dollcov.Core.Progress
         public PlanMark(MarkLook look, float x0, float z0, float x1, float z1) { Look = look; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; }
     }
 
-    /// <summary>다리 하나. WalkX 면 동서로 건넌다. Stone 이면 돌난간 다리(찻길), 아니면 널빤지 다리.</summary>
+    /// <summary>다리 하나. WalkX 면 동서로 건넌다. Stone 이면 돌난간 다리(찻길), Deck 이면 난간 없는 물 위 널마루, 둘 다 아니면 널빤지 다리.</summary>
     public readonly struct PlanBridge
     {
         public readonly float X0, Z0, X1, Z1;
-        public readonly bool WalkX, Stone;
-        public PlanBridge(float x0, float z0, float x1, float z1, bool walkX, bool stone) { X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; WalkX = walkX; Stone = stone; }
+        public readonly bool WalkX, Stone, Deck;
+        public PlanBridge(float x0, float z0, float x1, float z1, bool walkX, bool stone, bool deck = false) { Deck = deck; X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; WalkX = walkX; Stone = stone; }
     }
 
     /// <summary>벽에 난 문. At 은 벽이 뻗은 축의 세계 좌표.</summary>

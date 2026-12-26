@@ -170,7 +170,8 @@ namespace Dollcov.Data
 
         static void Forest(MapPlan m, Random rng)
         {
-            m.Waters.Add(new PlanRoad(-210, 30, -140, 70)); m.Waters.Add(new PlanRoad(-195, 70, -155, 82)); m.Waters.Add(new PlanRoad(-222, 40, -210, 62));
+            Lake(m, -181, 56, 88, 58, 515, new[] { (-183f, 22f, -180f, 44f), (-187f, 44f, -176f, 52f) });
+            Put(m, PlanProp.Bench, 0, -181.5f, 50.6f); Put(m, PlanProp.Boxes, 0, -186, 45.4f); Put(m, PlanProp.Boat, 100, -192, 47); Loot(m, ContainerKind.Medical, -177, 45.2f, 0.8f); Foe(m, -181.5f, 47.5f);
             // 호수로 흘러들고 나가는 개울
             River(m, true, 5.5f, new[] { (-350f, 72f), (-300f, 74f), (-262f, 68f), (-218f, 57f) }, (-290f, 3f, false));
             River(m, true, 5.5f, new[] { (-158f, 78f), (-120f, 74f), (-60f, 82f), (0f, 76f), (62f, 83f), (130f, 78f), (200f, 86f), (255f, 79f), (302f, 83f), (350f, 80f) },

@@ -60,12 +60,20 @@ namespace Dollcov.Data
             Rooms(m, "별관 연구동", PlanLook.Lab, 270, 50, 0, "CCLPpS", "OVCRKM", rich: 1.4f);
             Big(m, "약초 온실", PlanLook.Glasshouse, Use.Garden, 270, 85, 0, 26, 16, 3.4f);
             // ── 호수 (남동) ──
-            m.Waters.Add(new PlanRoad(70, -165, 170, -110)); m.Waters.Add(new PlanRoad(90, -110, 150, -98)); m.Waters.Add(new PlanRoad(80, -180, 140, -165)); m.Waters.Add(new PlanRoad(170, -150, 184, -120));
+            // 한가운데 섬으로 널길 셋이 이어진다: 물 위에서는 숨을 곳이 없다
+            Lake(m, 124, -139, 134, 88, 612,
+                new[] { (117.5f, -129f, 120.5f, -90f), (52f, -139.5f, 110f, -136.5f), (134f, -151.5f, 196f, -148.5f), (113f, -106f, 125f, -98f), (74f, -143f, 83f, -133f) },
+                new[] { (122f, -140f, 19f, 15f) });
+            WoodsPlan.Cabin(m, "섬 오두막", 119.5f, -145, false, ContainerKind.Weapons);
+            Put(m, PlanProp.Campfire, 0, 113, -139); Put(m, PlanProp.Bench, 90, 109.6f, -141.5f); Put(m, PlanProp.LogPile, 20, 124, -132); Put(m, PlanProp.StoneLantern, 0, 116.4f, -130, 121.6f, -130);
+            Put(m, PlanProp.FishRack, 0, 123, -100); Put(m, PlanProp.Boxes, 0, 114.4f, -104.6f, 75.4f, -134.6f); Put(m, PlanProp.StiltHut, 90, 88, -143.4f); Put(m, PlanProp.StiltHut, 0, 160, -145); Put(m, PlanProp.Boat, 80, 128.4f, -108, 145, -154.4f);
+            Loot(m, ContainerKind.Medical, 81.6f, -141.6f, 0.8f); Loot(m, ContainerKind.Weapons, 111, -145, 0.9f); Loot(m, ContainerKind.Junk, 114.4f, -99.6f, 0.8f);
+            Foe(m, 119, -103, 78, -138, 116, -136, 165, -150); m.Labels.Add(new PlanLabel("호수 섬", 122, -140));
             // 호수를 지나 지도를 가로지르는 강: 남북을 오가려면 다리를 건너야 한다
             River(m, true, 7.5f, new[] { (-350f, -191f), (-240f, -190.5f), (-202f, -190f), (-180f, -187f), (-145f, -179f), (-105f, -185f), (-62f, -179f), (-25f, -185f), (6.5f, -183f), (45f, -178f), (95f, -178f) },
                 (-290f, 3f, false), (-202.5f, 8.5f, true), (-150f, 3f, false), (-84f, 3f, false), (-30f, 3f, false), (6.5f, 8.5f, true), (50f, 3f, false));
             River(m, true, 8f, new[] { (180f, -136f), (202f, -138f), (240f, -146f), (285f, -136f), (350f, -142f) }, (202.5f, 8.5f, true), (250f, 3f, false), (308f, 3f, false));
-            Put(m, PlanProp.Boat, 20, 90, -120, 160, -140);
+            Put(m, PlanProp.Boat, 20, 90, -120, 172, -125);
             Rooms(m, "낚시꾼 산장", PlanLook.Cabin, 120, -70, 2, "BLRr", "BKSB");
             // ── 야영장 (남서) ──
             for (int i = 0; i < 8; i++) Put(m, PlanProp.Tent, i * 40, -130 + i % 4 * 14, i < 4 ? -120 : -160);

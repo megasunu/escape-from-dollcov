@@ -41,12 +41,16 @@ namespace Dollcov.Data
                 (-290f, 3f, false), (-227.5f, 8.5f, true), (-67.5f, 8.5f, true), (15f, 3f, false), (102.5f, 8.5f, true), (252.5f, 8.5f, true), (305f, 3f, false));
             River(m, true, 11f, new[] { (-350f, 172f), (-280f, 166f), (-227.5f, 170f), (-150f, 174f), (-67.5f, 168f), (20f, 175f), (102.5f, 170f), (175f, 166f), (252.5f, 170f), (305f, 176f), (350f, 170f) },
                 (-280f, 3f, false), (-227.5f, 8.5f, true), (-67.5f, 8.5f, true), (20f, 3f, false), (102.5f, 8.5f, true), (252.5f, 8.5f, true), (300f, 3f, false));
-            River(m, false, 9f, new[] { (-350f, -154f), (-290f, -146f), (-237.5f, -150f), (-160f, -152f), (-77.5f, -148f), (5f, -155f), (92.5f, -150f), (170f, -147f), (252.5f, -150f), (300f, -156f), (350f, -150f) },
-                (-290f, 3f, false), (-237.5f, 8.5f, true), (-77.5f, 8.5f, true), (5f, 3f, false), (92.5f, 8.5f, true), (252.5f, 8.5f, true), (300f, 3f, false));
+            // 서쪽 물길은 가운데에서 넓은 못이 되고, 그 위에 수상 마을이 떠 있다
+            River(m, false, 9f, new[] { (-350f, -154f), (-290f, -146f), (-237.5f, -150f), (-160f, -152f), (-77.5f, -148f), (-44f, -150f) },
+                (-290f, 3f, false), (-237.5f, 8.5f, true), (-77.5f, 8.5f, true));
+            River(m, false, 9f, new[] { (61f, -151f), (92.5f, -150f), (170f, -147f), (252.5f, -150f), (300f, -156f), (350f, -150f) },
+                (92.5f, 8.5f, true), (252.5f, 8.5f, true), (300f, 3f, false));
             River(m, false, 9f, new[] { (-350f, 178f), (-295f, 172f), (-237.5f, 175f), (-160f, 177f), (-77.5f, 175f), (0f, 181f), (92.5f, 176f), (170f, 173f), (252.5f, 175f), (300f, 180f), (350f, 175f) },
                 (-295f, 3f, false), (-237.5f, 8.5f, true), (-77.5f, 8.5f, true), (0f, 3f, false), (92.5f, 8.5f, true), (252.5f, 8.5f, true), (300f, 3f, false));
 
             Village(m);
+            FloatingVillage(m);
             Manor(m);
             Sanatorium(m);
             Logging(m);
@@ -56,12 +60,12 @@ namespace Dollcov.Data
             // ── 늪 웅덩이 ──
             foreach (var (x, z, w, d) in new[]
             {
-                (-190f, 30f, 34f, 26f), (-110f, -30f, 38f, 30f), (-110f, 60f, 32f, 24f), (140f, 30f, 34f, 40f), (215f, 50f, 34f, 30f), (215f, -35f, 36f, 28f), (-190f, -120f, 34f, 24f),
+                (140f, 30f, 34f, 40f), (215f, 50f, 34f, 30f), (215f, -35f, 36f, 28f), (-190f, -120f, 34f, 24f),
                 (-105f, -120f, 36f, 26f), (140f, -118f, 40f, 24f), (215f, -118f, 32f, 24f), (30f, -118f, 46f, 20f), (-190f, 215f, 34f, 28f), (-110f, 212f, 38f, 26f), (140f, 212f, 36f, 26f), (212f, 212f, 34f, 24f),
                 (30f, 130f, 50f, 20f), (-110f, 130f, 34f, 22f), (140f, 130f, 32f, 24f), (-190f, -290f, 30f, 40f), (-110f, -295f, 34f, 36f), (140f, -295f, 36f, 40f), (-190f, 300f, 32f, 36f), (215f, 300f, 34f, 36f), (-290f, -120f, 40f, 22f), (300f, 130f, 42f, 22f),
             }) Pond(m, rng, x, z, w, d);
 
-            foreach (var (t, x, z) in new[] { ("물에 잠긴 마을", 15f, 5f), ("농장 저택", 15f, 300f), ("요양원", 15f, -290f), ("벌목장", -290f, 40f), ("새우 가공 공장", 300f, 0f), ("수질 연구소", -290f, 300f), ("양수장", 300f, -300f) })
+            foreach (var (t, x, z) in new[] { ("물에 잠긴 마을", 15f, 5f), ("수상 마을", -150f, 24f), ("농장 저택", 15f, 300f), ("요양원", 15f, -290f), ("벌목장", -290f, 40f), ("새우 가공 공장", 300f, 0f), ("수질 연구소", -290f, 300f), ("양수장", 300f, -300f) })
                 m.Labels.Add(new PlanLabel(t, x, z, true));
 
             foreach (float x in new[] { -72.5f, 107.5f }) LampsAlong(m, false, x, -70, 80, 30);
@@ -122,6 +126,30 @@ namespace Dollcov.Data
                 WoodsPlan.Cabin(m, "물가 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
         }
 
+        /// <summary>서쪽 못 위의 수상 마을: 널마루 고리에 집 다섯 채와 물 위 장터가 붙어 있다. 바깥과는 동서 널길 두 줄로만 이어진다.</summary>
+        static void FloatingVillage(MapPlan m)
+        {
+            Lake(m, -150, 8, 136, 118, 818, new[]
+            {
+                (-224f, 6f, -76f, 9f), (-198f, -20f, -102f, -17f), (-198f, 33f, -102f, 36f),       // 동서 널길 셋
+                (-198f, -17f, -195f, 33f), (-105f, -17f, -102f, 33f), (-151.5f, -17f, -148.5f, 33f), // 남북 널길 셋
+                (-161f, 1f, -139f, 14f),                                                              // 장터 마루
+                (-166f, 36f, -134f, 57f), (-191f, 36f, -176f, 49.5f), (-124f, 36f, -109f, 49.5f), (-186f, -33.5f, -171f, -20f), (-129f, -33.5f, -114f, -20f), // 집이 앉은 마루
+            });
+            Rooms(m, "물 위 회관", PlanLook.Cabin, -150, 47, 0, "RLKr", "BVSB", rich: 1.3f);
+            foreach (var (x, z, f) in new[] { (-189f, 38.5f, false), (-122f, 38.5f, true), (-184f, -31f, true), (-127f, -31f, false) })
+                WoodsPlan.Cabin(m, "수상 가옥", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
+            foreach (var (x, z, a) in new[] { (-157f, 12.2f, 180), (-143f, 12.2f, 180), (-157f, 2.8f, 0), (-143f, 2.8f, 0) }) Put(m, PlanProp.Stall, a, x, z);
+            Put(m, PlanProp.Boxes, 0, -160, 5, -140, 10.4f); Put(m, PlanProp.Bench, 90, -196.5f, 20, -103.5f, -8);
+            // 물에 띄운 배와 기둥 집: 널길에서 몸을 가려 준다
+            Put(m, PlanProp.StiltHut, 90, -190.6f, 22); Put(m, PlanProp.StiltHut, 270, -109.6f, 20); Put(m, PlanProp.StiltHut, 0, -165, -10.6f); Put(m, PlanProp.StiltHut, 180, -133, -10.4f);
+            Put(m, PlanProp.Airboat, 95, -176, 12, -128, 3); Put(m, PlanProp.Boat, 90, -170, 29.6f, -136, 29.8f); Put(m, PlanProp.Boat, 5, -154.6f, -8);
+            Put(m, PlanProp.FishRack, 90, -193.6f, 40); Put(m, PlanProp.DeadTree, 0, -181, -5, -118, -2, -205, 20, -96, 24, -164, 24, -138, 22);
+            foreach (var (x, z) in new[] { (-160.2f, 1.9f), (-139.8f, 13.1f), (-165.2f, 36.9f), (-134.8f, 36.9f) }) m.Lamps.Add(new PlanPoint(x, z));
+            Loot(m, ContainerKind.Weapons, -150, 12.6f, 0.9f); Loot(m, ContainerKind.Junk, -190, -18.5f, 0.8f); Loot(m, ContainerKind.Medical, -104, 27, 0.8f);
+            Foe(m, -150, 5, -196.5f, 10, -103.5f, 12, -170, -18.5f, -128, 34.5f, -215, 7.5f, -86, 7.5f);
+        }
+
         /// <summary>북쪽: 기둥 늘어선 농장 저택과 곳간.</summary>
         static void Manor(MapPlan m)
         {
@@ -177,7 +205,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.WatchTower, 0, 272, 285, 330, 285); Put(m, PlanProp.Sandbags, 0, 285, 283, 300, 283, 315, 283);
             foreach (var (x, z, f) in new[]
             {
-                (-300f, -290f, true), (-275f, -265f, false), (-275f, -310f, true), (-300f, -205f, false), (-190f, -200f, true), (-190f, -40f, false), (140f, -30f, true), (-105f, 20f, true), (215f, 5f, false),
+                (-300f, -290f, true), (-275f, -265f, false), (-275f, -310f, true), (-300f, -205f, false), (-190f, -200f, true), (140f, -30f, true), (215f, 5f, false),
                 (-290f, 130f, true), (-190f, 125f, false), (215f, 125f, true), (300f, 212f, false), (-290f, 212f, true), (-110f, 295f, false), (140f, 295f, true), (300f, -120f, true), (300f, -205f, false), (215f, -200f, true), (-110f, -200f, false), (140f, -205f, true), (215f, -290f, false),
             }) WoodsPlan.Cabin(m, "늪지 오두막", x, z, f, f ? ContainerKind.Weapons : ContainerKind.Medical);
         }

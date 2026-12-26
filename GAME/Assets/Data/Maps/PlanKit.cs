@@ -250,6 +250,57 @@ namespace Dollcov.Data
             }
         }
 
+        /// <summary>
+        /// 가장자리가 둥글고 들쭉날쭉한 호수. decks 는 물 위에 띄운 널마루(건물도 올릴 수 있다), isles 는 둥근 섬 (가운데 x, z 와 반지름 둘).
+        /// 물가에서 시작하는 널마루는 호수 밖으로 몇 m 나가게 적는다.
+        /// </summary>
+        internal static void Lake(MapPlan m, float cx, float cz, float w, float d, int seed, (float x0, float z0, float x1, float z1)[] decks = null, (float x, float z, float rx, float rz)[] isles = null)
+        {
+            decks = decks ?? new (float, float, float, float)[0];
+            isles = isles ?? new (float, float, float, float)[0];
+            var rng = new Random(seed);
+            var wave = new float[8];
+            for (int i = 0; i < wave.Length; i++) wave[i] = rng.Next(628) * 0.01f;
+            float top = cz + d * 0.5f, low = cz - d * 0.5f;
+            var cuts = new List<float>();
+            int rows = Math.Max(6, (int)(d / 2.2f));
+            for (int i = 0; i <= rows; i++) cuts.Add(low + d * i / rows);
+            foreach (var k in decks) { if (k.z0 > low && k.z0 < top) cuts.Add(k.z0); if (k.z1 > low && k.z1 < top) cuts.Add(k.z1); }
+            cuts.Sort();
+            float Edge(float t, int o) => (float)(Math.Pow(1.0 - Math.Pow(Math.Abs(t), 2.4), 1.0 / 2.4) * (0.94 + 0.05 * Math.Sin(t * 5.3 + wave[o]) + 0.035 * Math.Sin(t * 12.1 + wave[o + 1])));
+            for (int i = 1; i < cuts.Count; i++)
+            {
+                float a = cuts[i - 1], b = cuts[i], z = (a + b) * 0.5f, t = (z - cz) / (d * 0.5f);
+                if (b - a < 0.02f) continue;
+                var spans = new List<(float from, float to)> { (cx - w * 0.5f * Edge(t, 0), cx + w * 0.5f * Edge(t, 2)) };
+                void Cut(float from, float to)
+                {
+                    var next = new List<(float, float)>();
+                    foreach (var s in spans)
+                    {
+                        if (to <= s.from || from >= s.to) { next.Add(s); continue; }
+                        if (from > s.from) next.Add((s.from, from));
+                        if (to < s.to) next.Add((to, s.to));
+                    }
+                    spans = next;
+                }
+                foreach (var k in decks) if (k.z0 < b - 0.01f && k.z1 > a + 0.01f) Cut(k.x0, k.x1);
+                for (int k = 0; k < isles.Length; k++)
+                {
+                    float u = (z - isles[k].z) / isles[k].rz;
+                    if (Math.Abs(u) >= 1f) continue;
+                    float half = isles[k].rx * (float)Math.Sqrt(1f - u * u);
+                    Cut(isles[k].x - half * (0.95f + 0.07f * (float)Math.Sin(u * 6f + wave[4])), isles[k].x + half * (0.95f + 0.07f * (float)Math.Sin(u * 5f + wave[5])));
+                }
+                foreach (var s in spans) if (s.to - s.from > 0.3f) m.Waters.Add(new PlanRoad(s.from, a, s.to, b));
+            }
+            foreach (var k in decks)
+            {
+                m.Bridges.Add(new PlanBridge(k.x0, k.z0, k.x1, k.z1, k.x1 - k.x0 > k.z1 - k.z0, false, true));
+                m.Keep.Add(new PlanRoad(k.x0 - 0.5f, k.z0 - 0.5f, k.x1 + 0.5f, k.z1 + 0.5f));
+            }
+        }
+
         internal static void Trail(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
     }
 }

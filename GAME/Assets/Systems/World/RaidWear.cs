@@ -72,6 +72,7 @@ namespace Dollcov.Game
         /// <summary>그 자리가 풀밭인지: 길·포장·물·건물 위에는 덧칠하지 않는다.</summary>
         bool OpenGrass(MapPlan plan, Vector3 p, float pad) =>
             !OnPaving(p) && !plan.Indoors(p.x, p.z, pad) && !plan.InWater(p.x, p.z, pad)
+            && !plan.Bridges.Exists(q => p.x > q.X0 && p.x < q.X1 && p.z > q.Z0 && p.z < q.Z1)
             && !plan.Roads.Exists(q => q.Contains(p.x, p.z, pad)) && !plan.Rails.Exists(q => q.Contains(p.x, p.z, pad));
 
         /// <summary>밟혀 드러난 흙: 큰 얼룩 하나와 가장자리로 번진 작은 얼룩 몇 개.</summary>

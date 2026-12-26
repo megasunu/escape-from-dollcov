@@ -119,6 +119,7 @@ namespace Dollcov.Game
                 return;
             }
             var wood = new Color(0.45f, 0.34f, 0.24f);
+            if (b.Deck) { DrawDeck(b, wood * 0.94f); return; }
             int n = Mathf.CeilToInt(len / 0.42f);
             for (int i = 0; i < n; i++)
             {
@@ -132,6 +133,41 @@ namespace Dollcov.Game
                 for (int i = 0; i <= posts; i++) m_Kit.Box(P(-len * 0.5f + len * i / posts, u, 0.5f), new Vector3(0.13f, 1f, 0.13f), Quaternion.Euler(0, Rd(-6f, 6f), 0), wood * 0.85f, Surf.Wood);
                 m_Kit.Box(P(0, u, 0.96f), Dims(b.WalkX, len + 0.2f, 0.09f, 0.1f), Quaternion.identity, wood * 0.95f, Surf.Wood);
                 m_Kit.Box(P(0, u, 0.55f), Dims(b.WalkX, len, 0.06f, 0.07f), Quaternion.identity, wood * 0.9f, Surf.Wood);
+            }
+        }
+
+        /// <summary>물 위에 띄운 널마루: 널빤지, 가장자리 받침, 물에서 솟은 말뚝. 다른 널마루나 땅과 맞닿은 쪽에는 말뚝을 세우지 않는다.</summary>
+        void DrawDeck(PlanBridge b, Color wood)
+        {
+            float len = b.WalkX ? b.X1 - b.X0 : b.Z1 - b.Z0, wide = b.WalkX ? b.Z1 - b.Z0 : b.X1 - b.X0;
+            var c = new Vector3((b.X0 + b.X1) * 0.5f, 0, (b.Z0 + b.Z1) * 0.5f);
+            // 넓은 마루는 널을 몇 줄로 나눠 깐다. 겹치는 자리가 깜빡이지 않게 방향마다 높이를 조금 달리한다
+            int n = Mathf.CeilToInt(len / 0.42f), lanes = Mathf.Max(1, Mathf.RoundToInt(wide / 4f));
+            float lift = b.WalkX ? 0.068f : 0.076f, lane = wide / lanes;
+            for (int k = 0; k < lanes; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    var p = c + On(b.WalkX, -len * 0.5f + (i + 0.5f) * len / n, -wide * 0.5f + (k + 0.5f) * lane + Rd(-0.03f, 0.03f), lift);
+                    if (Map.Plan.Indoors(p.x, p.z, -0.3f)) continue;
+                    m_Kit.At(p);
+                    m_Kit.Box(p, Dims(b.WalkX, len / n - 0.035f, lane - 0.02f, 0.05f), Quaternion.Euler(0, Rd(-0.9f, 0.9f), 0), wood * Rd(0.8f, 1.14f), Surf.Wood);
+                }
+            for (int e = 0; e < 4; e++)
+            {
+                bool alongX = e < 2;
+                float side = e % 2 == 0 ? -1f : 1f, line = e == 0 ? b.Z0 : e == 1 ? b.Z1 : e == 2 ? b.X0 : b.X1;
+                float from = alongX ? b.X0 : b.Z0, to = alongX ? b.X1 : b.Z1;
+                int m = Mathf.Max(1, Mathf.RoundToInt((to - from) / 2.4f));
+                for (int i = 0; i < m; i++)
+                {
+                    float s = Mathf.Lerp(from, to, (i + 0.5f) / m);
+                    var o = On(alongX, s, line + side * 0.4f, 0);
+                    if (!Map.Plan.InWater(o.x, o.z, 0f)) continue;
+                    m_Kit.At(o);
+                    m_Kit.Box(On(alongX, s, line, 0.05f), Dims(alongX, (to - from) / m, 0.14f, 0.15f), Quaternion.identity, wood * 0.66f, Surf.Wood);
+                    if (i % 2 == 0)
+                        m_Kit.Cyl(On(alongX, s + Rd(-0.4f, 0.4f), line + side * 0.12f, 0.24f), Quaternion.Euler(Rd(-4f, 4f), 0, Rd(-4f, 4f)), Rd(0.5f, 0.85f), 0.1f, 0.09f, 7, wood * Rd(0.6f, 0.75f), Surf.Wood, 0.8f);
+                }
             }
         }
 
@@ -478,6 +514,7 @@ namespace Dollcov.Game
                 {
                     var outside = On(alongX, s, line + side * 0.6f, 0);
                     if (plan.InWater(outside.x, outside.z, 0f)) continue;     // 물끼리 맞닿은 변
+                    if (plan.Bridges.Exists(q => q.Deck && outside.x > q.X0 && outside.x < q.X1 && outside.z > q.Z0 && outside.z < q.Z1)) continue; // 널마루 밑
                     if (plan.Roads.Exists(q => !q.Dirt && q.Contains(outside.x, outside.z, 0f))) continue; // 다리·포장
                     float yaw = alongX ? 0f : 90f;
                     var p = On(alongX, s, line + side * Rd(-0.35f, 0.5f), 0.051f + Rd(0f, 0.003f));
