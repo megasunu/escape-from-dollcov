@@ -103,7 +103,7 @@ namespace Dollcov.Data
             Monastery(m);
             Retreat(m);
             Lodge(m);
-            TownKit.ForestHalt(m, 272, -41); TownKit.MineHead(m, -289, -50); TownKit.FallenGiant(m, -127, -312);
+            TownKit.ForestHalt(m, 272, -41); TownKit.MineHead(m, -289, -50); TownKit.FallenGiant(m, -127, -312); TownKit.Circus(m, -64, 133);
             Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -168);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
@@ -137,7 +137,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "버려진 갱도", "쓰러진 거인 인형");
+            Landmarks(m, "떠돌이 곡마단", "버려진 갱도", "쓰러진 거인 인형");
             return m;
         }
 

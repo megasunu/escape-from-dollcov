@@ -51,6 +51,8 @@ namespace Dollcov.Core.Progress
         GiantDoll,
         /// <summary>땅속으로 내려가는 지하철 입구 (철문이 내려져 있다). 앞은 -z 쪽이다.</summary>
         SubwayStairs,
+        /// <summary>곡마단의 줄무늬 천막 지붕. 막지 않으며 밑에 들어서면 숨는다. 기둥은 CanopyPost 로 따로 놓는다.</summary>
+        BigTop,
     }
 
     /// <summary>바닥에 칠하거나 깐 것: 흰 줄, 노란 줄, 붉은 깔개, 타일, 짙은 깔개, 풀색 바닥.</summary>
@@ -302,6 +304,7 @@ namespace Dollcov.Core.Progress
                 case PlanProp.FireTruck: return (2.6f, 2.9f, 7.8f);
                 case PlanProp.TrailSign: return (0.4f, 2.2f, 0.4f);
                 case PlanProp.MineMouth: return (9f, 4.6f, 6f);
+                case PlanProp.BigTop: return (18f, 0f, 18f);
                 case PlanProp.SubwayStairs: return (3.4f, 1.15f, 6.4f);
                 case PlanProp.MineCart: return (1.4f, 1.25f, 2.1f);
                 case PlanProp.Beehive: return (0.75f, 1.2f, 0.75f);

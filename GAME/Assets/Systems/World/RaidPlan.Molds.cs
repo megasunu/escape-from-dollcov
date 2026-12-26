@@ -78,7 +78,7 @@ namespace Dollcov.Game
             // 갈래는 자리로 정한다: 같은 자리는 늘 같은 모습이고 다른 난수를 건드리지 않는다
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
             var surf = MoldSurf(i.Kind);
-            bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo, tall = (h > 1.7f || cover) && Surfaces.Available;
+            bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
             if (!tall)
             {
@@ -1099,6 +1099,21 @@ namespace Dollcov.Game
                     m.B(0, 0.75f, -3.1f, 2.8f, 0.1f, 0.08f, Rgb(0.78f, 0.6f, 0.2f)); m.B(0, 0.45f, -3.1f, 2.8f, 0.1f, 0.08f, Rgb(0.78f, 0.6f, 0.2f));
                     foreach (float s in new[] { -1f, 1f }) { m.C(s * 1.55f, 1.4f, -3.05f, 2.2f, 0.07f, 0.06f, green); m.S(s * 1.55f, 2.65f, -3.05f, 0.42f, 0.42f, 0.42f, m.V % 2 == 0 ? Rgb(0.42f, 0.7f, 0.5f) : Rgb(0.75f, 0.74f, 0.66f)); }
                     m.B(0, 2.1f, -3.05f, 3f, 0.42f, 0.08f, green * 0.8f); m.B(0, 2.1f, -3.1f, 2.4f, 0.12f, 0.02f, Rgb(0.88f, 0.87f, 0.8f), Surf.Plaster);
+                    break;
+                }
+                case PlanProp.BigTop:
+                {
+                    // 열여섯모 고깔에 붉은 줄 여덟, 처마에 물결 자락, 꼭대기에 깃발. 천은 빛이 바래고 군데군데 찢어졌다
+                    var red = Pick(Rgb(0.66f, 0.24f, 0.21f), Rgb(0.26f, 0.38f, 0.56f)); var cream = Rgb(0.84f, 0.79f, 0.67f);
+                    m.C(0, 3.05f, 0, 0.42f, 9.1f, 9.1f, red, Surf.Plaster, 0, 0, 16); m.C(0, 5.05f, 0, 3.6f, 9.2f, 0.45f, cream, Surf.Plaster, 0, 0, 16);
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = 11.25f + k * 45f; var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
+                        foreach (var (at, wide, len) in new[] { (7.3f, 3f, 3.1f), (4.6f, 2f, 3f), (2.1f, 1f, 2.9f) }) { var q = dir * at; m.B(q.x, 6.95f - at * 0.411f, q.z, wide, 0.06f, len, red, Surf.Plaster, 22.4f, a); }
+                    }
+                    for (int k = 0; k < 16; k++) { var q = Quaternion.Euler(0, k * 22.5f, 0) * Vector3.forward * 9.12f; m.S(q.x, 2.84f, q.z, 0.7f, 0.5f, 0.7f, k % 2 == 0 ? cream : red * 0.9f, Surf.Plaster, 0, false, k); }
+                    foreach (var (x, z, w) in new[] { (3.4f, 3.9f, 1.1f), (-4.9f, 1.6f, 0.8f), (0.8f, -6.2f, 1.3f) }) { float r = Mathf.Sqrt(x * x + z * z), a = Mathf.Atan2(x, z) * Mathf.Rad2Deg; m.B(x, 7.02f - r * 0.411f, z, w, 0.05f, 0.34f, Rgb(0.1f, 0.09f, 0.1f), Surf.Plaster, 22.4f, a, 0); }
+                    m.C(0, 7.6f, 0, 1.8f, 0.06f, 0.05f, wood, Surf.Wood, 0, 0, 6); m.B(0.55f, 8.2f, 0, 1f, 0.5f, 0.04f, red, Surf.Plaster); m.S(0, 8.55f, 0, 0.2f, 0.2f, 0.2f, Rgb(0.76f, 0.6f, 0.26f));
                     break;
                 }
                 case PlanProp.MineCart:
