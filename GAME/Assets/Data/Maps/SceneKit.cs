@@ -362,16 +362,91 @@ namespace Dollcov.Data
             Put(m, K.DollPile, 20, -4.4f, 2.6f); Put(m, K.DollPile, 90, 4.6f, -1.4f); Put(m, K.Dumpster, 0, 0.6f, 4.2f); Put(m, K.Boxes, 0, 3.4f, 3.6f, -1.4f, -3.8f); Put(m, K.PalletStack, 0, -5.4f, -2.8f); Put(m, K.Mannequin, 40, 0.4f, 0.8f, 6.4f, 2.4f);
             Loot(m, ContainerKind.Junk, 1.4f, -4, 0.7f); Loot(m, ContainerKind.Medical, -6.8f, -0.4f, 0.5f); Foe(m, -1.4f, -0.8f);
         });
-        internal static readonly Scene[] MarshPool = { FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost, OldWell, Trench, Mushrooms };
-        internal static readonly Scene[] ColdPool = { SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
-        internal static readonly Scene[] ColdWildPool = { ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves, RockDen, OldWell, Trench };
-        internal static readonly Scene[] TownPool = { Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
-        internal static readonly Scene[] IndustryPool = { Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry, DollScraps };
-        internal static readonly Scene[] QuayPool = { PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps };
-        internal static readonly Scene[] WildPool = { HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps };
-        internal static readonly Scene[] GardenPool = { Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary };
-        internal static readonly Scene[] CityGapPool = { NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
-        internal static readonly Scene[] CityPool = { BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps };
+        // ── 누가 하다 만 일 ──
+
+        internal static readonly Scene MovingDay = new Scene("이삿짐", 18, 13, m =>
+        {
+            Put(m, K.Truck, 84, -4, 3.6f); Put(m, K.Sofa, 20, 2.4f, 3.8f); Put(m, K.Wardrobe, 0, 5.4f, 5); Put(m, K.Television, 340, 2, 0.8f); Put(m, K.Piano, 200, 5.8f, 1.6f); Put(m, K.Bed, 70, -2, -1.6f); Put(m, K.Boxes, 10, -6.4f, 0.4f, 0.8f, -2.6f, 7.4f, -1); Put(m, K.Washer, 0, 3.4f, -2.2f);
+            Put(m, K.GrandClock, 0, 7.6f, 4.8f); Put(m, K.Crib, 30, -5.6f, -3); Put(m, K.Table, 0, 4.8f, -4.4f); Put(m, K.Planter, 0, 0.4f, -5);
+            Loot(m, ContainerKind.Junk, -0.2f, 1.2f, 0.7f); Loot(m, ContainerKind.Medical, 7.4f, -3.6f, 0.5f); Foe(m, -3.6f, 0.4f, 2.4f, -4);
+        });
+        internal static readonly Scene YardCinema = new Scene("마당 영화관", 16, 14, m =>
+        {
+            Put(m, K.BrokenWall, 0, 0, 5.8f); Put(m, K.Television, 0, 0, 4.6f); Put(m, K.Generator, 0, 5.4f, 4.6f); Put(m, K.CableReel, 0, 3, 4.8f);
+            Put(m, K.Sofa, 180, -2.6f, 0.4f, 2.6f, 0.4f); Put(m, K.Bench, 180, -4.4f, -2.2f, 0, -2.4f, 4.4f, -2.2f); Put(m, K.Mannequin, 0, -5.8f, 1.4f, 5.6f, 0.6f, 1.6f, -3.6f); Put(m, K.StoneLantern, 0, -6.8f, 4, 6.8f, -4.6f); Put(m, K.Stall, 180, -4.4f, -5.2f);
+            Loot(m, ContainerKind.Junk, -4.6f, 4.4f, 0.6f); Foe(m, 0, 2.4f, 4, -4.2f);
+        });
+        internal static readonly Scene ArcadeCorner = new Scene("길가 오락기", 13, 9, m =>
+        {
+            Mark(m, MarkLook.Dark, -5.4f, -3.2f, 5.4f, 3.4f); Put(m, K.Arcade, 0, -4, 2.8f, -2.8f, 2.8f, -1.6f, 2.8f, -0.4f, 2.8f); Put(m, K.Vending, 0, 1.6f, 2.8f); Put(m, K.Generator, 0, 4, 2.6f);
+            Put(m, K.Bench, 180, -2.6f, -0.2f); Put(m, K.Billiard, 90, 3, -1); Put(m, K.Dumpster, 0, -4, -2.6f); Put(m, K.Planter, 0, 5.4f, 0.6f);
+            Loot(m, ContainerKind.Junk, 0.4f, -2.6f, 0.6f); Foe(m, 0.2f, 0.8f);
+        });
+        internal static readonly Scene YardSchool = new Scene("인형들의 교실", 15, 13, m =>
+        {
+            Mark(m, MarkLook.Tile, -5.6f, -5, 5.6f, 5); Put(m, K.Screen, 0, -1.4f, 4.4f, 1.4f, 4.4f); Put(m, K.Desk, 0, 0, 2.8f); Put(m, K.Mannequin, 180, 2.2f, 3.2f);
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) { Put(m, K.SchoolDesk, 0, -4.5f + i * 3, 0.4f - k * 2.2f); if ((i * 2 + k) % 3 != 1) Put(m, K.Mannequin, 0, -4.5f + i * 3 + 0.85f, 0.2f - k * 2.2f); }
+            Put(m, K.Bookshelf, 90, -6.4f, 2.6f); Put(m, K.StoneLantern, 0, 6.4f, 4.4f, -6.4f, -4.8f);
+            Loot(m, ContainerKind.Medical, -4, 4.2f, 0.6f); Foe(m, 0, 1.6f, 6.4f, -1);
+        });
+        internal static readonly Scene WeldYard = new Scene("용접 작업장", 18, 13, m =>
+        {
+            Pad(m, -8, -5.5f, 8, 5.5f); Put(m, K.PipeStack, 90, -4.7f, 3.6f); Put(m, K.Workbench, 0, 1.4f, 4.4f, 4.2f, 4.4f); Put(m, K.Tank, 0, 6.6f, 3.6f); Put(m, K.Car, 96, -4.6f, -1.6f); Put(m, K.Generator, 0, 0.6f, 1.4f); Put(m, K.CableReel, 0, 3, 1); Put(m, K.WireFence, 0, -4, -5, 0.4f, -5);
+            Put(m, K.Press, 0, 5, -2.6f); Put(m, K.Boxes, 0, 0.6f, -2.2f); Put(m, K.PalletStack, 0, 7.2f, 0); Mark(m, MarkLook.Dark, -1, -1, 3.4f, 0.4f);
+            Loot(m, ContainerKind.Weapons, -0.8f, 4.4f, 0.5f); Loot(m, ContainerKind.Junk, 2.2f, -4, 0.6f); Foe(m, 2, -0.6f, -7, 0.8f);
+        });
+        internal static readonly Scene BreakYard = new Scene("일꾼 쉼터", 14, 11, m =>
+        {
+            Pad(m, -6, -4.4f, 6, 4.4f); Put(m, K.Vending, 0, -4.8f, 3.6f, -3.4f, 3.6f); Put(m, K.PicnicTable, 0, -2.6f, 0, 1.4f, 0.4f); Put(m, K.Hoop, 0, 4.8f, 3.6f); Put(m, K.Locker, 0, 0, 3.8f); Put(m, K.Bench, 90, 5.4f, -1); Put(m, K.Dumpster, 0, -4.2f, -3.4f); Put(m, K.Planter, 0, 5.2f, -3.8f, -5.4f, 0.8f); Put(m, K.Hydrant, 0, 2.6f, -4);
+            Loot(m, ContainerKind.Junk, 1.8f, 3.6f, 0.6f); Loot(m, ContainerKind.Medical, 0, -3.6f, 0.45f); Foe(m, 3.4f, 1.6f, -0.6f, -2);
+        });
+        internal static readonly Scene DrumLeak = new Scene("새는 저장통", 16, 13, m =>
+        {
+            Pad(m, -7, -5.5f, 7, 5.5f); Mark(m, MarkLook.Dark, -4.6f, -2, 3, 1.6f); Mark(m, MarkLook.Dark, -1.6f, -4.2f, 1.6f, -2); Outline(m, MarkLook.Yellow, -6.4f, -5, 6.4f, 5, 0.12f);
+            Put(m, K.Tank, 0, -4, 3, 0, 3.2f); Put(m, K.PipeStack, 0, 4.8f, 1.2f); Put(m, K.Sandbags, 0, -4.6f, -3, 3.4f, -3.4f); Put(m, K.Barrier, 40, -5.8f, -0.6f); Put(m, K.PowerBox, 0, 1.4f, -0.2f); Put(m, K.Excavator, 100, 1.4f, -6);
+            Loot(m, ContainerKind.Medical, 2.2f, 4.4f, 0.6f); Loot(m, ContainerKind.Junk, -6.2f, -4.4f, 0.5f); Foe(m, -2, 0, 5.6f, -3.2f);
+        });
+
+        // ── 물가와 눈밭의 일터 ──
+
+        internal static readonly Scene RaftYard = new Scene("뗏목 만드는 곳", 18, 14, m =>
+        {
+            Soil(m, -7.4f, -5, 7.4f, 5); Put(m, K.LogPile, 0, -5, 4.4f, 0, 4.6f); Put(m, K.LogPile, 90, 7, 2); Put(m, K.Boat, 80, -3.6f, -0.4f); Put(m, K.Workbench, 0, 3, 1.6f); Put(m, K.Campfire, 0, 2.6f, -2); Put(m, K.FishRack, 0, -3, -4.6f); Put(m, K.StoneLantern, 0, 4.8f, 4.8f); Put(m, K.Boxes, 0, 5.4f, -3.4f);
+            Loot(m, ContainerKind.Junk, 3.8f, 4.6f, 0.6f); Loot(m, ContainerKind.Weapons, 1.6f, -5, 0.45f); Foe(m, 0.8f, 0.4f, 4.4f, -1);
+        });
+        internal static readonly Scene HerbHut = new Scene("약초꾼의 움막", 16, 13, m =>
+        {
+            Put(m, K.Shed, 0, -5, 3.8f); Put(m, K.GardenBed, 0, 0, 3.8f, 3.8f, 3.8f, 0, 1.4f, 3.8f, 1.4f); Put(m, K.ClothesLine, 0, -4, 0); Put(m, K.Campfire, 0, -3.4f, -2.8f); Put(m, K.Table, 0, 0.2f, -1.6f); Put(m, K.PicketFence, 0, -5.2f, -5.4f, 5.2f, -5.4f); Put(m, K.PicketFence, 90, 7.4f, 2.6f, 7.4f, -1.8f); Put(m, K.Scarecrow, 0, 6.2f, 5); Put(m, K.StoneLantern, 0, 2, -5);
+            Loot(m, ContainerKind.Medical, -6.8f, 1.4f, 0.8f); Loot(m, ContainerKind.Medical, 5.4f, -3.4f, 0.5f); Foe(m, -1.4f, -4, 2.8f, -2.6f);
+        });
+        internal static readonly Scene LanternRing = new Scene("등불 기도터", 14, 14, m =>
+        {
+            for (int i = 0; i < 8; i++) { double a = Math.PI * (i + 0.5) / 4; Put(m, K.StoneLantern, 0, 5.4f * (float)Math.Cos(a), 5.4f * (float)Math.Sin(a)); }
+            Put(m, K.Statue, 0, 0, 1); Put(m, K.Bench, 0, -2.2f, -2.4f, 2.2f, -2.4f); Put(m, K.Mannequin, 0, -1, -1.2f, 1, -1.4f, 3, 0.2f); Put(m, K.Planter, 0, -1.8f, 2.4f, 1.8f, 2.4f);
+            Loot(m, ContainerKind.Medical, 0, 3.4f, 0.6f); Foe(m, 0, -4, -3.6f, 1.4f);
+        });
+        internal static readonly Scene SnowFort = new Scene("눈싸움 요새", 20, 14, m =>
+        {
+            foreach (float s in new[] { -1f, 1f }) { Put(m, K.SnowPile, 90, s * 6, -2.8f, s * 6, 0, s * 6, 2.8f); Put(m, K.SnowPile, 0, s * 8.3f, 4.5f, s * 8.3f, -4.5f); Put(m, K.Snowman, s < 0f ? 90 : 270, s * 8, 1.4f); Put(m, K.Flagpole, 0, s * 8.6f, -1.6f); }
+            Put(m, K.SnowPile, 20, -1.6f, 2.4f); Put(m, K.SnowPile, 340, 1.8f, -2.6f); Put(m, K.Boxes, 0, 0.6f, 5.4f);
+            Loot(m, ContainerKind.Weapons, -7.6f, -2.2f, 0.6f); Loot(m, ContainerKind.Junk, 7.6f, 2.8f, 0.6f); Foe(m, -3.4f, 0, 3.6f, 0.6f);
+        });
+        internal static readonly Scene IceCutters = new Scene("얼음 캐는 곳", 18, 13, m =>
+        {
+            Put(m, K.StoneBlocks, 0, -5.4f, 4, -1, 4.2f); Put(m, K.StoneBlocks, 90, 6, 2.4f); Put(m, K.Snowmobile, 70, 1.8f, 0.8f); Put(m, K.PalletStack, 0, -6.6f, 0.4f, -4.8f, 0.6f); Put(m, K.Workbench, 0, 3.4f, 5); Put(m, K.Tent, 10, -5, -3.2f); Put(m, K.Campfire, 0, -1, -2.4f); Put(m, K.Generator, 0, 5.4f, -3.6f); Put(m, K.CableReel, 0, 3, -4);
+            Loot(m, ContainerKind.Junk, -7.8f, 1.9f, 0.6f); Loot(m, ContainerKind.Medical, -2, -5, 0.5f); Foe(m, -1.6f, 0.8f, 2.4f, -1.8f);
+        });
+
+        internal static readonly Scene[] MarshPool = { RaftYard, HerbHut, LanternRing, FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost, OldWell, Trench, Mushrooms };
+        internal static readonly Scene[] ColdPool = { SnowFort, IceCutters, BreakYard, WeldYard, SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
+        internal static readonly Scene[] ColdWildPool = { SnowFort, IceCutters, LanternRing, ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves, RockDen, OldWell, Trench };
+        internal static readonly Scene[] TownPool = { MovingDay, YardCinema, ArcadeCorner, YardSchool, Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
+        internal static readonly Scene[] IndustryPool = { WeldYard, BreakYard, DrumLeak, MovingDay, Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry, DollScraps };
+        internal static readonly Scene[] QuayPool = { WeldYard, BreakYard, DrumLeak, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps };
+        internal static readonly Scene[] WildPool = { HerbHut, LanternRing, YardSchool, HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps };
+        internal static readonly Scene[] GardenPool = { LanternRing, YardCinema, Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary };
+        internal static readonly Scene[] CityGapPool = { ArcadeCorner, NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
+        internal static readonly Scene[] CityPool = { MovingDay, YardCinema, ArcadeCorner, YardSchool, BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps };
 
         /// <summary>네모가 비어 있는지: 건물(둘레 2.5m)·길·철로·물·물건·이미 정한 자리를 피한다.</summary>
         internal static bool Empty(MapPlan m, float x0, float z0, float x1, float z1)

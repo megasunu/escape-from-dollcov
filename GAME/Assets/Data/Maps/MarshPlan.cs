@@ -56,7 +56,7 @@ namespace Dollcov.Data
             Logging(m);
             Plant(m, rng);
             Edges(m);
-            TownKit.Paddies(m, 62, 211); TownKit.Stranded(m, -31, 199); TownKit.DrownedGraves(m, 71, -269); TownKit.BoatYard(m, 302, -257);
+            TownKit.Paddies(m, 62, 211); TownKit.Stranded(m, -31, 199); TownKit.DrownedGraves(m, 71, -269); TownKit.BoatYard(m, 302, -257); TownKit.SunkenTrain(m, 139, -256);
 
             // ── 늪 웅덩이 ──
             foreach (var (x, z, w, d) in new[]
@@ -88,7 +88,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 40, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "좌초한 화물선", "물논", "잠긴 묘지", "배 수리터");
+            Landmarks(m, "좌초한 화물선", "물논", "잠긴 묘지", "배 수리터", "늪에 빠진 열차");
             return m;
         }
 

@@ -575,6 +575,18 @@ namespace Dollcov.Data
             Foe(m, x, z - 5, x - 15.6f, z - 6, x + 15.6f, z - 1, x, z + 5); m.Labels.Add(new PlanLabel("인형들의 잔치", x, z - 12));
         }
 
+        /// <summary>늪에 빠진 열차: 끊긴 둑에서 미끄러진 기관차와 화차가 물에 반쯤 잠겼다. 남쪽 널길로만 가운데에 닿는다. 52 × 26m.</summary>
+        internal static void SunkenTrain(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 25, z - 12, x + 25, z + 12)); m.Rails.Add(new PlanRoad(x - 25, z + 1.5f, x - 5, z + 5.5f));
+            Lake(m, x + 9, z - 0.6f, 30, 20, 7703, new[] { (x + 2.8f, z - 12.4f, x + 5.2f, z - 5.4f), (x + 1f, z - 5.4f, x + 9f, z - 2.4f) });
+            Put(m, PlanProp.Boxcar, 90, x - 19, z + 3.5f, x - 8.4f, z + 3.5f); Put(m, PlanProp.Boxcar, 102, x + 3.2f, z + 1.8f); Put(m, PlanProp.Locomotive, 116, x + 14, z - 1.6f);
+            Put(m, PlanProp.Barrier, 0, x - 14, z + 8); Put(m, PlanProp.StoneBlocks, 0, x - 21, z + 8.4f); Put(m, PlanProp.LogPile, 10, x - 9, z + 8.6f); Put(m, PlanProp.Tent, 20, x - 18, z - 6); Put(m, PlanProp.Campfire, 0, x - 14.4f, z - 5); Put(m, PlanProp.Workbench, 0, x - 10, z - 2); Put(m, PlanProp.CableReel, 0, x - 13, z - 1.4f);
+            Put(m, PlanProp.Boxes, 0, x - 20.6f, z - 2, x - 7.6f, z - 7.6f); Put(m, PlanProp.PalletStack, 0, x - 22.6f, z - 3.6f); Put(m, PlanProp.Airboat, 60, x - 2.4f, z - 10.6f); Put(m, PlanProp.StoneLantern, 0, x + 1.8f, z - 12.6f, x + 6.4f, z - 12.6f); Put(m, PlanProp.DeadTree, 0, x + 20, z + 9.6f, x - 3, z + 11);
+            m.Lamps.Add(new PlanPoint(x - 6, z - 4)); Loot(m, ContainerKind.Weapons, x + 8, z - 4.4f, 1f); Loot(m, ContainerKind.Junk, x - 13.8f, z + 0.2f, 0.8f); Loot(m, ContainerKind.Medical, x - 21, z - 8, 0.8f);
+            Foe(m, x + 3.6f, z - 4, x - 12.4f, z - 8, x - 16, z - 1.6f, x + 9, z + 11.4f); m.Labels.Add(new PlanLabel("늪에 빠진 열차", x, z - 7));
+        }
+
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>
         internal static void Bandstand(MapPlan m, float x, float z)
         {
