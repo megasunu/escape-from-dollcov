@@ -272,6 +272,7 @@ namespace Dollcov.Game
         {
             var pl = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
             if (pl == null || string.IsNullOrEmpty(at)) return;
+            if (at == "stay") { pl.TestInvulnerable = true; return; }   // 옮기지 않고 다치지 않게만
             var parts = at.Split(',');
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             if (parts.Length < 2 || !float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float x)

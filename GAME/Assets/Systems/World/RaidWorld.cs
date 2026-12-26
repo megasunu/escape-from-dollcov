@@ -284,7 +284,8 @@ namespace Dollcov.Game
                 for (int tries = 0; tries < 30; tries++)
                 {
                     var c = m_EnemySpots[m_Rng.Next(m_EnemySpots.Count)];
-                    if (Vector3.Distance(c, spawn) > 55f) { at = c; break; }
+                    // 돌아다니는 분대라 넓은 지도에서는 훨씬 멀리서 시작한다: 55m 면 출격 1분 안에 들이닥친다
+                    if (Vector3.Distance(c, spawn) > (wide ? 110f : 55f)) { at = c; break; }
                 }
                 if (at == spawn) continue;
                 Station(at, EnemyKind.Soldier, true, 2f, EnemyKind.Soldier, EnemyKind.Rusher);
