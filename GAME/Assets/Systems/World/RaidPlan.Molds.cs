@@ -109,6 +109,19 @@ namespace Dollcov.Game
                     return true;
                 }
                 if (Skeletal(i.Kind)) FootBlock(g, new Vector3(w, 0.5f, d));
+                else if (i.Kind == PlanProp.GiantDoll)
+                {
+                    // 몸의 굴곡대로 나눈다: 한 덩어리로 두르면 곁에 서기만 해도 가린 것으로 여겨 통째로 숨는다
+                    foreach (var (at, size) in new[]
+                    {
+                        (new Vector3(-4.6f, 1.6f, 0), new Vector3(3.6f, 3.2f, 3.7f)), (new Vector3(-2f, 1.1f, 0), new Vector3(2f, 2.2f, 2.4f)), (new Vector3(-1.6f, 0.4f, 0), new Vector3(2.9f, 0.8f, 4.9f)),
+                        (new Vector3(0.2f, 1.25f, 0), new Vector3(2.4f, 2.5f, 3.1f)), (new Vector3(2f, 1.6f, 0), new Vector3(1.6f, 3.2f, 4.1f)), (new Vector3(4.6f, 0.75f, 0), new Vector3(3.6f, 1.5f, 2.7f)),
+                    })
+                    {
+                        var part = g.gameObject.AddComponent<BoxCollider>();
+                        part.center = at; part.size = size;
+                    }
+                }
                 else
                 {
                     var box = g.gameObject.AddComponent<BoxCollider>();
@@ -1109,10 +1122,11 @@ namespace Dollcov.Game
                     for (int k = 0; k < 8; k++)
                     {
                         float a = 11.25f + k * 45f; var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                        foreach (var (at, wide, len) in new[] { (7.3f, 3f, 3.1f), (4.6f, 2f, 3f), (2.1f, 1f, 2.9f) }) { var q = dir * at; m.B(q.x, 6.95f - at * 0.411f, q.z, wide, 0.06f, len, red, Surf.Plaster, 22.4f, a); }
+                        // 면 한가운데의 높이는 7.035 - 0.419r. 꼭대기로 갈수록 좁은 천 조각을 이어 붙인다
+                        for (int j = 0; j < 7; j++) { float at = 1.45f + j * 1.2f; var q = dir * at; m.B(q.x, 7.06f - at * 0.419f, q.z, at * 0.42f, 0.06f, 1.32f, red, Surf.Plaster, 22.7f, a); }
                     }
                     for (int k = 0; k < 16; k++) { var q = Quaternion.Euler(0, k * 22.5f, 0) * Vector3.forward * 9.12f; m.S(q.x, 2.84f, q.z, 0.7f, 0.5f, 0.7f, k % 2 == 0 ? cream : red * 0.9f, Surf.Plaster, 0, false, k); }
-                    foreach (var (x, z, w) in new[] { (3.4f, 3.9f, 1.1f), (-4.9f, 1.6f, 0.8f), (0.8f, -6.2f, 1.3f) }) { float r = Mathf.Sqrt(x * x + z * z), a = Mathf.Atan2(x, z) * Mathf.Rad2Deg; m.B(x, 7.02f - r * 0.411f, z, w, 0.05f, 0.34f, Rgb(0.1f, 0.09f, 0.1f), Surf.Plaster, 22.4f, a, 0); }
+                    foreach (var (x, z, w) in new[] { (3.4f, 3.9f, 1.1f), (-4.9f, 1.6f, 0.8f), (0.8f, -6.2f, 1.3f) }) { float r = Mathf.Sqrt(x * x + z * z), a = Mathf.Atan2(x, z) * Mathf.Rad2Deg; m.B(x, 7.09f - r * 0.415f, z, w, 0.05f, 0.34f, Rgb(0.1f, 0.09f, 0.1f), Surf.Plaster, 22.7f, a, 0); }
                     m.C(0, 7.6f, 0, 1.8f, 0.06f, 0.05f, wood, Surf.Wood, 0, 0, 6); m.B(0.55f, 8.2f, 0, 1f, 0.5f, 0.04f, red, Surf.Plaster); m.S(0, 8.55f, 0, 0.2f, 0.2f, 0.2f, Rgb(0.76f, 0.6f, 0.26f));
                     break;
                 }
