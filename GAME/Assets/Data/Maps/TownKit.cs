@@ -222,7 +222,7 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(x - 20, z - 6, x + 20, z, false));
             foreach (float dx in new[] { -13f, 13f }) { Put(m, PlanProp.FuelCanopy, 0, x + dx, z - 3); foreach (float px in new[] { -4.6f, 4.6f }) Put(m, PlanProp.CanopyPost, 0, x + dx + px, z - 1.2f); Put(m, PlanProp.Bench, 0, x + dx, z - 1.4f); }
             Rooms(m, "숲속 간이역", PlanLook.Cabin, x, z + 9.4f, 0, "OLR", "SKB", rich: 1.2f);
-            Put(m, PlanProp.Boxes, 0, x + 6, z - 4.8f, x + 24, z - 5); Put(m, PlanProp.WaterTower, 0, x - 26, z - 2); Put(m, PlanProp.LogPile, 90, x + 28, z - 2); Put(m, PlanProp.Barrier, 90, x + 30, z - 10); Put(m, PlanProp.Flagpole, 0, x + 17, z + 4); Put(m, PlanProp.PhoneBooth, 0, x - 15, z + 4); Put(m, PlanProp.StoneLantern, 0, x - 6, z - 0.9f, x + 6, z - 0.9f);
+            Put(m, PlanProp.Boxes, 0, x + 6, z - 4.8f, x + 24, z - 5); Put(m, PlanProp.WaterTower, 0, x - 26, z - 2); Put(m, PlanProp.LogPile, 90, x + 28, z - 2); Put(m, PlanProp.Barrier, 90, x + 30, z - 10); Put(m, PlanProp.Flagpole, 0, x + 17, z + 4); Put(m, PlanProp.PhoneBooth, 0, x - 15, z + 4); Put(m, PlanProp.StoneLantern, 0, x - 6, z - 0.7f, x + 6, z - 0.7f);
             foreach (float dx in new[] { -19f, 19f }) m.Lamps.Add(new PlanPoint(x + dx, z - 1));
             Loot(m, ContainerKind.Weapons, x + 13.6f, z - 7.4f + 2.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 17.6f, z - 4.6f, 0.7f); Loot(m, ContainerKind.Medical, x + 13.4f, z - 13.8f, 0.7f); Foe(m, x, z - 3, x - 14, z - 14, x + 13, z - 7);
             m.Labels.Add(new PlanLabel("숲속 간이역", x, z - 4, true));

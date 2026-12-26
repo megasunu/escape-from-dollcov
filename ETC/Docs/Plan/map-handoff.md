@@ -19,24 +19,28 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 4. `quality-pass.md` 에 한 줄, 놀이하는 사람에게 보이는 것은 `ETC/Docs/Design/how-to-play.md` 에 적는다.
 
 ## 설계도 도우미 (`PlanKit`, `SceneKit`, `TownKit`)
-- 건물 `Rooms, Big`, 바닥 `Parking, Court, Mark/Outline, Trail`, 물건 `Put, Scatter, Fill`, 전리품과 적 `Loot, Foe, ScatterCrates, ScatterEnemies, ScatterSpots`, 길가 `Walkways, StreetFurniture, LampsAlong, Curbside, Jam`, 동네 시설 `GasStation, FireStation, DriveIn, Stadium, Bandstand`.
+- 건물 `Rooms, Big`, 바닥 `Parking, Court, Mark/Outline, Trail`, 물건 `Put, Scatter, Fill`, 전리품과 적 `Loot, Foe, ScatterCrates, ScatterEnemies, ScatterSpots`, 길가 `Walkways, StreetFurniture, LampsAlong, Curbside, Jam`, 동네 시설 `GasStation, FireStation, DriveIn, Stadium, Bandstand, SwimmingPool, Ballpark, WaterPlant, GravelYard, RidingArena, ForestHalt, Paddies, Boneyard`.
 - 좁은 콘크리트 안길: `Create()` 앞쪽에서 `m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false))`, 너비 약 3.5m. 비워 둘 곳은 `m.Keep`, 나무 없는 곳은 `m.NoTrees`.
 - 물과 길: 둥근 호수 `Lake`(널마루·섬·비울 자리·얼음), 오솔길 `PathKit.Footpaths`(장소를 다 놓은 뒤, 바위 따위를 뿌리기 전에), 산책로 등과 의자 `Promenade`.
 - 새 물건: `MapPlan.cs` 의 `PlanProp` 과 `PlanItem.SizeOf`, 모양은 `RaidPlan.Molds.cs` 의 `Shape` (바깥에 `wood, iron, paint, steel` 이름이 이미 있다). 높이 0 은 지나다닐 수 있음. 지붕은 `Roof` + `Occluder`.
 - `MarkLook.Turf`, `MarkLook.Sand`: 둥근 잔디와 모래.
 
 ## 지켜야 할 것
+- 빌드가 막 시작했을 때가 아니면 `GAME` 을 더 올리지 않는다. 훅이 "올리지 않은 커밋"을 올리라고 하므로, 빌드 중에는 커밋도 미루거나 막 시작한 빌드에 합친다.
+- 촬영은 한 번에 지도 넷까지. 빌드를 기다린 뒤 이어 찍게 뒤에서 한 줄로 건다: `wait_build.sh <커밋> && shots.sh …`.
 - 검사가 보는 것: 겹침, 벽, 걸어서 닿음, 탈출구(출발점마다 열린 것 3 + 조건 1, 90m 넘게), 정예 자리는 모든 출발점에서 52m 이상, 적 자리 수. 검사를 끄거나 느슨하게 해서 통과시키지 않는다.
 - 고정 지도의 충돌체는 판 난수에 따라 달라지면 안 된다. 소품은 `Reseed` 로 물건마다 난수를 새로 시작한다.
 - `MapPlan` 에 난수로 채우는 목록을 더하면 `MapPlan.Store.cs` 의 저장 목록에도 넣는다.
 - 물건 자리를 뿌리는 씨앗이 이어지므로 `Create()` 앞쪽을 고치면 뒤의 자리도 바뀐다. 고친 뒤에는 정예·출발점 거리 검사를 꼭 본다.
 
-## 지금 상태 (2026-12-26, 두 번째 자리)
-- 끝난 것: 일곱 지도의 오솔길과 이정표, 둥근 호수, 수상 마을(습지), 호수 섬(안개 숲), 저수지 널길(도심지), 군 기지 사격장·훈련장·군용차 대기소, 도심지 뒷골목 장소 넷, 산책로 등과 의자. 전체 검사 실패 0.
-- 화면으로 확인함: 지금까지 만든 새 장소와 고친 것 모두, 밤에 켜지는 돌등과 모닥불. 아직 못 본 것: 이정표에 매단 등(넷에 하나), 물논과 간이역의 돌등.
-  찍을 자리: `HOUR=22` 를 앞에 붙여 `marsh:paddy` `woods:halt`. 날씨 이름은 `Clear Cloudy Fog Rain Blizzard`.
+## 지금 상태 (2026-12-26, 두 번째 자리가 끝난 때)
+- 끝난 것: 일곱 지도의 오솔길과 이정표, 둥근 호수, 밤에 켜지는 돌등·모닥불·이정표 등(넷에 하나는 꺼짐), 지도마다의 새 장소.
+  - 습지: 수상 마을, 물논 / 안개 숲: 호수 섬, 숲속 간이역 / 도심지: 저수지 널길, 정문 광장, 뒷골목·천막촌·시가전 자리·가판대, 가로수
+  - 비행장: 사격장·훈련장·군용차 대기소, 비행기 무덤, 활주로 엄폐물 / 리조트: 승마장, 연구소 이착륙장, 산책로 등과 의자
+  - 주거 구역: 수영장, 야구장, 낚시 마루 / 공업 항만: 정수장, 골재장
+- 모두 게시된 화면으로 확인했다 (맑은 낮, 여러 자리는 해 질 녘·밤·비·눈보라도). 전체 검사 실패 0.
+- 아직 화면으로 못 본 것: 간이역 승강장의 켜진 돌등, 이정표에 매단 등 가까이. 찍기: `HOUR=22 … woods:halt,signlamp marsh:signlamp`.
 - 다음에 할 것
-  1. 위의 자리를 찍어 확인하고 고치기. 일곱 지도 모두 `(미리 지은 길)` 이 나오는지도 본다.
-  2. 새벽과 해 질 녘, 눈보라의 모습 확인.
-  3. 일곱 지도의 그림을 다시 보고 다음 거리 정하기.
-  4. 지도마다 어색한 곳 찾기 (떠 있는 물건, 겹친 바닥, 막힌 문).
+  1. 위의 둘을 찍어 확인한다.
+  2. 일곱 지도의 그림과 화면을 다시 보고 다음 거리를 정한다. 후보: 습지와 안개 숲의 곧은 큰 흙길을 덜 바둑판처럼, 주거 구역 개천가, 공업 항만 부두와 조차장 세부, 건물 안 방의 다양함.
+  3. 물건과 조명이 늘었으니 화면 찍기 도구의 `perf` 로 속도를 다시 잰다 (이번 자리에서는 재지 않았다).
