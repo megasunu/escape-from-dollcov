@@ -328,7 +328,9 @@ const LOAD_STEPS = [...(LOAD_MAP ? [['click', 241, 376], ['wait', 4000], ['click
   ['wait', 1500], ['shot', 'load_screen'], ['wait', 14000], ['gap1'], ['shot', 'load_done']];
 
 // 모든 지도를 여는 준비: 한 번 출격해 저장 파일을 만든 뒤 경험치를 올리고 다시 불러온다.
-const PREP = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 4000], ['xp'], ['reload']];
+// SAVE=<파일>: 모든 지도를 연 저장을 그 파일에 떠 두고, 파일이 있으면 게임을 열기 전에 심어 이 준비(불러오기 한 번)를 건너뛴다. 주소(포트)마다 따로 둔다.
+const SAVE = process.env.SAVE || '', SAVED = SAVE && require('fs').existsSync(SAVE);
+const PREP = SAVED ? [] : [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 4000], ['xp'], ...(SAVE ? [['dump']] : []), ['reload']];
 // 구역 조각의 좌표(HospitalPlan.cs 등)를 큰 지도 좌표로 옮긴다.
 const moved = (dx, dz, spots) => spots.map(([n, at]) => { const [x, z] = at.split(',').map(Number); return [n, `${x + dx},${z + dz}`]; });
 // 인형 병원 (공업 항만 지구 북동쪽)
@@ -352,13 +354,13 @@ const SUBURB_SPOTS = [['feast', '-121,-183'], ['gym_in', '-1,279'], ['store_in',
 const RESORT_SPOTS = [['formal', '0,-55'], ['roses', '-22,-37'], ['tea', '-24,-68'], ['maze', '119.7,22'], ['altar', '-229,245'], ['golfpond', '230,-119'], ['spring', '-298,-289'], ['wedding', '-298,12'], ['helipad', '198,316'], ['labyard', '-59,270'], ['riding', '-229,-303'], ['prom', '-180,-140'], ['path', '-300,155'], ['jetty', '-181.5,48'], ['green', '188,-160'], ['villas', '-160,-140'], ['dome', '-285,272'], ['ridge', '285,280'], ['gate', '0,-245'], ['lobby', '-3,-227'], ['pool', '0,-155'], ['banquet', '0,-118'], ['wing', '-54,-165'], ['villa', '-195,-178'], ['spa', '120,-198'], ['casino', '255,-220'], ['tennis', '122,-150'], ['golf', '205,-115'], ['garden', '0,-52'],
   ['forest', '-40,60'], ['trail', '62,150'], ['lake', '-150,90'], ['labgate', '-59,208'], ['lab', '-15,250'], ['labeast', '40,280'], ['testing', '-95,245'], ['greenhouse', '-5,305'], ['wheel', '262,-172'], ['slide', '0,-209'], ['tennis2', '105,-160']];
 // 도심지 (DowntownPlan.cs)
-const CITY_SPOTS = [['aid', '3,190'], ['library_in', '-209,190'], ['hall_in', '36,262'], ['siege', '-316,-231'], ['fair', '-52,-214'], ['metro', '-180,-146'], ['plaza', '-209,-236'], ['alley', '-225,-328'], ['tents', '-267,-333'], ['causeway', '0,84'], ['lakepath', '-39,-52'], ['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
+const CITY_SPOTS = [['opera', '-209,-139'], ['aid', '3,190'], ['library_in', '-209,190'], ['hall_in', '36,262'], ['siege', '-316,-231'], ['fair', '-52,-214'], ['metro', '-180,-146'], ['plaza', '-209,-236'], ['alley', '-225,-328'], ['tents', '-267,-333'], ['causeway', '0,84'], ['lakepath', '-39,-52'], ['south_st', '0,-262'], ['pond', '85,-201'], ['rink', '28,-211'], ['carousel', '-14,-205'], ['meadow', '-70,-140'], ['mall', '17,-145'], ['terrace', '17,-101'], ['bridge', '-39,-75'], ['ramble', '45,-55'], ['castle', '-14,-7'], ['lawn', '-5,15'],
   ['museum', '88,3'], ['reservoir', '0,51'], ['north_field', '-20,195'], ['garden', '89,243'], ['north_wood', '-60,250'], ['jam', '50,-256'], ['west_ave', '-144,60'], ['east_ave', '144,-140'], ['bank', '162,-150'], ['nat_museum', '-209,3'], ['station', '-300,-305'], ['south_hotel', '75,-285'], ['wheel', '-80,-214'], ['obelisk', '62,4'], ['field', '-18,196']];
 // 안개 숲 연구소 (woods): 좌표는 WoodsPlan.cs 와 같다.
 const AIRFIELD_SPOTS = [['antenna', '191,313'], ['fair', '191,-298'], ['weather', '-201,300'], ['skid', '188,76'], ['plows', '-148,74'], ['nest', '0,76'], ['bones', '-241,2'], ['range', '-174,190'], ['drill', '-335,198'], ['icelake', '30,-292'], ['snowpath', '-262,325'], ['apron', '-20,-14'], ['terminal', '0,-84'], ['terminal_front', '0,-106'], ['tower', '-122,-30'], ['runway', '0,76'], ['runway_end', '-295,76'], ['hangar', '-112,120'], ['crash', '-230,-36'], ['cargo', '250,-56'],
   ['barracks', '-290,207'], ['armory', '-222,200'], ['command', '-105,205'], ['heli', '-112,296'], ['radar', '-285,310'], ['glacier', '105,200'], ['observatory', '262,190'], ['town', '-90,-170'], ['school', '-105,-212'],
   ['miners', '-283,-160'], ['mine', '-270,-300'], ['lake', '-50,-296'], ['lodge', '190,-282'], ['wild', '-100,330'], ['lift', '262,-322']];
-const MARSH_SPOTS = [['train', '143,-262'], ['boatyard', '293,-264'], ['graves', '71,-279'], ['ship', '-34,192'], ['signlamp', '-229,3'], ['paddy', '62,205'], ['deadtree', '-200,18'], ['church', '15,48'], ['square', '15,-2'], ['bridge', '-67.5,-148'], ['plank', '15,-156'], ['manor', '15,286'], ['ballroom', '15,300'], ['ward', '15,-285'], ['sawmill', '-290,10'], ['plant', '300,0'],
+const MARSH_SPOTS = [['altar', '15,36'], ['train', '143,-262'], ['boatyard', '293,-264'], ['graves', '71,-279'], ['ship', '-34,192'], ['signlamp', '-229,3'], ['paddy', '62,205'], ['deadtree', '-200,18'], ['church', '15,48'], ['square', '15,-2'], ['bridge', '-67.5,-148'], ['plank', '15,-156'], ['manor', '15,286'], ['ballroom', '15,300'], ['ward', '15,-285'], ['sawmill', '-290,10'], ['plant', '300,0'],
   ['yard', '270,22'], ['lab', '-290,300'], ['pump', '300,-290'], ['pond', '-169,214'], ['wild', '-110,-200'], ['cross', '102.5,92.5'], ['huts', '215,90'], ['path', '-218,-60'], ['stilts', '-111,-2'], ['airboat', '-168,8'], ['plankpath', '181,-2'], ['float', '-150,8'], ['floathall', '-150,33.5'], ['floatshore', '-215,7.5']];
 const WOODS_SPOTS = [['guardian', '140,97'], ['den2', '137,-283'], ['well2', '-169,-333'], ['den', '96,-300'], ['trench', '218,-243'], ['oldwell', '-141,-140'], ['mush', '83,-69'], ['ranch', '281,-322'], ['mill', '150,231'], ['circus', '-64,121.5'], ['circus_in', '-60.5,135'], ['mine', '-286,-50'], ['giant', '-127,-314'], ['signlamp', '-197,20.5'], ['halt', '272,-44'], ['path', '-128,50'], ['path2', '112,20'], ['isle', '114.5,-135'], ['pier', '119,-104'], ['abbey', '2,268'], ['chapel', '2,318'], ['retreat', '105,-270'], ['lodge', '-268,286'], ['lab', '-7,10.5'], ['isolation', '0,11'], ['specimen', '9,12'], ['lobby', '0,2.2'], ['greenhouse', '24,8'], ['carpenter', '-53,26'], ['hunter', '-57,56'], ['pump', '53,-18'],
   ['yard', '0,-4'], ['camp', '-15.5,-49.5'], ['tower', '-41,-22'], ['pond', '40.5,-36'], ['logs', '47,38'], ['trail', '6.5,-30'], ['north', '0,38'], ['west', '-31.5,20'], ['sawmill', '-120,150'], ['pit', '-272,-268'], ['river', '-84,-174'], ['bridge', '6.5,-172'], ['village', '155,185'], ['radio', '-270,58'], ['lakeside', '120,-90'], ['campsite', '-110,-140'], ['quarry', '-270,-275'], ['bunker', '270,-245']];
@@ -479,7 +481,23 @@ PERF_CARDS.forEach(([c], i) => {
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || /Exception|돌코프/.test(m.text())) logs.push(m.type() + ': ' + m.text().slice(0, 900)); });
   page.on('pageerror', e => logs.push('pageerror: ' + e.message));
-  await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765/index.html');
+  const url = process.env.GAME_URL || 'http://127.0.0.1:8765/index.html';
+  if (SAVED) {
+    // 같은 주소의 빈 쪽에서 저장소를 먼저 만들어 둔다 (모양은 유니티 IDBFS 와 같다: 21판, FILE_DATA, timestamp 색인)
+    await page.route(/seed-save$/, r => r.fulfill({ contentType: 'text/html', body: '<title>seed</title>' }));
+    await page.goto(new URL('seed-save', url).href);
+    await page.evaluate((rows) => new Promise((ok, no) => {
+      const q = indexedDB.open('/idbfs', 21);
+      q.onupgradeneeded = () => q.result.createObjectStore('FILE_DATA').createIndex('timestamp', 'timestamp', { unique: false });
+      q.onerror = () => no(q.error);
+      q.onsuccess = () => {
+        const t = q.result.transaction('FILE_DATA', 'readwrite'), s = t.objectStore('FILE_DATA');
+        for (const r of rows) { const v = { timestamp: new Date(r.time), mode: r.mode }; if (r.data !== null) v.contents = Uint8Array.from(atob(r.data), c => c.charCodeAt(0)); s.put(v, r.key); }
+        t.oncomplete = () => { q.result.close(); ok(); }; t.onerror = () => no(t.error);
+      };
+    }), JSON.parse(require('fs').readFileSync(SAVE, 'utf8')));
+  }
+  await page.goto(url);
   for (let i = 0; i < 30; i++) {
     await page.waitForTimeout(4000);
     if (await page.evaluate(() => { const b = document.querySelector('#unity-loading-bar'); return !b || b.style.display === 'none'; })) break;
@@ -530,6 +548,19 @@ PERF_CARDS.forEach(([c], i) => {
         };
       };
     })));
+    else if (st[0] === 'dump') {   // 저장소를 파일로 떠 둔다 (다음 촬영이 심어 쓴다)
+      const rows = await page.evaluate(() => new Promise((ok, no) => {
+        const q = indexedDB.open('/idbfs'); q.onerror = () => no(q.error);
+        q.onsuccess = () => {
+          const s = q.result.transaction('FILE_DATA').objectStore('FILE_DATA'), out = [], c = s.openCursor();
+          c.onsuccess = () => {
+            const n = c.result; if (!n) { q.result.close(); return ok(out); }
+            const d = n.value.contents; out.push({ key: n.key, time: +n.value.timestamp, mode: n.value.mode, data: d ? btoa(Array.from(d, x => String.fromCharCode(x)).join('')) : null }); n.continue();
+          };
+        };
+      }));
+      if (rows.some(r => r.key.endsWith('profile.json'))) { const fs = require('fs'), tmp = SAVE + '.' + process.pid; fs.writeFileSync(tmp, JSON.stringify(rows)); fs.renameSync(tmp, SAVE); }
+    }
     else if (st[0] === 'reload') {   // 처음부터 다시 불러오기 (시작 화면으로)
       await page.reload();
       for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await page.evaluate(() => { const b = document.querySelector('#unity-loading-bar'); return !b || b.style.display === 'none'; })) break; }

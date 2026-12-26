@@ -343,8 +343,10 @@ namespace Dollcov.Data
                     {
                         float az = 1.7f + sz * (row + 0.5f), px = q % 2 == 0 ? -ax : ax, pz = q < 2 ? -az : az;
                         if (vault && px > vx - clear && pz > vz - 2.8f) continue;
+                        if (use == Use.Chapel && pz > hd - 6.2f) continue;   // 앞쪽은 제단 자리
                         Furnish(t, use, px, pz, n + q, row, q);
                     }
+            if (use == Use.Chapel) Altar(t, hw, hd, vault);
             WallSide(t, use, hw, hd, vault, (int)Math.Abs(x + z * 3f));
             Crate(t, ContainerKind.Weapons, -hw + 0.8f, hd - 0.8f, 0, 0.8f, rich);
             Crate(t, ContainerKind.Medical, -hw + 0.8f, -hd + 0.8f, 0, 0.7f, rich);
@@ -353,6 +355,16 @@ namespace Dollcov.Data
             foreach (var (ex, ez) in new[] { (0f, 0f), (-hw * 0.6f, 0f), (hw * 0.6f, 0f), (0f, hd * 0.6f) }) t.EnemySpots.Add(new PlanPoint(ex, ez));
             t.Labels.Add(new PlanLabel(name, 0, 0));
             Stamp(m, t, x, z, turns);
+        }
+
+        /// <summary>예배당 앞쪽: 붉은 단 위의 석상과 강단, 풍금과 화분. 가운데는 북문으로 가는 길이라 비운다. 금고방이 있으면 오른쪽은 줄인다.</summary>
+        static void Altar(MapPlan t, float hw, float hd, bool vault)
+        {
+            float right = vault ? hw - 8.4f : hw - 1.4f;
+            Mark(t, MarkLook.Carpet, -hw + 1.4f, hd - 5f, -1.3f, hd - 0.5f); if (right > 2.6f) Mark(t, MarkLook.Carpet, 1.3f, hd - 5f, right, hd - 0.5f);
+            Put(t, PlanProp.Statue, 0, -3.8f, hd - 2.4f); Put(t, PlanProp.Desk, 0, -2.9f, hd - 4.9f);
+            Put(t, PlanProp.StoneLantern, 0, -5.8f, hd - 4.3f); Put(t, PlanProp.Piano, 0, -6.6f, hd - 1.1f);
+            if (right > 5.4f) { Put(t, PlanProp.Statue, 0, 3.8f, hd - 2.4f); Put(t, PlanProp.StoneLantern, 0, 5.8f, hd - 4.3f); }
         }
 
         /// <summary>큰 건물의 벽가: 쓰임새에 맞는 물건을 벽에 붙여 놓는다. 문 앞과 귀퉁이 상자, 금고방은 비운다.</summary>
@@ -455,7 +467,7 @@ namespace Dollcov.Data
                         else Put(t, PlanProp.Shelf, 180, x - 1.24f, z + 1f, x + 1.24f, z + 1f);
                     }
                     break;
-                case Use.Chapel: Put(t, PlanProp.Bench, z > 0 ? 0 : 180, x, z); break;
+                case Use.Chapel: Put(t, PlanProp.Bench, 180, x, z); break;   // 모두 제단(북쪽)을 바라본다
                 case Use.Museum:
                     // 귀퉁이마다 전시실 하나: 석상, 표본 장치, 물고기, 인형 옷. 넷에 하나는 쉬어 가는 의자
                     if (n % 4 == 2) Put(t, PlanProp.Bench, 0, x, z);
