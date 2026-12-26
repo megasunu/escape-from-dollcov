@@ -61,7 +61,7 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("조차장", -290, -180, true));
             m.Labels.Add(new PlanLabel("노동자 주택가", -80, -15, true));
             m.Labels.Add(new PlanLabel("컨테이너 터미널", 165, -150, true));
-            m.Labels.Add(new PlanLabel("조선소", 290, -200, true));
+            m.Labels.Add(new PlanLabel("조선소", 300, -262, true));
 
             // ── 나무와 바깥 엄폐물 ──
             m.Groves.Add(new PlanGrove(-348, 130, -262, 348, 120));

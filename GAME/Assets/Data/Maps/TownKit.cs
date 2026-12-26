@@ -587,6 +587,52 @@ namespace Dollcov.Data
             Foe(m, x + 3.6f, z - 4, x - 12.4f, z - 8, x - 16, z - 1.6f, x + 9, z + 11.4f); m.Labels.Add(new PlanLabel("늪에 빠진 열차", x, z - 7));
         }
 
+        /// <summary>숲의 신목: 금줄 두른 고목을 돌등이 두르고, 남쪽 돌길을 따라 인형을 바치러 온 이들의 자리가 있다. 32 × 32m.</summary>
+        internal static void GuardianTree(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 14, z - 15, x + 14, z + 13)); m.Keep.Add(new PlanRoad(x - 9, z - 8, x + 9, z + 10)); m.Roads.Add(new PlanRoad(x - 1.5f, z - 15, x + 1.5f, z - 4, false));
+            Put(m, PlanProp.GreatTree, 0, x, z + 1);
+            for (int i = 0; i < 10; i++) { if (i == 7) continue; double a = Math.PI * i / 5 + 0.1; Put(m, i % 2 == 0 ? PlanProp.StoneLantern : PlanProp.Rock, i * 40, x + 9.6f * (float)Math.Cos(a), z + 1 + 9.6f * (float)Math.Sin(a)); }
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Put(m, PlanProp.StoneLantern, 0, x + s * 2.6f, z - 13.6f, x + s * 2.6f, z - 9.4f); Put(m, PlanProp.Bench, s > 0f ? 270 : 90, x + s * 4.4f, z - 11.4f); Put(m, PlanProp.Mannequin, 0, x + s * 1.8f, z - 4.4f, x + s * 3.4f, z - 3.6f);
+                Put(m, PlanProp.BrokenWall, 90, x + s * 13.4f, z - 6, x + s * 13.4f, z + 6);
+            }
+            Put(m, PlanProp.DollPile, 20, x - 4.7f, z + 1.6f); Put(m, PlanProp.Boxes, 0, x + 5, z + 0.4f); Put(m, PlanProp.Tent, 30, x + 10.4f, z - 12); Put(m, PlanProp.Campfire, 0, x + 7.6f, z - 10); Put(m, PlanProp.Stall, 180, x - 9.6f, z - 11); Put(m, PlanProp.StoneBlocks, 80, x - 11, z + 11);
+            Loot(m, ContainerKind.Safe, x, z + 5, 0.8f); Loot(m, ContainerKind.Medical, x - 12, z - 4, 0.8f); Loot(m, ContainerKind.Junk, x + 11.2f, z + 9.6f, 0.7f); Loot(m, ContainerKind.Junk, x - 7.2f, z - 9, 0.6f);
+            Foe(m, x, z - 7, x - 6, z + 6, x + 4.4f, z + 5.6f, x + 8.6f, z - 7.4f); m.Labels.Add(new PlanLabel("숲의 신목", x, z - 3.4f));
+        }
+
+        /// <summary>
+        /// 연회장 뒤 정원: 가운데 분수에서 만나는 십자 돌길이 정원을 넷으로 나눈다. 장미밭, 조각 뜰, 찻자리, 음악 정자. 118 × 82m, 북쪽 끝은 숲길.
+        /// </summary>
+        internal static void FormalGarden(MapPlan m, float x, float z)
+        {
+            m.NoTrees.Add(new PlanRoad(x - 46, z - 36, x + 46, z + 32)); m.Keep.Add(new PlanRoad(x - 45, z - 34, x + 45, z + 31));
+            m.Roads.Add(new PlanRoad(x - 1.7f, z - 39, x + 1.7f, z + 40, false)); m.Roads.Add(new PlanRoad(x - 57, z - 1.7f, x + 60, z + 1.7f, false)); m.Roads.Add(new PlanRoad(x - 62, z - 42.4f, x + 65, z - 39, false));
+            m.Paved.Add(new PlanRoad(x - 7, z - 7, x + 7, z + 7, false)); Put(m, PlanProp.Fountain, 0, x, z);
+            foreach (float s in new[] { -1f, 1f })
+                foreach (float t in new[] { -1f, 1f })
+                {
+                    Put(m, PlanProp.StoneLantern, 0, x + s * 6, z + t * 6); Put(m, PlanProp.Bench, t > 0f ? 0 : 180, x + s * 4, z + t * 7.8f);
+                    // 네 뜰을 두른 생울타리: 가운데와 모퉁이는 트여 있다
+                    for (int i = 0; i < 7; i++) if (i != 3) Put(m, PlanProp.Hedge, 0, x + s * (11.4f + i * 4.6f), z + t * 5, x + s * (11.4f + i * 4.6f), z + t * 29.6f);
+                    for (int i = 0; i < 4; i++) if (i != 1) Put(m, PlanProp.Hedge, 90, x + s * 6.4f, z + t * (11.4f + i * 4.6f), x + s * 43.6f, z + t * (9 + i * 4.8f));
+                }
+            // 북서: 장미밭
+            for (int i = 0; i < 5; i++) for (int k = 0; k < 3; k++) if (i != 2 || k != 1) Put(m, PlanProp.GardenBed, 90, x - 36 + i * 5.4f, z + 11.4f + k * 6);
+            Put(m, PlanProp.Statue, 0, x - 25.2f, z + 17.4f); Put(m, PlanProp.Beehive, 0, x - 40, z + 26, x - 38, z + 26.4f); Loot(m, ContainerKind.Medical, x - 11, z + 26, 0.8f);
+            // 북동: 조각 뜰
+            foreach (var (dx, dz) in new[] { (14f, 12f), (25f, 10f), (36f, 12f), (14f, 23f), (36f, 23f) }) Put(m, PlanProp.Statue, 0, x + dx, z + dz);
+            Put(m, PlanProp.Obelisk, 0, x + 25, z + 18.4f); Put(m, PlanProp.Bench, 90, x + 19.4f, z + 18.4f, x + 30.6f, z + 18.4f); Loot(m, ContainerKind.Weapons, x + 25, z + 25.6f, 0.9f);
+            // 남서: 찻자리
+            for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) { float tx = x - 35 + i * 6.6f, tz = z - 11 - k * 6; if ((i + k * 2) % 5 == 3) { Put(m, PlanProp.Planter, 0, tx, tz); continue; } Put(m, PlanProp.Table, 0, tx, tz); Put(m, PlanProp.Bench, 0, tx, tz + 1.3f); if ((i + k) % 3 == 0) Put(m, PlanProp.Mannequin, 0, tx, tz - 1.2f); }
+            Put(m, PlanProp.Stall, 0, x - 18, z - 26.4f, x - 30, z - 26.4f); Loot(m, ContainerKind.Junk, x - 24, z - 26.6f, 0.8f);
+            // 남동: 음악 정자
+            Bandstand(m, x + 25, z - 13.4f); Put(m, PlanProp.Piano, 180, x + 36, z - 12); Put(m, PlanProp.Planter, 0, x + 14, z - 11, x + 36, z - 22, x + 14, z - 23);
+            Foe(m, x - 25.2f, z + 21, x + 21, z + 14, x - 21, z - 14, x + 17, z - 17, x, z + 12, x - 14, z); m.Labels.Add(new PlanLabel("연회장 뒤 정원", x, z + 9));
+        }
+
         /// <summary>야외 음악당: 여섯 기둥 정자와 둘러앉은 의자. 20 × 18m.</summary>
         internal static void Bandstand(MapPlan m, float x, float z)
         {

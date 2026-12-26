@@ -88,7 +88,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로");
+            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원");
             return m;
         }
 
@@ -161,10 +161,7 @@ namespace Dollcov.Data
             m.Labels.Add(new PlanLabel("테니스장", 122, -162));
             m.Labels.Add(new PlanLabel("잔디 골프장", 200, -110));
 
-            // 본관 뒤 정원: 생울타리 길
-            for (int i = 0; i < 5; i++) { Put(m, PlanProp.Hedge, 0, -40 + i * 20, -84, -30 + i * 20, -72, -40 + i * 20, -60); }
-            Put(m, PlanProp.Fountain, 0, 0, -45); Put(m, PlanProp.Bench, 0, 0, -38, 0, -52);
-            m.Labels.Add(new PlanLabel("생울타리 정원", 0, -66));
+            FormalGarden(m, 0, -51);
             m.Groves.Add(new PlanGrove(-346, -346, -100, -264, 70));
             m.Groves.Add(new PlanGrove(100, -346, 346, -264, 70));
             m.Groves.Add(new PlanGrove(-294, -250, -72, -12, 90));

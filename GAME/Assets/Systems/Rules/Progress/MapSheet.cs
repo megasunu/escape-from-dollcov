@@ -211,7 +211,7 @@ namespace Dollcov.Core.Progress
                     case PlanProp.Cliff: case PlanProp.Rock: case PlanProp.GravelHeap: case PlanProp.StoneBlocks: case PlanProp.MineMouth: r = 112; g = 110; b = 102; break;
                     case PlanProp.Container: case PlanProp.ContainerStack: case PlanProp.Boxcar: r = 124; g = 82; b = 66; break;
                     case PlanProp.Car: case PlanProp.Truck: case PlanProp.Bus: case PlanProp.Ambulance: case PlanProp.FireTruck: r = 134; g = 124; b = 98; break;
-                    case PlanProp.Hedge: r = 40; g = 60; b = 36; break;
+                    case PlanProp.Hedge: case PlanProp.GreatTree: r = 40; g = 60; b = 36; break;
                     case PlanProp.Tent: case PlanProp.Stall: case PlanProp.HayBale: r = 136; g = 120; b = 82; break;
                     case PlanProp.GiantDoll: r = 176; g = 142; b = 134; break;
                     case PlanProp.Boat: case PlanProp.LogPile: case PlanProp.FallenTree: case PlanProp.StiltHut: case PlanProp.Shed: r = 98; g = 78; b = 56; break;

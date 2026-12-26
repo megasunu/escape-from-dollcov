@@ -225,7 +225,7 @@ namespace Dollcov.Game
                 case PlanProp.HayBale: return Surf.Leaf;
                 case PlanProp.StoneLantern: case PlanProp.Well: case PlanProp.Cliff: case PlanProp.GravelHeap: case PlanProp.StoneBlocks: case PlanProp.MineMouth: return Surf.Rock;
                 case PlanProp.BrokenWall: return Surf.Brick;
-                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.FishRack: case PlanProp.TrailSign: case PlanProp.Beehive: return Surf.Wood;
+                case PlanProp.StiltHut: case PlanProp.DeadTree: case PlanProp.GreatTree: case PlanProp.FishRack: case PlanProp.TrailSign: case PlanProp.Beehive: return Surf.Wood;
                 case PlanProp.SnowPile: case PlanProp.Snowman: return Surf.Dirt;
                 case PlanProp.ControlTower: case PlanProp.RadarDish: case PlanProp.Lighthouse: case PlanProp.Obelisk: return Surf.Concrete;
                 case PlanProp.Windmill: case PlanProp.Carousel: return Surf.Wood;
@@ -1152,6 +1152,30 @@ namespace Dollcov.Game
                     var log = Rgb(0.42f, 0.34f, 0.25f); foreach (float x in new[] { -1.7f, 1.7f }) foreach (float z in new[] { -1f, 1f }) m.C(x, 0.92f, z * 0.28f, 1.9f, 0.05f, 0.04f, log, Surf.Wood, z * 14f, 0, 6);
                     foreach (float y in new[] { 1.15f, 1.75f }) m.B(0, y, 0, 3.6f, 0.06f, 0.06f, log, Surf.Wood);
                     for (int k = 0; k < 14; k++) { if ((k + m.V) % 5 == 0) continue; float y = k % 2 == 0 ? 1.5f : 0.92f; m.S(-1.5f + k * 0.23f, y, 0, 0.09f, 0.4f, 0.05f, Rgb(0.62f, 0.6f, 0.52f), Surf.Metal, 0.05f, false, k); }
+                    break;
+                }
+                case PlanProp.GreatTree:
+                {
+                    // 아래로 퍼진 뿌리, 앞이 갈라져 속이 들여다보이는 줄기, 위에서도 줄기가 보이도록 성기게 난 잎 뭉치
+                    var bark = Rgb(0.4f, 0.33f, 0.26f); var leaf = Rgb(0.3f, 0.42f, 0.22f); int n = m.V * 17 + 5; var rope = Rgb(0.74f, 0.66f, 0.46f);
+                    m.C(0, 0.7f, 0, 1.4f, 2.2f, 1.62f, bark * 0.92f, Surf.Bark, 0, 0, 11); m.C(0, 3.6f, 0, 4.6f, 1.62f, 1.25f, bark, Surf.Bark, 0, 0, 11); m.C(0.2f, 7f, 0, 2.6f, 1.25f, 0.6f, bark * 1.05f, Surf.Bark, 0, -6, 10);
+                    for (int k = 0; k < 9; k++)
+                    {
+                        float a = k * 40f * Mathf.Deg2Rad, l = 1.7f + k * 5 % 4 * 0.24f; float cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                        m.C(cx * (1.5f + l * 0.3f), 0.42f, cz * (1.5f + l * 0.3f), l, 0.4f, 0.12f, bark * (0.86f + k % 3 * 0.07f), Surf.Bark, cz * 66f, -cx * 66f, 6);
+                    }
+                    m.S(0, 1.5f, -1.42f, 1.3f, 2.7f, 0.9f, Rgb(0.05f, 0.045f, 0.04f), Surf.Plaster, 0.05f, false, n); foreach (float s in new[] { -1f, 1f }) m.C(s * 0.72f, 1.6f, -1.5f, 2.9f, 0.2f, 0.12f, bark * 1.12f, Surf.Bark, 4, s * 7f, 6);
+                    m.C(0, 3.5f, 0, 0.26f, 1.78f, 1.78f, rope, Surf.Wood, 0, 0, 12); for (int k = 0; k < 8; k++) { float a = (k * 45f + 20f) * Mathf.Deg2Rad; m.B(Mathf.Cos(a) * 1.84f, 3.05f, Mathf.Sin(a) * 1.84f, 0.26f, 0.62f, 0.04f, Rgb(0.88f, 0.87f, 0.82f), Surf.Plaster, 0, 90f - k * 45f - 20f, k % 2 * 12 - 6); }
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float a = (k * 51.4f + 14f) * Mathf.Deg2Rad, l = 3.4f + k * 3 % 4 * 0.35f, y = 5.6f + k * 4 % 7 * 0.36f; float cx = Mathf.Cos(a), cz = Mathf.Sin(a);
+                        m.C(cx * l * 0.5f, y + 0.5f, cz * l * 0.5f, l, 0.36f, 0.12f, bark, Surf.Bark, cz * 68f, -cx * 68f, 6);
+                        m.S(cx * l, y + 1.5f, cz * l, 2.7f, 1.6f, 2.5f, leaf * (0.88f + k % 3 * 0.1f), Surf.Leaf, 0.16f, true, n + k + 1);
+                        // 가지 끝에 매단 작은 인형: 머리, 옷, 줄
+                        var dress = k % 3 == 0 ? Rgb(0.62f, 0.3f, 0.3f) : k % 3 == 1 ? Rgb(0.34f, 0.42f, 0.56f) : Rgb(0.7f, 0.62f, 0.42f); float hx = cx * l * 0.78f, hz = cz * l * 0.78f, hy = 3.5f + k % 3 * 0.4f;
+                        m.B(hx, (hy + y) * 0.5f + 0.4f, hz, 0.03f, y - hy + 0.4f, 0.03f, rope, Surf.Wood); m.S(hx, hy + 0.12f, hz, 0.3f, 0.32f, 0.3f, s_Skin); m.C(hx, hy - 0.26f, hz, 0.5f, 0.24f, 0.08f, dress, Surf.Plaster, 0, 0, 7);
+                    }
+                    m.S(0.3f, 8.9f, 0, 3.2f, 2f, 3f, leaf * 1.08f, Surf.Leaf, 0.15f, true, n + 9);
                     break;
                 }
                 case PlanProp.MineMouth:
