@@ -106,6 +106,7 @@ namespace Dollcov.Game
                     spin.Axis = i.Kind == PlanProp.Carousel ? Vector3.up : Vector3.forward;
                     spin.Speed = i.Kind == PlanProp.Windmill ? 26f : i.Kind == PlanProp.Carousel ? 9f : 4f;
                     spin.Seed = v * 3.7f + i.X * 0.1f;
+                    if (i.Kind == PlanProp.FerrisWheel) spin.Upright = Cabins(wheel);
                 }
                 foreach (var (s, mesh, moving) in PartsOf(i.Kind, v, hub.HasValue))
                 {
@@ -152,7 +153,28 @@ namespace Dollcov.Game
         }
 
         /// <summary>도는 물건의 축 자리 (물건 기준). 돌지 않는 것은 없다.</summary>
-        static Vector3? Hub(PlanProp k) => k == PlanProp.Windmill ? new Vector3(0, 7.6f, -2.7f) : k == PlanProp.Carousel ? Vector3.zero : (Vector3?)null;
+        static Vector3? Hub(PlanProp k) => k == PlanProp.Windmill ? new Vector3(0, 7.6f, -2.7f) : k == PlanProp.Carousel ? Vector3.zero : k == PlanProp.FerrisWheel ? new Vector3(0, 8.2f, 0) : (Vector3?)null;
+
+        /// <summary>관람차 객실 여덟: 테에 매달려 바퀴가 돌아도 늘 똑바로 선다.</summary>
+        Transform[] Cabins(Transform wheel)
+        {
+            const float R = 6.2f;
+            var l = new Transform[8];
+            for (int k = 0; k < l.Length; k++)
+            {
+                float a = (k * 45f + 22.5f) * Mathf.Deg2Rad;
+                var t = new GameObject("객실").transform;
+                t.SetParent(wheel, false);
+                t.localPosition = new Vector3(Mathf.Cos(a) * R, Mathf.Sin(a) * R, 0);
+                var m = new Mold { Moving = true };
+                var col = k % 4 == 0 ? Rgb(0.58f, 0.24f, 0.2f) : k % 4 == 1 ? Rgb(0.25f, 0.42f, 0.44f) : k % 4 == 2 ? Rgb(0.72f, 0.56f, 0.26f) : Rgb(0.36f, 0.4f, 0.56f);
+                m.B(0, -1.3f, 0, 1.3f, 0.7f, 1.3f, col); m.B(0, -0.2f, 0, 1.5f, 0.12f, 1.5f, col * 0.8f); m.B(0, -0.1f, 0, 0.1f, 0.3f, 2f, s_Iron);
+                foreach (float x in new[] { -0.58f, 0.58f }) foreach (float z in new[] { -0.58f, 0.58f }) m.B(x, -0.65f, z, 0.07f, 0.9f, 0.07f, Rgb(0.7f, 0.68f, 0.62f));
+                Attach(m, t);
+                l[k] = t;
+            }
+            return l;
+        }
 
         IEnumerable<(Surf surf, Mesh mesh, bool moving)> PartsOf(PlanProp kind, int v, bool spins)
         {
@@ -879,26 +901,21 @@ namespace Dollcov.Game
                 case PlanProp.FerrisWheel:
                 {
                     var frame = Rgb(0.7f, 0.68f, 0.62f); var red = Rgb(0.58f, 0.24f, 0.2f); const float hub = 8.2f, R = 6.2f;
-                    foreach (float z in new[] { -1.5f, 1.5f })
+                    if (!m.Moving)
                     {
-                        foreach (float s in new[] { -1f, 1f }) m.B(s * 1.9f, hub * 0.5f, z, 0.26f, 9.1f, 0.26f, frame, Surf.Metal, 0, 0, s * 25f);
-                        m.B(0, 3f, z, 5.6f, 0.16f, 0.16f, frame);
+                        // 받침 다리와 바닥, 표 파는 곳
+                        foreach (float z in new[] { -1.5f, 1.5f }) { foreach (float s in new[] { -1f, 1f }) m.B(s * 1.9f, hub * 0.5f, z, 0.26f, 9.1f, 0.26f, frame, Surf.Metal, 0, 0, s * 25f); m.B(0, 3f, z, 5.6f, 0.16f, 0.16f, frame); }
+                        m.B(0, 0.25f, 0, 12.6f, 0.5f, 3.8f, Rgb(0.5f, 0.38f, 0.28f), Surf.Wood); m.B(4.8f, 1.3f, -1f, 1.4f, 1.7f, 1.4f, red, Surf.Wood); m.B(4.8f, 2.25f, -1f, 1.7f, 0.14f, 1.7f, frame, Surf.Wood);
+                        break;
+                    }
+                    foreach (float z in new[] { -1.5f, 1.5f })
                         for (int k = 0; k < 16; k++)
                         {
                             float a = k * 22.5f * Mathf.Deg2Rad, b = (k + 0.5f) * 22.5f * Mathf.Deg2Rad;
                             m.B(Mathf.Cos(b) * R, hub + Mathf.Sin(b) * R, z * 0.62f, 2.45f, 0.14f, 0.14f, red, Surf.Metal, 0, 0, (k + 0.5f) * 22.5f + 90f);
                             if (k % 2 == 0) m.B(Mathf.Cos(a) * R * 0.5f, hub + Mathf.Sin(a) * R * 0.5f, z * 0.62f, R, 0.09f, 0.09f, frame, Surf.Metal, 0, 0, k * 22.5f);
                         }
-                    }
                     m.C(0, hub, 0, 3.4f, 0.45f, 0.45f, iron, Surf.Metal, 90, 0, 14);
-                    for (int k = 0; k < 8; k++)
-                    {
-                        float a = (k * 45f + 22.5f) * Mathf.Deg2Rad, x = Mathf.Cos(a) * R, y = hub + Mathf.Sin(a) * R - 0.95f;
-                        var col = k % 4 == 0 ? red : k % 4 == 1 ? Rgb(0.25f, 0.42f, 0.44f) : k % 4 == 2 ? Rgb(0.72f, 0.56f, 0.26f) : Rgb(0.36f, 0.4f, 0.56f);
-                        m.B(x, y - 0.35f, 0, 1.3f, 0.7f, 1.3f, col); m.B(x, y + 0.75f, 0, 1.5f, 0.12f, 1.5f, col * 0.8f); foreach (float s in new[] { -0.58f, 0.58f }) foreach (float z in new[] { -0.58f, 0.58f }) m.B(x + s, y + 0.3f, z, 0.07f, 0.9f, 0.07f, frame);
-                        m.B(x, y + 0.85f, 0, 0.1f, 0.3f, 2f, iron);
-                    }
-                    m.B(0, 0.25f, 0, 12.6f, 0.5f, 3.8f, Rgb(0.5f, 0.38f, 0.28f), Surf.Wood); m.B(4.8f, 1.3f, -1f, 1.4f, 1.7f, 1.4f, red, Surf.Wood); m.B(4.8f, 2.25f, -1f, 1.7f, 0.14f, 1.7f, frame, Surf.Wood);
                     break;
                 }
                 case PlanProp.Lighthouse:
@@ -1154,7 +1171,7 @@ namespace Dollcov.Game
                     {
                         float a = 11.25f + k * 45f; var dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
                         // 면 한가운데의 높이는 7.035 - 0.419r. 꼭대기로 갈수록 좁은 천 조각을 이어 붙인다
-                        for (int j = 0; j < 7; j++) { float at = 1.45f + j * 1.2f; var q = dir * at; m.B(q.x, 7.06f - at * 0.419f, q.z, at * 0.42f, 0.06f, 1.32f, red, Surf.Plaster, 22.7f, a); }
+                        for (int j = 0; j < 20; j++) { float at = 1.1f + j * 0.42f; var q = dir * at; m.B(q.x, 7.06f - at * 0.419f, q.z, at * 0.4f, 0.06f, 0.48f, red, Surf.Plaster, 22.7f, a); }
                     }
                     for (int k = 0; k < 16; k++) { var q = Quaternion.Euler(0, k * 22.5f, 0) * Vector3.forward * 9.12f; m.S(q.x, 2.84f, q.z, 0.7f, 0.5f, 0.7f, k % 2 == 0 ? cream : red * 0.9f, Surf.Plaster, 0, false, k); }
                     foreach (var (x, z, w) in new[] { (3.4f, 3.9f, 1.1f), (-4.9f, 1.6f, 0.8f), (0.8f, -6.2f, 1.3f) }) { float r = Mathf.Sqrt(x * x + z * z), a = Mathf.Atan2(x, z) * Mathf.Rad2Deg; m.B(x, 7.09f - r * 0.415f, z, w, 0.05f, 0.34f, Rgb(0.1f, 0.09f, 0.1f), Surf.Plaster, 22.7f, a, 0); }

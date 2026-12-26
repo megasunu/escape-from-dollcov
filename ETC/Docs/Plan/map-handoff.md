@@ -37,7 +37,7 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - 끝난 것 (차례대로 `quality-pass.md` 끝부분에 있다): 새 장소 스물 남짓, 펼치는 지도 그림(`MapSheet`), 건물 안 방 배치와 벽 꾸밈, 큰 건물 속 나누기, 판정 계산 줄이기(전체 검사 약 22초).
 - 새 장소 도우미는 `TownKit` 에 있다: `BusTerminal, MineHead, FallenGiant, Stranded, WeatherPost, WeddingLawn, PuppetShow, FunFair, Circus, DrownedGraves, SnowFair, OpenSpring`. 공업 항만 것은 `IndustrialPlan` 의 `DryDock, TruckLot`.
 - 길잡이 장소는 `PlanKit.Landmarks` 에 이름을 더해야 전체 지도에 보인다. 건물 이름을 바꾸면 방 배치의 씨앗도 바뀐다.
-- 아직 화면으로 못 본 것: 천막 줄무늬, 거인 인형 얼굴, 잠긴 묘지, 눈 축제 마당, 노천탕, 도는 풍차와 회전목마. 찍기: `woods:circus,giant,mill marsh:graves airfield:fair resort:spring`.
+- 아직 화면으로 못 본 것: 도는 풍차·회전목마·관람차, 다시 다듬은 천막 줄무늬. 찍기: `woods:mill,circus residential:merry,windmill downtown:fair`.
 - 그리기 속도(`perf`)는 화면 장치가 없는 기계라 제한 시간 안에 끝나지 않았다. 촬영 기록의 출격 준비 시간으로 견준다.
 - 촬영과 검사를 겹쳐 돌리면 소리 합성 시간 검사가 넘칠 수 있다. 촬영이 끝난 뒤 다시 돌려 통과를 확인한다.
-- 다음에 할 것: 위의 못 본 것 확인 → 습지와 안개 숲의 곧은 큰 흙길을 덜 바둑판처럼 → 관람차도 돌게 → 일곱 지도의 그림을 다시 보고 빈 곳 찾기.
+- 다음에 할 것: 위의 못 본 것 확인 → 일곱 지도의 그림을 다시 보고 빈 곳 찾기.
