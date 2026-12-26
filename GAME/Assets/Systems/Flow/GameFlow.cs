@@ -109,13 +109,15 @@ namespace Dollcov.Game
         /// 가리키는 땅에 적 병사를 세운다. 출격 중이 아니면 아무것도 하지 않는다.
         /// </summary>
         /// <remarks>"가로,세로,교전" 처럼 셋째 값을 주면 주인공이 피해를 받지 않고 이 적을 저절로 겨눈다 (찍는 동안 게임 시간이 흘러도 교전 장면을 얻도록).
+        /// 셋째 값이 "돌격" 이면 돌격 인형이 달려들며 주인공은 다치지 않고 겨누지도 않는다 (몸이 겹치는지 확인용).
         /// 셋째 값이 "치료" 면 그 적은 그 자리에 웅크려 응급 처치 동작만 한다.</remarks>
         public void TestSpawnEnemy(string at)
         {
             if (!TestGround(at, out var p)) return;
-            var e = EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), Dollcov.Core.Enemies.EnemyKind.Soldier);
             var player = RaidWorld.Current.Player;
             var parts = at.Split(',');
+            bool rush = parts.Length >= 3 && parts[2].Trim() == "돌격";
+            var e = EnemyAI.Spawn(RaidWorld.Current.transform, p, new System.Random(), rush ? Dollcov.Core.Enemies.EnemyKind.Rusher : Dollcov.Core.Enemies.EnemyKind.Soldier);
             if (e != null && parts.Length >= 3 && parts[2].Trim() == "치료")
             {
                 // 치료 동작 확인용: 이 적은 싸우지 않고 그 자리에서 응급 처치 동작만 되풀이한다
@@ -124,7 +126,7 @@ namespace Dollcov.Game
             }
             if (e == null || player == null || parts.Length < 3) return;
             player.TestInvulnerable = true;
-            player.TestAimTarget = e;
+            if (!rush) player.TestAimTarget = e;
         }
 
         /// <summary>

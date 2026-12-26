@@ -33,10 +33,10 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 
 ## 지금 상태 (2026-12-26, 두 번째 자리)
 - 끝난 것: 일곱 지도의 오솔길과 이정표, 둥근 호수, 수상 마을(습지), 호수 섬(안개 숲), 저수지 널길(도심지), 군 기지 사격장·훈련장·군용차 대기소, 도심지 뒷골목 장소 넷, 산책로 등과 의자. 전체 검사 실패 0.
-- 아직 화면으로 못 본 것: 위의 새것 모두(커밋 b3ee02d 의 빌드를 기다린다), 돌격 인형이 겹치지 않고 멈추는 것, 상점 선반의 물건, 습지의 마른 나무와 공기 배.
-  찍을 자리: `marsh:float,floathall` `woods:isle,path` `downtown:causeway,lakepath` `airfield:range,icelake` `resort:prom,jetty` `residential:fishing`
+- 화면으로 확인함: 오솔길, 수상 마을, 호수 섬, 저수지 널길, 사격장, 언 호수, 상점 선반, 공기 배. 아직 못 본 것: 수영장·야구장·정수장·저탄장, 고친 널길과 눈길, 습지의 마른 나무, 돌격 인형 겹침(`web_screenshot.js <폴더> rush`).
+  찍을 자리: `residential:swim,ballpark` `industry:purify,coal` `airfield:snowpath,drill` `marsh:floathall,floatshore` `resort:prom,jetty` `downtown:mall`
 - 다음에 할 것
   1. 위의 자리를 찍어 확인하고 고치기. 일곱 지도 모두 `(미리 지은 길)` 이 나오는지도 본다.
   2. 리조트 북쪽 연구소 마당과 남서쪽 숲, 비행장 활주로 세부.
-  3. 공업 항만과 주거 구역에 그 지도만의 새 장소.
+  3. 산속 리조트와 안개 숲에 그 지도만의 새 시설 (`TownKit` 처럼).
   4. 지도마다 어색한 곳 찾기 (떠 있는 물건, 겹친 바닥, 막힌 문).
