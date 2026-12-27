@@ -94,7 +94,7 @@ namespace Dollcov.Data
         internal static void FireStation(MapPlan m, float x, float z)
         {
             m.Paved.Add(new PlanRoad(x - 28, z - 22, x + 16, z - 1, false)); m.NoTrees.Add(new PlanRoad(x - 29, z - 23, x + 17, z));
-            Big(m, "소방서 차고", PlanLook.Brick, Use.Garage, x - 8, z + 11, 0, 38, 22, 5.6f, true, 1.2f);
+            Big(m, "소방서 차고", PlanLook.Brick, Use.Fire, x - 8, z + 11, 0, 38, 22, 5.6f, true, 1.2f);
             Rooms(m, "소방서 숙직실", PlanLook.Brick, x + 26, z + 9, 1, "OLB", "KBS", rich: 1.2f);
             Put(m, PlanProp.FireTruck, 0, x - 20, z - 10, x - 12, z - 10); Put(m, PlanProp.FireTruck, 70, x + 6, z - 14);
             Put(m, PlanProp.WatchTower, 0, x + 26, z - 12); Put(m, PlanProp.Hydrant, 0, x - 26, z - 20, x + 14, z - 20); Put(m, PlanProp.Flagpole, 0, x + 12, z - 4);

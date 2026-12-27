@@ -73,11 +73,11 @@ namespace Dollcov.Data
             // ── 동쪽: 공동 시설 ──
             Big(m, "동네 도서관", PlanLook.Manor, Use.Library, 130, -45, 2, 36, 26, 4.6f);
             Rooms(m, "노인정", PlanLook.CreamHouse, 125, -90, 0, "RLBB", "KBSW");
-            Big(m, "버스 차고", PlanLook.Metal, Use.Garage, 275, -45, 2, 44, 30, 5f);
+            Big(m, "버스 차고", PlanLook.Metal, Use.Buses, 275, -45, 2, 44, 30, 5f);
             Rooms(m, "빈 호텔", PlanLook.Manor, 270, 40, 0, "GBRLlRBBS", "BBKBBBBVW", rich: 1.2f);
             Rooms(m, "동쪽 상가", PlanLook.Shop, 130, 35, 0, "TTLTT", "SKROS");
             // ── 남쪽: 시장과 텃밭 ──
-            Big(m, "재래시장", PlanLook.Metal, Use.Market, -130, -285, 0, 60, 34, 5f);
+            Big(m, "재래시장", PlanLook.Metal, Use.Bazaar, -130, -285, 0, 60, 34, 5f);
             Big(m, "농기구 창고", PlanLook.Metal, Use.Store, 110, -275, 0, 28, 20, 4.6f);
             Big(m, "비닐 온실", PlanLook.Glasshouse, Use.Garden, 165, -285, 0, 18, 30, 3.4f);
             Big(m, "작은 온실", PlanLook.Glasshouse, Use.Garden, 75, -300, 0, 16, 24, 3.4f);

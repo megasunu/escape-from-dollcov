@@ -225,7 +225,7 @@ namespace Dollcov.Data
 
         static void Warehouses(MapPlan m, Random rng)
         {
-            Big(m, "어시장", PlanLook.Shop, Use.Market, -115, -140, 0, 36, 26, 4.6f);
+            Big(m, "어시장", PlanLook.Shop, Use.Bazaar, -115, -140, 0, 36, 26, 4.6f);
             Rooms(m, "어민 회관", PlanLook.Brick, -120, -95, 2, "OLRr", "KBBS");
             Big(m, "제3창고", PlanLook.Metal, Use.Store, -55, -170, 0, 30, 20, 5f);
             Big(m, "제4창고", PlanLook.Metal, Use.Store, -55, -135, 2, 30, 20, 5f);
@@ -253,13 +253,13 @@ namespace Dollcov.Data
             Parking(m, rng, -85, 95, 36, 24);
 
             Rooms(m, "공업 학교", PlanLook.Brick, 55, -35, 2, "AALRrAAW", "HHAOKASM", 6.6f, 7f);
-            Big(m, "시장 상가", PlanLook.Shop, Use.Market, 160, -35, 2, 44, 26, 4.4f);
+            Big(m, "시장 상가", PlanLook.Shop, Use.Bazaar, 160, -35, 2, 44, 26, 4.4f);
             Rooms(m, "주민 아파트 1동", PlanLook.Office, 48, 25, 0, "GBLBBK", "KBBSBW");
             Rooms(m, "주민 아파트 2동", PlanLook.Office, 48, 65, 0, "GBLBBS", "BKBBRW");
             Rooms(m, "주민 아파트 3동", PlanLook.Office, 48, 105, 0, "KGLBBB", "BBSBKW");
             Big(m, "작은 교회", PlanLook.Chapel, Use.Chapel, 115, 85, 0, 20, 26, 5f);
             Rooms(m, "은행", PlanLook.Shop, 165, 30, 0, "OLV", "SOO", rich: 1.3f);
-            Big(m, "소방서", PlanLook.Brick, Use.Garage, 170, 80, 0, 28, 22, 5f);
+            Big(m, "소방서", PlanLook.Brick, Use.Fire, 170, 80, 0, 28, 22, 5f);
             Put(m, PlanProp.Fountain, 0, 110, 25);
             Put(m, PlanProp.Bench, 0, 110, 33, 110, 17); Put(m, PlanProp.Bench, 90, 102, 25, 118, 25);
             Put(m, PlanProp.Swing, 0, 95, 45); Put(m, PlanProp.Slide, 0, 125, 45);

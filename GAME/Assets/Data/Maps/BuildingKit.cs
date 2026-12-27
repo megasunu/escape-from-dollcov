@@ -313,7 +313,7 @@ namespace Dollcov.Data
         }
 
         /// <summary>큰 방 하나짜리 건물의 쓰임새.</summary>
-        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works, Hangar, Terminal }
+        internal enum Use { Market, Store, Chapel, Museum, Garage, Banquet, Library, Garden, Works, Hangar, Terminal, Fire, Buses, Army, Plows, Bazaar }
 
         /// <summary>
         /// 넓은 방 하나로 된 건물 (w x d, 정면 남쪽). 가운데 십자 통로를 비우고 쓰임새에 맞는 물건을 격자로 놓는다.
@@ -338,7 +338,7 @@ namespace Dollcov.Data
                 t.EliteSpots.Add(new PlanPoint(vx + 3.2f, vz + 2.8f));
             }
             Floor(t, use, hw, hd);
-            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Market ? (6.2f, 2.9f) : use == Use.Library ? (5f, 2.9f) : use == Use.Works ? (6.6f, 4.4f)
+            var (sx, sz) = use == Use.Garage ? (4.4f, 7f) : use == Use.Fire ? (5f, 8.8f) : use == Use.Buses ? (5.2f, 10.6f) : use == Use.Army ? (5.2f, 8.8f) : use == Use.Plows ? (5.6f, 8.8f) : use == Use.Bazaar ? (5.4f, 4.4f) : use == Use.Market ? (6.2f, 2.9f) : use == Use.Library ? (5f, 2.9f) : use == Use.Works ? (6.6f, 4.4f)
                 : use == Use.Chapel ? (4.6f, 2f) : use == Use.Garden ? (4.2f, 2.9f) : use == Use.Store ? (5.4f, 4.6f) : use == Use.Hangar ? (12f, 9f) : (4.8f, 4.4f);
             int n = 0;
             float clear = Math.Max(3.4f, sx * 0.5f + 1.2f);
@@ -380,7 +380,7 @@ namespace Dollcov.Data
             switch (use)
             {
                 case Use.Terminal: kit = new[] { PlanProp.Vending, PlanProp.PhoneBooth, PlanProp.Television, PlanProp.Vending, PlanProp.Planter }; break;
-                case Use.Market: kit = new[] { PlanProp.Vending, PlanProp.Fridge, PlanProp.DollRack, PlanProp.Boxes }; break;
+                case Use.Market: case Use.Bazaar: kit = new[] { PlanProp.Vending, PlanProp.Fridge, PlanProp.DollRack, PlanProp.Boxes }; break;
                 case Use.Store: kit = new[] { PlanProp.Boxes, PlanProp.PowerBox, PlanProp.Locker, PlanProp.CableReel }; break;
                 case Use.Banquet: kit = new[] { PlanProp.GrandClock, PlanProp.Planter, PlanProp.Bookshelf, PlanProp.Planter, PlanProp.Television }; break;
                 case Use.Chapel: case Use.Museum: kit = new[] { PlanProp.Planter, PlanProp.GrandClock, PlanProp.Bookshelf, PlanProp.Planter }; break;
@@ -408,7 +408,7 @@ namespace Dollcov.Data
             const float ax = 1.75f, az = 1.55f, e = 0.16f;
             switch (use)
             {
-                case Use.Market:
+                case Use.Market: case Use.Bazaar:
                     for (float x = -hw + e; x < hw - 1.6f; x += 3.2f) Mark(t, MarkLook.Tile, x, -az, Math.Min(x + 1.6f, hw - e), az);
                     for (float z = az; z < hd - 1.7f; z += 3.2f) foreach (float s in new[] { -1f, 1f }) Mark(t, MarkLook.Tile, -ax, Math.Min(s * z, s * (z + 1.6f)), ax, Math.Max(s * z, s * (z + 1.6f)));
                     Mark(t, MarkLook.Dark, -2f, -hd + 0.3f, 2f, -hd + 1.5f);
@@ -439,6 +439,12 @@ namespace Dollcov.Data
                     for (int k = 0; k < 4; k++) Mark(t, MarkLook.White, -1.5f + k * 0.8f, -hd + 0.6f, -1.1f + k * 0.8f, -hd + 1.6f);
                     break;
             }
+        }
+
+        /// <summary>차 한 대를 세우는 칸의 양옆 흰 줄.</summary>
+        static void Bay(MapPlan t, float x, float z, float half, float deep)
+        {
+            foreach (float s in new[] { -1f, 1f }) Mark(t, MarkLook.White, x + s * half - 0.05f, z - deep, x + s * half + 0.05f, z + deep);
         }
 
         /// <summary>칸 하나를 채운다. row 는 가운데 통로에서 몇째 줄인지, q 는 네 귀퉁이 가운데 어디인지 (0 남서, 1 남동, 2 북서, 3 북동).</summary>
@@ -483,11 +489,53 @@ namespace Dollcov.Data
                     else { Put(t, PlanProp.Mannequin, 0, x - 0.7f, z); Put(t, PlanProp.Mannequin, 0, x + 0.7f, z); }
                     break;
                 case Use.Garage:
+                    // 세워 두는 칸마다 흰 줄. 비뚤게 선 차와 고치다 만 자리, 비어 있는 칸이 섞인다
+                    Bay(t, x, z, 2f, 2.9f);
                     if (n % 7 == 5) { Put(t, PlanProp.Workbench, 0, x, z + 1.2f); Put(t, PlanProp.CableReel, 0, x, z - 1.4f); }
-                    else Put(t, n % 4 == 3 ? PlanProp.Forklift : PlanProp.Car, 0, x, z);
+                    else if (n % 9 == 4) { Put(t, PlanProp.PalletStack, 0, x - 0.6f, z + 1.6f); Put(t, PlanProp.Boxes, 0, x + 0.7f, z - 1.2f); }
+                    else Put(t, n % 4 == 3 ? PlanProp.Forklift : PlanProp.Car, n % 3 == 0 ? 180 : 0, x, z);
+                    break;
+                case Use.Bazaar:
+                    // 천막 친 가게가 다닥다닥 붙은 장터: 푸성귀, 생선, 옷과 인형, 그릇과 헌 물건. 다섯에 하나는 먹고 가는 자리
+                    if (n % 5 == 4) { Put(t, PlanProp.PicnicTable, 0, x - 0.4f, z); Put(t, PlanProp.StoneLantern, 0, x + 1.3f, z); }
+                    else if (q == 1) { if (row % 2 == 0) { Put(t, PlanProp.Stall, 0, x, z); Put(t, PlanProp.Boxes, 8, x - 0.6f, z + 1.7f); } else { Put(t, PlanProp.FishRack, 0, x, z - 0.6f); Put(t, PlanProp.Aquarium, 0, x - 0.8f, z + 0.9f); } }
+                    else if (q == 2) { Put(t, PlanProp.Stall, 180, x, z); if (row % 2 == 0) Put(t, PlanProp.Mannequin, 200, x - 0.9f, z + 1.4f, x + 0.8f, z + 1.4f); }
+                    else if (q == 3) { if (row % 2 == 0) { Put(t, PlanProp.Table, 0, x - 0.8f, z, x + 0.8f, z); Put(t, PlanProp.DollRack, 0, x, z + 1.3f); } else Put(t, PlanProp.Stall, 180, x, z); }
+                    else { Put(t, PlanProp.Stall, n % 2 * 180, x, z); if (n % 3 != 0) Put(t, PlanProp.Boxes, 350, x + 0.7f, z + 1.7f); }
+                    break;
+                case Use.Fire:
+                    // 불자동차와 구급차가 문 쪽을 보고 서고, 빈칸에는 방화복 옷장과 물통
+                    Bay(t, x, z, 2.3f, 4.1f);
+                    if (q == 3) { Put(t, PlanProp.Locker, 0, x, z + 2.6f, x, z - 0.4f); Put(t, PlanProp.Bench, 0, x, z + 1.1f); Put(t, PlanProp.CableReel, 0, x, z - 2.8f); }
+                    else Put(t, (n + q) % 3 == 2 ? PlanProp.Ambulance : PlanProp.FireTruck, z > 0f ? 180 : 0, x, z);
+                    break;
+                case Use.Buses:
+                    // 버스가 나란히 서고, 한 칸은 고치던 자리
+                    Bay(t, x, z, 2.5f, 5f);
+                    if (n % 6 == 4) { Put(t, PlanProp.Workbench, 0, x, z + 3.6f); Put(t, PlanProp.PalletStack, 0, x - 1f, z + 0.6f); Put(t, PlanProp.Generator, 0, x, z - 2.4f); }
+                    else Put(t, PlanProp.Bus, n % 5 == 1 ? 180 : 0, x, z);
+                    break;
+                case Use.Army:
+                    // 짐차와 굴착기, 그 사이의 탄약 받침과 연장
+                    Bay(t, x, z, 2.4f, 4f);
+                    if (q == 1) { Put(t, PlanProp.PalletStack, 0, x - 0.8f, z + 2.4f, x + 0.8f, z + 2.4f); Put(t, PlanProp.Workbench, 0, x, z - 0.2f); Put(t, PlanProp.CableReel, 0, x, z - 2.6f); }
+                    else Put(t, n % 4 == 3 ? PlanProp.Excavator : PlanProp.Truck, z > 0f ? 180 : 0, x, z);
+                    break;
+                case Use.Plows:
+                    // 제설차 줄과 눈 위를 달리는 작은 차들
+                    Bay(t, x, z, 2.6f, 4f);
+                    if (q == 2) { Put(t, PlanProp.Snowmobile, 0, x - 1.3f, z + 1.8f, x + 1.3f, z + 1.8f, x - 1.3f, z - 1.8f); Put(t, PlanProp.Boxes, 0, x + 1.3f, z - 1.8f); }
+                    else Put(t, PlanProp.SnowPlow, z > 0f ? 180 : 0, x, z);
                     break;
                 case Use.Hangar:
-                    if (n % 5 < 3) Put(t, PlanProp.SmallPlane, z > 0 ? 180 : 0, x, z);
+                    // 비행기마다 노란 자리 표시와 기름 자국, 날개 밑에는 고치다 만 연장과 부품
+                    Outline(t, MarkLook.Yellow, x - 5.6f, z - 4.1f, x + 5.6f, z + 4.1f, 0.12f);
+                    if (n % 5 < 3)
+                    {
+                        Put(t, PlanProp.SmallPlane, z > 0 ? 180 : 0, x, z); Mark(t, MarkLook.Dark, x - 0.9f, z - 1.2f, x + 0.9f, z + 1.2f);
+                        if (n % 2 == 0) { Put(t, PlanProp.PalletStack, 0, x + 2.8f, z - 0.4f); Put(t, PlanProp.Workbench, 90, x - 3.6f, z + 0.4f); }
+                        else { Put(t, PlanProp.LuggageCart, 0, x - 3.4f, z); Put(t, PlanProp.CableReel, 0, x + 3f, z + 0.6f); }
+                    }
                     else if (n % 5 == 3) { Put(t, PlanProp.Workbench, 0, x - 1.6f, z); Put(t, PlanProp.CableReel, 0, x + 1.4f, z + 0.4f); Put(t, PlanProp.PalletStack, 0, x + 0.2f, z + 2.6f); }
                     else { Put(t, PlanProp.Generator, 0, x - 1.4f, z); Put(t, PlanProp.LuggageCart, 0, x + 1.4f, z); Put(t, PlanProp.Boxes, 0, x - 1.4f, z + 2.4f); }
                     break;

@@ -176,7 +176,7 @@ namespace Dollcov.Data
             Rooms(m, "정비사 숙소", PlanLook.Brick, 96, 124, 0, "BBLRrK", "WBSBKB");
             Rooms(m, "기상 관측소", PlanLook.Lab, 205, 124, 0, "OLSCO", "KOPBS", rich: 1.2f);
             Put(m, PlanProp.RadioTower, 0, 236, 122); Put(m, PlanProp.RadarDish, 0, 250, 130);
-            Big(m, "제설 장비고", PlanLook.Metal, Use.Garage, 290, 124, 0, 32, 28, 5f);
+            Big(m, "제설 장비고", PlanLook.Metal, Use.Plows, 290, 124, 0, 32, 28, 5f);
             Tanks(m, -300, 110, 5, 5);
             Rooms(m, "연료 관리소", PlanLook.Metal, -220, 124, 0, "OLSM", "KMBO");
         }
@@ -193,7 +193,7 @@ namespace Dollcov.Data
             Crate(m, ContainerKind.Medical, -217, -28, 0, 0.8f, 1.2f); Crate(m, ContainerKind.Weapons, -230, -47, 0, 0.8f, 1.3f); Crate(m, ContainerKind.Safe, -205, -38, 0, 0.7f, 1.3f); Crate(m, ContainerKind.Junk, -262, -34, 0, 0.8f); Crate(m, ContainerKind.Medical, -244, -34, 0, 0.6f);
             m.EliteSpots.Add(new PlanPoint(-229, -40)); foreach (var (x, z) in new[] { (-255f, -42f), (-222f, -34f), (-236f, -28f) }) m.EnemySpots.Add(new PlanPoint(x, z));
             Rooms(m, "구조대 대기소", PlanLook.Cabin, -285, -84, 0, "OLRr", "KBSC");
-            Big(m, "소방 차고", PlanLook.Brick, Use.Garage, -232, -84, 0, 30, 24, 5f);
+            Big(m, "소방 차고", PlanLook.Brick, Use.Fire, -232, -84, 0, 30, 24, 5f);
         }
 
         static void Base(MapPlan m)
@@ -202,7 +202,7 @@ namespace Dollcov.Data
             Rooms(m, "병영 2동", PlanLook.Metal, -290, 222, 0, "BBLBBS", "RBKBBW");
             Rooms(m, "식당과 취사장", PlanLook.Metal, -290, 249, 0, "RrLRrK", "KSBORr");
             Big(m, "무기고", PlanLook.Stone, Use.Store, -222, 200, 0, 36, 28, 4.8f, true, 1.6f);
-            Big(m, "전차 정비고", PlanLook.Metal, Use.Garage, -222, 240, 0, 38, 28, 5.4f);
+            Big(m, "전차 정비고", PlanLook.Metal, Use.Army, -222, 240, 0, 38, 28, 5.4f);
             Rooms(m, "기지 사령부", PlanLook.Stone, -105, 226, 0, "OOLVOO", "SOKOSB", height: 5f, rich: 1.4f);
             Put(m, PlanProp.Flagpole, 0, -105, 197, -101, 197, -109, 197); Put(m, PlanProp.Truck, 0, -140, 180, -135, 180, -130, 180); Put(m, PlanProp.Barrier, 0, -90, 176, -80, 176, -70, 176);
             Big(m, "보급 창고", PlanLook.Metal, Use.Store, -22, 200, 0, 40, 30, 5f);
@@ -235,7 +235,7 @@ namespace Dollcov.Data
         static void Town(MapPlan m, Random rng)
         {
             Rooms(m, "공항 호텔", PlanLook.Hotel, -158, -140, 2, "TRrLlBBW", "KBBBBBVS", height: 6f, rich: 1.3f);
-            Big(m, "공항 시장", PlanLook.Shop, Use.Market, -90, -142, 2, 42, 28, 4.6f);
+            Big(m, "공항 시장", PlanLook.Shop, Use.Bazaar, -90, -142, 2, 42, 28, 4.6f);
             Parking(m, rng, -10, -150, 90, 42);
             Rooms(m, "우체국", PlanLook.Brick, 85, -140, 2, "OLOS", "SSKO");
             Rooms(m, "마을 진료소", PlanLook.Hospital, -165, -205, 0, "CRLCC", "BCKSB");
@@ -246,6 +246,7 @@ namespace Dollcov.Data
             Rooms(m, "조종사 사택 1동", PlanLook.CreamHouse, 160, -140, 2, "BBLRr", "KBWSB");
             Rooms(m, "조종사 사택 2동", PlanLook.BlueHouse, 225, -140, 2, "RrLBB", "WBKBG");
             Rooms(m, "조종사 사택 3동", PlanLook.GreenHouse, 290, -140, 2, "KBLBR", "BSBWD");
+            for (int i = 0; i < 3; i++) YardKit.HomeYard(m, i * 2 + 1, 160 + i * 65, -148.4f, -1f);
             Big(m, "연료 창고", PlanLook.Metal, Use.Store, 162, -205, 0, 34, 24, 5f);
             Tanks(m, 205, -217, 6, 4);
             Big(m, "항공 부품 공장", PlanLook.Factory, Use.Works, 290, -200, 0, 44, 32, 5.6f, true, 1.3f);
@@ -258,6 +259,7 @@ namespace Dollcov.Data
             {
                 Rooms(m, $"광부의 집 {n++}호", PlanLook.Cabin, x, -142, 2, n % 2 == 0 ? "LRr" : "BLK", n % 2 == 0 ? "KBW" : "SBR");
                 Rooms(m, $"광부의 집 {n++}호", PlanLook.Cabin, x, -208, 0, n % 2 == 0 ? "RLK" : "LRr", n % 2 == 0 ? "BSB" : "KWB");
+                YardKit.HomeYard(m, n, x, -150.4f, -1f); YardKit.HomeYard(m, n + 3, x, -199.6f, 1f);
             }
             Big(m, "선광장", PlanLook.Factory, Use.Works, -285, -268, 2, 46, 32, 6f, true, 1.3f);
             Rooms(m, "광산 사무소", PlanLook.Brick, -230, -262, 2, "OLSM", "KBOS");
