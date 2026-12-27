@@ -63,6 +63,8 @@ namespace Dollcov.Data
             Big(m, "언덕 교회", PlanLook.Chapel, Use.Chapel, -270, 285, 0, 22, 32, 5.5f, true, 1.2f);
             for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++) Put(m, PlanProp.Grave, 0, -320 + i * 5, 290 + k * 6);
 
+            YardKit.BackYard(m, 3, -160, 239); YardKit.BackYard(m, 4, -90, 239); YardKit.BackYard(m, 1, 290, 239);
+
             // ── 서쪽: 상점가 ──
             Big(m, "대형 상점", PlanLook.Shop, Use.Market, -270, -45, 2, 48, 32, 4.8f, true, 1.2f);
             Parking(m, rng, -270, -95, 50, 32);

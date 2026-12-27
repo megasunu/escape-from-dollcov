@@ -257,6 +257,7 @@ namespace Dollcov.Data
             Rooms(m, "주민 아파트 1동", PlanLook.Office, 48, 25, 0, "GBLBBK", "KBBSBW");
             Rooms(m, "주민 아파트 2동", PlanLook.Office, 48, 65, 0, "GBLBBS", "BKBBRW");
             Rooms(m, "주민 아파트 3동", PlanLook.Office, 48, 105, 0, "KGLBBB", "BBSBKW");
+            YardKit.BackYard(m, 1, 48, 41.6f); YardKit.BackYard(m, 4, 48, 85);
             Big(m, "작은 교회", PlanLook.Chapel, Use.Chapel, 115, 85, 0, 20, 26, 5f);
             Rooms(m, "은행", PlanLook.Shop, 165, 30, 0, "OLV", "SOO", rich: 1.3f);
             Big(m, "소방서", PlanLook.Brick, Use.Fire, 170, 80, 0, 28, 22, 5f);

@@ -56,6 +56,7 @@ namespace Dollcov.Data
             TownKit.SpiritRocks(m, -229, 250); TownKit.HedgeMaze(m, 122, 22, 4242);
             WeddingLawn(m, -298, 14);   // 숲에 통나무를 뿌리기 전에
             TownKit.RoundTheater(m, -188, 300); TownKit.ArcheryRange(m, 252, 232); TownKit.BalloonCrash(m, -290, 226);
+            SiteKit.FilmSet(m, -182, 232); SiteKit.CableStation(m, 244, 306);
             Forest(m, rng);
             Laboratory(m, rng);
 
@@ -79,7 +80,7 @@ namespace Dollcov.Data
             Scatter(m, rng, PlanProp.Cliff, 26, -340, 0, 340, 205); Scatter(m, rng, PlanProp.Cliff, 5, -340, -340, -90, -262);
             Fill(m, rng, WildPool, -345, 0, 345, 200, 44, 60);
             Fill(m, rng, QuayPool, -150, 208, 210, 336, 30, 70);
-            PathKit.Footpaths(m, 51, signs: true);
+            PathKit.Footpaths(m, 51, 150f, signs: true);
             Scatter(m, rng, PlanProp.Car, 26, -340, -340, 340, -250, -1, true);
             Scatter(m, rng, PlanProp.Hedge, 60, -290, -250, 290, -20, 0);
             Scatter(m, rng, PlanProp.Hedge, 40, -290, -250, 290, -20, 90);
@@ -90,7 +91,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원", "원형 극장", "활터", "떨어진 열기구");
+            Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원", "원형 극장", "활터", "떨어진 열기구", "영화 촬영장", "산악 승강장");
             return m;
         }
 
