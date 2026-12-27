@@ -21,8 +21,8 @@ namespace Dollcov.Data
             public Scene(string name, float w, float d, Action<MapPlan> build) { Name = name; W = w; D = d; Build = build; }
         }
 
-        static void Pad(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false));
-        static void Soil(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
+        internal static void Pad(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false));
+        internal static void Soil(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false, true));
         internal static void Loot(MapPlan m, ContainerKind k, float x, float z, float chance = 0.5f) => Crate(m, k, x, z, 0, chance * 0.6f);   // 집 안보다 드물게
         internal static void Foe(MapPlan m, params float[] xz) { for (int i = 0; i + 1 < xz.Length; i += 2) m.EnemySpots.Add(new PlanPoint(xz[i], xz[i + 1])); }
 
@@ -439,16 +439,18 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Junk, -7.8f, 1.9f, 0.6f); Loot(m, ContainerKind.Medical, -2, -5, 0.5f); Foe(m, -1.6f, 0.8f, 2.4f, -1.8f);
         });
 
-        internal static readonly Scene[] MarshPool = { RaftYard, HerbHut, LanternRing, FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost, OldWell, Trench, Mushrooms };
-        internal static readonly Scene[] ColdPool = { SnowFort, IceCutters, BreakYard, WeldYard, SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction };
-        internal static readonly Scene[] ColdWildPool = { SnowFort, IceCutters, LanternRing, ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves, RockDen, OldWell, Trench };
-        internal static readonly Scene[] TownPool = { MovingDay, YardCinema, ArcadeCorner, YardSchool, Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine };
-        internal static readonly Scene[] IndustryPool = { WeldYard, BreakYard, DrumLeak, MovingDay, Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry, DollScraps };
-        internal static readonly Scene[] QuayPool = { WeldYard, BreakYard, DrumLeak, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps };
-        internal static readonly Scene[] WildPool = { HerbHut, LanternRing, YardSchool, HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps };
-        internal static readonly Scene[] GardenPool = { LanternRing, YardCinema, Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary };
-        internal static readonly Scene[] CityGapPool = { ArcadeCorner, NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe };
-        internal static readonly Scene[] CityPool = { MovingDay, YardCinema, ArcadeCorner, YardSchool, BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps };
+        internal static readonly Scene[] MarshPool = Join(StoryScenes.Marsh, new[] { RaftYard, HerbHut, LanternRing, FishCamp, HutRow, HunterCamp, Ruin, Outpost, Shrine, Graves, RadioMast, StandingStones, TruckWreck, LogYard, FishCamp, HutRow, Checkpoint, AidPost, OldWell, Trench, Mushrooms });
+        internal static readonly Scene[] ColdPool = Join(StoryScenes.Cold, new[] { SnowFort, IceCutters, BreakYard, WeldYard, SnowmenYard, SledPark, PlowPark, ColdCamp, FlightLine, TruckWreck, Outpost, RadioMast, Checkpoint, AidPost, PalletYard, TruckPark, Substation, WaterWorks, Construction });
+        internal static readonly Scene[] ColdWildPool = Join(StoryScenes.ColdWild, new[] { SnowFort, IceCutters, LanternRing, ColdCamp, SledPark, SnowmenYard, Ruin, Outpost, TruckWreck, Shrine, LogYard, RadioMast, StandingStones, Graves, RockDen, OldWell, Trench });
+        internal static readonly Scene[] TownPool = Join(StoryScenes.Town, new[] { MovingDay, YardCinema, ArcadeCorner, YardSchool, Basketball, Playground, Garden, Laundry, Picnic, SmallPark, Soccer, Market, Cafe, BillboardStop, BusWreck, Checkpoint, AidPost, Construction, Shrine });
+        internal static readonly Scene[] IndustryPool = Join(StoryScenes.Industry, new[] { WeldYard, BreakYard, DrumLeak, MovingDay, Construction, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, WaterWorks, RadioMast, Checkpoint, BusWreck, BillboardStop, Basketball, Garden, Laundry, DollScraps });
+        internal static readonly Scene[] QuayPool = Join(StoryScenes.Industry, new[] { WeldYard, BreakYard, DrumLeak, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps });
+        internal static readonly Scene[] WildPool = Join(StoryScenes.Wild, new[] { HerbHut, LanternRing, YardSchool, HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps });
+        internal static readonly Scene[] GardenPool = Join(StoryScenes.Garden, new[] { LanternRing, YardCinema, Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary });
+        internal static readonly Scene[] CityGapPool = Join(StoryScenes.CityGap, new[] { ArcadeCorner, NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe });
+        internal static readonly Scene[] CityPool = Join(StoryScenes.City, new[] { MovingDay, YardCinema, ArcadeCorner, YardSchool, BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps });
+
+        static Scene[] Join(Scene[] a, Scene[] b) { var l = new List<Scene>(a); l.AddRange(b); return l.ToArray(); }
 
         /// <summary>네모가 비어 있는지: 건물(둘레 2.5m)·길·철로·물·물건·이미 정한 자리를 피한다.</summary>
         internal static bool Empty(MapPlan m, float x0, float z0, float x1, float z1)
@@ -482,6 +484,7 @@ namespace Dollcov.Data
                     {
                         var s = pool[rng.Next(pool.Length)];
                         if (s == DollScraps && used.FindAll(u => u.s == s).Count >= 4) continue;   // 자주 보이면 무뎌진다
+                        if (tries < 6 && used.FindAll(u => u.s == s).Count >= 5) continue;   // 덜 쓴 장소부터
                         int turns = rng.Next(4), sway = (int)(step * 0.35f);
                         float cx = (int)x + rng.Next(-sway, sway + 1), cz = (int)z + rng.Next(-sway, sway + 1);
                         float hw = (turns % 2 == 0 ? s.W : s.D) * 0.5f, hd = (turns % 2 == 0 ? s.D : s.W) * 0.5f;
