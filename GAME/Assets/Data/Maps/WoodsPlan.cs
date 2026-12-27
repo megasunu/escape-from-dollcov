@@ -177,25 +177,43 @@ namespace Dollcov.Data
         internal static void Cabin(MapPlan m, string name, float x0, float z0, bool flip, ContainerKind best, bool shop = false)
         {
             float X(float u) => x0 + (flip ? 11 - u : u);
-            void P(PlanProp k, float yaw, float u, float v) => Put(m, k, flip ? -yaw : yaw, X(u), z0 + v);
+            void P(PlanProp k, float yaw, params float[] uv) { for (int i = 0; i + 1 < uv.Length; i += 2) Put(m, k, flip ? -yaw : yaw, X(uv[i]), z0 + uv[i + 1]); }
             var side = At(z0 + 6.4f);
             m.Buildings.Add(new PlanBuilding(name, PlanLook.Cabin, x0, z0, x0 + 11, z0 + 9, 3f)
                 .Outside(south: At(X(3.5f)), west: flip ? side : null, east: flip ? null : side)
                 .InnerZ(X(7), z0, z0 + 4.4f));
-            P(PlanProp.Bed, 180, 10.2f, 1.3f);
-            P(PlanProp.Wardrobe, 180, 8.1f, 0.5f);
-            if (shop)
+            // 사는 사람에 따라 속이 다르다. 늘 같은 자리는 늘 같은 모습이고, 상자와 적 자리, 문 앞은 어느 배치에서나 비어 있다
+            switch (shop ? -1 : System.Math.Abs((int)System.Math.Round(x0) * 49 + (int)System.Math.Round(z0) * 41) / 7 % 6)
             {
-                P(PlanProp.Desk, 0, 1.4f, 8.4f); P(PlanProp.Desk, 0, 3.2f, 8.4f);
-                P(PlanProp.Boxes, 0, 0.9f, 4.6f);
-                P(PlanProp.Bench, 0, 4, 5.2f);
+                case -1:
+                    P(PlanProp.Bed, 180, 10.2f, 1.3f); P(PlanProp.Wardrobe, 180, 8.1f, 0.5f);
+                    P(PlanProp.Desk, 0, 1.4f, 8.4f); P(PlanProp.Desk, 0, 3.2f, 8.4f); P(PlanProp.Boxes, 0, 0.9f, 4.6f); P(PlanProp.Bench, 0, 4, 5.2f); P(PlanProp.Bookshelf, 0, 5.6f, 8.65f);
+                    break;
+                case 1:   // 사냥꾼: 이층 침대와 장비함, 손질하던 작업대
+                    P(PlanProp.BunkBed, 180, 10.2f, 1.3f); P(PlanProp.Locker, 180, 8.3f, 0.5f);
+                    P(PlanProp.Workbench, 0, 1.9f, 8.4f); P(PlanProp.Sofa, 90, 0.75f, 5.2f); P(PlanProp.Rug, 0, 3.2f, 4.8f); P(PlanProp.Bookshelf, 0, 5.6f, 8.65f);
+                    break;
+                case 2:   // 약초꾼: 말린 약초 선반과 화분
+                    P(PlanProp.Bed, 180, 10.2f, 1.3f); P(PlanProp.Shelf, 180, 8.35f, 0.55f);
+                    P(PlanProp.Kitchen, 0, 1.7f, 8.5f); P(PlanProp.Table, 0, 1.3f, 5.2f); P(PlanProp.Planter, 0, 4.4f, 8.5f, 5.3f, 8.5f, 6.2f, 8.5f);
+                    break;
+                case 3:   // 인형 모으던 사람: 인형 선반과 옷걸이 인형, 풍금
+                    P(PlanProp.Bed, 180, 10.2f, 1.3f); P(PlanProp.Crib, 180, 8.1f, 0.6f);
+                    P(PlanProp.DollRack, 0, 1.9f, 8.55f); P(PlanProp.Mannequin, 0, 4.2f, 8.5f, 5.2f, 8.4f, 6.2f, 8.5f); P(PlanProp.Piano, 90, 0.55f, 5f); P(PlanProp.Rug, 90, 3.6f, 5.2f);
+                    break;
+                case 4:   // 잠자리만 남기고 창고로 쓰던 집
+                    P(PlanProp.Boxes, 0, 8f, 0.9f, 9.5f, 0.9f, 10.2f, 2.4f);
+                    P(PlanProp.Workbench, 0, 1.9f, 8.4f); P(PlanProp.PalletStack, 0, 5.4f, 8.2f); P(PlanProp.BunkBed, 0, 0.8f, 5.2f); P(PlanProp.CableReel, 0, 3.9f, 8.3f);
+                    break;
+                case 5:   // 농성하던 집: 문을 겨눈 모래주머니와 발전기
+                    P(PlanProp.BunkBed, 180, 10.2f, 1.3f); P(PlanProp.Locker, 180, 8.3f, 0.5f);
+                    P(PlanProp.Sandbags, 0, 3.5f, 3.6f); P(PlanProp.Kitchen, 0, 1.7f, 8.5f); P(PlanProp.Table, 0, 1.2f, 6f); P(PlanProp.Generator, 0, 5.5f, 8.3f);
+                    break;
+                default:
+                    P(PlanProp.Bed, 180, 10.2f, 1.3f); P(PlanProp.Wardrobe, 180, 8.1f, 0.5f);
+                    P(PlanProp.Kitchen, 0, 1.7f, 8.5f); P(PlanProp.Table, 0, 2.6f, 5.4f); P(PlanProp.Bookshelf, 0, 5.6f, 8.65f);
+                    break;
             }
-            else
-            {
-                P(PlanProp.Kitchen, 0, 1.7f, 8.5f);
-                P(PlanProp.Table, 0, 2.6f, 5.4f);
-            }
-            P(PlanProp.Bookshelf, 0, 5.6f, 8.65f);
             Crate(m, best, X(9.2f), z0 + 8.2f, 0, 0.9f);
             Crate(m, ContainerKind.Junk, X(0.9f), z0 + 0.9f, 0, 0.7f);
             m.EnemySpots.Add(new PlanPoint(X(5.8f), z0 + 6.4f));
