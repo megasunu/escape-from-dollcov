@@ -85,8 +85,8 @@ namespace Dollcov.Game
             Color col; var surf = Surf.Plaster; float lift = 0.004f, tex = 0.6f;
             switch (k.Look)
             {
-                case MarkLook.White: col = new Color(0.8f, 0.79f, 0.74f); lift = 0.009f; break;
-                case MarkLook.Yellow: col = new Color(0.8f, 0.6f, 0.22f); lift = 0.009f; break;
+                case MarkLook.White: col = new Color(0.8f, 0.79f, 0.74f); lift = 0.015f; break;
+                case MarkLook.Yellow: col = new Color(0.8f, 0.6f, 0.22f); lift = 0.015f; break;
                 case MarkLook.Carpet: col = new Color(0.5f, 0.17f, 0.17f); tex = 0.9f; break;
                 case MarkLook.Tile: col = new Color(0.76f, 0.73f, 0.66f); surf = Surf.Concrete; tex = 0.7f; break;
                 case MarkLook.Dark: col = new Color(0.25f, 0.27f, 0.3f); tex = 0.9f; break;
@@ -95,6 +95,18 @@ namespace Dollcov.Game
             float y = (inside ? 0.1f : 0.05f) + lift;
             // 모래판과 잔디 위에 그린 줄은 그것보다 위로
             if (!inside) foreach (var o in Map.Plan.Marks) if ((o.Look == MarkLook.Turf || o.Look == MarkLook.Sand) && mid.x > o.X0 && mid.x < o.X1 && mid.z > o.Z0 && mid.z < o.Z1) y += 0.009f;
+            // 타일 위의 깔개처럼 넓은 표시끼리 겹치면 나중 것이 위로 (같은 높이면 줄무늬로 깨져 보인다). 칠한 줄은 늘 그 위다
+            if (k.Look != MarkLook.White && k.Look != MarkLook.Yellow)
+            {
+                int under = 0;
+                foreach (var o in Map.Plan.Marks)
+                {
+                    if (o.X0 == k.X0 && o.Z0 == k.Z0 && o.X1 == k.X1 && o.Z1 == k.Z1 && o.Look == k.Look) break;
+                    bool wide = o.Look == MarkLook.Carpet || o.Look == MarkLook.Tile || o.Look == MarkLook.Dark || o.Look == MarkLook.Green;
+                    if (wide && o.Look != k.Look && o.X0 < k.X1 && o.X1 > k.X0 && o.Z0 < k.Z1 && o.Z1 > k.Z0) under++;
+                }
+                y += Mathf.Min(under, 2) * 0.004f;
+            }
             int nx = Mathf.Max(1, Mathf.CeilToInt(w / 24f)), nz = Mathf.Max(1, Mathf.CeilToInt(d / 24f));
             for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)

@@ -599,6 +599,9 @@ namespace Dollcov.Data
         {
             // 빈칸의 하역 흔적은 난수를 따로 쓴다 (컨테이너 줄과 그 뒤의 자리가 바뀌지 않게)
             var spare = new Random((int)(x0 * 7f + z0 * 13f));
+            // 세 줄 세 칸마다 골목 어귀에 등 하나: 밤에도 어느 골목인지 알아본다
+            for (float z = z0 + 9.5f; z < z1 - 3f; z += 33f)
+                for (float x = x0 + 12f; x < x1 - 6f; x += 37.5f) if (Free(m, x, z, 0.5f, true)) m.Lamps.Add(new PlanPoint(x, z));
             for (float z = z0 + 4f; z < z1 - 3f; z += 11f)
             {
                 if (z + 11f < z1 - 3f) Mark(m, MarkLook.Yellow, x0, z + 5.42f, x1, z + 5.58f);   // 지게차가 다니던 길
