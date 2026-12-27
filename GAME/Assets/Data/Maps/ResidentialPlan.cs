@@ -78,9 +78,24 @@ namespace Dollcov.Data
             public float Pz(float z) => Z + (FlipZ ? 10f - z : z);
             public void Put(PlanProp k, float yaw, float x, float z)
             {
+                k = Lived(k);
                 if (FlipX) yaw = -yaw;
                 if (FlipZ) yaw = 180f - yaw;
                 M.Items.Add(new PlanItem(k, Px(x), Pz(z), (yaw % 360f + 360f) % 360f));
+            }
+            /// <summary>
+            /// 집마다 살던 사람이 다르다: 자리가 같거나 더 작은 가구로만 바꿔, 틀이 같은 집도 속이 다르고 길은 그대로 남는다. 집의 자리로 정해 늘 같은 모습이다.
+            /// 0 그대로, 1 아이 많은 집, 2 풍금을 치고 책을 읽던 집, 3 떠날 짐을 싸다 만 집.
+            /// </summary>
+            PlanProp Lived(PlanProp k)
+            {
+                switch (Math.Abs((int)Math.Round(X) * 29 + (int)Math.Round(Z) * 13) / 5 % 4)
+                {
+                    case 1: return k == PlanProp.Bed ? PlanProp.BunkBed : k == PlanProp.Desk ? PlanProp.Crib : k == PlanProp.Boxes ? PlanProp.Planter : k;
+                    case 2: return k == PlanProp.Sofa ? PlanProp.Piano : k == PlanProp.Television ? PlanProp.GrandClock : k == PlanProp.Wardrobe ? PlanProp.Television : k == PlanProp.Boxes ? PlanProp.Mannequin : k;
+                    case 3: return k == PlanProp.Table ? PlanProp.Boxes : k == PlanProp.Planter ? PlanProp.Mannequin : k == PlanProp.Fridge ? PlanProp.Washer : k == PlanProp.Desk ? PlanProp.SewingTable : k;
+                    default: return k;
+                }
             }
             public void Crate(ContainerKind k, float x, float z, float chance) => PlanKit.Crate(M, k, Px(x), Pz(z), 0, chance);
             public void Enemy(float x, float z) => M.EnemySpots.Add(new PlanPoint(Px(x), Pz(z)));
