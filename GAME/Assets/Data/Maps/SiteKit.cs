@@ -126,5 +126,17 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Medical, x - 9.4f, z + 11.4f, 0.8f); Loot(m, ContainerKind.Weapons, x + 16, z + 6.4f, 0.8f); Loot(m, ContainerKind.Junk, x + 6.4f, z - 13.4f, 0.8f);
             Foe(m, x - 0.6f, z - 7.4f, x + 9, z + 1.6f, x - 11.6f, z - 3.4f); m.Labels.Add(new PlanLabel("떠내려온 마을", x - 2, z - 15.4f));
         }
+
+        /// <summary>제빙 작업장: 날개의 얼음을 녹이던 자리. 비행기 하나를 물통과 짐차가 둘러싸고 있어 트인 주기장에서 몸을 숨길 만하다. 34 × 30m.</summary>
+        internal static void DeicingBay(MapPlan m, float x, float z)
+        {
+            m.Keep.Add(new PlanRoad(x - 17, z - 15, x + 17, z + 15));
+            Outline(m, MarkLook.Yellow, x - 9, z - 7, x + 9, z + 7, 0.3f); Mark(m, MarkLook.White, x - 0.15f, z - 12, x + 0.15f, z - 7);
+            Put(m, PlanProp.SmallPlane, 12, x, z); Put(m, PlanProp.BoardingStairs, 250, x - 4, z - 4); Put(m, PlanProp.BoardingStairs, 110, x + 4.4f, z + 3.6f);
+            Put(m, PlanProp.Tank, 0, x - 13, z + 8, x - 13, z + 4.4f); Put(m, PlanProp.Generator, 0, x - 12.6f, z + 0.6f); Put(m, PlanProp.PowerBox, 0, x - 12.6f, z - 2.4f); Put(m, PlanProp.CableReel, 0, x - 9.6f, z + 9.4f);
+            Put(m, PlanProp.FireTruck, 160, x + 13, z + 5); Put(m, PlanProp.Truck, 14, x + 12.6f, z - 7); Put(m, PlanProp.LuggageCart, 80, x + 2, z + 10.8f); Put(m, PlanProp.SnowPile, 20, x - 4.4f, z + 11, x + 6.6f, z - 10.6f); Put(m, PlanProp.SnowPile, 80, x - 8, z - 10.8f);
+            Put(m, PlanProp.Workbench, 0, x - 12.8f, z - 9.4f); Put(m, PlanProp.PalletStack, 0, x - 12.8f, z - 6.4f); m.Lamps.Add(new PlanPoint(x - 15.4f, z + 11)); m.Lamps.Add(new PlanPoint(x + 15.6f, z - 1));
+            Loot(m, ContainerKind.Junk, x - 10.4f, z - 11.6f, 0.8f); Loot(m, ContainerKind.Weapons, x + 8.4f, z + 9.6f, 0.7f); Foe(m, x - 6.4f, z + 3, x + 6.8f, z - 4.6f); m.Labels.Add(new PlanLabel("제빙 작업장", x, z - 12.6f));
+        }
     }
 }

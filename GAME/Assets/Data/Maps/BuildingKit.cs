@@ -528,11 +528,11 @@ namespace Dollcov.Data
                     else Put(t, PlanProp.SnowPlow, z > 0f ? 180 : 0, x, z);
                     break;
                 case Use.Hangar:
-                    // 비행기마다 노란 자리 표시와 기름 자국, 날개 밑에는 고치다 만 연장과 부품
+                    // 비행기마다 노란 자리 표시, 날개 밑에는 고치다 만 연장과 부품
                     Outline(t, MarkLook.Yellow, x - 5.6f, z - 4.1f, x + 5.6f, z + 4.1f, 0.12f);
                     if (n % 5 < 3)
                     {
-                        Put(t, PlanProp.SmallPlane, z > 0 ? 180 : 0, x, z); Mark(t, MarkLook.Dark, x - 0.9f, z - 1.2f, x + 0.9f, z + 1.2f);
+                        Put(t, PlanProp.SmallPlane, z > 0 ? 180 : 0, x, z);
                         if (n % 2 == 0) { Put(t, PlanProp.PalletStack, 0, x + 2.8f, z - 0.4f); Put(t, PlanProp.Workbench, 90, x - 3.6f, z + 0.4f); }
                         else { Put(t, PlanProp.LuggageCart, 0, x - 3.4f, z); Put(t, PlanProp.CableReel, 0, x + 3f, z + 0.6f); }
                     }

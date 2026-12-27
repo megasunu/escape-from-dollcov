@@ -136,6 +136,7 @@ namespace Dollcov.Data
             Mark(m, MarkLook.Yellow, -146, 15.8f, 146, 16.1f); Mark(m, MarkLook.Yellow, -146, -46.1f, 146, -45.8f);
             foreach (float x in new[] { -84f, -44f, -2f }) { Mark(m, MarkLook.Yellow, x - 0.15f, -30, x + 0.15f, 15.8f); Mark(m, MarkLook.White, x - 3, -29.2f, x + 3, -28.9f); }
             foreach (float x in new[] { 40f, 56f, 72f, 88f }) { Mark(m, MarkLook.Yellow, x - 0.1f, -13, x + 0.1f, 15.8f); Mark(m, MarkLook.White, x - 7.9f, -13, x - 7.75f, -2); }
+            SiteKit.DeicingBay(m, -122, -10);
             // 여객기 셋 (날개가 양옆 12m 로 뻗는다)
             foreach (float x in new[] { -84f, -44f, -2f }) { Put(m, PlanProp.Airliner, 0, x, -14); Put(m, PlanProp.BoardingStairs, 270, x + 4.9f, -6.3f); }
             Put(m, PlanProp.LuggageCart, 0, -72, -20, -72, -23.6f, -30, -18, 12, -20); Put(m, PlanProp.LuggageCart, 70, -58, 6, 20, 2);
