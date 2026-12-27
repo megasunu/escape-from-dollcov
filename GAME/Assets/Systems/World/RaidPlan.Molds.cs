@@ -1151,7 +1151,14 @@ namespace Dollcov.Game
                     // 생선 말리는 덕장
                     var log = Rgb(0.42f, 0.34f, 0.25f); foreach (float x in new[] { -1.7f, 1.7f }) foreach (float z in new[] { -1f, 1f }) m.C(x, 0.92f, z * 0.28f, 1.9f, 0.05f, 0.04f, log, Surf.Wood, z * 14f, 0, 6);
                     foreach (float y in new[] { 1.15f, 1.75f }) m.B(0, y, 0, 3.6f, 0.06f, 0.06f, log, Surf.Wood);
-                    for (int k = 0; k < 14; k++) { if ((k + m.V) % 5 == 0) continue; float y = k % 2 == 0 ? 1.5f : 0.92f; m.S(-1.5f + k * 0.23f, y, 0, 0.09f, 0.4f, 0.05f, Rgb(0.62f, 0.6f, 0.52f), Surf.Metal, 0.05f, false, k); }
+                    // 위에서 내려다봐도 보이게 생선을 양옆으로 벌려 걸고, 셋에 하나는 발을 얹어 새우를 널었다
+                    var fish = Pick(Rgb(0.66f, 0.62f, 0.5f), Rgb(0.58f, 0.6f, 0.6f), Rgb(0.7f, 0.56f, 0.4f));
+                    for (int k = 0; k < 26; k++) { if ((k * 3 + m.V) % 7 == 0) continue; float side = k % 2 == 0 ? 1f : -1f; m.S(-1.56f + k / 2 * 0.26f, k % 4 < 2 ? 1.5f : 0.94f, side * 0.17f, 0.13f, 0.46f, 0.12f, fish * (0.9f + k % 3 * 0.07f), Surf.Metal, 0.05f, false, k); }
+                    if (m.V % 3 == 0)
+                    {
+                        m.B(0, 1.82f, 0, 3.3f, 0.04f, 0.92f, Rgb(0.66f, 0.55f, 0.36f), Surf.Wood);
+                        for (int k = 0; k < 22; k++) m.B(-1.5f + k * 0.143f, 1.86f, (k * 5 % 7 - 3) * 0.12f, 0.2f, 0.05f, 0.07f, Rgb(0.84f, 0.46f, 0.32f), Surf.Plaster, 0, k * 47, 0, 0.2f);
+                    }
                     break;
                 }
                 case PlanProp.FallenBalloon:

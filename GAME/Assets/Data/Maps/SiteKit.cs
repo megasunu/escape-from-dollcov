@@ -213,6 +213,7 @@ namespace Dollcov.Data
                 }
             for (int i = 0; i < 3; i++) { Put(m, PlanProp.Table, 0, x + 7.6f + i * 3, z - 5); if (i != 1) Put(m, PlanProp.Boxes, i * 20, x + 7.8f + i * 3, z - 7.4f); }
             Mark(m, MarkLook.Tile, x + 5.6f, z - 6.8f, x + 15.6f, z - 3.2f); Put(m, PlanProp.Tank, 0, x + 18.4f, z + 8); Put(m, PlanProp.Sink, 90, x + 17.6f, z - 4.4f); Put(m, PlanProp.PalletStack, 0, x + 8, z + 2.4f, x + 9.7f, z + 2.4f, x + 8.8f, z + 4.2f); Put(m, PlanProp.Tractor, 60, x + 13.4f, z + 7.4f); Put(m, PlanProp.StoneLantern, 0, x + 6, z + 8.4f);
+            m.Lamps.Add(new PlanPoint(x - 18.4f, z - 1)); m.Lamps.Add(new PlanPoint(x + 4.4f, z - 1.4f));
             Loot(m, ContainerKind.Junk, x + 5.4f, z + 5.6f, 0.8f); Loot(m, ContainerKind.Medical, x + 17.6f, z - 7.6f, 0.7f); Foe(m, x - 12.4f, z - 5.2f, x - 2, z + 3.6f, x + 12.6f, z + 0.4f); m.Labels.Add(new PlanLabel("새우 말리는 마당", x, z));
         }
     }
