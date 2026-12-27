@@ -447,8 +447,8 @@ namespace Dollcov.Data
         internal static readonly Scene[] QuayPool = Join(StoryScenes.Industry, new[] { WeldYard, BreakYard, DrumLeak, PipeYard, PalletYard, TruckPark, ScrapHeap, Substation, Checkpoint, DollScraps });
         internal static readonly Scene[] WildPool = Join(StoryScenes.Wild, new[] { HerbHut, LanternRing, YardSchool, HunterCamp, LogYard, Ruin, StandingStones, Outpost, TruckWreck, HayField, Shrine, Graves, RadioMast, Apiary, RockDen, OldWell, Trench, Mushrooms, DollScraps });
         internal static readonly Scene[] GardenPool = Join(StoryScenes.Garden, new[] { LanternRing, YardCinema, Picnic, SmallPark, Cafe, Shrine, Playground, Garden, Soccer, Market, StandingStones, Apiary });
-        internal static readonly Scene[] CityGapPool = Join(StoryScenes.CityGap, new[] { ArcadeCorner, NewsStand, DeliveryBay, NewsStand, PocketGarden, Cafe });
-        internal static readonly Scene[] CityPool = Join(StoryScenes.City, new[] { MovingDay, YardCinema, ArcadeCorner, YardSchool, BackAlley, TentCity, StreetFront, PocketGarden, BackAlley, Cafe, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps });
+        internal static readonly Scene[] CityGapPool = Join(StoryScenes.CityGap, new[] { ArcadeCorner, NewsStand, DeliveryBay, PocketGarden, Cafe });
+        internal static readonly Scene[] CityPool = Join(StoryScenes.City, new[] { MovingDay, YardCinema, YardSchool, BackAlley, TentCity, StreetFront, BackAlley, Market, BillboardStop, BusWreck, Checkpoint, AidPost, Basketball, SmallPark, Construction, Playground, Substation, TruckPark, DollScraps });
 
         static Scene[] Join(Scene[] a, Scene[] b) { var l = new List<Scene>(a); l.AddRange(b); return l.ToArray(); }
 

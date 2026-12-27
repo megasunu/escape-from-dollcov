@@ -38,6 +38,17 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Junk, -1.4f, 4.2f, 0.7f); Loot(m, ContainerKind.Medical, 6, -1.6f, 0.4f); Foe(m, 0.4f, -0.8f);
         });
 
+        internal static readonly Scene PhotoSpot = new Scene("사진 찍던 자리", 12, 9, m =>
+        {
+            Put(m, K.Screen, 0, -1.4f, 3.2f, 0.8f, 3.2f); Put(m, K.Bench, 0, -0.4f, 1.8f); Put(m, K.Mannequin, 180, -2.4f, 1.8f, 1.8f, 1.6f); Put(m, K.Mannequin, 0, 0, -1.8f); Put(m, K.StoneLantern, 0, -3.8f, -0.4f, 3.8f, -0.6f); Put(m, K.Boxes, 0, 4, 2.6f); Put(m, K.Planter, 0, -4.4f, 2.8f, -2, -3, 2, -3);
+            Loot(m, ContainerKind.Junk, 4.4f, -2.8f, 0.5f); Foe(m, 1.4f, -0.2f);
+        });
+        internal static readonly Scene ToyCart = new Scene("장난감 수레", 11, 9, m =>
+        {
+            Put(m, K.Stall, 0, -1.6f, 2.2f); Put(m, K.DollRack, 90, 2.4f, 1.4f); Put(m, K.Mannequin, 160, -3.8f, 0.4f, 0.4f, -0.4f); Put(m, K.Sandbox, 0, -2, -2.2f); Put(m, K.Seesaw, 80, 1.8f, -2.2f); Put(m, K.Boxes, 0, 4.2f, 3); Put(m, K.Planter, 0, 4.4f, -3);
+            Loot(m, ContainerKind.Junk, -4.4f, 3.2f, 0.6f); Foe(m, 3.8f, -0.8f);
+        });
+
         // ── 일터 ──
 
         internal static readonly Scene CableWorks = new Scene("전선 감는 터", 18, 13, m =>
@@ -99,10 +110,10 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Medical, 3.2f, 0.4f, 0.7f); Loot(m, ContainerKind.Junk, 7, 1.6f, 0.4f); Foe(m, -1.4f, 0);
         });
 
-        internal static readonly Scene[] Town = { DollCourt, StreetBarber, BikeShop, StreetBand, BookFair, PartsDealer, EmptyPen };
-        internal static readonly Scene[] City = { DollCourt, StreetBarber, BikeShop, StreetBand, BookFair, Hearth };
-        internal static readonly Scene[] CityGap = { StreetBarber, BikeShop, StreetBand, Hearth };
-        internal static readonly Scene[] Garden = { BikeShop, StreetBand, BookFair, EmptyPen };
+        internal static readonly Scene[] Town = { PhotoSpot, ToyCart, DollCourt, StreetBarber, BikeShop, StreetBand, BookFair, PartsDealer, EmptyPen };
+        internal static readonly Scene[] City = { DollCourt, BookFair, Hearth };
+        internal static readonly Scene[] CityGap = { PhotoSpot, ToyCart, StreetBarber, BikeShop, StreetBand, Hearth };
+        internal static readonly Scene[] Garden = { PhotoSpot, ToyCart, BikeShop, StreetBand, BookFair, EmptyPen };
         internal static readonly Scene[] Industry = { CableWorks, DollWorkshop, PartsDealer, Hearth };
         internal static readonly Scene[] Wild = { SpiritPosts, Lookout, EmptyPen, Hearth, DollCourt };
         internal static readonly Scene[] Marsh = { NetMenders, SpiritPosts, Lookout, EmptyPen, Hearth };
