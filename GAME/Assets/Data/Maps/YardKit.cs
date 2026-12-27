@@ -156,5 +156,95 @@ namespace Dollcov.Data
             }
             Foe(m, x, Z(8));
         }
+
+        /// <summary>
+        /// 별장 앞의 수영장 마당 (22 × 14m): 못의 모양과 놓고 간 살림이 집마다 다르다. (x, z) 는 마당의 북쪽 끝 한가운데이고 별장 문이 그쪽에 있다.
+        /// </summary>
+        internal static void PoolDeck(MapPlan m, int kind, float x, float z)
+        {
+            m.Roads.Add(new PlanRoad(x - 11, z - 14, x + 11, z, false)); m.NoTrees.Add(new PlanRoad(x - 11, z - 14, x + 11, z));
+            float f = kind / 5 % 2 == 0 ? 1f : -1f;   // 되풀이될 때는 좌우를 뒤집는다
+            void Water(float x0, float z0, float x1, float z1) => m.Waters.Add(new PlanRoad(x + (f > 0f ? x0 : -x1), z + z0, x + (f > 0f ? x1 : -x0), z + z1));
+            void P(PlanProp k, float yaw, float dx, float dz) => Put(m, k, f > 0f ? yaw : (360f - yaw) % 360f, x + f * dx, z + dz);
+            switch (kind % 5)
+            {
+                case 0:
+                    // 긴 못과 잔치 자리
+                    Water(-6, -11, 6, -5.4f);
+                    P(PlanProp.Bench, 90, -8.4f, -10); P(PlanProp.Bench, 90, -8.4f, -6.4f); P(PlanProp.Stall, 0, -8, -1.6f); P(PlanProp.Table, 0, 8.4f, -7); P(PlanProp.Table, 0, 8.4f, -10.6f);
+                    P(PlanProp.Mannequin, 250, 9.6f, -8.8f); P(PlanProp.Mannequin, 200, 5.4f, -3.2f); P(PlanProp.Planter, 0, 10, -1);
+                    Loot(m, ContainerKind.Junk, x + f * 8, z - 2.2f, 0.7f);
+                    break;
+                case 1:
+                    // 물이 빠진 못: 바닥에 인형과 상자를 쌓아 몸을 숨기던 자리
+                    Mark(m, MarkLook.Dark, x - 6, z - 11, x + 6, z - 5); Outline(m, MarkLook.Tile, x - 6.6f, z - 11.6f, x + 6.6f, z - 4.4f, 0.6f);
+                    P(PlanProp.DollPile, 10, -3.4f, -8.4f); P(PlanProp.Boxes, 0, 0.6f, -9.6f); P(PlanProp.Boxes, 20, 4.8f, -9.4f); P(PlanProp.Sofa, 180, 3, -6.4f); P(PlanProp.Sandbags, 0, -3, -12.6f); P(PlanProp.Sandbags, 0, 3.4f, -12.6f);
+                    P(PlanProp.Barrier, 90, 8.6f, -8); P(PlanProp.Bench, 90, -8.8f, -7.6f); P(PlanProp.Planter, 0, -9.6f, -1.2f); P(PlanProp.Planter, 0, 9.6f, -1.2f);
+                    Loot(m, ContainerKind.Weapons, x + f * 1.4f, z - 7.4f, 0.8f);
+                    break;
+                case 2:
+                    // 꺾인 못과 그늘 정자
+                    Water(-8, -12, 2, -8); Water(-8, -8, -3.4f, -3.6f);
+                    P(PlanProp.Gazebo, 0, 6.6f, -6.4f); foreach (float s in new[] { -1f, 1f }) foreach (float q in new[] { -1f, 1f }) P(PlanProp.CanopyPost, 0, 6.6f + s * 3, -6.4f + q * 3);
+                    P(PlanProp.PicnicTable, 0, 6.6f, -6.4f); P(PlanProp.Bench, 90, 9.9f, -12); P(PlanProp.StoneLantern, 0, 3.6f, -11.8f); P(PlanProp.StoneLantern, 0, -9.6f, -2);
+                    Loot(m, ContainerKind.Medical, x + f * 9.8f, z - 1.4f, 0.7f);
+                    break;
+                case 3:
+                    // 바위를 두른 온수 못 둘
+                    Water(-8, -10.6f, -2.6f, -6); Water(2.6f, -11.4f, 7.4f, -6.8f);
+                    P(PlanProp.Rock, 20, 0, -11.6f); P(PlanProp.Screen, 90, -9.6f, -8.2f); P(PlanProp.Bench, 0, -5.4f, -4.2f); P(PlanProp.Bench, 0, 5, -5); P(PlanProp.StoneLantern, 0, 9.2f, -9); P(PlanProp.StoneLantern, 0, -9.4f, -12.4f);
+                    P(PlanProp.Hedge, 90, 10.2f, -4.6f); P(PlanProp.Wardrobe, 0, -8.6f, -0.9f);
+                    Loot(m, ContainerKind.Medical, x + f * 8.6f, z - 1, 0.7f);
+                    break;
+                default:
+                    // 아이들 못: 얕은 못과 미끄럼틀, 모래 상자
+                    Water(-8, -11.4f, 0, -5);
+                    P(PlanProp.Slide, 90, 3.4f, -9.6f); P(PlanProp.Sandbox, 0, 7.6f, -5.4f); P(PlanProp.Swing, 0, 7.8f, -11.8f); P(PlanProp.Bench, 90, -9.8f, -8); P(PlanProp.PicnicTable, 0, -7, -2.4f); P(PlanProp.Mannequin, 100, 4.6f, -6.6f);
+                    Loot(m, ContainerKind.Junk, x + f * 9.6f, z - 1.6f, 0.7f);
+                    break;
+            }
+            Foe(m, x, z - 2.8f);
+        }
+
+        /// <summary>습지의 못 하나에 이야기를 얹는다: 낚시 마루, 가라앉은 차, 바위 섬, 통발 말리는 물가, 나루. 못은 이 함수가 만든다.</summary>
+        internal static void StoryPond(MapPlan m, int kind, float x, float z, float w, float d, int seed)
+        {
+            float z0 = z - d * 0.5f, x0 = x - w * 0.5f;
+            // 물가의 물건은 다른 것과 겹치지 않을 때만 놓는다
+            void Shore(PlanProp k, float yaw, float px, float pz) { var (sw, _, sd) = PlanItem.SizeOf(k); if (Free(m, px, pz, System.Math.Max(sw, sd) * 0.5f)) Put(m, k, yaw, px, pz); }
+            switch (kind % 5)
+            {
+                case 0:
+                    // 낚시 마루: 남쪽 물가에서 가운데까지 뻗은 널길
+                    Lake(m, x, z, w, d, seed, new[] { (x - 1.3f, z0 - 1.4f, x + 1.3f, z - 2f), (x - 4f, z - 2f, x + 4f, z + 2.6f) });
+                    Put(m, PlanProp.Bench, 0, x - 1.6f, z + 1.8f); Put(m, PlanProp.StoneLantern, 0, x + 3.4f, z - 1.4f); Put(m, PlanProp.Boxes, 10, x + 3.2f, z + 1.8f); Put(m, PlanProp.Boat, 95, x + 0.4f, z + 5);
+                    Loot(m, ContainerKind.Junk, x - 3.4f, z - 1.2f, 0.7f); Foe(m, x, z);
+                    break;
+                case 1:
+                    // 길을 잃고 빠진 차와 떠내려온 짐
+                    Lake(m, x, z, w, d, seed);
+                    Put(m, PlanProp.Car, 60, x - 2, z - 1); Put(m, PlanProp.Boxes, 30, x + 3.4f, z + 2.4f); Put(m, PlanProp.DeadTree, 0, x - 7, z + 2);
+                    Shore(PlanProp.Barrier, 20, x - 4, z0 - 2); Shore(PlanProp.RoadSign, 0, x + 2, z0 - 2);
+                    break;
+                case 2:
+                    // 고목이 선 바위 섬
+                    Lake(m, x, z, w, d, seed, null, new[] { (x + 2f, z, 4.4f, 3.4f) });
+                    Put(m, PlanProp.Rock, 25, x + 2.6f, z); Put(m, PlanProp.DeadTree, 0, x - 0.4f, z + 0.6f); Put(m, PlanProp.Boat, 20, x - 6.4f, z - 1);
+                    Shore(PlanProp.Bench, 180, x, z0 - 2.4f); Shore(PlanProp.StoneLantern, 0, x + 3, z0 - 2.4f);
+                    break;
+                case 3:
+                    // 통발과 물고기를 말리던 물가
+                    Lake(m, x, z, w, d, seed);
+                    Put(m, PlanProp.StiltHut, 0, x, z); Put(m, PlanProp.Boat, 80, x + 1, z - 5.4f);
+                    Shore(PlanProp.FishRack, 0, x - 5, z0 - 2.4f); Shore(PlanProp.FishRack, 0, x, z0 - 2.6f); Shore(PlanProp.Boxes, 0, x + 4, z0 - 2.4f); Shore(PlanProp.Campfire, 0, x + 7, z0 - 3);
+                    break;
+                default:
+                    // 버려진 나루: 짧은 널마루와 물 위를 달리는 배
+                    Lake(m, x, z, w, d, seed, new[] { (x0 - 1.4f, z - 1.4f, x - w * 0.12f, z + 1.4f) });
+                    Put(m, PlanProp.Airboat, 95, x - w * 0.2f, z + 4.4f); Put(m, PlanProp.Boat, 84, x - w * 0.2f, z - 4); Put(m, PlanProp.StoneLantern, 0, x - w * 0.12f - 0.8f, z + 0.8f);
+                    Shore(PlanProp.PalletStack, 0, x0 - 2.6f, z + 4); Shore(PlanProp.Boxes, 15, x0 - 2.6f, z - 4); Foe(m, x - w * 0.24f, z);
+                    break;
+            }
+        }
     }
 }

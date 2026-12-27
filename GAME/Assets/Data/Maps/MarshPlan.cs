@@ -58,13 +58,18 @@ namespace Dollcov.Data
             Edges(m);
             TownKit.Paddies(m, 62, 211); TownKit.Stranded(m, -31, 199); TownKit.DrownedGraves(m, 71, -269); TownKit.BoatYard(m, 302, -257); TownKit.SunkenTrain(m, 139, -256); TownKit.ScarecrowField(m, -257, -110); TownKit.PondPavilion(m, 283, -133, 8804); TownKit.BalloonCrash(m, 32, 326);
 
-            // ── 늪 웅덩이 ──
+            // ── 늪 웅덩이: 못마다 다른 이야기 ──
+            int pond = 0;
             foreach (var (x, z, w, d) in new[]
             {
                 (140f, 30f, 34f, 40f), (215f, 50f, 34f, 30f), (215f, -35f, 36f, 28f), (-190f, -120f, 34f, 24f),
                 (-105f, -120f, 36f, 26f), (140f, -118f, 40f, 24f), (215f, -118f, 32f, 24f), (30f, -118f, 46f, 20f), (-190f, 215f, 34f, 28f), (-110f, 212f, 38f, 26f), (140f, 212f, 36f, 26f), (212f, 212f, 34f, 24f),
                 (30f, 130f, 50f, 20f), (-110f, 130f, 34f, 22f), (140f, 130f, 32f, 24f), (-190f, -290f, 30f, 40f), (-110f, -295f, 34f, 36f), (140f, -295f, 36f, 40f), (-190f, 300f, 32f, 36f), (215f, 300f, 34f, 36f), (-290f, -120f, 40f, 22f), (300f, 130f, 42f, 22f),
-            }) Pond(m, rng, x, z, w, d);
+            })
+            {
+                if (!Empty(m, x - w * 0.5f, z - d * 0.5f, x + w * 0.5f, z + d * 0.5f)) continue;
+                YardKit.StoryPond(m, pond++, x, z, w * 0.94f, d, rng.Next(10000));
+            }
 
             foreach (var (t, x, z) in new[] { ("물에 잠긴 마을", 15f, 5f), ("수상 마을", -150f, 24f), ("농장 저택", 15f, 300f), ("요양원", 15f, -290f), ("벌목장", -290f, 40f), ("새우 가공 공장", 300f, 0f), ("수질 연구소", -290f, 300f), ("양수장", 300f, -300f) })
                 m.Labels.Add(new PlanLabel(t, x, z, true));

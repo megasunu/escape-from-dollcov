@@ -124,8 +124,7 @@ namespace Dollcov.Data
                 foreach (float x in new[] { -260f, -195f, -130f })
                 {
                     Rooms(m, $"별장 {n}호", PlanLook.Villa, x, z, 0, n % 2 == 0 ? "RLBK" : "KRLB", n == 5 ? "BVBS" : "BBSO", rich: 1.25f);
-                    m.Roads.Add(new PlanRoad(x - 9, z - 23, x + 9, z - 10, false));
-                    m.Waters.Add(new PlanRoad(x - 6, z - 21, x + 6, z - 15));
+                    YardKit.PoolDeck(m, n - 1, x, z - 10);
                     n++;
                 }
             Rooms(m, "숲가 찻집", PlanLook.Cabin, -120, -45, 2, "LRr", "KSB");
