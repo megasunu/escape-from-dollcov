@@ -198,7 +198,9 @@ namespace Dollcov.Game
                 var l = m_Lights[i];
                 if (i < m_Near.Count)
                 {
-                    l.transform.position = m_Heads[m_Near[i]] + Vector3.down * 0.4f;
+                    var at = m_Heads[m_Near[i]] + Vector3.down * 0.4f;
+                    at.y = Mathf.Min(at.y, 6.1f);   // 항구의 높은 투광등도 빛이 땅에 닿게
+                    l.transform.position = at;
                     l.enabled = true;
                 }
                 else l.enabled = false;

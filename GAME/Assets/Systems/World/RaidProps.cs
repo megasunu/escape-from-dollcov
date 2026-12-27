@@ -561,6 +561,8 @@ namespace Dollcov.Game
                 m_Kit.Box(hp + f.R * new Vector3(0, -0.04f, 0.11f), new Vector3(0.46f, 0.3f, 0.03f), f.R * Quaternion.Euler(25, 0, 0), new Color(0.9f, 0.88f, 0.78f), Surf.Metal, 0f);
             }
             m_Props.Add(new Vector3(p.x, p.z, 0.7f));
+            // 양 끝 두 등이 켜진다 (셋 다 켜면 빛 웅덩이가 겹쳐 하얗게 뜬다)
+            foreach (float x in new[] { -0.75f, 0.75f }) m_LampHeads.Add(f.W(x, 10.3f, 0.45f));
         }
 
         /// <summary>전봇대 하나. 전선이 걸리는 세 점(세계 좌표)을 돌려준다.</summary>
