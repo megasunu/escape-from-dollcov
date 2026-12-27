@@ -587,13 +587,31 @@ namespace Dollcov.Data
         /// <summary>컨테이너 적치장: 세로로 붙인 줄 사이마다 골목.</summary>
         internal static void Stacks(MapPlan m, Random rng, float x0, float z0, float x1, float z1)
         {
+            // 빈칸의 하역 흔적은 난수를 따로 쓴다 (컨테이너 줄과 그 뒤의 자리가 바뀌지 않게)
+            var spare = new Random((int)(x0 * 7f + z0 * 13f));
             for (float z = z0 + 4f; z < z1 - 3f; z += 11f)
+            {
+                if (z + 11f < z1 - 3f) Mark(m, MarkLook.Yellow, x0, z + 5.42f, x1, z + 5.58f);   // 지게차가 다니던 길
                 for (float x = x0 + 2f; x < x1 - 8f; x += 12.5f)
                 {
                     int n = rng.Next(1, 4);
                     for (int i = 0; i < n; i++)
                         m.Items.Add(new PlanItem(rng.Next(3) == 0 ? PlanProp.ContainerStack : PlanProp.Container, x + i * 2.6f, z, 0));
+                    Mark(m, MarkLook.White, x - 1.5f, z - 3.5f, x + 6.7f, z - 3.38f); Mark(m, MarkLook.White, x - 1.5f, z + 3.38f, x + 6.7f, z + 3.5f);
+                    if (n == 3) continue;
+                    float ex = x + n * 2.6f + 0.5f;
+                    void Odd(PlanProp k, float yaw, float dx, float dz, float r) { if (Free(m, ex + dx, z + dz, r, true)) Put(m, k, yaw, ex + dx, z + dz); }
+                    switch (spare.Next(7))
+                    {
+                        case 0: Odd(PlanProp.PalletStack, 0, 0.4f, 1.8f, 0f); Odd(PlanProp.PalletStack, 8, 0.4f, -1.4f, 0f); break;
+                        case 1: Odd(PlanProp.Forklift, 200, 0.8f, 0, 0.6f); break;
+                        case 2: Odd(PlanProp.Boxes, 10, 0.6f, 1.4f, 0f); Odd(PlanProp.Boxes, 40, 0.9f, -0.8f, 0f); break;
+                        case 3: Odd(PlanProp.Sandbags, 0, 1.2f, -2.4f, 0.6f); Odd(PlanProp.Campfire, 0, 1, 0.6f, 0f); break;   // 누가 숨어 지내던 틈
+                        case 4: Odd(PlanProp.DollPile, 80, 1.6f, 0, 1f); break;
+                        case 5: Odd(PlanProp.CableReel, 0, 0.6f, 1.6f, 0f); Odd(PlanProp.Generator, 90, 0.8f, -1.2f, 0.2f); break;
+                    }
                 }
+            }
         }
 
         /// <summary>연료 탱크 단지.</summary>
