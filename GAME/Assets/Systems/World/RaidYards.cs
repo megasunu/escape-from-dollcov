@@ -42,7 +42,7 @@ namespace Dollcov.Game
                 if (OnPaving(p) && !Snowy) TreePit(p);
             }
             m_Road = new System.Random(plan.LookSeed + 43);
-            foreach (var r in plan.Paved) FrayYard(plan, r);
+            foreach (var r in plan.Paved) { FrayYard(plan, r); WeatherYard(plan, r); }
             m_Road = keep;
         }
 
@@ -65,6 +65,35 @@ namespace Dollcov.Game
                         m_Kit.Box(On(alongX, s + Rd(-0.6f, 0.6f), edge + side * Rd(0.3f, 0.9f), 0.055f), new Vector3(g * 1.4f, 0.07f, g), Quaternion.Euler(0, Rd(0f, 360f), 0), m_Look.Concrete * Rd(0.8f, 1f), Surf.Concrete, 0.6f);
                     }
                 }
+        }
+
+        /// <summary>오래 버려진 포장 바닥: 3m 마다 있는 판의 이음새(Surfaces.Concrete 의 무늬와 같은 간격)에 난 풀줄과 풀포기, 넓게 빛바랜 자국.</summary>
+        void WeatherYard(MapPlan plan, PlanRoad r)
+        {
+            float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
+            if (Mathf.Min(w, d) < 8f) return;
+            for (int n = (int)(w * d / 420f); n > 0; n--)
+            {
+                var p = new Vector3(Rd(r.X0 + 3f, r.X1 - 3f), 0, Rd(r.Z0 + 3f, r.Z1 - 3f));
+                float size = Rd(1.6f, 3.4f), tone = RdC(0.6f) ? Rd(0.86f, 0.93f) : Rd(1.05f, 1.1f);
+                if (!OpenYard(plan, p, size)) continue;
+                m_Kit.At(p);
+                m_Kit.Patch(p + Vector3.up * 0.0385f, size, size * Rd(0.55f, 0.9f), Rd(0f, 360f), 13, 0.3f, m_Look.Pier * tone, Surf.Concrete, 1f, m_Road.Next(99999));
+            }
+            var green = Color.Lerp(m_Look.Grass, m_Look.Dirt, 0.3f);
+            for (int n = (int)(w * d / 75f); n > 0; n--)
+            {
+                bool alongX = RdC(0.5f);
+                float x = Rd(r.X0 + 0.6f, r.X1 - 0.6f), z = Rd(r.Z0 + 0.6f, r.Z1 - 0.6f);
+                if (alongX) z = Mathf.Round(z / 3f) * 3f; else x = Mathf.Round(x / 3f) * 3f;
+                var p = new Vector3(x, 0, z);
+                if (!r.Contains(x, z, -0.4f) || !OpenYard(plan, p, 0.7f)) continue;
+                m_Kit.At(p);
+                m_Kit.Patch(p + Vector3.up * 0.045f, Rd(0.35f, 1.3f), Rd(0.04f, 0.11f), alongX ? 0f : 90f, 8, 0.35f, green * Rd(0.85f, 1.05f), Surf.Grass, 1f, m_Road.Next(99999));
+                if (!RdC(0.3f)) continue;
+                float g = Rd(0.14f, 0.3f);
+                m_Kit.Blob(p + Vector3.up * 0.06f, new Vector3(g * 1.3f, g * 0.8f, g), Quaternion.Euler(0, Rd(0f, 360f), 0), green * Rd(0.9f, 1.15f), Surf.Leaf, 0.5f, m_Road.Next(99999), 0.2f, true);
+            }
         }
 
         /// <summary>가로수 자리: 돌 테두리를 두른 네모난 흙 칸.</summary>

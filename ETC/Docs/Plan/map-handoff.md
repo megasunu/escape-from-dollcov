@@ -43,7 +43,7 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - 끝난 것은 `quality-pass.md` 끝부분에 차례대로 있다.
 - 새 장소 도우미는 `TownKit` 에 있다. 이번에 더한 것: `FieldHospital, DollFeast, SunkenTrain, GuardianTree, FormalGarden, BalloonCrash, RangerHuts, RoundTheater, ArcheryRange, CarGraveyard, PlaneMemorial, PondPavilion, ScarecrowField`. 작은 장소 열둘은 `SceneKit` 의 "누가 하다 만 일", "물가와 눈밭의 일터".
 - 길잡이 장소는 `PlanKit.Landmarks` 에 이름을 더해야 전체 지도에 보인다. 건물 이름을 바꾸면 방 배치의 씨앗도 바뀐다. 작은 장소의 물건은 적어 둔 자리 크기 밖으로 나가면 안 된다.
-- 아직 화면으로 못 본 것: 풀이 파고든 포장 마당 가장자리(`residential:feast`, `marsh:@332_-72`, `downtown:aid`).
+- 아직 화면으로 못 본 것: 포장 바닥 이음새의 풀줄(`downtown:@-300_-250`, `@300_100`, `industry:yard`). 출격 준비 기록의 "거리를 꾸미는 중" 시간이 앞(도심지)보다 크게 늘지 않았는지도 본다.
 - `gaps.py` 가 주거 구역 (60, -56) 을 비었다고 하지만 구조 대상과 적의 정해진 자리라 비워 둔다. 한가운데 옛 구역(±75) 은 새 장소를 놓기 전에 정해진 자리를 본다.
 - 확인하지 못한 것: 떠돌이 분대가 110m 밖에서 시작하게 고친 뒤 일찍 당하는 일이 줄었는지, 그리기 속도(`perf`).
 - 하지 않기로 한 것: 큰 흙길을 굽이치게 하는 일 (길을 토막 천여 개로 쪼개야 해서 무겁다).
