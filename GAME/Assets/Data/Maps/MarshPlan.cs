@@ -56,7 +56,7 @@ namespace Dollcov.Data
             Logging(m);
             Plant(m, rng);
             Edges(m);
-            TownKit.Paddies(m, 62, 211); TownKit.Stranded(m, -31, 199); TownKit.DrownedGraves(m, 71, -269); TownKit.BoatYard(m, 302, -257); TownKit.SunkenTrain(m, 139, -256); TownKit.ScarecrowField(m, -257, -110); TownKit.PondPavilion(m, 283, -133, 8804); TownKit.BalloonCrash(m, 32, 326);
+            TownKit.Paddies(m, 62, 211); TownKit.Stranded(m, -31, 199); TownKit.DrownedGraves(m, 71, -269); TownKit.BoatYard(m, 302, -257); TownKit.SunkenTrain(m, 139, -256); TownKit.ScarecrowField(m, -257, -110); TownKit.PondPavilion(m, 283, -133, 8804); TownKit.BalloonCrash(m, 32, 326); SiteKit.DriftedHomes(m, -254, 66);
 
             // ── 늪 웅덩이: 못마다 다른 이야기 ──
             int pond = 0;
@@ -94,7 +94,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 40, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "좌초한 화물선", "물논", "잠긴 묘지", "배 수리터", "늪에 빠진 열차", "허수아비 밭", "연못 정자", "떨어진 열기구");
+            Landmarks(m, "좌초한 화물선", "물논", "잠긴 묘지", "배 수리터", "늪에 빠진 열차", "허수아비 밭", "연못 정자", "떨어진 열기구", "떠내려온 마을");
             return m;
         }
 

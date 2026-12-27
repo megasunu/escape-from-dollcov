@@ -64,5 +64,67 @@ namespace Dollcov.Data
             Loot(m, ContainerKind.Weapons, x + 11, z + 5.4f, 0.8f); Loot(m, ContainerKind.Junk, x + 17.4f, z - 13, 0.7f); Loot(m, ContainerKind.Medical, x - 11, z + 5.2f, 0.7f);
             Foe(m, x, z - 5.4f, x + 17, z - 3, x - 17.4f, z - 3, x - 1.6f, z + 2.6f); m.Labels.Add(new PlanLabel("산악 승강장", x + 6, z + 13));
         }
+
+        /// <summary>숲에 떨어진 수송기: 나무를 쓸고 간 긴 흙자국 끝에 몸통이 눕고, 떨군 보급 상자가 흩어져 있다. 46 × 30m.</summary>
+        internal static void CargoCrash(MapPlan m, float x, float z)
+        {
+            Clear(m, x, z, 46, 30);
+            m.Roads.Add(new PlanRoad(x - 21, z - 4, x + 14, z + 3, false, true)); m.Roads.Add(new PlanRoad(x - 6, z - 7, x + 11, z - 4, false, true));
+            Put(m, PlanProp.PlaneWreck, 84, x + 5, z - 1); Put(m, PlanProp.PlaneTail, 70, x - 14, z + 2); Put(m, PlanProp.PlaneWreck, 30, x + 16.4f, z + 7);
+            Put(m, PlanProp.FallenTree, 80, x - 17, z - 8, x - 6, z + 8); Put(m, PlanProp.FallenTree, 20, x + 2, z + 10.6f, x + 17, z - 9);
+            Put(m, PlanProp.Container, 64, x - 6, z - 10.4f); Put(m, PlanProp.PalletStack, 25, x - 1, z - 8.4f); Put(m, PlanProp.Boxes, 40, x + 1.6f, z - 9.6f, x - 10, z - 4.6f, x + 6, z + 5.4f); Put(m, PlanProp.Boxes, 10, x - 6.4f, z - 1);
+            Put(m, PlanProp.Tent, 160, x - 1, z + 8.4f); Put(m, PlanProp.Campfire, 0, x + 6.4f, z + 9.4f); Put(m, PlanProp.StoneLantern, 0, x - 10.6f, z + 7, x + 11.6f, z - 8);
+            Loot(m, ContainerKind.Weapons, x - 2.6f, z - 11, 1f); Loot(m, ContainerKind.Weapons, x + 10.4f, z + 5, 0.8f); Loot(m, ContainerKind.Medical, x + 1.8f, z + 7.6f, 0.8f); Loot(m, ContainerKind.Junk, x - 18.6f, z - 1, 0.7f);
+            Foe(m, x - 3.4f, z + 3, x + 11, z + 9.6f, x - 13, z - 6.6f, x + 12.6f, z - 3); m.Labels.Add(new PlanLabel("추락한 수송기", x - 1, z + 12.4f));
+        }
+
+        /// <summary>숯 굽는 마을: 흙가마 넷과 쌓아 둔 통나무. 밤이면 가마터의 불빛이 보인다. 40 × 32m.</summary>
+        internal static void CharcoalVillage(MapPlan m, float x, float z)
+        {
+            Clear(m, x, z, 40, 32);
+            m.Roads.Add(new PlanRoad(x - 14, z - 8, x + 14, z + 6, false, true));
+            for (int i = 0; i < 4; i++)
+            {
+                float kx = x - 11.4f + i * 7.6f;
+                Put(m, PlanProp.Kiln, 180, kx, z + 8); Put(m, PlanProp.LogPile, 90, kx + 3.2f, z + 9);
+                if (i % 2 == 0) Put(m, PlanProp.Campfire, 0, kx, z + 4); else Put(m, PlanProp.Boxes, i * 9, kx - 0.4f, z + 4.2f);
+            }
+            Put(m, PlanProp.LogPile, 0, x - 10, z - 1.4f, x - 5.4f, z - 1.4f, x - 10, z - 3.8f); Put(m, PlanProp.LogPile, 0, x + 8.6f, z - 0.4f, x + 8.6f, z - 2.8f);
+            Put(m, PlanProp.Shed, 0, x - 15.6f, z - 11, x + 15.4f, z - 10.6f); Put(m, PlanProp.Tent, 14, x - 8, z - 11.6f); Put(m, PlanProp.Tractor, 70, x + 2, z - 10.4f); Put(m, PlanProp.MineCart, 60, x + 1.4f, z - 3.4f); Put(m, PlanProp.Workbench, 0, x + 9, z - 11.4f);
+            Put(m, PlanProp.Bench, 0, x - 3.4f, z - 6.8f); Put(m, PlanProp.Well, 0, x + 16.6f, z + 1.6f); Put(m, PlanProp.StoneLantern, 0, x - 15.6f, z + 3.4f, x + 14.6f, z - 5.6f);
+            Loot(m, ContainerKind.Junk, x - 12, z - 11.4f, 0.8f); Loot(m, ContainerKind.Weapons, x + 12.4f, z - 11.8f, 0.8f); Loot(m, ContainerKind.Medical, x + 17, z + 6, 0.6f);
+            Foe(m, x, z + 1, x - 13.4f, z - 6.6f, x + 12.4f, z - 6.4f); m.Labels.Add(new PlanLabel("숯 굽는 마을", x, z - 13.4f));
+        }
+
+        /// <summary>선돌 마당: 둥글게 둘러선 큰 돌과 가운데 돌기둥. 돌 사이로 안팎을 드나들며 싸우게 된다. 지름 34m.</summary>
+        internal static void StandingStones(MapPlan m, float x, float z)
+        {
+            Clear(m, x, z, 36, 36);
+            Mark(m, MarkLook.Sand, x - 7, z - 7, x + 7, z + 7); Put(m, PlanProp.Obelisk, 0, x, z);
+            for (int i = 0; i < 12; i++)
+            {
+                if (i == 9) continue;   // 남쪽은 들머리
+                double a = i * System.Math.PI / 6; float c = (float)System.Math.Cos(a), s = (float)System.Math.Sin(a);
+                Put(m, PlanProp.StoneBlocks, (90f - i * 30f + 720f) % 360f, x + c * 13.4f, z + s * 13.4f);
+                if (i % 3 == 1) Put(m, PlanProp.StoneLantern, 0, x + c * 7.6f, z + s * 7.6f);
+                if (i % 4 == 0) Put(m, PlanProp.Mannequin, (270f - i * 30f + 720f) % 360f, x + c * 5, z + s * 5);
+            }
+            Put(m, PlanProp.StoneLantern, 0, x - 2.6f, z - 14.4f, x + 2.6f, z - 14.4f); Put(m, PlanProp.Rock, 30, x - 8, z + 2.4f);
+            Loot(m, ContainerKind.Weapons, x, z + 4, 0.9f); Loot(m, ContainerKind.Medical, x + 9.4f, z - 2.6f, 0.7f);
+            Foe(m, x - 3.4f, z - 5, x + 5, z + 6.6f); m.Labels.Add(new PlanLabel("선돌 마당", x, z - 11));
+        }
+
+        /// <summary>떠내려온 마을: 큰물에 실려 온 짐칸 집들이 비뚤게 얹혀 있고, 살아남은 이들이 그 사이에 살림을 차렸다. 42 × 34m.</summary>
+        internal static void DriftedHomes(MapPlan m, float x, float z)
+        {
+            Clear(m, x, z, 42, 34);
+            m.Roads.Add(new PlanRoad(x - 9, z - 7, x + 9, z + 6, false, true));
+            foreach (var (dx, dz, a) in new[] { (-14f, 8f, 70f), (-4f, 12f, 96f), (9f, 11f, 62f), (15.4f, 1f, 8f), (12f, -11f, 118f), (-13.6f, -9f, 40f) }) Put(m, PlanProp.Container, a, x + dx, z + dz);
+            Put(m, PlanProp.Boat, 25, x - 16, z - 0.6f); Put(m, PlanProp.Truck, 100, x - 0.6f, z - 12.4f); Put(m, PlanProp.StiltHut, 0, x + 2.4f, z + 3.4f);
+            Put(m, PlanProp.ClothesLine, 0, x - 6.6f, z + 6.6f, x - 6.6f, z + 4.4f); Put(m, PlanProp.Campfire, 0, x - 4, z - 2); Put(m, PlanProp.Sofa, 90, x - 7.4f, z - 2); Put(m, PlanProp.Bench, 0, x - 4, z - 4.6f); Put(m, PlanProp.Television, 270, x + 0.4f, z - 3.4f);
+            Put(m, PlanProp.Table, 0, x + 6.6f, z - 3.4f); Put(m, PlanProp.Boxes, 22, x + 8.8f, z - 4.4f, x - 9.8f, z - 12); Put(m, PlanProp.FishRack, 0, x + 6, z - 7.6f); Put(m, PlanProp.StoneLantern, 0, x + 9.4f, z + 5, x - 9.6f, z + 1.6f);
+            Loot(m, ContainerKind.Medical, x - 9.4f, z + 11.4f, 0.8f); Loot(m, ContainerKind.Weapons, x + 16, z + 6.4f, 0.8f); Loot(m, ContainerKind.Junk, x + 6.4f, z - 13.4f, 0.8f);
+            Foe(m, x - 0.6f, z - 7.4f, x + 9, z + 1.6f, x - 11.6f, z - 3.4f); m.Labels.Add(new PlanLabel("떠내려온 마을", x - 2, z - 15.4f));
+        }
     }
 }

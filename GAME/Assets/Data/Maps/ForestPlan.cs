@@ -114,6 +114,7 @@ namespace Dollcov.Data
             Retreat(m);
             Lodge(m);
             TownKit.ForestHalt(m, 272, -41); TownKit.MineHead(m, -289, -50); TownKit.FallenGiant(m, -127, -312); TownKit.Circus(m, -64, 133); TownKit.Ranch(m, 281, -314); TownKit.GuardianTree(m, 140, 104); TownKit.BalloonCrash(m, -172, -262); TownKit.RangerHuts(m, -162, 320); TownKit.PondPavilion(m, 2, 146, 6607);
+            SiteKit.CargoCrash(m, -278, 166); SiteKit.CharcoalVillage(m, 64, 254); SiteKit.StandingStones(m, 32, -148);
             Put(m, PlanProp.Windmill, 200, 150, 240); Put(m, PlanProp.Obelisk, 0, -60, -168);
             m.Labels.Add(new PlanLabel("연구소", 0, 30, true));
             m.Labels.Add(new PlanLabel("제재소", -140, 190, true));
@@ -148,7 +149,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
-            Landmarks(m, "목장", "떠돌이 곡마단", "버려진 갱도", "쓰러진 거인 인형", "숲의 신목", "떨어진 열기구", "숲지기 마을", "연못 정자");
+            Landmarks(m, "목장", "떠돌이 곡마단", "버려진 갱도", "쓰러진 거인 인형", "숲의 신목", "떨어진 열기구", "숲지기 마을", "연못 정자", "추락한 수송기", "숯 굽는 마을", "선돌 마당");
             return m;
         }
 
