@@ -622,6 +622,9 @@ namespace Dollcov.Data
             Stamp(m, Vary(t, new Random((int)x * 7919 + (int)z * 104729 + s.Name.Length)), x, z, turns, true, rich);
         }
 
+        /// <summary>장소의 주인공이라 빠지면 이야기가 사라지는 작은 물건.</summary>
+        static readonly K[] s_Heart = { K.Campfire, K.Television, K.Piano, K.Arcade, K.SewingTable, K.Beehive, K.Scarecrow, K.Snowman, K.Grave, K.Hoop };
+
         /// <summary>자잘한 물건끼리 바꿔 놓을 짝. 발자국이 거의 같은 것끼리만 묶어 겹치지 않는다.</summary>
         static readonly K[][] s_Alike = { new[] { K.Boxes, K.PalletStack }, new[] { K.StoneLantern, K.Planter }, new[] { K.Vending, K.PhoneBooth }, new[] { K.Bench, K.Barrier } };
 
@@ -641,7 +644,7 @@ namespace Dollcov.Data
                 var kind = i.Kind;
                 int roll = rng.Next(100);
                 bool small = h > 0f && w * d < 2.3f;
-                if (small && roll < 13) continue;                                  // 누가 가져갔거나 부서져 없다
+                if (small && roll < 13 && Array.IndexOf(s_Heart, kind) < 0) continue;                                  // 누가 가져갔거나 부서져 없다
                 if (small && roll < 38)
                     foreach (var pair in s_Alike)
                     {
