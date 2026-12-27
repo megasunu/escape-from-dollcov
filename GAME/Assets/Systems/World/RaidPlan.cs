@@ -250,6 +250,8 @@ namespace Dollcov.Game
             root.SetParent(transform, false);
             root.position = center;
             var look = PlanLookOf(b.Look);
+            // 벽돌로 지은 소방서 차고: 불자동차가 서는 바닥은 마룻널이 아니다
+            if (b.Look == PlanLook.Brick && b.Name.StartsWith("소방") && !b.Name.EndsWith("숙직실")) { look.FloorSurf = Surf.Concrete; look.Floor = new Color(0.52f, 0.52f, 0.5f); }
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(b.X0, b.Z0, w, d));
             m_Buildings.Add(new Vector4(center.x, center.z, w, d));

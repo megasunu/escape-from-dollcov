@@ -579,9 +579,19 @@ namespace Dollcov.Data
         internal static void Parking(MapPlan m, Random rng, float x, float z, float w, float d)
         {
             m.Roads.Add(new PlanRoad(x - w * 0.5f, z - d * 0.5f, x + w * 0.5f, z + d * 0.5f));
+            var spare = new Random((int)(x * 11f + z * 5f) & 0xffff);   // 줄과 차의 자리가 바뀌지 않게 난수를 따로 쓴다
             for (float pz = z - d * 0.5f + 3.4f; pz < z + d * 0.5f - 3f; pz += 10.5f)
                 for (float px = x - w * 0.5f + 2.4f; px < x + w * 0.5f - 2f; px += 3.4f)
-                    if (rng.NextDouble() < 0.45) m.Items.Add(new PlanItem(PlanProp.Car, px, pz, rng.Next(-3, 4) + (rng.Next(2) * 180)));
+                {
+                    if (rng.NextDouble() < 0.45) { m.Items.Add(new PlanItem(PlanProp.Car, px, pz, rng.Next(-3, 4) + (rng.Next(2) * 180))); continue; }
+                    // 빈칸 넷에 하나쯤에는 버리고 간 것: 가방 더미, 막아 둔 가로대, 인형 더미, 살림을 차린 천막
+                    var (kind, yaw, r) = spare.Next(36) switch
+                    {
+                        0 or 1 => (PlanProp.Boxes, 20, 0.4f), 2 or 3 => (PlanProp.Barrier, 0, 0.8f), 4 => (PlanProp.DollPile, 90, 1f), 5 => (PlanProp.Tent, 0, 0.9f),
+                        6 => (PlanProp.LuggageCart, 8, 0.9f), 7 => (PlanProp.Dumpster, 90, 0.7f), 8 => (PlanProp.Sandbags, 0, 0.8f), _ => (PlanProp.Bed, 0, -1f),
+                    };
+                    if (r > 0f && Free(m, px, pz, r, true)) Put(m, kind, yaw, px, pz);
+                }
         }
 
         /// <summary>컨테이너 적치장: 세로로 붙인 줄 사이마다 골목.</summary>

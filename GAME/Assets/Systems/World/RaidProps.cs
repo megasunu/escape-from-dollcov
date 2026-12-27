@@ -404,6 +404,9 @@ namespace Dollcov.Game
         void BuildCar(Vector3 p, float yaw)
         {
             var c = Color.Lerp(new Color(0.5f, 0.15f, 0.12f), new Color(0.2f, 0.3f, 0.45f), (float)m_Rng.NextDouble());
+            // 물에 빠진 차: 수면 밑으로 내려앉고 앞이 처진다
+            bool sunk = Map.Plan != null && Map.Plan.InWater(p.x, p.z, 0f);
+            if (sunk) p.y -= 0.58f;
             var f = new Fr(p, yaw);
             // 차종은 자리로 정한다 (길 찾기 바닥을 미리 굽기 때문에 판마다 충돌체가 달라지면 안 된다)
             // 0~3 승용차, 4 택시, 5 짐차, 6 승합차, 7 순찰차, 8 짐칸 긴 가족차, 9 불탄 차
@@ -423,6 +426,7 @@ namespace Dollcov.Game
             else if (type == 9) c = new Color(0.16f, 0.14f, 0.13f);
             else if (type == 6) c = Color.Lerp(c, PickD(new[] { new Color(0.72f, 0.72f, 0.68f), new Color(0.36f, 0.48f, 0.5f), new Color(0.6f, 0.45f, 0.3f) }), 0.7f);
             var lr = f.R * Quaternion.Euler(D(-2f, 2f), 0, D(-3.5f, 3.5f)); // 바퀴가 빠져 살짝 기운 차체
+            if (sunk) lr *= Quaternion.Euler(8f, 0, 4f);
             var lf = new Fr(p, 0) { R = lr };
             var dark = new Color(0.12f, 0.12f, 0.13f);
             var glass = type == 9 ? new Color(0.05f, 0.05f, 0.05f) : new Color(0.1f, 0.13f, 0.16f);
