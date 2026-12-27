@@ -108,6 +108,7 @@ namespace Dollcov.Data
             for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, -27, -199 + i * 7); Put(m, PlanProp.Bench, 90, 27, -199 + i * 7); }
             Put(m, PlanProp.Table, 0, -18, -156, -8, -150, 8, -150, 18, -156, -18, -142, 18, -142);
             Put(m, PlanProp.Planter, 0, -38, -208, 38, -208, -38, -136, 38, -136, -14, -160, 14, -160);
+            GrandCourt(m);
             Put(m, PlanProp.Fountain, 0, -22, -243, 22, -243);
             Put(m, PlanProp.Statue, 0, -36, -248, 36, -248);
             Put(m, PlanProp.Hedge, 0, -42, -234.5f, -30, -234.5f, 30, -234.5f, 42, -234.5f);
@@ -116,6 +117,39 @@ namespace Dollcov.Data
             Rooms(m, "정문 안내소", PlanLook.Villa, 25, -335, 2, "OLS", "BKO");
             Rooms(m, "기념품점", PlanLook.Shop, -160, -300, 2, "TTLT", "SKOB");
             Big(m, "차량 정비고", PlanLook.Metal, Use.Garage, 170, -300, 2, 32, 24, 4.8f);
+        }
+
+        /// <summary>본관 안뜰: 수영장 양옆의 그늘 술집, 꽃밭 섬 넷, 북쪽의 연주 무대, 잔치를 지키려 쌓은 모래주머니. 가운데 남북 길은 비운다.</summary>
+        static void GrandCourt(MapPlan m)
+        {
+            foreach (float s in new[] { -1f, 1f })
+            {
+                // 그늘 술집: 정자 밑의 긴 탁자와 둘레의 식탁
+                float bx = s * 35f;
+                Mark(m, MarkLook.Tile, bx - 5, -181, bx + 5, -169); Put(m, PlanProp.Gazebo, 0, bx, -175);
+                foreach (float q in new[] { -3f, 3f }) Put(m, PlanProp.CanopyPost, 0, bx + q, -178, bx + q, -172);
+                Put(m, PlanProp.CashDesk, 0, bx - 1, -174.4f, bx + 0.9f, -174.4f); Put(m, PlanProp.Fridge, 0, bx + s * 1.6f, -172.6f); Put(m, PlanProp.Mannequin, 180, bx - 0.4f, -173);
+                Put(m, PlanProp.PicnicTable, 0, bx - s * 1.4f, -184.6f, bx + s * 2.8f, -186.4f, bx - s * 0.6f, -165); Put(m, PlanProp.Vending, 0, bx + s * 4.6f, -168);
+                Loot(m, ContainerKind.Medical, bx + s * 1.4f, -176.6f, 0.8f); Foe(m, bx - s * 4.4f, -175);
+                // 꽃밭 섬: 바짝 깎은 잔디에 생울타리와 석상
+                foreach (float z in new[] { -201f, -148f })
+                {
+                    Mark(m, MarkLook.Turf, bx - 6.4f, z - 5, bx + 6.4f, z + 5); Put(m, PlanProp.Statue, z < -170f ? 0 : 180, bx, z);
+                    Put(m, PlanProp.Hedge, 0, bx - 2.4f, z + 3.4f, bx + 2.4f, z + 3.4f, bx - 2.4f, z - 3.4f, bx + 2.4f, z - 3.4f);
+                    Put(m, PlanProp.Planter, 0, bx - 4.2f, z, bx + 4.2f, z); Put(m, PlanProp.StoneLantern, 0, bx - s * 6.4f, z + 3.6f);
+                }
+                // 물가에 누워 있던 인형들과 급히 쌓은 엄폐물
+                Put(m, PlanProp.Mannequin, s < 0f ? 90 : 270, s * 24.6f, -196, s * 24.4f, -182.6f, s * 24.8f, -171); Put(m, PlanProp.Boxes, 15, s * 23.6f, -189);
+                Put(m, PlanProp.Sandbags, 0, s * 12.4f, -161.4f, s * 9.6f, -161.4f); Put(m, PlanProp.Sandbags, 90, s * 22.8f, -160);
+                Put(m, PlanProp.Bench, 0, s * 15, -207.6f); Put(m, PlanProp.Planter, 0, s * 12.6f, -207.6f, s * 17.4f, -207.6f);
+            }
+            // 북서쪽 연주 무대와 그 앞의 춤추던 자리
+            Mark(m, MarkLook.Carpet, -17, -140, -6, -134.6f); Outline(m, MarkLook.Yellow, -17, -140, -6, -134.6f, 0.14f);
+            Put(m, PlanProp.Piano, 180, -14.6f, -136); Put(m, PlanProp.Mannequin, 180, -12, -136.4f, -10.4f, -135.8f, -8.8f, -136.6f); Put(m, PlanProp.Mannequin, 40, -12, -146, -13.2f, -145.6f); Put(m, PlanProp.Generator, 0, -4.6f, -135.8f);
+            // 북동쪽 음식 차림대
+            Put(m, PlanProp.Stall, 180, 8, -136, 12, -136, 16, -136); Put(m, PlanProp.Boxes, 0, 18.6f, -135.6f); Put(m, PlanProp.Table, 0, 13, -146);
+            Loot(m, ContainerKind.Weapons, -16, -137.8f, 0.8f); Loot(m, ContainerKind.Junk, 10, -134.4f, 0.8f); Foe(m, -10, -143, 11, -141, 0, -153);
+            m.Lamps.Add(new PlanPoint(-28, -157)); m.Lamps.Add(new PlanPoint(28, -157)); m.Lamps.Add(new PlanPoint(-28, -207)); m.Lamps.Add(new PlanPoint(28, -207));
         }
 
         static void Leisure(MapPlan m, Random rng)
