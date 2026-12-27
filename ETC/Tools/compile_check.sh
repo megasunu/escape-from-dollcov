@@ -37,6 +37,7 @@ echo "[3/6] Game (Systems, Rules·Editor 제외)"
   $(find "$S" -name '*.cs' -not -path "$S/Rules/*" -not -path "$S/Editor/*")
 echo "[4/6] Editor"
 "$DOTNET" "$CSC" $COMMON -target:library -define:UNITY_EDITOR -out:"$OUT/Dollcov.Editor.dll" $ENGINE_REFS $EDITOR_REFS -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" -r:"$OUT/Dollcov.Game.dll" $(find "$S/Editor" -name '*.cs')
+"$DOTNET" "$CSC" $COMMON -target:exe -out:"$OUT/PlanDraw.dll" -r:"$OUT/Dollcov.Core.dll" -r:"$OUT/Dollcov.Data.dll" "$REPO/ETC/Tools/PlanDraw/Program.cs"   # 빌드가 설계도를 그릴 때 쓰는 도구
 ) > "$OUT/game.log" 2>&1 &
 GAME_JOB=$!
 game_result() { if wait $GAME_JOB; then cat "$OUT/game.log"; else cat "$OUT/game.log"; exit 1; fi; }

@@ -7,6 +7,7 @@ namespace Dollcov.Core.Progress
     /// <summary>
     /// 다 그린 설계도의 저장과 되읽기. 흩뿌리는 물건과 나무는 "놓을 수 있으면 놓는다" 를 난수로 거듭하는데, 실수 끝자리가 기계마다 달라
     /// 한 번만 판정이 갈려도 그 뒤가 모두 밀린다. 그래서 빌드할 때 그린 설계도를 적어 넣고 게임은 그것을 읽어, 미리 지은 길과 늘 맞게 한다.
+    /// 그리는 일은 코드 검사와 같은 실행기로 한다(ETC/Tools/PlanDraw): 그래야 검사한 지도가 그대로 실린다.
     /// 건물과 탈출구처럼 손으로 적은 것은 갈릴 일이 없어 담지 않는다.
     /// </summary>
     public sealed partial class MapPlan
@@ -86,6 +87,14 @@ namespace Dollcov.Core.Progress
             m_Cells = null;
             m_PathCells = null;
             return Restored = true;
+        }
+
+        /// <summary>저장한 설계도의 지문 (여덟 글자). 검사한 지도와 게임에 실린 지도가 같은지 기록으로 견준다.</summary>
+        public static string Seal(byte[] data)
+        {
+            uint h = 2166136261;
+            foreach (byte b in data) h = unchecked((h ^ b) * 16777619);
+            return h.ToString("x8");
         }
 
         static void Swap<T>(List<T> to, List<T> from) { to.Clear(); to.AddRange(from); }

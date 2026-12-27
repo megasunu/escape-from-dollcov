@@ -47,7 +47,7 @@ static class MapDump
                 foreach (var p in m.Spawns) o.WriteLine($"spawn {p.At.X} {p.At.Z}");
                 foreach (var l in m.Labels) o.WriteLine($"label {l.At.X} {l.At.Z} {(l.Major ? 1 : 0)} {l.Text}");
             }
-            said[n] = ($"{map.Id}: 건물 {m.Buildings.Count}, 물건 {m.Items.Count}, 나무 {m.Trees().Count}, 상자 {m.Crates.Count} (판마다 약 {m.Crates.Sum(c => c.Chance):0}), 적 자리 {m.EnemySpots.Count}, 정예 {m.EliteSpots.Count}, 물건 종류 {m.Items.Select(i => i.Kind).Distinct().Count()}");
+            said[n] = ($"{map.Id}: 건물 {m.Buildings.Count}, 물건 {m.Items.Count}, 나무 {m.Trees().Count}, 상자 {m.Crates.Count} (판마다 약 {m.Crates.Sum(c => c.Chance):0}), 적 자리 {m.EnemySpots.Count}, 정예 {m.EliteSpots.Count}, 물건 종류 {m.Items.Select(i => i.Kind).Distinct().Count()}, 지문 {MapPlan.Seal(m.Save())}");
         });
         foreach (var l in said) if (l != null) Console.WriteLine(l);
     }
