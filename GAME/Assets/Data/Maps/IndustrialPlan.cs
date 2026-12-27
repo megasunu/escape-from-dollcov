@@ -54,7 +54,7 @@ namespace Dollcov.Data
             North(m, rng);
 
             GasStation(m, 251, 270);
-            TruckLot(m, new Random(77), -109, 292); DollDump(m, 119, 249); WaterPlant(m, 293, 241); GravelYard(m, -300, 244); CarGraveyard(m, 178, 113);
+            TruckLot(m, new Random(77), -109, 292); DollDump(m, 119, 249); WaterPlant(m, 293, 241); GravelYard(m, -300, 244); CarGraveyard(m, 178, 113); SiteKit.TestGround(m, -60, 187.5f); SiteKit.SlagYard(m, -313, 32);
             m.Labels.Add(new PlanLabel("공장지대", -190, 185, true));
             m.Labels.Add(new PlanLabel("인형 병원", 200, 250, true));
             m.Labels.Add(new PlanLabel("항구", 0, -260, true));

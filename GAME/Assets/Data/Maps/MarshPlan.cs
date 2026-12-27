@@ -192,6 +192,7 @@ namespace Dollcov.Data
             Big(m, "새우 가공 공장", PlanLook.Factory, Use.Works, 300, 0, 0, 44, 30, 5.4f, true, 1.3f);
             Big(m, "냉동 창고", PlanLook.Metal, Use.Store, 300, -46, 0, 36, 24, 5f, true, 1.3f);
             Rooms(m, "공장 사무동", PlanLook.Office, 298, 68, 0, "OOLO", "SVKO", rich: 1.3f);
+            SiteKit.DryingYard(m, 300, 32);
             Put(m, PlanProp.Truck, 0, 268, -10, 268, 10); Put(m, PlanProp.Tank, 0, 332, -20, 332, -26); Put(m, PlanProp.Forklift, 40, 270, -24);
             Put(m, PlanProp.PalletStack, 0, 330, 30, 326, 34); Put(m, PlanProp.Container, 0, 268, 34);
         }
