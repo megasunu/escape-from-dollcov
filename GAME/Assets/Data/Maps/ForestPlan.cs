@@ -78,6 +78,16 @@ namespace Dollcov.Data
             // ── 야영장 (남서) ──
             for (int i = 0; i < 8; i++) Put(m, PlanProp.Tent, i * 40, -130 + i % 4 * 14, i < 4 ? -120 : -160);
             Put(m, PlanProp.Campfire, 0, -122, -140, -102, -140);
+            foreach (float x in new[] { -122f, -102f }) { Put(m, PlanProp.Bench, 0, x, -137.4f, x, -142.6f); Put(m, PlanProp.StoneLantern, 0, x - 3.6f, -140); }
+            // 천막마다 두고 간 살림, 가운데에는 함께 먹던 식탁과 설거지 자리
+            for (int i = 0; i < 8; i++)
+            {
+                float tx = -130 + i % 4 * 14, tz = i < 4 ? -120 : -160, front = i < 4 ? -4.4f : 4.4f;
+                Put(m, i % 3 == 0 ? PlanProp.PicnicTable : i % 3 == 1 ? PlanProp.LogPile : PlanProp.Boxes, 0, tx + 5, tz + front);
+                if (i % 2 == 0) Put(m, PlanProp.ClothesLine, 90, tx + 7, tz - front * 0.6f);
+            }
+            Put(m, PlanProp.PicnicTable, 0, -112, -138, -112, -142); Put(m, PlanProp.Sink, 0, -92, -139.6f, -92, -141.4f); Put(m, PlanProp.WaterTower, 0, -84, -140); Put(m, PlanProp.Flagpole, 0, -112, -146.6f);
+            Loot(m, ContainerKind.Junk, -112, -134, 0.7f); Loot(m, ContainerKind.Medical, -94.6f, -146, 0.6f); Foe(m, -115, -131, -98, -149);
             Rooms(m, "야영장 식당", PlanLook.Cabin, -110, -95, 0, "RrL", "KSB");
             // ── 채석장 (남서 끝) ──
             m.NoTrees.Add(new PlanRoad(-320, -320, -225, -230));
@@ -125,6 +135,7 @@ namespace Dollcov.Data
                     m.Groves.Add(new PlanGrove(-348 + i * 99.4f, -348 + k * 99.4f, -248.6f + i * 99.4f, -248.6f + k * 99.4f, 52));
                 }
             Walkways(m, true, 70f);
+            YardKit.CabinYards(m);
             Scatter(m, rng, PlanProp.Cliff, 44, -340, -340, 340, 340); Scatter(m, rng, PlanProp.BrokenWall, 16, 90, 170, 230, 320); Scatter(m, rng, PlanProp.BrokenWall, 14, -340, -340, 340, 340);
             Fill(m, rng, WildPool, -345, -345, 345, 345, 38, 70);
             PathKit.Footpaths(m, 61, signs: true);

@@ -246,5 +246,55 @@ namespace Dollcov.Data
                     break;
             }
         }
+
+        /// <summary>
+        /// 오두막마다 살던 사람에 맞는 둘레를 꾸민다: 텃밭과 빨랫줄, 고기 말리는 틀, 벌통, 문 앞에 늘어선 인형, 짐 더미, 모래주머니.
+        /// 집 앞길을 낸 뒤에 부른다. 문 앞과 길, 이미 놓인 것은 피하고, 자리가 없으면 그 물건만 뺀다.
+        /// </summary>
+        internal static void CabinYards(MapPlan m)
+        {
+            foreach (var b in m.Buildings.ToArray())
+            {
+                if (b.Look != PlanLook.Cabin || !b.Name.EndsWith("오두막")) continue;
+                float cx = (b.X0 + b.X1) * 0.5f, cz = (b.Z0 + b.Z1) * 0.5f;
+                var doors = new System.Collections.Generic.List<PlanPoint>();
+                foreach (var w in b.Walls) if (w.Outer) foreach (var d in w.Doors) doors.Add(w.AlongX ? new PlanPoint(d.At, w.Line) : new PlanPoint(w.Line, d.At));
+                float o = doors.Exists(d => d.X < b.X0 + 0.5f) ? 1f : -1f;   // 옆문이 없는 쪽
+                void P(PlanProp k, float yaw, float dx, float dz)
+                {
+                    float x = cx + o * dx, z = cz + dz, turn = ((o < 0f ? 360f - yaw : yaw) + 360f) % 360f;
+                    var (sw, _, sd) = PlanItem.SizeOf(k);
+                    float r = System.Math.Max(sw, sd) * 0.5f; var at = new PlanPoint(x, z);
+                    if (System.Math.Max(System.Math.Abs(x), System.Math.Abs(z)) > m.Half - 6f || doors.Exists(d => d.To(at) < r + 2f)) return;
+                    if (m.Hits(x, z, r + 0.7f) || m.OnPath(x, z, r + 0.3f) || m.Roads.Exists(q => q.Contains(x, z, r + 0.4f)) || m.Keep.Exists(q => q.Contains(x, z, r))) return;
+                    if (m.EnemySpots.Exists(e => e.To(at) < r + 1.2f) || m.EliteSpots.Exists(e => e.To(at) < r + 1.4f) || m.CacheSpots.Exists(e => e.To(at) < r + 3f) || m.RescueSpots.Exists(e => e.To(at) < r + 3f)) return;
+                    if (m.Crates.Exists(c => new PlanPoint(c.X, c.Z).To(at) < r + 1.3f) || m.Lamps.Exists(l => l.To(at) < r + 1f) || m.Exits.Exists(e => e.At.To(at) < r + 6f) || m.Spawns.Exists(e => e.At.To(at) < r + 6f)) return;
+                    Put(m, k, turn, x, z);
+                }
+                switch (WoodsPlan.CabinKind(b.X0, b.Z0))
+                {
+                    case 1:   // 사냥꾼
+                        P(PlanProp.FishRack, 90, 8.2f, 1.6f); P(PlanProp.LogPile, 90, 8f, -3.4f); P(PlanProp.Campfire, 0, 4.4f, -8.6f); P(PlanProp.Bench, 0, 4.4f, -10.6f); P(PlanProp.Workbench, 0, -3, 6.6f); P(PlanProp.HayBale, 0, 3.4f, 7f);
+                        break;
+                    case 2:   // 약초꾼
+                        P(PlanProp.GardenBed, 0, -3.6f, 7.2f); P(PlanProp.GardenBed, 0, 0.6f, 7.2f); P(PlanProp.GardenBed, 90, 8, 1.6f); P(PlanProp.Beehive, 0, 8, -2.4f); P(PlanProp.Beehive, 0, 8, -4.2f); P(PlanProp.Well, 0, 5, -8.4f); P(PlanProp.Planter, 0, 2.4f, -6);
+                        break;
+                    case 3:   // 인형 모으던 사람: 인형들이 문을 바라보고 서 있다
+                        for (int i = 0; i < 5; i++) P(PlanProp.Mannequin, 200 - i * 20, -1 + i * 1.7f, -9.8f + System.Math.Abs(i - 2) * 0.7f);
+                        P(PlanProp.DollPile, 80, 9, 0.6f); P(PlanProp.StoneLantern, 0, 7.6f, -6.6f); P(PlanProp.ClothesLine, 0, 0, 7);
+                        break;
+                    case 4:   // 창고
+                        P(PlanProp.Boxes, 10, 7.4f, 2.6f); P(PlanProp.Boxes, 0, 7.4f, 0.8f); P(PlanProp.PalletStack, 0, 7.6f, -1.4f); P(PlanProp.Shed, 0, 1.6f, 7.6f); P(PlanProp.CableReel, 30, 4.6f, 7); P(PlanProp.Tractor, 20, 6, -9); P(PlanProp.LogPile, 0, -3.6f, 6.8f);
+                        break;
+                    case 5:   // 농성하던 집
+                        P(PlanProp.Sandbags, 0, 1.4f, -8.4f); P(PlanProp.Sandbags, 0, 4.2f, -8.4f); P(PlanProp.Sandbags, 90, 7.8f, -3); P(PlanProp.BarbedWire, 0, 2.6f, -10.6f); P(PlanProp.BarbedWire, 90, 9.6f, 1); P(PlanProp.Barrier, 20, 6.6f, 7); P(PlanProp.BarbedWire, 0, 0, 7.4f);
+                        break;
+                    default:   // 살림집
+                        P(PlanProp.ClothesLine, 90, 8.4f, 1); P(PlanProp.GardenBed, 0, -2.6f, 7.2f); P(PlanProp.GardenBed, 0, 1.6f, 7.2f); P(PlanProp.LogPile, 90, 7.4f, -4.4f); P(PlanProp.PicnicTable, 0, 4.6f, -8.4f); P(PlanProp.Bench, 180, 3, -5.8f);
+                        break;
+                }
+                m.NoTrees.Add(new PlanRoad(b.X0 - 4.5f, b.Z0 - 6.5f, b.X1 + 4.5f, b.Z1 + 4f));
+            }
+        }
     }
 }

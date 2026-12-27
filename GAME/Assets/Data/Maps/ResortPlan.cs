@@ -72,6 +72,7 @@ namespace Dollcov.Data
             LampsAlong(m, false, 296.5f, -230, 250);
             LampsAlong(m, false, -296.5f, -230, -20);
             Walkways(m);
+            YardKit.CabinYards(m);
             StreetFurniture(m, rng, true, 40f, false);
             Promenade(m);
             Fill(m, rng, GardenPool, -345, -345, 345, -12, 27, 75);

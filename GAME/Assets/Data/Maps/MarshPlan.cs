@@ -77,6 +77,7 @@ namespace Dollcov.Data
             foreach (float x in new[] { -72.5f, 107.5f }) LampsAlong(m, false, x, -70, 80, 30);
             LampsAlong(m, true, 97.5f, -60, 90, 30); LampsAlong(m, true, -83f, -60, 90, 30);
             Walkways(m, true, 60f);
+            YardKit.CabinYards(m);
             Scatter(m, rng, PlanProp.DeadTree, 170, -340, -340, 340, 340);
             Scatter(m, rng, PlanProp.StiltHut, 26, -335, -335, 335, 335);
             Scatter(m, rng, PlanProp.Airboat, 16, -335, -335, 335, 335);

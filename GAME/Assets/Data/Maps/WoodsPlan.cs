@@ -173,6 +173,9 @@ namespace Dollcov.Data
             m.EnemySpots.Add(new PlanPoint(53, -18));
         }
 
+        /// <summary>오두막에 살던 사람의 갈래 (0~5). 자리로 정해 늘 같다: 살림집, 사냥꾼, 약초꾼, 인형 모으던 사람, 창고, 농성하던 집.</summary>
+        internal static int CabinKind(float x0, float z0) => System.Math.Abs((int)System.Math.Round(x0) * 49 + (int)System.Math.Round(z0) * 41) / 7 % 6;
+
         /// <summary>오두막 (11x9): 한 칸 방과 침대 놓인 구석. flip 이면 좌우를 뒤집고, shop 이면 가구 만드는 작업장으로 꾸민다.</summary>
         internal static void Cabin(MapPlan m, string name, float x0, float z0, bool flip, ContainerKind best, bool shop = false)
         {
@@ -183,7 +186,7 @@ namespace Dollcov.Data
                 .Outside(south: At(X(3.5f)), west: flip ? side : null, east: flip ? null : side)
                 .InnerZ(X(7), z0, z0 + 4.4f));
             // 사는 사람에 따라 속이 다르다. 늘 같은 자리는 늘 같은 모습이고, 상자와 적 자리, 문 앞은 어느 배치에서나 비어 있다
-            switch (shop ? -1 : System.Math.Abs((int)System.Math.Round(x0) * 49 + (int)System.Math.Round(z0) * 41) / 7 % 6)
+            switch (shop ? -1 : CabinKind(x0, z0))
             {
                 case -1:
                     P(PlanProp.Bed, 180, 10.2f, 1.3f); P(PlanProp.Wardrobe, 180, 8.1f, 0.5f);
