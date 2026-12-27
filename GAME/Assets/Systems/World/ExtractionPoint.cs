@@ -33,9 +33,7 @@ namespace Dollcov.Game
             go.transform.position = pos;
             var e = go.AddComponent<ExtractionPoint>();
             e.DisplayName = name;
-            var ring = Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.02f, 0), new Vector3(e.Radius * 2, 0.01f, e.Radius * 2),
-                new Color(0.2f, 0.6f, 0.3f), false, "탈출 구역");
-            ring.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            e.MakeRing();
             Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(e.Radius - 0.3f, 1.5f, 0), new Vector3(0.12f, 1.5f, 0.12f), new Color(0.8f, 0.8f, 0.8f), true, "깃대");
             e.m_Beacon = Prim.Box(go.transform, new Vector3(e.Radius - 0.3f + 0.35f, 2.7f, 0), new Vector3(0.6f, 0.4f, 0.03f), new Color(0.2f, 0.9f, 0.3f), false, "깃발");
             var lightGo = new GameObject("불빛");
@@ -52,6 +50,38 @@ namespace Dollcov.Game
             l.shadows = LightShadows.None;
             e.MakePool();
             return e;
+        }
+
+        MeshRenderer m_Ring;
+        static Mesh s_RingMesh;
+
+        /// <summary>탈출 구역 둘레에 칠한 끊어진 고리. 안쪽은 비워 땅이 그대로 보인다. 빛깔은 SetActive 가 정한다.</summary>
+        void MakeRing()
+        {
+            if (s_RingMesh == null)
+            {
+                const int Dashes = 16, Cuts = 4;
+                const float Wide = 0.2f;
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+                for (int d = 0; d < Dashes; d++)
+                    for (int c = 0; c <= Cuts; c++)
+                    {
+                        float a = (d + 0.66f * c / Cuts) * Mathf.PI * 2f / Dashes;
+                        var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                        int k = v.Count;
+                        v.Add(dir * (Radius - Wide)); v.Add(dir * Radius); n.Add(Vector3.up); n.Add(Vector3.up);
+                        if (c < Cuts) t.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
+                    }
+                s_RingMesh = new Mesh { name = "탈출 구역 고리", hideFlags = HideFlags.DontSave };
+                s_RingMesh.SetVertices(v); s_RingMesh.SetNormals(n); s_RingMesh.SetTriangles(t, 0); s_RingMesh.RecalculateBounds();
+            }
+            var go = new GameObject("탈출 구역");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0, 0.045f, 0);
+            go.AddComponent<MeshFilter>().sharedMesh = s_RingMesh;
+            m_Ring = go.AddComponent<MeshRenderer>();
+            m_Ring.sharedMaterial = Mats.Get(new Color(0.2f, 0.6f, 0.3f));
+            m_Ring.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         MeshRenderer m_Pool;
@@ -111,6 +141,7 @@ namespace Dollcov.Game
             Active = active;
             var col = !active ? new Color(0.6f, 0.2f, 0.2f) : Conditional ? new Color(1f, 0.8f, 0.2f) : new Color(0.2f, 0.9f, 0.3f);
             if (m_Beacon != null) m_Beacon.GetComponent<Renderer>().sharedMaterial = Mats.Get(col);
+            if (m_Ring != null) m_Ring.sharedMaterial = Mats.Get(active ? col : new Color(0.4f, 0.15f, 0.13f));
             var l = GetComponentInChildren<Light>();
             if (l != null) { l.enabled = active; if (Conditional) l.color = new Color(1f, 0.85f, 0.35f); }
             if (m_Pool != null)
