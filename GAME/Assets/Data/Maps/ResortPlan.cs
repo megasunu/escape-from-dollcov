@@ -171,6 +171,11 @@ namespace Dollcov.Data
             m.Roads.Add(new PlanRoad(98, -208, 142, -186, false));
             m.Waters.Add(new PlanRoad(102, -204, 116, -192)); m.Waters.Add(new PlanRoad(122, -202, 138, -190));
             Put(m, PlanProp.Rock, 0, 119, -188);
+            // 온천 마당: 두 탕 사이의 돌등과 가림막, 물가의 의자와 바위, 옷장과 수건 수레
+            Put(m, PlanProp.StoneLantern, 0, 119, -204.6f, 119, -196, 100, -190, 140.4f, -187.6f); Put(m, PlanProp.Screen, 90, 119, -200.4f, 119, -192.4f); Put(m, PlanProp.Rock, 40, 100, -206, 140, -205.4f);
+            Put(m, PlanProp.Bench, 0, 105, -189.4f, 109, -189.4f, 128, -187.6f, 132, -187.6f); Put(m, PlanProp.Bench, 90, 100, -199); Put(m, PlanProp.Locker, 0, 106, -186.6f); Put(m, PlanProp.LuggageCart, 90, 113.4f, -187.4f);
+            Put(m, PlanProp.Mannequin, 0, 107, -205.4f, 110, -205.2f, 126, -204, 131, -203.6f); Put(m, PlanProp.Planter, 0, 124, -187.4f, 136.4f, -187.4f); m.Lamps.Add(new PlanPoint(99.4f, -195)); m.Lamps.Add(new PlanPoint(141, -190));
+            Loot(m, ContainerKind.Medical, 102, -187.4f, 0.8f); Loot(m, ContainerKind.Junk, 139.6f, -202, 0.7f); Foe(m, 112, -190.6f, 121, -206);
             Big(m, "전망 식당", PlanLook.Villa, Use.Banquet, 190, -220, 0, 34, 24, 5f);
             Big(m, "유희장", PlanLook.Hotel, Use.Banquet, 255, -220, 0, 40, 28, 5.4f, true, 1.4f);
             foreach (float x in new[] { 105f, 140f })

@@ -172,6 +172,12 @@ namespace Dollcov.Data
             m.Keep.Add(new PlanRoad(x - 6, z - 12.5f, x + 6, z + 12.5f));
             Mark(m, MarkLook.Green, x - 7.5f, z - 14, x + 7.5f, z + 14); Outline(m, MarkLook.White, x - 5.4f, z - 11.8f, x + 5.4f, z + 11.8f); Outline(m, MarkLook.White, x - 4.1f, z - 6.4f, x + 4.1f, z + 6.4f); Mark(m, MarkLook.White, x - 0.05f, z - 6.4f, x + 0.05f, z + 6.4f);
             m.Items.Add(new PlanItem(PlanProp.TennisNet, x, z, 0));
+            // 양 끝의 철망, 그물 옆 심판 자리와 쉬는 의자, 공을 담던 수레. 그물 앞에는 치다 만 인형 둘
+            foreach (float e in new[] { -14.4f, 14.4f }) Put(m, PlanProp.WireFence, 0, x - 5.4f, z + e, x + 5.4f, z + e);
+            float f = ((int)Math.Abs(x) / 5) % 2 == 0 ? 1f : -1f;   // 나란한 두 곳이 똑같아 보이지 않게 좌우를 뒤집는다
+            Put(m, PlanProp.Bench, 90, x - f * 7.8f, z + 4.6f, x - f * 7.8f, z - 4.6f); Put(m, PlanProp.Bench, 90, x + f * 7.8f, z + 4.6f); Put(m, PlanProp.Desk, 90, x + f * 7.6f, z - 0.6f);
+            Put(m, PlanProp.Boxes, 0, x + f * 7.8f, z - 5); Put(m, PlanProp.Vending, f > 0f ? 270 : 90, x + f * 8, z + 9); Put(m, PlanProp.Planter, 0, x - f * 7.8f, z + 11, x - f * 7.8f, z - 11, x + f * 7.8f, z - 11);
+            Put(m, PlanProp.Mannequin, 180, x - f * 2.4f, z + 7.4f); Put(m, PlanProp.Mannequin, 0, x + f * 2, z - 8.2f); Put(m, PlanProp.Barrier, 20, x + f * 3, z + 3.4f);
         }
 
         /// <summary>바닥에 칠한 줄이나 깔개 한 칸.</summary>
