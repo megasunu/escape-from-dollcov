@@ -41,7 +41,30 @@ namespace Dollcov.Game
                 var p = new Vector3(t.X, 0, t.Z);
                 if (OnPaving(p) && !Snowy) TreePit(p);
             }
+            m_Road = new System.Random(plan.LookSeed + 43);
+            foreach (var r in plan.Paved) FrayYard(plan, r);
             m_Road = keep;
+        }
+
+        /// <summary>포장된 땅의 가장자리: 풀밭과 맞닿은 곳에만 풀이 파고들고 부서진 조각이 흩어진다. 길·물·건물·다른 마당과 닿은 곳은 그대로 둔다.</summary>
+        void FrayYard(MapPlan plan, PlanRoad r)
+        {
+            foreach (bool alongX in new[] { true, false })
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float s0 = alongX ? r.X0 : r.Z0, s1 = alongX ? r.X1 : r.Z1, edge = alongX ? (side < 0f ? r.Z0 : r.Z1) : (side < 0f ? r.X0 : r.X1);
+                    for (float s = s0 + Rd(0f, 1f); s < s1; s += Rd(1.1f, 2.6f))
+                    {
+                        var outer = On(alongX, s, edge + side * 0.9f, 0); var inner = On(alongX, s, edge - side * 0.9f, 0);
+                        if (Mathf.Abs(outer.x) > HalfSize - 1f || Mathf.Abs(outer.z) > HalfSize - 1f || OnPaving(outer) || !OpenYard(plan, outer, 0.8f) || !OpenYard(plan, inner, 0.8f)) continue;
+                        var p = On(alongX, s, edge + side * Rd(-0.12f, 0.3f), 0.05f);
+                        m_Kit.At(p);
+                        m_Kit.Patch(p, Rd(0.8f, 1.9f), Rd(0.4f, 0.85f), alongX ? 0f : 90f, 9, 0.35f, m_Look.Grass, Surf.Grass, 1f, m_Road.Next(99999));
+                        if (!RdC(0.16f)) continue;
+                        float g = Rd(0.14f, 0.34f);
+                        m_Kit.Box(On(alongX, s + Rd(-0.6f, 0.6f), edge + side * Rd(0.3f, 0.9f), 0.055f), new Vector3(g * 1.4f, 0.07f, g), Quaternion.Euler(0, Rd(0f, 360f), 0), m_Look.Concrete * Rd(0.8f, 1f), Surf.Concrete, 0.6f);
+                    }
+                }
         }
 
         /// <summary>가로수 자리: 돌 테두리를 두른 네모난 흙 칸.</summary>
