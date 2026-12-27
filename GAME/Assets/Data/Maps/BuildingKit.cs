@@ -597,7 +597,6 @@ namespace Dollcov.Data
                     int n = rng.Next(1, 4);
                     for (int i = 0; i < n; i++)
                         m.Items.Add(new PlanItem(rng.Next(3) == 0 ? PlanProp.ContainerStack : PlanProp.Container, x + i * 2.6f, z, 0));
-                    Mark(m, MarkLook.White, x - 1.5f, z - 3.5f, x + 6.7f, z - 3.38f); Mark(m, MarkLook.White, x - 1.5f, z + 3.38f, x + 6.7f, z + 3.5f);
                     if (n == 3) continue;
                     float ex = x + n * 2.6f + 0.5f;
                     void Odd(PlanProp k, float yaw, float dx, float dz, float r) { if (Free(m, ex + dx, z + dz, r, true)) Put(m, k, yaw, ex + dx, z + dz); }

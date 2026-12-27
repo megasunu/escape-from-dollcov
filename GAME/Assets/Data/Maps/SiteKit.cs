@@ -138,5 +138,37 @@ namespace Dollcov.Data
             Put(m, PlanProp.Workbench, 0, x - 12.8f, z - 9.4f); Put(m, PlanProp.PalletStack, 0, x - 12.8f, z - 6.4f); m.Lamps.Add(new PlanPoint(x - 15.4f, z + 11)); m.Lamps.Add(new PlanPoint(x + 15.6f, z - 1));
             Loot(m, ContainerKind.Junk, x - 10.4f, z - 11.6f, 0.8f); Loot(m, ContainerKind.Weapons, x + 8.4f, z + 9.6f, 0.7f); Foe(m, x - 6.4f, z + 3, x + 6.8f, z - 4.6f); m.Labels.Add(new PlanLabel("제빙 작업장", x, z - 12.6f));
         }
+
+        /// <summary>오염 제거소: 연구소를 드나들던 이들이 씻고 옷을 갈아입던 천막 줄. 남쪽 들머리에서 북쪽으로 칸칸이 지난다. 30 × 36m.</summary>
+        internal static void DeconPost(MapPlan m, float x, float z)
+        {
+            m.Keep.Add(new PlanRoad(x - 15, z - 18, x + 15, z + 18));
+            foreach (float dx in new[] { -2.2f, 2.1f }) Mark(m, MarkLook.Yellow, x + dx, z - 16, x + dx + 0.14f, z + 15);
+            for (int i = 0; i < 4; i++)
+            {
+                float tz = z - 11 + i * 7.6f;
+                Put(m, PlanProp.Tent, 90, x - 6, tz); Put(m, PlanProp.Tent, 270, x + 6, tz);
+                Mark(m, i % 2 == 0 ? MarkLook.Green : MarkLook.Tile, x - 1.8f, tz - 1.8f, x + 1.8f, tz + 1.8f);
+                if (i < 3) { Put(m, PlanProp.Screen, 0, x - 5.4f, tz + 3.8f, x + 5.4f, tz + 3.8f); }
+            }
+            Put(m, PlanProp.Sink, 90, x - 10.4f, z - 5, x - 10.4f, z - 3); Put(m, PlanProp.Bathtub, 0, x - 10.6f, z + 0.4f, x - 10.6f, z + 3.2f); Put(m, PlanProp.Locker, 90, x + 10.6f, z - 4.4f, x + 10.6f, z - 2.2f); Put(m, PlanProp.Bench, 90, x + 9.6f, z + 1.4f);
+            Put(m, PlanProp.Capsule, 0, x + 10.8f, z + 6.6f, x + 10.8f, z + 8.6f, x + 10.8f, z + 10.6f); Put(m, PlanProp.Tank, 0, x - 11.6f, z + 8.4f); Put(m, PlanProp.Generator, 0, x - 11.4f, z + 12); Put(m, PlanProp.DollPile, 30, x + 11, z - 12.4f);
+            Put(m, PlanProp.Barrier, 0, x - 4.4f, z - 16.6f, x + 4.4f, z - 16.6f); Put(m, PlanProp.WireFence, 90, x - 14.4f, z - 10, x - 14.4f, z - 5.9f, x + 14.4f, z - 4, x + 14.4f, z + 0.1f); Put(m, PlanProp.Ambulance, 8, x - 11, z - 12);
+            m.Lamps.Add(new PlanPoint(x - 9, z + 15.6f)); m.Lamps.Add(new PlanPoint(x + 8.4f, z - 15.4f));
+            Loot(m, ContainerKind.Medical, x + 12.8f, z + 3.4f, 1f); Loot(m, ContainerKind.Medical, x - 8.6f, z + 11, 0.8f); Loot(m, ContainerKind.Weapons, x + 8, z + 14.6f, 0.7f);
+            Foe(m, x, z - 7.4f, x, z + 8, x + 12.6f, z - 7.4f); m.Labels.Add(new PlanLabel("오염 제거소", x, z - 13.4f));
+        }
+
+        /// <summary>표본 수송 마당: 인형을 가둔 장치를 받침에 얹어 짐차로 실어 내던 곳. 34 × 20m.</summary>
+        internal static void SpecimenYard(MapPlan m, float x, float z)
+        {
+            m.Keep.Add(new PlanRoad(x - 17, z - 10, x + 17, z + 10));
+            Outline(m, MarkLook.Yellow, x - 9, z - 7.6f, x + 9, z + 3.6f, 0.16f);
+            for (int i = 0; i < 5; i++) for (int k = 0; k < 2; k++) if (i * 2 + k != 5) Put(m, PlanProp.Capsule, k * 180, x - 7 + i * 3.4f, z - 5 + k * 5.6f);
+            Put(m, PlanProp.Truck, 2, x - 13.4f, z - 3); Put(m, PlanProp.Truck, 174, x + 13.6f, z - 2.4f); Put(m, PlanProp.Forklift, 60, x - 0.4f, z + 6.4f); Put(m, PlanProp.PalletStack, 0, x - 5, z + 6.6f, x - 6.7f, z + 6.8f, x + 6, z + 7); Put(m, PlanProp.Generator, 0, x + 9.4f, z + 7);
+            Put(m, PlanProp.Mannequin, 160, x + 3.4f, z - 1.6f); Put(m, PlanProp.Boxes, 30, x - 12.6f, z + 6); Put(m, PlanProp.Sandbags, 0, x - 5, z - 9.4f, x + 5, z - 9.4f);
+            m.Lamps.Add(new PlanPoint(x + 15.4f, z + 7.4f));
+            Loot(m, ContainerKind.Medical, x + 11.8f, z + 4.6f, 0.9f); Loot(m, ContainerKind.Weapons, x - 9.6f, z + 7.6f, 0.8f); Foe(m, x - 2.4f, z - 1.8f, x + 7.8f, z + 1.8f); m.Labels.Add(new PlanLabel("표본 수송 마당", x, z - 1));
+        }
     }
 }

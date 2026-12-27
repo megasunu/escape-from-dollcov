@@ -223,6 +223,7 @@ namespace Dollcov.Data
             Put(m, PlanProp.WatchTower, 0, -148, 212, 148, 212, -148, 334, 175, 300);
             Put(m, PlanProp.Container, 0, 185, 235, 188, 235, 200, 240);
             Put(m, PlanProp.Ambulance, 90, 60, 215);
+            SiteKit.DeconPost(m, -135, 306); SiteKit.SpecimenYard(m, 155, 292);
             // 이착륙장과 마당에 칠한 줄: 두 문에서 들어와 가운데 길로 모인다
             m.Keep.Add(new PlanRoad(190, 310, 210, 330));
             Outline(m, MarkLook.Yellow, 189, 309, 211, 331, 0.3f); Mark(m, MarkLook.White, 195.5f, 315, 196.5f, 325); Mark(m, MarkLook.White, 203.5f, 315, 204.5f, 325); Mark(m, MarkLook.White, 196.5f, 319.5f, 203.5f, 320.5f);

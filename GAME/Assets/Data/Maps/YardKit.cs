@@ -13,7 +13,7 @@ namespace Dollcov.Data
         /// <summary>건물 뒤 마당 한 곳 (40 × 16m, 한가운데가 (x, z)). kind 는 0 부터 <see cref="Kinds"/> 앞까지.</summary>
         internal static void BackYard(MapPlan m, int kind, float x, float z)
         {
-            m.Roads.Add(new PlanRoad(x - 20, z - 8, x + 20, z + 8, false));
+            m.Roads.Add(new PlanRoad(x - 20, z - 8, x + 20, z + 8, false, kind == 4));   // 텃밭만 흙바닥
             m.NoTrees.Add(new PlanRoad(x - 20, z - 8, x + 20, z + 8));
             string name;
             switch (kind)
