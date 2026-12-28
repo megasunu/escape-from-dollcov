@@ -108,7 +108,6 @@ namespace Dollcov.Data
         }
 
         static void Path(MapPlan m, float x0, float z0, float x1, float z1) => m.Roads.Add(new PlanRoad(x0, z0, x1, z1, false));
-        static void Water(MapPlan m, float x0, float z0, float x1, float z1) => m.Waters.Add(new PlanRoad(x0, z0, x1, z1));
         static void Name(MapPlan m, string t, float x, float z, bool major = false) => m.Labels.Add(new PlanLabel(t, x, z, major));
 
         static void Park(MapPlan m, Random rng)
@@ -132,27 +131,25 @@ namespace Dollcov.Data
                 Put(m, i % 2 == 0 ? PlanProp.Pillar : PlanProp.Statue, 0, -14 + (float)Math.Cos(a) * 7, -205 + (float)Math.Sin(a) * 7);
             }
             Put(m, PlanProp.Carousel, 0, -14, -205); Name(m, "회전목마", -14, -205);
-            Put(m, PlanProp.Statue, 0, -105, -222); Name(m, "서남 원형 광장", -105, -240);
+            ParkKit.CirclePlaza(m, -105, -222); Name(m, "서남 원형 광장", -105, -240);
 
             // ── 넓은 풀밭과 가로수 산책로 ──
             Put(m, PlanProp.FerrisWheel, 20, -80, -205); Name(m, "관람차", -80, -205); TownKit.FunFair(m, -52, -213);
             m.NoTrees.Add(new PlanRoad(-110, -168, -30, -112)); Name(m, "넓은 풀밭", -70, -140);
-            Path(m, 12, -171, 22, -112); Name(m, "가로수 산책로", 17, -145);
-            for (int i = 0; i < 6; i++) { Put(m, PlanProp.Bench, 90, 10.8f, -166 + i * 9, 23.2f, -166 + i * 9); }
-            Put(m, PlanProp.Statue, 0, 17, -166, 17, -142);
+            ParkKit.ElmWalk(m, 17, -171);
             Rooms(m, "풀밭 식당", PlanLook.Manor, -92, -100, 0, "KLRr", "SBRr");
             Rooms(m, "야외 음악당", PlanLook.Chapel, 60, -140, 1, "RrL", "OSO");
 
             // ── 분수 광장과 호수 ──
-            Path(m, -2, -112, 36, -99); Put(m, PlanProp.Fountain, 0, 17, -105.5f); Name(m, "분수 광장", 17, -105.5f);
-            Put(m, PlanProp.Pillar, 0, 0, -110, 34, -110, 0, -101.5f, 34, -101.5f);
+            ParkKit.FountainPlaza(m, 17, -105.5f);
             Lake(m, -31, -74, 128, 40, 193, isles: new[] { (-68f, -73f, 7f, 5f) }, gaps: new[] { (-42f, -98f, -36f, -50f) }); Put(m, PlanProp.Rock, 0, -70, -73); Put(m, PlanProp.StoneLantern, 0, -66, -73);
             Path(m, -42, -96, -36, -54);                                                             // 활 모양 다리
             for (int i = 0; i < 7; i++) Put(m, PlanProp.GardenWall, 90, -41.7f, -88 + i * 4.1f, -36.3f, -88 + i * 4.1f);
+            foreach (float x in new[] { -43.2f, -34.8f }) Put(m, PlanProp.StoneLantern, 0, x, -97.4f, x, -52.6f);
             Name(m, "호수", -65, -72); Name(m, "다리", -39, -75);
             Put(m, PlanProp.Boat, 80, 8, -78, -20, -80); Put(m, PlanProp.Boat, 10, -54, -68);
             Rooms(m, "보트 선착장", PlanLook.Villa, 62, -82, 0, "KLRr", "SORr");
-            Water(m, 92, -98, 110, -82); Name(m, "모형 배 연못", 101, -90);
+            ParkKit.ModelPond(m, 101, -90);
             Name(m, "굽이 숲길", 45, -55);
             m.Groves.Add(new PlanGrove(2, -80, 112, -40, 100));
 
@@ -178,9 +175,7 @@ namespace Dollcov.Data
             m.NoTrees.Add(new PlanRoad(-84, 170, 50, 222)); Name(m, "북쪽 운동장", -46, 196);
             m.Keep.Add(new PlanRoad(-61, 175, 25, 217)); FieldHospital(m, 4, 196);
             Outline(m, MarkLook.White, -60, 176, 24, 216, 0.14f); Mark(m, MarkLook.White, -18.07f, 176, -17.93f, 216); Outline(m, MarkLook.White, -60, 186, -48, 206, 0.14f); Outline(m, MarkLook.White, 12, 186, 24, 206, 0.14f); Put(m, PlanProp.Goalpost, 90, -60.6f, 196); Put(m, PlanProp.Goalpost, 270, 24.6f, 196);
-            Path(m, 66, 222, 112, 250); Put(m, PlanProp.Fountain, 0, 89, 236); Name(m, "정원", 89, 243);
-            Put(m, PlanProp.Hedge, 0, 72, 226, 78, 226, 100, 226, 106, 226, 72, 246, 78, 246, 100, 246, 106, 246);
-            Put(m, PlanProp.Hedge, 90, 69, 231, 69, 241, 109, 231, 109, 241);
+            ParkKit.WalledGarden(m, 89, 236);
             Lake(m, 84, 269, 56, 31, 196); Name(m, "북동 호수", 84, 270);
             Big(m, "호숫가 회관", PlanLook.Brick, Use.Banquet, 36, 270, 1, 24, 18, 4.4f);
             Lake(m, -24, 250, 28, 19, 197);
