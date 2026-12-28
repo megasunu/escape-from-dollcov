@@ -15,6 +15,7 @@ namespace Dollcov.Data
         {
             m.Roads.Add(new PlanRoad(x - 20, z - 8, x + 20, z + 8, false, kind == 4));   // 텃밭만 흙바닥
             m.NoTrees.Add(new PlanRoad(x - 20, z - 8, x + 20, z + 8));
+            m.Lamps.Add(new PlanPoint(x + 19.3f, z - 7.4f));
             string name;
             switch (kind)
             {

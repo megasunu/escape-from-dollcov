@@ -43,7 +43,9 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 ## 지금 상태 (2026-12-27, 다섯 번째 자리가 이어 가는 중)
 - 끝난 것은 `quality-pass.md` 끝부분에 차례대로 있다. 이번 자리의 큰 줄기: 딸린 마당(`YardKit`: `BackYard, HomeYard, PoolDeck, StoryPond, CabinYards`), 한 번씩만 나오는 새 장소(`SiteKit`: `FilmSet, CableStation, CargoCrash, CharcoalVillage, StandingStones, DriftedHomes, DeicingBay, DeconPost, SpecimenYard`), 차고와 시장의 속(`Use.Fire, Buses, Army, Plows, Bazaar`), 컨테이너 적치장.
 - 새 도구: `mapwork/next_build.sh` (앞 빌드를 기다려 다음 빌드와 촬영을 잇는다), `mapwork/crop.py` (지도 그림에서 여러 곳을 잘라 모은다).
-- 화면으로 본 것과 아직 못 본 것은 `quality-pass.md` 에서 "화면으로 확인" 을 찾아 견준다.
+- 이 자리에서 더한 것: 작은 장소 열일곱(`StoryScenes`), 공장 마당 셋, 리조트 본관 안뜰·온천 마당·테니스장. 고친 큰 버그: 검사한 지도와 실린 지도가 달랐던 것, 항구 투광등이 켜지지 않던 것.
+- 화면으로 본 것은 `quality-pass.md` 에서 "화면으로 확인" 을 찾는다. 마지막 차례(뒷마당의 등, 투광등 빛 줄이기)만 확인이 남았다: `HOUR=21 shots.sh <폴더> residential:@290_236 factory:@-200_-303 downtown:@300_137`.
+- 밤은 `HOUR=21`, 날씨는 `WEATHER=Rain` 을 앞에 붙여 찍는다.
 - 길잡이 장소는 `PlanKit.Landmarks` 에 이름을 더해야 전체 지도에 보인다. 이름표가 포장 바닥이나 `Keep` 안의 길 위에 있으면 이미 길에 닿은 것으로 보아 오솔길이 나지 않으니, 마당 밖 풀밭에 둔다.
 - 건물 이름을 바꾸면 방 배치의 씨앗도 바뀐다. 작은 장소의 물건은 적어 둔 자리 크기 밖으로 나가면 안 되고, 한가운데가 트여야 하는 곳은 `m.NoTrees` 를 넣는다.
 - `gaps.py` 가 주거 구역 (60, -56) 을 비었다고 하지만 구조 대상과 적의 정해진 자리라 비워 둔다. 옛 구역(±75) 은 새 장소를 놓기 전에 정해진 자리를 본다.
@@ -51,5 +53,5 @@ bash ETC/Tools/mapwork/check.sh               # 지도 그림 + 전체 검사, 1
 - 확인하지 못한 것: 떠돌이 분대가 110m 밖에서 시작하게 고친 뒤 일찍 당하는 일이 줄었는지, 그리기 속도(`perf`).
 - 하지 않기로 한 것: 큰 흙길을 굽이치게 하는 일 (길을 토막 천여 개로 쪼개야 해서 무겁다).
 - 다음에 할 것
-  1. 아직 못 본 새 장소를 찍어 확인하고 고친다.
-  2. 후보: 비와 눈보라·밤에 새 장소 보기, 휑한 포장 마당(제련소·조립 공장·새우 공장), 같은 틀이 되풀이되는 주차장.
+  1. 위의 마지막 차례를 밤에 찍어 확인한다.
+  2. 후보: 눈보라 속 비행장, 도심지 공원의 분수 광장과 산책로, 습지 마을 광장, 같은 가구가 되풀이되는 사무실과 병실, 그리기 속도 재기(`perf`).
