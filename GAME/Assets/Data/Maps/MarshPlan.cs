@@ -113,7 +113,7 @@ namespace Dollcov.Data
             Rooms(m, "잡화점", PlanLook.Shop, -36, 5, 3, "TTLR", "SKBO");
             Rooms(m, "여관", PlanLook.Cabin, 15, -48, 0, "BBLLRBB", "KBBBBSW", rich: 1.2f);
             // 돌 깐 광장과 마을을 가로지르는 흙길, 물이 차오른 뒤뜰
-            m.Paved.Add(new PlanRoad(-8, -24, 40, 29, false)); m.NoTrees.Add(new PlanRoad(-9, -25, 41, 30));
+            m.Paved.Add(new PlanRoad(-8, -24, 17.6f, 29, false)); m.Paved.Add(new PlanRoad(17.6f, -4, 40, 29, false)); m.NoTrees.Add(new PlanRoad(-9, -25, 41, 30));
             Trail(m, -65, -28.5f, 100, -24.5f);
             SiteKit.DrownedSquare(m, 15, 4);
             Put(m, PlanProp.StiltHut, 90, -44, 48); Put(m, PlanProp.StiltHut, 270, 62, 47); Put(m, PlanProp.Boat, 20, 48, 57);

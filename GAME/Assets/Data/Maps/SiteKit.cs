@@ -235,15 +235,16 @@ namespace Dollcov.Data
                 Put(m, PlanProp.Planter, 0, x + s * 6.4f, z + 24, x + s * 8, z + 24);
                 Put(m, PlanProp.Mannequin, 180, x + s * 1.2f, z + 20 + s * 0.6f);   // 성당 앞에서 비는 인형 둘
             }
-            // 남동: 물에 잠긴 구석. 물 높이를 새긴 표석만 섬처럼 남고, 좌판과 배가 떠 있다
+            // 남동: 땅이 꺼져 물에 잠긴 구석 (포장을 깔지 않는다: 포장에 닿은 물에는 돌 턱이 둘러져 연못처럼 보인다). 물 높이를 새긴 표석만 섬처럼 남고, 좌판과 배가 떠 있다
             Lake(m, x + 14, z - 18, 18, 14, 4417, new[] { (x + 8.4f, z - 26.2f, x + 10.6f, z - 9.8f) }, new[] { (x + 17f, z - 18f, 3.2f, 2.8f) });
             Put(m, PlanProp.Obelisk, 0, x + 17, z - 18); Put(m, PlanProp.Stall, 24, x + 14, z - 13.2f); Put(m, PlanProp.Boat, 82, x + 15.4f, z - 22.8f);
-            Put(m, PlanProp.Sandbags, 0, x + 15, z - 9, x + 17.8f, z - 9, x + 20.6f, z - 9); Put(m, PlanProp.Sandbags, 90, x + 24, z - 13, x + 24, z - 16);   // 물을 막으려 쌓은 모래주머니
+            Put(m, PlanProp.Sandbags, 0, x + 14, z - 7.4f, x + 16.8f, z - 7.4f, x + 19.6f, z - 7.4f); Put(m, PlanProp.Sandbags, 90, x + 24, z - 13, x + 24, z - 16);   // 물을 막으려 쌓은 모래주머니
             // 북동: 어시장
             for (int i = 0; i < 3; i++) { Put(m, PlanProp.Stall, 180, x + 11 + i * 4.8f, z + 18.4f); if (i != 1) Put(m, PlanProp.Stall, 0, x + 11 + i * 4.8f, z + 11); }
             Mark(m, MarkLook.Dark, x + 9, z + 12.6f, x + 22.6f, z + 16.8f);
             Put(m, PlanProp.FishRack, 0, x + 15.8f, z + 10.6f); Put(m, PlanProp.Boxes, 10, x + 23.4f, z + 18.6f); Put(m, PlanProp.PalletStack, 0, x + 23.4f, z + 11); Put(m, PlanProp.Table, 0, x + 13.4f, z + 21.8f);
             Put(m, PlanProp.Mannequin, 20, x + 12.4f, z + 14.8f); Put(m, PlanProp.Mannequin, 200, x + 20.2f, z + 14.2f); Put(m, PlanProp.Barrier, 70, x + 16.4f, z + 14.8f); Put(m, PlanProp.Flagpole, 0, x + 21, z + 22);
+            Put(m, PlanProp.StoneLantern, 0, x + 9.4f, z + 14.7f, x + 22.4f, z + 15.8f, x - 11.6f, z + 16.8f);
             // 북서: 떠나는 배를 기다리는 줄. 짐을 든 채 그대로 굳었다
             Put(m, PlanProp.Airboat, 90, x - 17, z + 20); Put(m, PlanProp.Desk, 90, x - 11.6f, z + 19); Put(m, PlanProp.Mannequin, 90, x - 12.8f, z + 19);
             for (int i = 0; i < 6; i++) if (i != 3) Put(m, PlanProp.Mannequin, 0, x - 10 + (i % 2) * 0.3f, z + 18 - i * 1.7f);   // 한 자리는 비어 있다
