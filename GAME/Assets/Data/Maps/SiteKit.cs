@@ -216,5 +216,48 @@ namespace Dollcov.Data
             m.Lamps.Add(new PlanPoint(x - 18.4f, z - 1)); m.Lamps.Add(new PlanPoint(x + 4.4f, z - 1.4f));
             Loot(m, ContainerKind.Junk, x + 5.4f, z + 5.6f, 0.8f); Loot(m, ContainerKind.Medical, x + 17.6f, z - 7.6f, 0.7f); Foe(m, x - 12.4f, z - 5.2f, x - 2, z + 3.6f, x + 12.6f, z + 0.4f); m.Labels.Add(new PlanLabel("새우 말리는 마당", x, z));
         }
+
+        /// <summary>
+        /// 물에 잠긴 마을의 광장 (48 × 53m, (x, z) 는 분수). 성당 문까지 등불 길이 곧게 나고, 남동쪽 구석은 물에 잠겨 널길로 건넌다.
+        /// 북동 어시장, 북서 떠나는 배를 기다리는 줄, 남서 우물가 빨래터.
+        /// </summary>
+        internal static void DrownedSquare(MapPlan m, float x, float z)
+        {
+            m.Keep.Add(new PlanRoad(x - 23, z - 28, x + 25, z + 25));
+            // 등불 길과 분수
+            Mark(m, MarkLook.Tile, x - 2, z + 7, x + 2, z + 25.4f); Mark(m, MarkLook.Tile, x - 2, z - 27.6f, x + 2, z - 7);
+            Mark(m, MarkLook.Tile, x - 7, z - 7, x + 7, z + 7); Outline(m, MarkLook.Dark, x - 7, z - 7, x + 7, z + 7, 0.16f);
+            Put(m, PlanProp.Fountain, 0, x, z);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                Put(m, PlanProp.Bench, 180, x + s * 4.4f, z - 6); Put(m, PlanProp.Bench, 0, x + s * 4.4f, z + 6);
+                Put(m, PlanProp.StoneLantern, 0, x + s * 3, z + 11, x + s * 3, z + 17, x + s * 3, z + 23, x + s * 3, z - 12, x + s * 3, z - 25.6f);
+                Put(m, PlanProp.Planter, 0, x + s * 6.4f, z + 24, x + s * 8, z + 24);
+                Put(m, PlanProp.Mannequin, 180, x + s * 1.2f, z + 20 + s * 0.6f);   // 성당 앞에서 비는 인형 둘
+            }
+            // 남동: 물에 잠긴 구석. 물 높이를 새긴 표석만 섬처럼 남고, 좌판과 배가 떠 있다
+            Lake(m, x + 14, z - 18, 18, 14, 4417, new[] { (x + 8.4f, z - 26.2f, x + 10.6f, z - 9.8f) }, new[] { (x + 17f, z - 18f, 3.2f, 2.8f) });
+            Put(m, PlanProp.Obelisk, 0, x + 17, z - 18); Put(m, PlanProp.Stall, 24, x + 14, z - 13.2f); Put(m, PlanProp.Boat, 82, x + 15.4f, z - 22.8f);
+            Put(m, PlanProp.Sandbags, 0, x + 15, z - 9, x + 17.8f, z - 9, x + 20.6f, z - 9); Put(m, PlanProp.Sandbags, 90, x + 24, z - 13, x + 24, z - 16);   // 물을 막으려 쌓은 모래주머니
+            // 북동: 어시장
+            for (int i = 0; i < 3; i++) { Put(m, PlanProp.Stall, 180, x + 11 + i * 4.8f, z + 18.4f); if (i != 1) Put(m, PlanProp.Stall, 0, x + 11 + i * 4.8f, z + 11); }
+            Mark(m, MarkLook.Dark, x + 9, z + 12.6f, x + 22.6f, z + 16.8f);
+            Put(m, PlanProp.FishRack, 0, x + 15.8f, z + 10.6f); Put(m, PlanProp.Boxes, 10, x + 23.4f, z + 18.6f); Put(m, PlanProp.PalletStack, 0, x + 23.4f, z + 11); Put(m, PlanProp.Table, 0, x + 13.4f, z + 21.8f);
+            Put(m, PlanProp.Mannequin, 20, x + 12.4f, z + 14.8f); Put(m, PlanProp.Mannequin, 200, x + 20.2f, z + 14.2f); Put(m, PlanProp.Barrier, 70, x + 16.4f, z + 14.8f); Put(m, PlanProp.Flagpole, 0, x + 21, z + 22);
+            // 북서: 떠나는 배를 기다리는 줄. 짐을 든 채 그대로 굳었다
+            Put(m, PlanProp.Airboat, 90, x - 17, z + 20); Put(m, PlanProp.Desk, 90, x - 11.6f, z + 19); Put(m, PlanProp.Mannequin, 90, x - 12.8f, z + 19);
+            for (int i = 0; i < 6; i++) if (i != 3) Put(m, PlanProp.Mannequin, 0, x - 10 + (i % 2) * 0.3f, z + 18 - i * 1.7f);   // 한 자리는 비어 있다
+            foreach (float s in new[] { 0f, 4.2f }) Put(m, PlanProp.PicketFence, 90, x - 8.6f, z + 16.4f - s);
+            Put(m, PlanProp.Boxes, 25, x - 12, z + 14.4f); Put(m, PlanProp.PalletStack, 0, x - 14, z + 12); Put(m, PlanProp.Crib, 0, x - 11.8f, z + 11); Put(m, PlanProp.TrailSign, 270, x - 13.4f, z + 21.6f);
+            // 남서: 우물가 빨래터
+            Mark(m, MarkLook.Tile, x - 20, z - 23.6f, x - 13, z - 16.6f); Put(m, PlanProp.Well, 0, x - 16.6f, z - 20);
+            Put(m, PlanProp.ClothesLine, 0, x - 9.4f, z - 13, x - 9.4f, z - 15.6f, x - 16.6f, z - 13); Put(m, PlanProp.Sink, 90, x - 11.6f, z - 20); Put(m, PlanProp.Washer, 90, x - 11.6f, z - 21.8f);
+            Put(m, PlanProp.Bench, 270, x - 21.2f, z - 20); Put(m, PlanProp.Mannequin, 60, x - 14, z - 18.2f); Put(m, PlanProp.Boxes, 0, x - 8, z - 22);
+            Put(m, PlanProp.Sandbags, 0, x - 20, z - 26.4f, x - 17.2f, z - 26.4f, x - 10, z - 26.4f, x - 7.2f, z - 26.4f);
+            foreach (var (dx, dz) in new[] { (-21f, 23f), (23f, 23f), (-21.6f, -23.6f), (23.4f, -26f), (-8f, 7.6f), (8f, -7.6f) }) m.Lamps.Add(new PlanPoint(x + dx, z + dz));
+            Loot(m, ContainerKind.Junk, x + 16.4f, z + 21.8f, 0.8f); Loot(m, ContainerKind.Medical, x - 15.6f, z + 14.4f, 0.8f); Loot(m, ContainerKind.Junk, x - 9.8f, z - 19, 0.7f); Loot(m, ContainerKind.Weapons, x + 22.6f, z - 10.6f, 0.7f);
+            Foe(m, x + 18, z + 13.6f, x - 15, z + 8, x - 12, z - 6, x + 12, z - 2, x + 4, z - 20);
+            m.Labels.Add(new PlanLabel("어시장", x + 16, z + 16)); m.Labels.Add(new PlanLabel("배 기다리는 줄", x - 15, z + 10)); m.Labels.Add(new PlanLabel("우물가", x - 15, z - 16));
+        }
     }
 }
