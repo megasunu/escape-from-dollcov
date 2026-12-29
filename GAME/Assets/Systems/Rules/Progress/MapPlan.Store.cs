@@ -8,11 +8,11 @@ namespace Dollcov.Core.Progress
     /// 다 그린 설계도의 저장과 되읽기. 흩뿌리는 물건과 나무는 "놓을 수 있으면 놓는다" 를 난수로 거듭하는데, 실수 끝자리가 기계마다 달라
     /// 한 번만 판정이 갈려도 그 뒤가 모두 밀린다. 그래서 빌드할 때 그린 설계도를 적어 넣고 게임은 그것을 읽어, 미리 지은 길과 늘 맞게 한다.
     /// 그리는 일은 코드 검사와 같은 실행기로 한다(ETC/Tools/PlanDraw): 그래야 검사한 지도가 그대로 실린다.
-    /// 건물과 탈출구처럼 손으로 적은 것은 갈릴 일이 없어 담지 않는다.
+    /// 탈출구와 출발 자리, 다리처럼 손으로 적은 것은 갈릴 일이 없어 담지 않는다. 난수로 놓는 것을 새로 만들면 반드시 여기에도 담는다.
     /// </summary>
     public sealed partial class MapPlan
     {
-        const int StoreMark = 0x44504C32;
+        const int StoreMark = 0x44504C33;
         List<PlanPoint> m_Trees;
 
         /// <summary>저장해 둔 설계도를 읽어 들였는지.</summary>
@@ -44,6 +44,16 @@ namespace Dollcov.Core.Progress
                 foreach (var c in Crates) { w.Write((int)c.Kind); w.Write(c.X); w.Write(c.Z); w.Write(c.Yaw); w.Write(c.Chance); w.Write(c.Richness); }
                 w.Write(Labels.Count);
                 foreach (var l in Labels) { w.Write(l.Text); w.Write(l.At.X); w.Write(l.At.Z); w.Write(l.Major); }
+                // 빈틈을 채우는 작은 집은 난수로 자리를 정하므로 건물도 통째로 적는다
+                foreach (var b in Buildings)
+                {
+                    w.Write(b.Name); w.Write((int)b.Look); w.Write(b.X0); w.Write(b.Z0); w.Write(b.X1); w.Write(b.Z1); w.Write(b.Height); w.Write(b.Walls.Count);
+                    foreach (var q in b.Walls)
+                    {
+                        w.Write(q.AlongX); w.Write(q.Outer); w.Write(q.Line); w.Write(q.From); w.Write(q.To); w.Write(q.Doors.Length);
+                        foreach (var d in q.Doors) { w.Write(d.At); w.Write(d.Width); }
+                    }
+                }
                 w.Write(StoreMark);
             }
             return stream.ToArray();
@@ -60,10 +70,12 @@ namespace Dollcov.Core.Progress
             var items = new List<PlanItem>();
             var crates = new List<PlanCrate>();
             var labels = new List<PlanLabel>();
+            var buildings = new List<PlanBuilding>();
             try
             {
                 using var r = new BinaryReader(new MemoryStream(data));
-                if (r.ReadInt32() != StoreMark || r.ReadInt32() != LookSeed || r.ReadInt32() != Buildings.Count) return false;
+                if (r.ReadInt32() != StoreMark || r.ReadInt32() != LookSeed) return false;
+                int built = r.ReadInt32();   // 난수로 놓은 집은 기계마다 수까지 다를 수 있으니 견주지 않고 적힌 대로 읽는다
                 for (int k = Areas.Length; k > 0; k--)
                 {
                     var l = new List<PlanRoad>();
@@ -77,12 +89,25 @@ namespace Dollcov.Core.Progress
                 for (int n = r.ReadInt32(); n > 0; n--) items.Add(new PlanItem((PlanProp)r.ReadInt16(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
                 for (int n = r.ReadInt32(); n > 0; n--) crates.Add(new PlanCrate((Loot.ContainerKind)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
                 for (int n = r.ReadInt32(); n > 0; n--) labels.Add(new PlanLabel(r.ReadString(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean()));
+                for (int n = built; n > 0; n--)
+                {
+                    var b = new PlanBuilding(r.ReadString(), (PlanLook)r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                    for (int k = r.ReadInt32(); k > 0; k--)
+                    {
+                        var q = new PlanWall { AlongX = r.ReadBoolean(), Outer = r.ReadBoolean(), Line = r.ReadSingle(), From = r.ReadSingle(), To = r.ReadSingle() };
+                        var doors = new PlanDoor[r.ReadInt32()];
+                        for (int i = 0; i < doors.Length; i++) doors[i] = new PlanDoor(r.ReadSingle(), r.ReadSingle());
+                        q.Doors = doors;
+                        b.Walls.Add(q);
+                    }
+                    buildings.Add(b);
+                }
                 if (r.ReadInt32() != StoreMark) return false;
             }
             catch (Exception e) when (e is IOException || e is ArgumentException) { return false; }
             for (int k = 0; k < areas.Count; k++) Swap(Areas[k], areas[k]);
             for (int k = 0; k < points.Count; k++) Swap(Points[k], points[k]);
-            Swap(Marks, marks); Swap(Items, items); Swap(Crates, crates); Swap(Labels, labels); Swap(Paths, paths);
+            Swap(Marks, marks); Swap(Items, items); Swap(Crates, crates); Swap(Labels, labels); Swap(Paths, paths); Swap(Buildings, buildings);
             m_Trees = trees;
             m_Cells = null;
             m_PathCells = null;

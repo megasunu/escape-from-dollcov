@@ -1387,6 +1387,12 @@ static class Program
             Check(!m.Restore(broken) && !m.Restored && m.Items.Count == itemsBefore, map.Id + " 깨진 설계도는 읽지 않음");
             Check(m.Restore(saved) && m.Restored && m.Items.Count == itemsBefore && m.Trees().Count == trees.Count, map.Id + " 설계도 되읽기");
             Check(System.Linq.Enumerable.SequenceEqual(m.Save(), saved), map.Id + " 되읽은 설계도가 바이트까지 같음");
+            // 기계마다 달리 계산된 건물 자리도 저장한 것으로 바로잡히는지
+            var far = m.Buildings[m.Buildings.Count - 1];
+            m.Buildings[m.Buildings.Count - 1] = new PlanBuilding(far.Name, far.Look, far.X0 + 1, far.Z0, far.X1 + 1, far.Z1, far.Height);
+            Check(m.Restore(saved) && System.Linq.Enumerable.SequenceEqual(m.Save(), saved), map.Id + " 어긋난 건물도 저장한 자리로");
+            m.Buildings.RemoveAt(m.Buildings.Count - 1);
+            Check(m.Restore(saved) && System.Linq.Enumerable.SequenceEqual(m.Save(), saved), map.Id + " 모자란 건물도 저장한 대로");
 
             // 설계도에 적은 자리가 벽·물건과 겹치지 않는지
             void Free(string what, PlanPoint p, float r) => Check(Math.Abs(p.X) < Half - r && Math.Abs(p.Z) < Half - r && !m.Hits(p.X, p.Z, r), N(what, p.X, p.Z) + " 자리가 비어 있음");
