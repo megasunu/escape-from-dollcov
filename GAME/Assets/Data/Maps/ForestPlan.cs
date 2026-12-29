@@ -149,6 +149,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            DenseKit.Thicken(m, 7303, DenseKit.Wild, 54, 24, 80, 150);
             Landmarks(m, "목장", "떠돌이 곡마단", "버려진 갱도", "쓰러진 거인 인형", "숲의 신목", "떨어진 열기구", "숲지기 마을", "연못 정자", "추락한 수송기", "숯 굽는 마을", "선돌 마당");
             return m;
         }

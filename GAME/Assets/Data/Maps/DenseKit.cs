@@ -1,0 +1,412 @@
+using System;
+using System.Collections.Generic;
+using Dollcov.Core.Loot;
+using Dollcov.Core.Progress;
+using static Dollcov.Data.PlanKit;
+using static Dollcov.Data.SceneKit;
+using K = Dollcov.Core.Progress.PlanProp;
+
+namespace Dollcov.Data
+{
+    /// <summary>
+    /// 다 지은 지도의 남은 빈틈을 촘촘하게 채운다: 작은 건물(뒷마당 담까지), 무너진 집터, 엄폐용 담, 있던 건물의 울타리, 물건 더미.
+    /// 설계도의 맨 끝에서 부르므로 앞서 놓은 것은 하나도 움직이지 않는다. 길·오솔길·문 앞·물·정해 둔 자리는 비운다.
+    /// </summary>
+    static class DenseKit
+    {
+        /// <summary>작은 건물 한 갈래: 이름과 겉모습, 벽에 붙여 놓을 가구, 상자.</summary>
+        sealed class Hut
+        {
+            public readonly string Name; public readonly PlanLook Look; public readonly ContainerKind Best; public readonly K[] Kit;
+            public Hut(string name, PlanLook look, ContainerKind best, params K[] kit) { Name = name; Look = look; Best = best; Kit = kit; }
+        }
+
+        /// <summary>구역의 갈래: 어떤 건물과 담, 물건 더미가 어울리는지.</summary>
+        internal sealed class Style
+        {
+            internal object[] Huts;
+            /// <summary>있던 건물과 새 건물의 뒷마당에 두르는 것 (길이 4m).</summary>
+            internal K Fence;
+            /// <summary>따로 선 엄폐용 담.</summary>
+            internal K[] Walls;
+            /// <summary>뒷마당과 집터에 놓는 것 (한 변 2.6m 까지).</summary>
+            internal K[] Yard;
+            /// <summary>나란히 놓는 물건 더미.</summary>
+            internal K[][] Heaps;
+        }
+
+        static Style Make(K fence, K[] walls, K[] yard, K[][] heaps, params Hut[] huts) => new Style { Fence = fence, Walls = walls, Yard = yard, Heaps = heaps, Huts = huts };
+        static K[] L(params K[] k) => k;
+
+        internal static readonly Style Town = Make(K.PicketFence, L(K.GardenWall, K.BrokenWall, K.Hedge),
+            L(K.ClothesLine, K.GardenBed, K.PicnicTable, K.Shed, K.Boxes, K.Planter, K.BikeRack, K.Bench, K.Swing),
+            new[] { L(K.Dumpster, K.Boxes, K.Boxes), L(K.Mailbox, K.Vending, K.Bench), L(K.Shed, K.PalletStack, K.Boxes), L(K.GardenBed, K.GardenBed, K.Planter), L(K.Sofa, K.Wardrobe, K.Boxes, K.Television), L(K.PhoneBooth, K.BikeRack), L(K.PowerBox, K.Dumpster), L(K.PicnicTable, K.Planter, K.PicnicTable) },
+            new Hut("구멍가게", PlanLook.Shop, ContainerKind.Junk, K.CashDesk, K.Shelf, K.Fridge, K.Shelf, K.Boxes, K.Vending),
+            new Hut("노부부의 집", PlanLook.Cabin, ContainerKind.Junk, K.Bed, K.Bed, K.GrandClock, K.Kitchen, K.Sofa, K.Piano),
+            new Hut("차고 딸린 작업실", PlanLook.Metal, ContainerKind.Weapons, K.Workbench, K.Generator, K.Locker, K.Boxes, K.Shelf, K.CableReel),
+            new Hut("인형 놀이방", PlanLook.CreamHouse, ContainerKind.Junk, K.Crib, K.DollRack, K.Table, K.Mannequin, K.Television, K.Crib),
+            new Hut("하숙집", PlanLook.Brick, ContainerKind.Medical, K.BunkBed, K.Locker, K.BunkBed, K.Desk, K.Sink, K.Wardrobe),
+            new Hut("동네 이발소", PlanLook.Shop, ContainerKind.Medical, K.Sink, K.Sofa, K.CashDesk, K.Mannequin, K.Planter, K.Vending),
+            new Hut("세탁소", PlanLook.Shop, ContainerKind.Junk, K.Washer, K.Washer, K.Sink, K.Shelf, K.Washer, K.Bench),
+            new Hut("헌책방", PlanLook.GreenHouse, ContainerKind.Junk, K.Bookshelf, K.Bookshelf, K.Desk, K.Bookshelf, K.GrandClock, K.Boxes),
+            new Hut("단칸집", PlanLook.CreamHouse, ContainerKind.Junk, K.Bed, K.Kitchen, K.Wardrobe, K.Table, K.Television, K.Fridge),
+            new Hut("셋방", PlanLook.BlueHouse, ContainerKind.Medical, K.BunkBed, K.Kitchen, K.Locker, K.Sofa, K.Crib, K.Sink),
+            new Hut("동네 관리실", PlanLook.Brick, ContainerKind.Weapons, K.Desk, K.Locker, K.Shelf, K.Television, K.Workbench, K.Bench));
+
+        internal static readonly Style City = Make(K.GardenWall, L(K.BrokenWall, K.Barrier, K.Sandbags),
+            L(K.Dumpster, K.Boxes, K.PalletStack, K.PowerBox, K.Planter, K.Vending, K.Bench, K.BikeRack),
+            new[] { L(K.Dumpster, K.Dumpster, K.Boxes), L(K.PowerBox, K.Boxes, K.PalletStack), L(K.Vending, K.PhoneBooth, K.Bench), L(K.Planter, K.Bench, K.Planter), L(K.Stall, K.Boxes, K.Table), L(K.Sandbags, K.Sandbags, K.Generator), L(K.Mailbox, K.Bench, K.BikeRack), L(K.Sofa, K.Boxes, K.Television, K.Boxes) },
+            new Hut("분식집", PlanLook.Shop, ContainerKind.Junk, K.Kitchen, K.Table, K.CashDesk, K.Fridge, K.Table, K.Vending),
+            new Hut("구두 수선집", PlanLook.Shop, ContainerKind.Junk, K.Workbench, K.Shelf, K.Bench, K.SewingTable, K.CashDesk, K.Boxes),
+            new Hut("전당포", PlanLook.Stone, ContainerKind.Weapons, K.CashDesk, K.Locker, K.GrandClock, K.Shelf, K.Television, K.Locker),
+            new Hut("복덕방", PlanLook.Office, ContainerKind.Junk, K.Desk, K.Sofa, K.Bookshelf, K.Planter, K.Desk, K.Television),
+            new Hut("오락실", PlanLook.Shop, ContainerKind.Junk, K.Arcade, K.Arcade, K.Vending, K.Arcade, K.Bench, K.Arcade),
+            new Hut("쪽방", PlanLook.Brick, ContainerKind.Medical, K.BunkBed, K.Sink, K.Locker, K.Bed, K.Television, K.Boxes),
+            new Hut("재봉소", PlanLook.Brick, ContainerKind.Junk, K.SewingTable, K.Mannequin, K.SewingTable, K.Shelf, K.Mannequin, K.Wardrobe),
+            new Hut("사진관", PlanLook.Shop, ContainerKind.Junk, K.Screen, K.Sofa, K.CashDesk, K.Mannequin, K.Shelf, K.Planter),
+            new Hut("꽃집", PlanLook.Glass, ContainerKind.Medical, K.Planter, K.Planter, K.CashDesk, K.Sink, K.Planter, K.Shelf),
+            new Hut("전파사", PlanLook.Shop, ContainerKind.Junk, K.Television, K.Workbench, K.Television, K.Shelf, K.CashDesk, K.ServerRack),
+            new Hut("골목 약국", PlanLook.Shop, ContainerKind.Medical, K.Shelf, K.CashDesk, K.Shelf, K.Fridge, K.Sink, K.Boxes),
+            new Hut("인쇄소", PlanLook.Brick, ContainerKind.Junk, K.Machine, K.Desk, K.Shelf, K.Boxes, K.Machine, K.Bookshelf),
+            new Hut("경비 사무소", PlanLook.Office, ContainerKind.Weapons, K.Desk, K.Locker, K.Television, K.Locker, K.BunkBed, K.Vending));
+
+        internal static readonly Style Works = Make(K.WireFence, L(K.BrokenWall, K.Barrier, K.WireFence, K.Sandbags),
+            L(K.PalletStack, K.Boxes, K.CableReel, K.Generator, K.PowerBox, K.Dumpster, K.StoneBlocks, K.Forklift),
+            new[] { L(K.PalletStack, K.PalletStack, K.Boxes), L(K.CableReel, K.CableReel, K.PowerBox), L(K.Generator, K.Boxes, K.Barrier), L(K.PipeStack, K.PalletStack), L(K.Tank, K.PowerBox, K.Boxes), L(K.StoneBlocks, K.PalletStack), L(K.Dumpster, K.Boxes, K.Dumpster), L(K.Workbench, K.CableReel, K.PalletStack) },
+            new Hut("직공 숙소", PlanLook.Brick, ContainerKind.Medical, K.BunkBed, K.BunkBed, K.Locker, K.Sink, K.Television, K.Table),
+            new Hut("검수실", PlanLook.Office, ContainerKind.Junk, K.Desk, K.Machine, K.Shelf, K.Mannequin, K.DollRack, K.Desk),
+            new Hut("기름 창고", PlanLook.Metal, ContainerKind.Junk, K.Tank, K.Boxes, K.Generator, K.PalletStack, K.Shelf, K.Locker),
+            new Hut("세면장", PlanLook.Brick, ContainerKind.Medical, K.Sink, K.Sink, K.Toilet, K.Locker, K.Bathtub, K.Washer),
+            new Hut("공구 창고", PlanLook.Metal, ContainerKind.Weapons, K.Workbench, K.Shelf, K.Locker, K.Boxes, K.PalletStack, K.CableReel),
+            new Hut("계량소", PlanLook.Office, ContainerKind.Junk, K.Desk, K.Bookshelf, K.Television, K.Locker, K.Machine, K.Bench),
+            new Hut("일꾼 휴게실", PlanLook.Brick, ContainerKind.Medical, K.Sofa, K.Vending, K.Kitchen, K.Table, K.Locker, K.Television),
+            new Hut("부품 창고", PlanLook.Metal, ContainerKind.Junk, K.DollRack, K.Shelf, K.Boxes, K.DollRack, K.PalletStack, K.Shelf),
+            new Hut("배전실", PlanLook.Office, ContainerKind.Junk, K.PowerBox, K.ServerRack, K.PowerBox, K.Generator, K.Locker, K.CableReel),
+            new Hut("용접실", PlanLook.Factory, ContainerKind.Weapons, K.Workbench, K.Machine, K.PipeStack, K.Boxes, K.Locker, K.Generator));
+
+        internal static readonly Style Wild = Make(K.PicketFence, L(K.BrokenWall, K.LogPile, K.StoneBlocks, K.FallenTree),
+            L(K.LogPile, K.Boxes, K.Well, K.ClothesLine, K.HayBale, K.GardenBed, K.Beehive, K.Tent, K.PalletStack),
+            new[] { L(K.LogPile, K.LogPile), L(K.HayBale, K.HayBale, K.Boxes), L(K.StoneBlocks, K.Rock), L(K.LogPile, K.Boxes, K.PalletStack), L(K.Rock, K.Rock), L(K.Tent, K.Boxes, K.LogPile), L(K.Beehive, K.Beehive, K.Beehive, K.Shed), L(K.Shed, K.LogPile) },
+            new Hut("버섯꾼의 집", PlanLook.Cabin, ContainerKind.Medical, K.Kitchen, K.Shelf, K.Bed, K.Planter, K.Boxes, K.Table),
+            new Hut("밀렵꾼 창고", PlanLook.Cabin, ContainerKind.Weapons, K.Locker, K.Shelf, K.BunkBed, K.Workbench, K.Boxes, K.Locker),
+            new Hut("기도실", PlanLook.Stone, ContainerKind.Junk, K.Bench, K.Bookshelf, K.Planter, K.GrandClock, K.Bench, K.Statue),
+            new Hut("나무꾼 움막", PlanLook.Cabin, ContainerKind.Weapons, K.Workbench, K.BunkBed, K.LogPile, K.Locker, K.Table, K.Boxes),
+            new Hut("산지기 초소", PlanLook.Stone, ContainerKind.Weapons, K.Desk, K.Locker, K.Bed, K.Bookshelf, K.Generator, K.Bench),
+            new Hut("약초 창고", PlanLook.Cabin, ContainerKind.Medical, K.Shelf, K.Planter, K.Shelf, K.Planter, K.Sink, K.Table),
+            new Hut("낡은 돌집", PlanLook.Stone, ContainerKind.Junk, K.Bed, K.Kitchen, K.Wardrobe, K.GrandClock, K.Table, K.Piano),
+            new Hut("인형 공방", PlanLook.Cabin, ContainerKind.Junk, K.SewingTable, K.DollRack, K.Mannequin, K.Workbench, K.DollRack, K.Mannequin));
+
+        internal static readonly Style Garden = Make(K.Hedge, L(K.Hedge, K.GardenWall, K.BrokenWall),
+            L(K.PicnicTable, K.Planter, K.GardenBed, K.Bench, K.StoneLantern, K.Statue, K.Boxes, K.Shed),
+            new[] { L(K.Planter, K.Bench, K.Planter), L(K.GardenBed, K.GardenBed), L(K.PicnicTable, K.PicnicTable), L(K.Shed, K.Boxes, K.PalletStack), L(K.StoneLantern, K.Bench, K.StoneLantern), L(K.LuggageCart, K.Boxes, K.Boxes), L(K.Stall, K.Table, K.Boxes), L(K.Vending, K.Bench, K.Planter) },
+            new Hut("안내소", PlanLook.Hotel, ContainerKind.Junk, K.Desk, K.Bookshelf, K.Planter, K.Television, K.Sofa, K.Vending),
+            new Hut("직원 숙소", PlanLook.Hotel, ContainerKind.Medical, K.BunkBed, K.Wardrobe, K.Sink, K.Bed, K.Desk, K.Locker),
+            new Hut("정원사 창고", PlanLook.Cabin, ContainerKind.Weapons, K.Workbench, K.Shelf, K.Planter, K.Locker, K.Boxes, K.PalletStack),
+            new Hut("손님 찻집", PlanLook.Villa, ContainerKind.Medical, K.Kitchen, K.CashDesk, K.Sofa, K.Table, K.Planter, K.Fridge),
+            new Hut("장비 대여소", PlanLook.Shop, ContainerKind.Junk, K.CashDesk, K.Shelf, K.Locker, K.Shelf, K.Bench, K.Boxes),
+            new Hut("탈의실", PlanLook.Hotel, ContainerKind.Junk, K.Locker, K.Locker, K.Sink, K.Bench, K.Screen, K.Locker),
+            new Hut("찜질방", PlanLook.Stone, ContainerKind.Medical, K.Bathtub, K.Bench, K.Sink, K.Bathtub, K.Planter, K.Bench),
+            new Hut("놀이방", PlanLook.Villa, ContainerKind.Junk, K.Arcade, K.Arcade, K.Sofa, K.Piano, K.Vending, K.Television));
+
+        internal static readonly Style Secret = Make(K.WireFence, L(K.BrokenWall, K.Barrier, K.Sandbags, K.WireFence),
+            L(K.Boxes, K.Generator, K.PowerBox, K.PalletStack, K.Capsule, K.CableReel, K.Dumpster),
+            new[] { L(K.Capsule, K.Capsule, K.PowerBox), L(K.Generator, K.CableReel, K.Boxes), L(K.Sandbags, K.Sandbags, K.Boxes), L(K.Tank, K.PowerBox), L(K.PalletStack, K.Boxes, K.PalletStack), L(K.Barrier, K.Barrier, K.Boxes) },
+            new Hut("기록실", PlanLook.Lab, ContainerKind.Junk, K.Bookshelf, K.ServerRack, K.Desk, K.Bookshelf, K.Boxes, K.Screen),
+            new Hut("시료 보관실", PlanLook.Lab, ContainerKind.Medical, K.Fridge, K.Shelf, K.Capsule, K.Fridge, K.Sink, K.Locker),
+            new Hut("소독실", PlanLook.Hospital, ContainerKind.Medical, K.Sink, K.Screen, K.Locker, K.Bathtub, K.Shelf, K.Washer),
+            new Hut("연구소 경비실", PlanLook.Office, ContainerKind.Weapons, K.Desk, K.Locker, K.Television, K.BunkBed, K.Locker, K.ServerRack),
+            new Hut("발전실", PlanLook.Metal, ContainerKind.Junk, K.Generator, K.PowerBox, K.Machine, K.Generator, K.CableReel, K.Workbench));
+
+        internal static readonly Style Cold = Make(K.WireFence, L(K.Sandbags, K.BrokenWall, K.Barrier, K.SnowPile),
+            L(K.SnowPile, K.Boxes, K.Generator, K.PalletStack, K.Snowmobile, K.LogPile, K.Snowman, K.PowerBox),
+            new[] { L(K.SnowPile, K.Boxes, K.SnowPile), L(K.PalletStack, K.Boxes, K.PalletStack), L(K.Generator, K.PowerBox), L(K.LogPile, K.SnowPile), L(K.Sandbags, K.Sandbags, K.Boxes), L(K.LuggageCart, K.Boxes, K.LuggageCart), L(K.CableReel, K.Generator, K.Boxes), L(K.Tank, K.SnowPile) },
+            new Hut("탄약 창고", PlanLook.Metal, ContainerKind.Weapons, K.Locker, K.Shelf, K.Boxes, K.Locker, K.PalletStack, K.Workbench),
+            new Hut("정비병 숙소", PlanLook.Brick, ContainerKind.Medical, K.BunkBed, K.Workbench, K.Locker, K.Kitchen, K.BunkBed, K.Sink),
+            new Hut("관측병 초소", PlanLook.Lab, ContainerKind.Weapons, K.Desk, K.Television, K.Locker, K.Bookshelf, K.Bed, K.ServerRack),
+            new Hut("제설 창고", PlanLook.Metal, ContainerKind.Junk, K.Workbench, K.Shelf, K.Snowmobile, K.PalletStack, K.Locker, K.Boxes),
+            new Hut("난방실", PlanLook.Brick, ContainerKind.Junk, K.Tank, K.Machine, K.PowerBox, K.LogPile, K.Workbench, K.Locker),
+            new Hut("초병 막사", PlanLook.Metal, ContainerKind.Weapons, K.BunkBed, K.BunkBed, K.Locker, K.Desk, K.Locker, K.Table),
+            new Hut("무선 중계소", PlanLook.Lab, ContainerKind.Junk, K.ServerRack, K.Desk, K.ServerRack, K.Television, K.Generator, K.Bookshelf),
+            new Hut("눈보라 대피소", PlanLook.Cabin, ContainerKind.Medical, K.BunkBed, K.Kitchen, K.LogPile, K.Sofa, K.Table, K.Shelf));
+
+        internal static readonly Style Marsh = Make(K.PicketFence, L(K.BrokenWall, K.Sandbags, K.PicketFence, K.LogPile),
+            L(K.FishRack, K.Boxes, K.PalletStack, K.ClothesLine, K.LogPile, K.Well, K.StoneLantern, K.Generator),
+            new[] { L(K.FishRack, K.Boxes), L(K.Boat, K.Boxes), L(K.LogPile, K.PalletStack), L(K.Sandbags, K.Sandbags, K.Boxes), L(K.PalletStack, K.Boxes, K.FishRack), L(K.StoneBlocks, K.StoneLantern), L(K.Generator, K.Boxes, K.CableReel), L(K.DeadTree, K.FallenTree) },
+            new Hut("배 목수의 집", PlanLook.Cabin, ContainerKind.Junk, K.Workbench, K.LogPile, K.Bed, K.Shelf, K.Boxes, K.Wardrobe),
+            new Hut("물에 젖은 살림집", PlanLook.GreenHouse, ContainerKind.Medical, K.Bed, K.Bathtub, K.Kitchen, K.Wardrobe, K.Crib, K.Sofa),
+            new Hut("미끼 가게", PlanLook.Shop, ContainerKind.Junk, K.Aquarium, K.CashDesk, K.Shelf, K.Fridge, K.Boxes, K.FishRack),
+            new Hut("그물 창고", PlanLook.Cabin, ContainerKind.Junk, K.Shelf, K.Boxes, K.FishRack, K.Workbench, K.PalletStack, K.Locker),
+            new Hut("뱃사공 집", PlanLook.Cabin, ContainerKind.Weapons, K.Bed, K.Kitchen, K.Table, K.Locker, K.Wardrobe, K.GrandClock),
+            new Hut("훈연실", PlanLook.Stone, ContainerKind.Junk, K.FishRack, K.LogPile, K.Kitchen, K.Table, K.Boxes, K.Shelf),
+            new Hut("수문 관리소", PlanLook.Brick, ContainerKind.Weapons, K.Machine, K.Desk, K.PowerBox, K.Locker, K.Bookshelf, K.Workbench),
+            new Hut("습지 관측소", PlanLook.Lab, ContainerKind.Medical, K.Desk, K.Aquarium, K.Shelf, K.Aquarium, K.Sink, K.Bookshelf));
+
+        /// <summary>네모 구역 하나를 채운다. 수는 많아야 그만큼이고, 들어갈 자리가 없으면 덜 놓는다.</summary>
+        internal static void Thicken(MapPlan m, int seed, Style s, int huts, int ruins, int walls, int heaps, float x0 = -340, float z0 = -340, float x1 = 340, float z1 = 340)
+        {
+            var rng = new Random(seed);
+            int old = m.Buildings.Count;
+            var built = new List<PlanPoint>();
+            // 넓은 집부터 놓아 보고, 자리가 없으면 마당 없는 작은 집을 놓는다
+            Spread(rng, huts, 9000, x0, z0, x1, z1, (x, z, n) =>
+            {
+                if (built.Exists(p => p.To(new PlanPoint(x, z)) < 26f)) return false;
+                int turns = Facing(m, rng, x, z);
+                bool yard = n % 3 != 2;
+                float w = new[] { 7f, 11f, 8f, 9f, 11.6f }[rng.Next(5)], d = 6f + rng.Next(3) * 0.5f, back = yard ? 6f : 0f;
+                if (!Clear(m, x, z, turns, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f + back, 2.3f)) return false;
+                var t = new MapPlan();
+                House(t, rng, s, (Hut)s.Huts[n % s.Huts.Length], w, d, yard);
+                Stamp(m, t, x, z, turns);
+                built.Add(new PlanPoint(x, z));
+                return true;
+            });
+            Spread(rng, ruins, 5000, x0, z0, x1, z1, (x, z, n) =>
+            {
+                int turns = rng.Next(4);
+                if (built.Exists(p => p.To(new PlanPoint(x, z)) < 26f) || !Clear(m, x, z, turns, -6, -5.4f, 6, 5.4f, 1.4f)) return false;
+                var t = new MapPlan();
+                Shell(t, rng, s);
+                Stamp(m, t, x, z, turns);
+                built.Add(new PlanPoint(x, z));
+                return true;
+            });
+            for (int i = 0; i < old; i++)
+            {
+                var b = m.Buildings[i];
+                float cx = (b.X0 + b.X1) * 0.5f, cz = (b.Z0 + b.Z1) * 0.5f;
+                if (cx >= x0 && cx < x1 && cz >= z0 && cz < z1) FenceIn(m, rng, s.Fence, b);
+            }
+            Spread(rng, walls, 9000, x0, z0, x1, z1, (x, z, n) =>
+            {
+                var kind = s.Walls[rng.Next(s.Walls.Length)];
+                var t = new MapPlan();
+                var (hw, hd) = Cover(t, rng, kind, s);
+                int turns = rng.Next(4);
+                if (!Clear(m, x, z, turns, -hw, -hd, hw, hd, 1.2f)) return false;
+                Stamp(m, t, x, z, turns);
+                return true;
+            });
+            Spread(rng, heaps, 12000, x0, z0, x1, z1, (x, z, n) =>
+            {
+                var t = new MapPlan();
+                var (hw, hd) = Heap(t, rng, s.Heaps[rng.Next(s.Heaps.Length)]);
+                int turns = rng.Next(4);
+                if (!Clear(m, x, z, turns, -hw, -hd, hw, hd, 1.2f)) return false;
+                Stamp(m, t, x, z, turns);
+                return true;
+            });
+        }
+
+        static void Spread(Random rng, int count, int tries, float x0, float z0, float x1, float z1, Func<float, float, int, bool> put)
+        {
+            for (int n = 0; tries > 0 && n < count; tries--)
+                if (put((float)Math.Round(x0 + rng.NextDouble() * (x1 - x0)), (float)Math.Round(z0 + rng.NextDouble() * (z1 - z0)), n)) n++;
+        }
+
+        /// <summary>정면이 가장 가까운 찻길을 보게 하는 방향. 길이 멀면 아무 쪽이나.</summary>
+        static int Facing(MapPlan m, Random rng, float x, float z)
+        {
+            int any = rng.Next(4);
+            float best = 40f;
+            foreach (var r in m.Roads)
+            {
+                if (!r.Asphalt && !r.Dirt) continue;
+                float dx = x < r.X0 ? r.X0 - x : x > r.X1 ? r.X1 - x : 0f, dz = z < r.Z0 ? r.Z0 - z : z > r.Z1 ? r.Z1 - z : 0f, d = Math.Max(Math.Abs(dx), Math.Abs(dz));
+                if (d >= best) continue;
+                best = d;
+                any = Math.Abs(dx) > Math.Abs(dz) ? (dx < 0f ? 1 : 3) : (dz < 0f ? 0 : 2);
+            }
+            return any;
+        }
+
+        /// <summary>(x, z) 에 turns 만큼 돌려 놓을 네모가 비어 있는지. pad 는 벽·물건과 두는 틈이다 (사람이 지나갈 0.9m 보다 넓어야 막다른 틈이 안 생긴다).</summary>
+        static bool Clear(MapPlan m, float x, float z, int turns, float a0, float b0, float a1, float b1, float pad)
+        {
+            for (int i = 0; i < turns; i++) (a0, b0, a1, b1) = (b0, -a1, b1, -a0);
+            return Clear(m, x + a0, z + b0, x + a1, z + b1, pad);
+        }
+
+        static bool Clear(MapPlan m, float x0, float z0, float x1, float z1, float pad)
+        {
+            float lim = m.Half - 6f;
+            if (x0 < -lim || z0 < -lim || x1 > lim || z1 > lim) return false;
+            bool Over(float a0, float b0, float a1, float b1, float r) => a0 - r < x1 && a1 + r > x0 && b0 - r < z1 && b1 + r > z0;
+            bool Road(PlanRoad q, float r) => Over(q.X0, q.Z0, q.X1, q.Z1, r);
+            if (m.Roads.Exists(q => Road(q, 1.6f)) || m.Rails.Exists(q => Road(q, 1.4f)) || m.Ice.Exists(q => Road(q, 1f))) return false;
+            if (m.Keep.Exists(q => Road(q, 0.5f)) || m.NoTrees.Exists(q => Road(q, 0.5f)) || m.Waters.Exists(q => Road(q, 1.4f))) return false;
+            if (m.Buildings.Exists(b => Over(b.X0, b.Z0, b.X1, b.Z1, Math.Max(pad, 1.6f)))) return false;
+            bool In(PlanPoint p, float r) => p.X > x0 - r && p.X < x1 + r && p.Z > z0 - r && p.Z < z1 + r;
+            if (m.EnemySpots.Exists(p => In(p, 1f)) || m.EliteSpots.Exists(p => In(p, 1.2f)) || m.CacheSpots.Exists(p => In(p, 2.4f)) || m.RescueSpots.Exists(p => In(p, 2.4f)) || m.Lamps.Exists(p => In(p, 0.9f))) return false;
+            if (m.Crates.Exists(c => In(new PlanPoint(c.X, c.Z), 1.6f)) || m.Exits.Exists(e => In(e.At, 7f)) || m.Spawns.Exists(s => In(s.At, 7f))) return false;
+            // 문 앞은 멀찍이 비운다
+            foreach (var b in m.Buildings)
+            {
+                if (!Over(b.X0, b.Z0, b.X1, b.Z1, 4f)) continue;
+                foreach (var w in b.Walls)
+                    if (w.Outer) foreach (var d in w.Doors) if (In(w.AlongX ? new PlanPoint(d.At, w.Line) : new PlanPoint(w.Line, d.At), 3f)) return false;
+            }
+            int nx = Math.Max(1, (int)Math.Ceiling((x1 - x0) / 0.9f)), nz = Math.Max(1, (int)Math.Ceiling((z1 - z0) / 0.9f));
+            for (int i = 0; i <= nx; i++)
+                for (int k = 0; k <= nz; k++)
+                {
+                    float x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * k / nz;
+                    if (m.HitsItem(x, z, pad) || m.OnPath(x, z, 0.8f)) return false;
+                }
+            // 놀이터나 장터처럼 꾸며 둔 자리의 한가운데와 바닥에 그린 무늬 위에는 놓지 않는다
+            return !m.Marks.Exists(q => Over(q.X0, q.Z0, q.X1, q.Z1, 0.6f)) && !m.Labels.Exists(l => !l.Major && In(l.At, 4.5f));
+        }
+
+        /// <summary>한 칸이나 두 칸짜리 작은 집. 정면은 남쪽이고, 마당은 뒤(북쪽)에 붙는다.</summary>
+        static void House(MapPlan t, Random rng, Style s, Hut hut, float w, float d, bool yard)
+        {
+            float hw = w * 0.5f, hd = d * 0.5f;
+            bool two = w > 10f, side = rng.Next(2) == 0;
+            float split = two ? -hw + w * 0.56f : hw;                                  // 칸막이 자리
+            float front = two ? (-hw + split) * 0.5f : (float)(rng.Next(3) - 1);       // 정면 문
+            float rear = two ? (split + hw) * 0.5f : front;                            // 뒷문: 두 칸이면 안쪽 방에 난다
+            var b = new PlanBuilding(hut.Name, hut.Look, -hw, -hd, hw, hd, 3.2f)
+                .Outside(At(new PlanDoor(front, 2.2f)), yard || two ? At(new PlanDoor(rear, 2f)) : null, !two && !yard && side ? At(new PlanDoor(0.4f, 2f)) : null);
+            if (two) b.InnerZ(split, -hd, hd, new PlanDoor(-0.2f, 2f));
+            t.Buildings.Add(b);
+            // 비워 둘 자리: 문 앞, 상자, 적
+            var taken = new List<(float x0, float z0, float x1, float z1)>();
+            void Hold(float x, float z, float rx, float rz) => taken.Add((x - rx, z - rz, x + rx, z + rz));
+            foreach (var q in b.Walls) foreach (var o in q.Doors) if (q.AlongX) Hold(o.At, q.Line, 1.25f, 1.7f); else Hold(q.Line, o.At, 1.7f, 1.2f);
+            Hold(-hw + 0.95f, -hd + 0.95f, 0.75f, 0.75f);
+            Crate(t, hut.Best, -hw + 0.95f, -hd + 0.95f, 0, 0.45f);
+            int n = rng.Next(hut.Kit.Length);
+            void Room(float a0, float a1)
+            {
+                float mid = (a0 + a1) * 0.5f;
+                Hold(mid, 0, 0.9f, 0.9f);
+                t.EnemySpots.Add(new PlanPoint(mid, 0));
+                if (hut.Look != PlanLook.Metal && hut.Look != PlanLook.Factory && a1 - a0 > 5.8f) Mark(t, rng.Next(2) == 0 ? MarkLook.Carpet : MarkLook.Dark, mid - 1.5f, -1.1f, mid + 1.5f, 1.1f);
+                // 벽 셋을 따라 가구를 붙인다: 뒤(북), 서, 동
+                for (int wall = 0; wall < 3; wall++)
+                    for (float at = 0.25f; ;)
+                    {
+                        var k = hut.Kit[n % hut.Kit.Length];
+                        var (iw, _, id) = PlanItem.SizeOf(k);
+                        float len = wall == 0 ? a1 - a0 : d;
+                        if (at + iw > len - 0.25f) break;
+                        float c = at + iw * 0.5f, deep = 0.27f + id * 0.5f, x, z, rx, rz;
+                        if (wall == 0) { x = a0 + c; z = hd - deep; rx = iw * 0.5f; rz = id * 0.5f; }
+                        else { x = wall == 1 ? a0 + deep : a1 - deep; z = hd - c; rx = id * 0.5f; rz = iw * 0.5f; }
+                        if (id > 2.4f || taken.Exists(q => q.x0 < x + rx + 0.12f && q.x1 > x - rx - 0.12f && q.z0 < z + rz + 0.12f && q.z1 > z - rz - 0.12f)) { at += 0.35f; if (id > 2.4f) n++; continue; }
+                        Put(t, k, wall == 0 ? 0 : wall == 1 ? 270 : 90, x, z);
+                        taken.Add((x - rx, z - rz, x + rx, z + rz));
+                        at += iw + 0.15f + rng.Next(8) * 0.1f;
+                        n++;
+                    }
+            }
+            Room(-hw, split);
+            if (two) Room(split, hw);
+            t.Labels.Add(new PlanLabel(hut.Name, 0, 0));
+            if (!yard) return;
+            // 뒷마당: 담 세 줄 가운데 한 토막을 비워 드나든다
+            int count = (int)(w / 4.1f), gate = rng.Next(count);
+            for (int i = 0; i < count; i++)
+                if (count > 1 && i != gate) Put(t, s.Fence, 0, (i - (count - 1) * 0.5f) * 4.1f, hd + 5.4f);
+            if (count == 1) Put(t, s.Fence, 0, 0, hd + 5.4f);
+            foreach (float q in new[] { -1f, 1f }) if (count > 1 || q < 0f) Put(t, s.Fence, 90, q * (hw - 0.45f), hd + 2.5f);
+            foreach (float q in new[] { -1f, 1f })
+            {
+                var k = s.Yard[rng.Next(s.Yard.Length)];
+                var (iw, _, id) = PlanItem.SizeOf(k);
+                float x = q * (hw - 1.1f - Math.Min(iw, id) * 0.5f);
+                if (Math.Abs(x - rear) < 1.3f + Math.Min(iw, id) * 0.5f || Math.Max(iw, id) > 4f) continue;
+                Put(t, k, iw > id ? (q < 0f ? 270 : 90) : 0, x, hd + 2.8f);
+            }
+        }
+
+        /// <summary>무너진 집터: 벽 토막 일고여덟 개와 돌무더기. 남쪽 벽 절반은 늘 트여 있다.</summary>
+        static void Shell(MapPlan t, Random rng, Style s)
+        {
+            Pad(t, -5.2f, -4.6f, 5.2f, 4.6f);
+            Put(t, K.BrokenWall, 0, -2.65f, 5, 2.65f, 5, rng.Next(2) == 0 ? -2.65f : 2.65f, -5);
+            foreach (float x in new[] { -5.7f, 5.7f }) foreach (float z in new[] { -2.6f, 2.6f }) if (rng.Next(100) < 72) Put(t, K.BrokenWall, 90, x, z);
+            if (rng.Next(2) == 0) Put(t, K.BrokenWall, 90, 0.4f, 2);                      // 안쪽 칸막이
+            int skip = rng.Next(4), at = 0;
+            foreach (var (x, z) in new[] { (-3f, 2.6f), (3.2f, 2.6f), (-3.2f, -1.6f), (3.2f, -1.6f) })
+            {
+                if (at++ == skip) { Loot(t, ContainerKind.Junk, x, z, 0.6f); continue; }
+                var k = at == 2 ? K.StoneBlocks : s.Yard[rng.Next(s.Yard.Length)];
+                var (iw, _, id) = PlanItem.SizeOf(k);
+                if (iw <= 3.5f && id <= 2.7f) Put(t, k, 0, x, z);
+            }
+            Foe(t, 0, -2.4f);
+            t.Labels.Add(new PlanLabel("허물어진 집", 0, 0));
+        }
+
+        /// <summary>엄폐용 담: 한 줄, 어긋난 두 줄, ㄱ자, ㄷ자. 차지하는 반쪽 크기를 돌려준다.</summary>
+        static (float hw, float hd) Cover(MapPlan t, Random rng, K kind, Style s)
+        {
+            var (w, _, d) = PlanItem.SizeOf(kind);
+            float h = w * 0.5f, e = d * 0.5f, reach = h + d + 0.3f;
+            switch (rng.Next(4))
+            {
+                case 0: Put(t, kind, 0, -h - 0.1f, 0, h + 0.1f, 0); return (w + 0.1f, e);
+                case 1: Put(t, kind, 0, -h * 0.8f, 1.2f + e, h * 0.8f, -1.2f - e); return (h * 1.8f, 1.2f + d);
+                case 2:
+                    Put(t, kind, 0, 0, reach - e); Put(t, kind, 90, -h - e - 0.1f, -d * 0.5f);
+                    Heart(t, rng, s, h * 0.35f, 0f, h, reach - d);
+                    return (h + d + 0.1f, reach);
+                default:
+                    Put(t, kind, 0, 0, reach - e); Put(t, kind, 90, -h - e - 0.1f, -d * 0.5f, h + e + 0.1f, -d * 0.5f);
+                    Heart(t, rng, s, 0f, 0f, h, reach - d);
+                    return (h + d + 0.1f, reach);
+            }
+        }
+
+        /// <summary>담이 감싼 안쪽에 작은 물건 하나 (들어갈 만할 때만).</summary>
+        static void Heart(MapPlan t, Random rng, Style s, float x, float z, float hw, float hd)
+        {
+            var k = s.Yard[rng.Next(s.Yard.Length)];
+            var (iw, _, id) = PlanItem.SizeOf(k);
+            if (iw * 0.5f + Math.Abs(x) < hw - 0.3f && id * 0.5f + 0.3f < hd) Put(t, k, 0, x, z);
+        }
+
+        /// <summary>물건 더미: 뒷줄에 나란히 놓고, 마지막 것은 가끔 앞으로 내놓는다.</summary>
+        static (float hw, float hd) Heap(MapPlan t, Random rng, K[] kinds)
+        {
+            bool front = kinds.Length > 2 && rng.Next(2) == 0;
+            int row = front ? kinds.Length - 1 : kinds.Length;
+            float wide = 0f, deep = 0f;
+            for (int i = 0; i < row; i++) { var q = PlanItem.SizeOf(kinds[i]); wide += q.w + 0.3f; deep = Math.Max(deep, q.d); }
+            float at = -wide * 0.5f, ahead = 0f;
+            var last = PlanItem.SizeOf(kinds[kinds.Length - 1]);
+            if (front) { ahead = last.d + 0.3f; if (last.w > wide) { front = false; ahead = 0f; } }
+            float hd = (deep + ahead) * 0.5f;
+            for (int i = 0; i < row; i++)
+            {
+                var q = PlanItem.SizeOf(kinds[i]);
+                Put(t, kinds[i], 0, at + 0.15f + q.w * 0.5f, hd - q.d * 0.5f);
+                at += q.w + 0.3f;
+            }
+            if (front) Put(t, kinds[kinds.Length - 1], 0, (float)(rng.NextDouble() - 0.5) * (wide - last.w), -hd + last.d * 0.5f);
+            return (wide * 0.5f, hd);
+        }
+
+        /// <summary>있던 건물의 바깥벽에서 3.4m 떨어져 울타리를 두른다. 네 귀퉁이와 문 앞은 트여 있고, 한 면을 통째로 건너뛰기도 한다.</summary>
+        static void FenceIn(MapPlan m, Random rng, K kind, PlanBuilding b)
+        {
+            const float Off = 3.4f, Len = 4.15f;
+            foreach (var w in b.Walls)
+            {
+                if (!w.Outer || rng.Next(100) < 30) continue;
+                float mid = (w.AlongX ? b.Z0 + b.Z1 : b.X0 + b.X1) * 0.5f, line = w.Line + (w.Line < mid ? -Off : Off), h = PlanItem.SizeOf(kind).w * 0.5f, e = PlanItem.SizeOf(kind).d * 0.5f;
+                int n = (int)((w.To - w.From) / Len);
+                float at = (w.From + w.To) * 0.5f - (n - 1) * 0.5f * Len;
+                for (int i = 0; i < n; i++, at += Len)
+                {
+                    if (rng.Next(100) < 14 || Array.Exists(w.Doors, q => Math.Abs(q.At - at) < h + 2f)) continue;
+                    float x = w.AlongX ? at : line, z = w.AlongX ? line : at, rx = w.AlongX ? h : e, rz = w.AlongX ? e : h;
+                    // 같은 줄의 앞 토막과는 맞닿아도 되므로 줄 방향으로는 조금 줄여서 본다
+                    if (Clear(m, x - rx + (w.AlongX ? 1f : 0f), z - rz + (w.AlongX ? 0f : 1f), x + rx - (w.AlongX ? 1f : 0f), z + rz - (w.AlongX ? 0f : 1f), 1.05f))
+                        Put(m, kind, w.AlongX ? 0 : 90, x, z);
+                }
+            }
+        }
+    }
+}

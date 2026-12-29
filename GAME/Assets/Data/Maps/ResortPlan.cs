@@ -91,6 +91,9 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -340, 340, 340);
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            DenseKit.Thicken(m, 7404, DenseKit.Garden, 30, 6, 40, 90, -340, -340, 340, -5);
+            DenseKit.Thicken(m, 7405, DenseKit.Wild, 16, 10, 34, 60, -340, -5, 340, 206); DenseKit.Thicken(m, 7406, DenseKit.Secret, 12, 5, 24, 40, -155, 206, 215, 340);
+            DenseKit.Thicken(m, 7407, DenseKit.Wild, 8, 4, 10, 20, -340, 206, -158, 340); DenseKit.Thicken(m, 7408, DenseKit.Wild, 5, 3, 8, 14, 218, 206, 340, 340);
             Landmarks(m, "야외 예식장", "승마장", "노천탕", "바위 제단", "생울타리 미로", "연회장 뒤 정원", "원형 극장", "활터", "떨어진 열기구", "영화 촬영장", "산악 승강장");
             return m;
         }

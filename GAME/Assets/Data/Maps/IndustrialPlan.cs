@@ -96,6 +96,7 @@ namespace Dollcov.Data
             ScatterCrates(m, rng, 24, -340, -280, 340, 340);
             ScatterEnemies(m, rng, 110, -335, -315, 335, 335);
             ScatterSpots(m, rng, 6, 6);
+            DenseKit.Thicken(m, 7101, DenseKit.Works, 46, 14, 60, 150, -340, -280, 340, 340);
             Landmarks(m, "인형 폐기장", "배 고치는 마당", "정수장", "골재장", "폐차장");
             return m;
         }
