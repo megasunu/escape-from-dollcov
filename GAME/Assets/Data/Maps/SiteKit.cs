@@ -244,7 +244,7 @@ namespace Dollcov.Data
             Mark(m, MarkLook.Dark, x + 9, z + 12.6f, x + 22.6f, z + 16.8f);
             Put(m, PlanProp.FishRack, 0, x + 15.8f, z + 10.6f); Put(m, PlanProp.Boxes, 10, x + 23.4f, z + 18.6f); Put(m, PlanProp.PalletStack, 0, x + 23.4f, z + 11); Put(m, PlanProp.Table, 0, x + 13.4f, z + 21.8f);
             Put(m, PlanProp.Mannequin, 20, x + 12.4f, z + 14.8f); Put(m, PlanProp.Mannequin, 200, x + 20.2f, z + 14.2f); Put(m, PlanProp.Barrier, 70, x + 16.4f, z + 14.8f); Put(m, PlanProp.Flagpole, 0, x + 21, z + 22);
-            Put(m, PlanProp.StoneLantern, 0, x + 9.4f, z + 14.7f, x + 22.4f, z + 15.8f, x - 11.6f, z + 16.8f);
+            Put(m, PlanProp.StoneLantern, 0, x + 9.2f, z + 14.8f, x + 22.2f, z + 15.8f, x - 11.6f, z + 16.8f);   // 어시장의 둘은 늘 켜지는 자리다 (RaidWorld.SmallFires: 넷에 하나는 꺼진다)
             // 북서: 떠나는 배를 기다리는 줄. 짐을 든 채 그대로 굳었다
             Put(m, PlanProp.Airboat, 90, x - 17, z + 20); Put(m, PlanProp.Desk, 90, x - 11.6f, z + 19); Put(m, PlanProp.Mannequin, 90, x - 12.8f, z + 19);
             for (int i = 0; i < 6; i++) if (i != 3) Put(m, PlanProp.Mannequin, 0, x - 10 + (i % 2) * 0.3f, z + 18 - i * 1.7f);   // 한 자리는 비어 있다
