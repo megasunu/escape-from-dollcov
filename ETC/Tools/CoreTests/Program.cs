@@ -85,6 +85,7 @@ static class Program
         AccuracyHeatTests();
         AmmoKindTests();
         PlanTests();
+        PlanLookup.Run(Check);
         DayClockTests();
         WeatherTests();
         HideoutBackdropTests.Run(Check);

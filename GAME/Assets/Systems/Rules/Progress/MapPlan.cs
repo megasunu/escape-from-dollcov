@@ -566,6 +566,48 @@ namespace Dollcov.Core.Progress
                 }
         }
 
+        /// <summary>
+        /// 네모 목록을 칸에 나눠 담아, 한 자리를 덮는 네모가 있는지 가까운 것만 보고 답한다. 답은 목록을 모두 훑은 것과 같다.
+        /// </summary>
+        sealed class RectCells
+        {
+            readonly Dictionary<long, List<PlanRoad>> m_At = new Dictionary<long, List<PlanRoad>>();
+            int m_Seen;
+
+            public bool Any(List<PlanRoad> all, float x, float z, float r)
+            {
+                if (all.Count == 0) return false;
+                if (r > CellPad)
+                {
+                    foreach (var q in all) if (q.Contains(x, z, r)) return true;
+                    return false;
+                }
+                if (m_Seen > all.Count) { m_At.Clear(); m_Seen = 0; }
+                for (; m_Seen < all.Count; m_Seen++)
+                {
+                    var q = all[m_Seen];
+                    for (int cx = CellOf(q.X0 - CellPad); cx <= CellOf(q.X1 + CellPad); cx++)
+                        for (int cz = CellOf(q.Z0 - CellPad); cz <= CellOf(q.Z1 + CellPad); cz++)
+                        {
+                            if (!m_At.TryGetValue(KeyOf(cx, cz), out var l)) m_At[KeyOf(cx, cz)] = l = new List<PlanRoad>();
+                            l.Add(q);
+                        }
+                }
+                if (!m_At.TryGetValue(KeyOf(CellOf(x), CellOf(z)), out var near)) return false;
+                foreach (var q in near) if (q.Contains(x, z, r)) return true;
+                return false;
+            }
+        }
+
+        RectCells m_RoadCells = new RectCells(), m_RailCells = new RectCells(), m_PavedCells = new RectCells(), m_IceCells = new RectCells(), m_KeepCells = new RectCells();
+
+        /// <summary>(x, z) 가운데 반지름 r 인 자리가 길·철로·포장·얼음·비워 둔 자리에 닿는지. 네모를 더하기만 하는 목록이라 늘어난 것만 새로 담는다.</summary>
+        public bool OnRoad(float x, float z, float r) => m_RoadCells.Any(Roads, x, z, r);
+        public bool OnRail(float x, float z, float r) => m_RailCells.Any(Rails, x, z, r);
+        public bool OnPaved(float x, float z, float r) => m_PavedCells.Any(Paved, x, z, r);
+        public bool OnIce(float x, float z, float r) => m_IceCells.Any(Ice, x, z, r);
+        public bool OnKeep(float x, float z, float r) => m_KeepCells.Any(Keep, x, z, r);
+
         Dictionary<long, List<PlanPoint>> m_PathCells;
         int m_PathsSeen;
 

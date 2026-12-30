@@ -179,7 +179,7 @@ namespace Dollcov.Game
                 }
         }
 
-        bool OnRoadPlan(Vector3 p) => Map.Plan.Roads.Exists(q => q.Contains(p.x, p.z, 1f));
+        bool OnRoadPlan(Vector3 p) => Map.Plan.OnRoad(p.x, p.z, 1f);
     }
 
     /// <summary>
