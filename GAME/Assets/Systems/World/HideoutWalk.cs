@@ -645,6 +645,8 @@ namespace Dollcov.Game
             }
         }
 
+        readonly List<Rect> m_BubbleRects = new List<Rect>();
+
         void AddResident(CompanionDefinition c, Vector3 pos, float yaw, RoomPlot room)
         {
             var go = new GameObject(c.Name);
@@ -765,7 +767,8 @@ namespace Dollcov.Game
             GUI.Label(new Rect(top.x + 16, top.y + 42, top.width - 32, 26), "<color=#99a>" + keys + "</color>", UiStyle.Tiny);
 
             if (Sfx.Button(new Rect(W - 280, 16, 260, 52), "은신처 화면으로", UiStyle.Button)) Leave(null);
-            // 동료 말풍선
+            // 동료 말풍선 (겹치면 뒤엣것을 위로 올려 모두 읽히게 한다)
+            m_BubbleRects.Clear();
             foreach (var r in m_Residents)
             {
                 if (r.T == null || string.IsNullOrEmpty(r.Line)) continue;
@@ -775,6 +778,9 @@ namespace Dollcov.Game
                 var size = UiStyle.Small.CalcSize(new GUIContent(r.Line));
                 float bw = Mathf.Min(460, size.x + 28), bh = Mathf.Max(34, UiStyle.Small.CalcHeight(new GUIContent(r.Line), bw - 24) + 12);
                 var rb = new Rect(sp.x / s - bw * 0.5f, (Screen.height - sp.y) / s - bh, bw, bh);
+                for (int i = 0; i < m_BubbleRects.Count; i++)
+                    if (m_BubbleRects[i].Overlaps(rb)) { rb.y = m_BubbleRects[i].y - bh - 12; i = -1; } // 늘 위로만 가므로 끝난다
+                m_BubbleRects.Add(rb);
                 UiStyle.Fill(rb, new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
                 UiStyle.Fill(new Rect(rb.center.x - 6, rb.yMax, 12, 8), new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
                 var old = GUI.color;

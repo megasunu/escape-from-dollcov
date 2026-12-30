@@ -225,12 +225,15 @@ namespace Dollcov.Game
             return root;
         }
 
-        /// <summary>구운 그물을 모두 지운다 (만든 그물은 물체와 함께 사라지지 않으므로).</summary>
+        /// <summary>
+        /// 구운 그물을 모두 지운다 (만든 그물은 물체와 함께 사라지지 않으므로). 인형의 그물은 모든 인형이 함께 쓰므로 건드리지 않는다
+        /// (지우면 주인공과 다음에 짓는 동료의 몸까지 사라진다).
+        /// </summary>
         public static void DestroyMeshes(GameObject root)
         {
             if (root == null) return;
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
-                if (mf.sharedMesh != null && mf.sharedMesh != s_Cube && mf.sharedMesh != s_Cyl && mf.sharedMesh != s_Sphere) Object.Destroy(mf.sharedMesh);
+                if (mf.sharedMesh != null && mf.GetComponentInParent<DollVisual>(true) == null && mf.sharedMesh != s_Cube && mf.sharedMesh != s_Cyl && mf.sharedMesh != s_Sphere) Object.Destroy(mf.sharedMesh);
         }
     }
 }

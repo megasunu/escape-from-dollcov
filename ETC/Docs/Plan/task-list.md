@@ -13,6 +13,8 @@
 | 7 | 출격 준비 시간과 그리기 부담 줄이기 (도심지, 습지 먼저) | `World/RaidWorld.cs`, `RaidPlan*.cs`, `Common/MeshBatch.cs` | `claude/task-7-raid-speed` |
 | 8 | 촘촘해진 지도의 밤·비·눈보라 확인과 나머지 네 지도 속도 재기, 찾은 흠 고치기 | `Data/Maps/*.cs` | `claude/task-8-map-check` |
 
+상태: 1~6번과 8번은 합쳤다(1번은 이미 끝나 있던 일이라 예비 모양만 고쳤다). 7번은 아직이다.
+
 경로는 `GAME/Assets/Systems/` 아래다 (8번만 `GAME/Assets/Data/Maps/`).
 
 ## 모든 세션이 지킬 것

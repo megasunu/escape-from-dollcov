@@ -168,7 +168,8 @@ const MATES_STEPS = [['click', 241, 376], ['wait', 4000], ['mates'], ['click', 7
 
 // 적 응급 처치 동작 (heal): 출격해 주인공 가까이에 치료 동작만 하는 적(개발용 TestSpawnEnemy 의 "치료")을 세우고 가까이서 찍는다.
 const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
-  ['spawn', 0.56, 0.42, '치료'], ['zoom', 9], ['wait', 2500], ['shot', 'heal_1'], ['wait', 400], ['shot', 'heal_2'], ['wait', 400], ['shot', 'heal_3']];
+  ['spawn', 0.56, 0.42, '치료'], ['zoom', 9], ['wait', 2500], ['shot', 'heal_1'], ['wait', 400], ['shot', 'heal_2'], ['wait', 400], ['shot', 'heal_3'],
+  ['wait', 400], ['shot', 'heal_4'], ['wait', 400], ['shot', 'heal_5']];
 
 // 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
 // 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).

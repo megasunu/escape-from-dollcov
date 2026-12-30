@@ -451,6 +451,13 @@ namespace Dollcov.Game
                 Visual.SetCrouch(true);
                 Visual.SetAiming(false);
                 Visual.SetHealing(true);
+                // 손과 붕대가 보이도록 주인공 쪽을 본다
+                var who = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
+                if (who != null)
+                {
+                    var to = who.transform.position - transform.position; to.y = 0f;
+                    if (to.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(to);
+                }
                 return;
             }
 
