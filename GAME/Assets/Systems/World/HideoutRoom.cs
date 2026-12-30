@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Progress;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -10,136 +11,176 @@ namespace Dollcov.Game
     /// 모든 모양은 겉면 종류별 그물(<see cref="PropKit"/>)로 합쳐 그리고, 빛나는 부분(창 너머·등갓·전구)은
     /// 빛을 받지 않는 그물 하나, 빛무리·빛 웅덩이는 <c>Dollcov/Glow</c> 그물 하나로 그린다.
     /// 진짜 조명은 바닥 등 하나(화질 높음이면 작업대 등 하나 더). 그림자는 화질 단계를 따른다.
+    /// 벽·바닥·창·빛은 거처 등급을, 가구는 놓아 둔 것을 따른다. 무엇을 어디에 보일지는 <see cref="HideoutBackdrop"/> 가 고르고
+    /// 놓은 가구를 그리고 다시 짓는 부분은 HideoutRoom.Dress.cs 에 있다.
     /// </summary>
     /// <remarks>
     /// 카메라는 (0.15, 1.25, 3.4) 에서 -z 쪽을 본다 (화면 오른쪽이 -x). 인형은 원점에 선다.
     /// 은신처 탭의 두 판 사이로는 인형 뒤 벽(x -1.1~1.2)만 보이므로 그곳은 차분하게 두고,
     /// 시작 화면에서 보이는 오른쪽(-x)에 창·선반·등·의자를 모았다. 왼쪽(+x)은 판에 가려 대부분 어둡게 비친다.
     /// </remarks>
-    public class HideoutRoom : MonoBehaviour
+    public partial class HideoutRoom : MonoBehaviour
     {
         // 방 크기
-        const float XR = -2.9f;   // 화면 오른쪽 벽
-        const float XL = 3.1f;    // 화면 왼쪽 벽
-        const float ZB = -2.3f;   // 뒷벽 안쪽 면
-        const float ZF = 2.6f;    // 옆벽 앞 끝 (그 앞은 카메라 뒤)
-        const float CH = 2.65f;   // 천장 높이
+        const float XR = HideoutBackdrop.Right;   // 화면 오른쪽 벽
+        const float XL = HideoutBackdrop.Left;    // 화면 왼쪽 벽
+        const float ZB = HideoutBackdrop.Back;    // 뒷벽 안쪽 면
+        const float ZF = HideoutBackdrop.Front;   // 옆벽 앞 끝 (그 앞은 카메라 뒤)
+        const float CH = HideoutBackdrop.Ceiling; // 천장 높이
         const float Rail = 1.0f;  // 벽널 높이
 
         // 창 (뒷벽, 화면 오른쪽)
         const float WinX = -1.6f, WinW = 1.0f, WinY0 = 1.15f, WinY1 = 2.1f;
 
-        static readonly Color WoodFloor = new Color(0.5f, 0.34f, 0.22f);
         static readonly Color WoodDark = new Color(0.26f, 0.17f, 0.12f);
         static readonly Color WoodMid = new Color(0.42f, 0.28f, 0.19f);
         static readonly Color WoodPale = new Color(0.62f, 0.47f, 0.32f);
-        static readonly Color Paper = new Color(0.62f, 0.52f, 0.45f);
-        static readonly Color PaperStripe = new Color(0.55f, 0.45f, 0.4f);
-        static readonly Color Brick = new Color(0.5f, 0.33f, 0.27f);
         static readonly Color Ceiling = new Color(0.32f, 0.29f, 0.27f);
         static readonly Color Gun = new Color(0.14f, 0.14f, 0.15f);
         static readonly Color GunWood = new Color(0.36f, 0.22f, 0.13f);
         static readonly Color Olive = new Color(0.3f, 0.34f, 0.22f);
-        static readonly Color Lamp = new Color(1f, 0.78f, 0.5f);
 
-        readonly List<Mesh> m_Meshes = new List<Mesh>();
-        readonly List<Material> m_Mats = new List<Material>();
-        Light m_Lamp, m_Bench;
         int m_Gfx = -1;
 
+        // 짓는 중인 방의 도구
         PropKit k;
         SurfMesh m_Glow;            // 빛을 받지 않는 빛나는 부분
         GlowMesh m_Halo, m_Pool;    // 빛무리·빛 웅덩이
         System.Random m_Rng;
 
-        /// <summary>방을 만들어 root 아래에 둔다.</summary>
-        public static HideoutRoom Build(Transform root)
-        {
-            var r = root.gameObject.AddComponent<HideoutRoom>();
-            r.Make();
-            return r;
-        }
-
         float R(float a, float b) => a + (float)m_Rng.NextDouble() * (b - a);
         Color Vary(Color c, float v) { float f = 1f + R(-v, v); return new Color(c.r * f, c.g * f, c.b * f, 1f); }
-
-        void Make()
-        {
-            m_Rng = new System.Random(20240611);
-            k = new PropKit(transform);
-            m_Glow = new SurfMesh();
-            m_Halo = new GlowMesh();
-            m_Pool = new GlowMesh();
-
-            Shell();
-            Window();
-            Shelf();
-            GunWall();
-            Workbench();
-            Crates();
-            Bed();
-            Armchair();
-            Rug();
-            FloorLamp();
-            CorkBoard();
-            StringLights();
-
-            k.Bake(m_Meshes);
-            BakeGlow();
-            MakeLights();
-            Apply();
-        }
 
         // ── 껍데기: 바닥·벽·천장 ─────────────────
 
         void Shell()
         {
             float w = XL - XR, cx = (XL + XR) * 0.5f, d = ZF - ZB, cz = (ZF + ZB) * 0.5f;
-            // 나무 마루
-            k.Box(new Vector3(cx, -0.05f, cz + 1f), new Vector3(w, 0.1f, d + 2f), Quaternion.identity, WoodFloor, Surf.Wood);
+            Color wall = Mats.Hex(m_S.Wall), lower = Mats.Hex(m_S.LowerWall), trim = Mats.Hex(m_S.Trim), side = Mats.Hex(m_S.SideWall);
+            Floor(w, cx, d, cz);
 
-            // 뒷벽: 아래 판자 벽널 + 위 줄무늬 벽지 (창 자리를 비운다)
+            // 뒷벽: 아래쪽(판자 벽널이나 칠) + 위쪽 벽지 (창 자리를 비운다)
             float wz = ZB - 0.06f;
-            k.Box(new Vector3(cx, Rail * 0.5f, wz), new Vector3(w, Rail, 0.12f), Quaternion.identity, WoodMid, Surf.Wood);
-            // 벽널 세로 띠 (판자 이음)
-            for (float x = XR + 0.3f; x < XL - 0.1f; x += 0.3f)
-                k.Box(new Vector3(x, Rail * 0.5f, ZB + 0.005f), new Vector3(0.025f, Rail - 0.1f, 0.01f), Quaternion.identity, WoodDark, Surf.Wood, 0.3f);
+            k.Box(new Vector3(cx, Rail * 0.5f, wz), new Vector3(w, Rail, 0.12f), Quaternion.identity, lower, m_S.Panels ? Surf.Wood : Surf.Plaster);
+            if (m_S.Panels)
+                // 벽널 세로 띠 (판자 이음)
+                for (float x = XR + 0.3f; x < XL - 0.1f; x += 0.3f)
+                    k.Box(new Vector3(x, Rail * 0.5f, ZB + 0.005f), new Vector3(0.025f, Rail - 0.1f, 0.01f), Quaternion.identity, trim, Surf.Wood, 0.3f);
             float wl = WinX - WinW * 0.5f, wr = WinX + WinW * 0.5f;
-            PaperWall(XR, wl, Rail, CH);
-            PaperWall(wr, XL, Rail, CH);
-            PaperWall(wl, wr, Rail, WinY0);
-            PaperWall(wl, wr, WinY1, CH);
-            // 걸레받이, 벽널 위 띠, 천장 밑 띠
-            k.Box(new Vector3(cx, 0.07f, ZB + 0.02f), new Vector3(w, 0.14f, 0.04f), Quaternion.identity, WoodDark, Surf.Wood, 0.4f);
-            k.Box(new Vector3(cx, Rail + 0.02f, ZB + 0.025f), new Vector3(w, 0.06f, 0.05f), Quaternion.identity, WoodDark, Surf.Wood, 0.4f);
-            k.Box(new Vector3(cx, CH - 0.05f, ZB + 0.04f), new Vector3(w, 0.1f, 0.08f), Quaternion.identity, WoodDark, Surf.Wood, 0.4f);
+            PaperWall(XR, wl, Rail, CH, wall);
+            PaperWall(wr, XL, Rail, CH, wall);
+            PaperWall(wl, wr, Rail, WinY0, wall);
+            PaperWall(wl, wr, WinY1, CH, wall);
+            // 걸레받이, 벽 가운데 띠, 천장 밑 띠
+            k.Box(new Vector3(cx, 0.07f, ZB + 0.02f), new Vector3(w, 0.14f, 0.04f), Quaternion.identity, trim, Surf.Wood, 0.4f);
+            if (m_S.Panels) k.Box(new Vector3(cx, Rail + 0.02f, ZB + 0.025f), new Vector3(w, 0.06f, 0.05f), Quaternion.identity, trim, Surf.Wood, 0.4f);
+            else if (!m_S.Damaged) k.Box(new Vector3(cx, Rail, ZB + 0.002f), new Vector3(w, 0.035f, 0.004f), Quaternion.identity, trim, Surf.Plaster, 0.4f);
+            k.Box(new Vector3(cx, CH - 0.05f, ZB + 0.04f), new Vector3(w, 0.1f, 0.08f), Quaternion.identity, trim, Surf.Wood, 0.4f);
+            if (m_S.Damaged) Scars();
+            if (m_S.Gilded) Gilding(w, cx);
 
-            // 옆벽: 벽돌 (아래 걸레받이)
+            // 옆벽: 벽돌, 또는 뒷벽과 같은 칠과 벽널 (아래 걸레받이)
             foreach (float x in new[] { XR - 0.06f, XL + 0.06f })
             {
-                k.Box(new Vector3(x, CH * 0.5f, cz), new Vector3(0.12f, CH, d), Quaternion.identity, Brick, Surf.Brick);
+                k.Box(new Vector3(x, CH * 0.5f, cz), new Vector3(0.12f, CH, d), Quaternion.identity, side, m_S.PaintedSides ? Surf.Plaster : Surf.Brick);
                 float inner = x < 0 ? XR + 0.02f : XL - 0.02f;
-                k.Box(new Vector3(inner, 0.07f, cz), new Vector3(0.04f, 0.14f, d), Quaternion.identity, WoodDark, Surf.Wood, 0.4f);
+                if (m_S.PaintedSides)
+                {
+                    k.Box(new Vector3(x < 0 ? XR + 0.005f : XL - 0.005f, Rail * 0.5f, cz), new Vector3(0.01f, Rail, d), Quaternion.identity, lower, Surf.Wood);
+                    k.Box(new Vector3(inner, Rail + 0.02f, cz), new Vector3(0.04f, 0.06f, d), Quaternion.identity, trim, Surf.Wood, 0.4f);
+                }
+                k.Box(new Vector3(inner, 0.07f, cz), new Vector3(0.04f, 0.14f, d), Quaternion.identity, trim, Surf.Wood, 0.4f);
             }
 
             // 천장과 들보: 그림자를 드리우지 않는다 (앞에서 들어오는 빛을 막지 않게)
             k.Shadow = false;
             k.Box(new Vector3(cx, CH + 0.05f, cz), new Vector3(w, 0.1f, d), Quaternion.identity, Ceiling, Surf.Plaster);
             for (float z = ZB + 0.5f; z < ZF; z += 1.3f)
-                k.Box(new Vector3(cx, CH - 0.08f, z), new Vector3(w, 0.16f, 0.18f), Quaternion.identity, WoodDark, Surf.Wood);
+                k.Box(new Vector3(cx, CH - 0.08f, z), new Vector3(w, 0.16f, 0.18f), Quaternion.identity, trim, Surf.Wood);
             k.Shadow = true;
         }
 
-        /// <summary>벽지 한 조각 (x0~x1, y0~y1): 바탕과 옅은 세로 줄.</summary>
-        void PaperWall(float x0, float x1, float y0, float y1)
+        /// <summary>바닥: 금 간 시멘트, 나무 마루, 높은 등급은 가장자리에 띠를 두른 마루.</summary>
+        void Floor(float w, float cx, float d, float cz)
         {
-            if (x1 - x0 < 0.01f || y1 - y0 < 0.01f) return;
-            k.Box(new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, ZB - 0.06f), new Vector3(x1 - x0, y1 - y0, 0.12f), Quaternion.identity, Paper, Surf.Plaster);
-            for (float x = Mathf.Ceil((x0 - XR) / 0.32f) * 0.32f + XR + 0.08f; x < x1 - 0.04f; x += 0.32f)
-                k.Box(new Vector3(x, (y0 + y1) * 0.5f, ZB + 0.002f), new Vector3(0.07f, y1 - y0, 0.004f), Quaternion.identity, PaperStripe, Surf.Plaster, 0.6f);
+            var c = Mats.Hex(m_S.Floor);
+            k.Box(new Vector3(cx, -0.05f, cz + 1f), new Vector3(w, 0.1f, d + 2f), Quaternion.identity, c, m_S.BareFloor ? Surf.Concrete : Surf.Wood);
+            k.Shadow = false;
+            if (m_S.BareFloor)
+            {
+                // 금: 짧은 조각을 꺾어 잇는다
+                foreach (var a in new[] { new Vector3(-2.3f, 0, 0.9f), new Vector3(0.7f, 0, -1.7f), new Vector3(1.2f, 0, 1.1f) })
+                {
+                    var p = a;
+                    float yaw = R(0f, 360f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        yaw += R(-45f, 45f);
+                        float len = R(0.12f, 0.26f);
+                        var q = Quaternion.Euler(0, yaw, 0);
+                        var mid = p + q * new Vector3(len * 0.5f, 0.002f, 0);
+                        if (mid.x > XR + 0.15f && mid.x < XL - 0.15f && mid.z > ZB + 0.15f)
+                            k.Box(mid, new Vector3(len, 0.004f, 0.012f), q, c * 0.55f, Surf.Concrete, 0.3f);
+                        p += q * new Vector3(len, 0, 0);
+                    }
+                }
+            }
+            else if (m_S.PaintedSides)
+            {
+                // 벽을 따라 두른 짙은 띠 (거점은 안쪽에 금빛 가는 띠)
+                void Border(float inset, float bw, Color col)
+                {
+                    k.Box(new Vector3(cx, 0.002f, ZB + inset), new Vector3(w - inset * 2f + bw, 0.004f, bw), Quaternion.identity, col, Surf.Wood, 0.6f);
+                    foreach (float x in new[] { XR + inset, XL - inset })
+                        k.Box(new Vector3(x, 0.002f, cz), new Vector3(bw, 0.004f, d - inset * 2f - bw), Quaternion.identity, col, Surf.Wood, 0.6f);
+                }
+                Border(0.3f, 0.09f, Mats.Hex(m_S.Trim));
+                if (m_S.Gilded) Border(0.42f, 0.025f, Mats.Hex(m_S.RugTrim) * 0.75f);
+            }
+            k.Shadow = true;
         }
 
-        // ── 창: 판자로 막은 저녁 창 ─────────────
+        /// <summary>벗겨진 회벽: 드러난 벽돌과 물 얼룩. 인형 바로 뒤는 차분하게 둔다.</summary>
+        void Scars()
+        {
+            var brick = Mats.Hex(m_S.SideWall);
+            foreach (var p in new[] { new Vector3(-0.85f, 0.5f, 0.42f), new Vector3(1.1f, 1.5f, 0.36f), new Vector3(2.75f, 0.7f, 0.6f), new Vector3(-2.55f, 2.35f, 0.5f) })
+                for (int i = 0; i < 4; i++)
+                    k.Box(new Vector3(Mathf.Clamp(p.x + R(-0.4f, 0.4f) * p.z, XR + p.z * 0.4f, XL - p.z * 0.4f), p.y + R(-0.35f, 0.35f) * p.z, ZB + 0.002f + i * 0.0006f),
+                        new Vector3(p.z * R(0.4f, 0.75f), p.z * R(0.25f, 0.5f), 0.004f), Quaternion.identity, brick, Surf.Brick);
+            var stain = Mats.Hex(m_S.Wall) * 0.93f;
+            foreach (float x in new[] { -0.6f, 1.25f, 2.3f })
+                k.Box(new Vector3(x, CH - 0.35f, ZB + 0.001f), new Vector3(R(0.12f, 0.3f), 0.5f, 0.002f), Quaternion.identity, stain, Surf.Plaster);
+        }
+
+        /// <summary>거점: 벽 가운데와 위의 가는 금빛 띠, 벽널 네모 테두리.</summary>
+        void Gilding(float w, float cx)
+        {
+            var gold = Mats.Hex(m_S.RugTrim) * 0.8f;
+            var ridge = Mats.Hex(m_S.LowerWall) * 1.25f;
+            foreach (float y in new[] { Rail + 0.055f, CH - 0.11f })
+                k.Box(new Vector3(cx, y, ZB + 0.05f), new Vector3(w, 0.012f, 0.012f), Quaternion.identity, gold, Surf.Plaster, 0f);
+            for (float x = XR + 0.3f; x < XL - 0.5f; x += 0.6f)
+            {
+                foreach (float y in new[] { 0.25f, 0.85f })
+                    k.Box(new Vector3(x + 0.3f, y, ZB + 0.012f), new Vector3(0.44f, 0.025f, 0.02f), Quaternion.identity, ridge, Surf.Wood, 0.3f);
+                foreach (float sx in new[] { 0.09f, 0.51f })
+                    k.Box(new Vector3(x + sx, 0.55f, ZB + 0.012f), new Vector3(0.025f, 0.6f, 0.02f), Quaternion.identity, ridge, Surf.Wood, 0.3f);
+            }
+        }
+
+        /// <summary>벽지 한 조각 (x0~x1, y0~y1): 바탕과 옅은 세로 줄.</summary>
+        void PaperWall(float x0, float x1, float y0, float y1, Color wall)
+        {
+            if (x1 - x0 < 0.01f || y1 - y0 < 0.01f) return;
+            k.Box(new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, ZB - 0.06f), new Vector3(x1 - x0, y1 - y0, 0.12f), Quaternion.identity, wall, Surf.Plaster);
+            if (m_S.WallStripe == m_S.Wall) return;
+            var stripe = Mats.Hex(m_S.WallStripe);
+            for (float x = Mathf.Ceil((x0 - XR) / 0.32f) * 0.32f + XR + 0.08f; x < x1 - 0.04f; x += 0.32f)
+                k.Box(new Vector3(x, (y0 + y1) * 0.5f, ZB + 0.002f), new Vector3(0.07f, y1 - y0, 0.004f), Quaternion.identity, stripe, Surf.Plaster, 0.6f);
+        }
+
+        // ── 창: 저녁 창. 낮은 등급은 판자로 막고 높을수록 트인다 ─────────────
 
         void Window()
         {
@@ -159,12 +200,17 @@ namespace Dollcov.Game
             // 창살 (십자)
             k.Box(new Vector3(WinX, cy, ZB - 0.08f), new Vector3(0.04f, h, 0.03f), Quaternion.identity, frame, Surf.Wood, 0.2f);
             k.Box(new Vector3(WinX, cy + 0.05f, ZB - 0.08f), new Vector3(WinW, 0.04f, 0.03f), Quaternion.identity, frame, Surf.Wood, 0.2f);
-            // 막아 둔 판자 두 장
-            k.Box(new Vector3(WinX, cy + 0.2f, ZB + 0.04f), new Vector3(WinW + 0.3f, 0.13f, 0.025f), Quaternion.Euler(0, 0, -8f), Vary(WoodPale, 0.1f), Surf.Wood);
-            k.Box(new Vector3(WinX + 0.05f, cy - 0.22f, ZB + 0.045f), new Vector3(WinW + 0.24f, 0.12f, 0.025f), Quaternion.Euler(0, 0, 11f), Vary(WoodMid, 0.1f), Surf.Wood);
-            // 못 머리
-            foreach (var p in new[] { new Vector2(-0.6f, 0.27f), new Vector2(0.6f, 0.11f), new Vector2(-0.55f, -0.33f), new Vector2(0.62f, -0.1f) })
-                k.Box(new Vector3(WinX + p.x, cy + p.y, ZB + 0.06f), new Vector3(0.02f, 0.02f, 0.01f), Quaternion.identity, Gun, Surf.Plaster, 0f);
+            // 막아 둔 판자 (자리 높이, 기울기)와 못 머리
+            Vector2[] boards = { new Vector2(-0.22f, 11f), new Vector2(0.2f, -8f), new Vector2(0.4f, 4f), new Vector2(-0.02f, -3f) };
+            for (int i = 0; i < m_S.Boards && i < boards.Length; i++)
+            {
+                var q = Quaternion.Euler(0, 0, boards[i].y);
+                var c = new Vector3(WinX, cy + boards[i].x, ZB + 0.045f + i * 0.004f);
+                float len = WinW + 0.24f;
+                k.Box(c, new Vector3(len, 0.13f, 0.025f), q, Vary(i % 2 == 0 ? WoodMid : WoodPale, 0.1f), Surf.Wood);
+                foreach (float e in new[] { -0.46f, 0.46f })
+                    k.Box(c + q * new Vector3(e * len, 0, 0.014f), new Vector3(0.02f, 0.02f, 0.01f), q, Gun, Surf.Plaster, 0f);
+            }
 
             // 창 너머: 저녁 하늘 (위는 짙은 남색, 지평선은 주황) 과 먼 건물 그림자
             float bz = ZB - 0.3f;
@@ -174,23 +220,33 @@ namespace Dollcov.Game
             QuadV(m_Glow, x0, x1, WinY0 - 0.2f, WinY1 + 0.2f, bz, skyLow, skyTop);
             var city = new Color(0.1f, 0.09f, 0.13f);
             float bx = x0;
-            int n = 0;
+            var homes = new List<Vector3>();
             while (bx < x1)
             {
                 float bw = R(0.12f, 0.26f), bh = R(0.08f, 0.32f);
                 m_Glow.Box(new Vector3(Mathf.Min(bx + bw * 0.5f, x1 - bw * 0.5f), WinY0 - 0.2f + (bh + 0.2f) * 0.5f, bz + 0.02f), new Vector3(bw, bh + 0.2f, 0.01f), city, 1f);
-                // 몇 집은 불이 켜져 있다
-                if (n++ % 2 == 0)
-                    m_Glow.Box(new Vector3(bx + bw * R(0.3f, 0.7f), WinY0 + bh * R(0.2f, 0.6f) - 0.1f, bz + 0.03f), new Vector3(0.025f, 0.03f, 0.01f), new Color(1f, 0.8f, 0.45f), 1f);
+                homes.Add(new Vector3(bx, bw, bh));
                 bx += bw;
             }
-            // 창의 빛무리와 창 앞 바닥의 옅은 빛
-            m_Halo.Quad(new Vector3(WinX, cy, ZB + 0.02f), Vector3.right * (WinW * 0.95f), Vector3.up * (h * 0.85f), new Color(0.6f, 0.62f, 0.85f, 0.5f));
-            m_Pool.Quad(new Vector3(WinX + 0.05f, 0.012f, ZB + 0.85f), Vector3.right * 0.85f, Vector3.forward * 0.7f, new Color(0.55f, 0.6f, 0.9f, 0.5f));
+            // 불 켜진 집: 거처가 좋아질수록 이웃이 는다
+            for (int i = 0; i < m_S.CityLights; i++)
+            {
+                var b = homes[(i * 3 + 1) % homes.Count];
+                m_Glow.Box(new Vector3(Mathf.Min(b.x + b.y * R(0.2f, 0.8f), x1 - 0.03f), WinY0 + b.z * R(0.05f, 0.75f), bz + 0.03f), new Vector3(0.025f, 0.03f, 0.01f), new Color(1f, 0.8f, 0.45f), 1f);
+            }
+            // 창의 빛무리와 창 앞 바닥의 옅은 빛 (판자가 많을수록 약하다)
+            float open = 1f - m_S.Boards * 0.2f;
+            m_Halo.Quad(new Vector3(WinX, cy, ZB + 0.02f), Vector3.right * (WinW * 0.95f), Vector3.up * (h * 0.85f), new Color(0.6f, 0.62f, 0.85f, 0.6f * open));
+            m_Pool.Quad(new Vector3(WinX + 0.05f, 0.012f, ZB + 0.85f), Vector3.right * 0.85f, Vector3.forward * 0.7f, new Color(0.55f, 0.6f, 0.9f, 0.6f * open));
 
+            if (m_Plan.At(BackdropSlot.Curtain) == null && m_S.Curtains) Curtains();
+        }
+
+        void Curtains()
+        {
             // 커튼 (봉, 양쪽 주름 천)
             k.Cyl(new Vector3(WinX, WinY1 + 0.16f, ZB + 0.1f), Quaternion.Euler(0, 0, 90f), WinW + 0.7f, 0.015f, 0.015f, 6, new Color(0.3f, 0.26f, 0.22f), Surf.Plaster, 0f);
-            var cloth = new Color(0.5f, 0.17f, 0.19f);
+            var cloth = Mats.Hex(m_S.Cloth);
             for (int side = -1; side <= 1; side += 2)
             {
                 float sx = WinX + side * (WinW * 0.5f + 0.13f);
@@ -275,7 +331,7 @@ namespace Dollcov.Game
 
         void GunWall()
         {
-            float x = 1.75f, y0 = 1.2f, y1 = 2.2f, w = 1.5f;
+            float x = BenchX, y0 = 1.2f, y1 = 2.2f, w = 1.5f;
             float z = ZB + 0.02f;
             // 구멍 판 (뒤판) 과 테두리
             k.Box(new Vector3(x, (y0 + y1) * 0.5f, z), new Vector3(w, y1 - y0, 0.03f), Quaternion.identity, new Color(0.56f, 0.46f, 0.34f), Surf.Wood, 0.5f);
@@ -324,7 +380,7 @@ namespace Dollcov.Game
 
         void Workbench()
         {
-            float x = 1.75f, w = 1.6f, dp = 0.62f, top = 0.88f, z = ZB + dp * 0.5f + 0.03f;
+            float x = BenchX, w = 1.6f, dp = 0.62f, top = 0.88f, z = ZB + dp * 0.5f + 0.03f;
             var wood = new Color(0.5f, 0.36f, 0.24f);
             k.Box(new Vector3(x, top - 0.03f, z), new Vector3(w, 0.06f, dp), Quaternion.identity, wood, Surf.Wood);
             foreach (float lx in new[] { x - w * 0.5f + 0.06f, x + w * 0.5f - 0.06f })
@@ -343,15 +399,20 @@ namespace Dollcov.Game
             k.Box(new Vector3(x - 0.1f, top + 0.015f, z - 0.17f), new Vector3(0.18f, 0.03f, 0.05f), Quaternion.Euler(0, -20f, 0), Gun * 1.4f, Surf.Plaster, 0f);
             k.Box(new Vector3(x + 0.3f, top + 0.04f, z + 0.15f), new Vector3(0.16f, 0.08f, 0.1f), Quaternion.Euler(0, 20f, 0), new Color(0.72f, 0.6f, 0.3f), Surf.Plaster, 0.2f);
             k.Cyl(new Vector3(x - 0.15f, top + 0.05f, z + 0.18f), Quaternion.identity, 0.1f, 0.04f, 0.04f, 10, new Color(0.85f, 0.85f, 0.8f), Surf.Plaster, 0f, new Color(0.25f, 0.15f, 0.1f));
-            // 작은 탁상 등 (갓이 빛난다)
-            var lp = new Vector3(x - 0.05f, top, z + 0.2f);
+            DeskLamp(top);
+            // 작업대 앞 둥근 걸상 (그 구석에 가구를 놓았으면 치운다)
+            if (m_Plan.At(BackdropSlot.Corner) == null) Stool(new Vector3(1.58f, 0, z + dp * 0.5f + 0.35f));
+        }
+
+        /// <summary>작업대 위 작은 탁상 등 (갓이 빛난다).</summary>
+        void DeskLamp(float top)
+        {
+            var lp = new Vector3(BenchX - 0.05f, top, ZB + 0.54f);
             k.Cyl(lp + Vector3.up * 0.015f, Quaternion.identity, 0.03f, 0.07f, 0.07f, 10, Gun, Surf.Plaster, 0f);
             k.Box(lp + new Vector3(0.03f, 0.18f, 0), new Vector3(0.015f, 0.34f, 0.015f), Quaternion.Euler(0, 0, -12f), Gun, Surf.Plaster, 0f);
             m_Glow.Cyl(lp + new Vector3(-0.03f, 0.36f, -0.04f), Quaternion.Euler(20f, 0, 15f), 0.1f, 0.1f, 0.05f, 10, new Color(0.98f, 0.8f, 0.5f), 1f, null, true);
-            m_Halo.Quad(lp + new Vector3(-0.03f, 0.34f, -0.06f), Vector3.right * 0.35f, Vector3.up * 0.35f, new Color(Lamp.r, Lamp.g, Lamp.b, 0.9f));
-            m_Pool.Quad(new Vector3(lp.x - 0.05f, top + 0.003f, z - 0.05f), Vector3.right * 0.6f, Vector3.forward * 0.35f, new Color(Lamp.r, Lamp.g, Lamp.b, 0.7f));
-            // 작업대 앞 둥근 걸상
-            Stool(new Vector3(x - 0.2f, 0, z + dp * 0.5f + 0.35f));
+            m_Halo.Quad(lp + new Vector3(-0.03f, 0.34f, -0.06f), Vector3.right * 0.35f, Vector3.up * 0.35f, new Color(m_LampCol.r, m_LampCol.g, m_LampCol.b, 0.9f));
+            m_Pool.Quad(new Vector3(lp.x - 0.05f, top + 0.003f, lp.z - 0.25f), Vector3.right * 0.6f, Vector3.forward * 0.35f, new Color(m_LampCol.r, m_LampCol.g, m_LampCol.b, 0.7f));
         }
 
         void Stool(Vector3 p)
@@ -371,6 +432,7 @@ namespace Dollcov.Game
         {
             Crate(new Vector3(XL - 0.42f, 0, ZB + 0.95f), 0.62f, 4f);
             Crate(new Vector3(XL - 0.4f, 0.62f, ZB + 0.95f), 0.5f, -9f);
+            if (m_Plan.At(BackdropSlot.Corner) != null) return;
             Crate(new Vector3(XL - 1.05f, 0, ZB + 1.05f), 0.5f, 14f);
             AmmoCan(new Vector3(XL - 1.05f, 0.5f, ZB + 1.05f), 20f);
         }
@@ -418,6 +480,12 @@ namespace Dollcov.Game
 
         void Armchair()
         {
+            if (!m_S.Armchair)
+            {
+                // 첫 은신처: 의자 대신 엎어 놓은 상자
+                Crate(new Vector3(-2.15f, 0, -0.75f), 0.48f, 24f);
+                return;
+            }
             var p = new Vector3(-2.2f, 0, -0.75f);
             var r = Quaternion.Euler(0, -128f, 0);   // 앉은 사람이 방 가운데(카메라 쪽)를 본다
             var fab = new Color(0.36f, 0.42f, 0.34f);
@@ -432,7 +500,10 @@ namespace Dollcov.Game
                     k.Box(W(sx * 0.33f, 0.065f, sz * 0.3f), new Vector3(0.05f, 0.13f, 0.05f), r, WoodDark, Surf.Wood);
             // 걸쳐 놓은 담요
             k.Box(W(0.1f, 0.85f, 0.33f), new Vector3(0.5f, 0.12f, 0.2f), r * Quaternion.Euler(0, 0, 5f), new Color(0.66f, 0.3f, 0.26f), Surf.Plaster, 0.5f);
+        }
 
+        void SideTable()
+        {
             // 작은 둥근 탁자: 라디오, 잔, 양초
             var t = new Vector3(-1.6f, 0, 0.2f);
             k.Cyl(t + Vector3.up * 0.56f, Quaternion.identity, 0.04f, 0.26f, 0.26f, 14, WoodMid, Surf.Wood);
@@ -453,18 +524,28 @@ namespace Dollcov.Game
         void Rug()
         {
             var c = new Vector3(0.15f, 0f, -0.15f);
-            float w = 2.5f, d = 1.8f;
+            Color main = Mats.Hex(m_S.Rug), trim = Mats.Hex(m_S.RugTrim), mark = Color.Lerp(main, Mats.Hex(m_S.Trim), 0.6f);
             k.Shadow = false;
-            k.Box(c + Vector3.up * 0.006f, new Vector3(w, 0.012f, d), Quaternion.identity, new Color(0.42f, 0.14f, 0.14f), Surf.Plaster, 0.5f);
-            k.Box(c + Vector3.up * 0.013f, new Vector3(w - 0.2f, 0.002f, d - 0.2f), Quaternion.identity, new Color(0.78f, 0.66f, 0.48f), Surf.Plaster, 0.4f);
-            k.Box(c + Vector3.up * 0.015f, new Vector3(w - 0.28f, 0.002f, d - 0.28f), Quaternion.identity, new Color(0.55f, 0.2f, 0.19f), Surf.Plaster, 0.5f);
+            if (m_S.BareFloor)
+            {
+                // 첫 은신처: 무늬 없는 낡은 거적
+                k.Box(c + Vector3.up * 0.005f, new Vector3(1.7f, 0.01f, 1.15f), Quaternion.Euler(0, 4f, 0), main, Surf.Plaster, 0.6f);
+                foreach (float e in new[] { -0.7f, 0.7f })
+                    k.Box(c + Quaternion.Euler(0, 4f, 0) * new Vector3(e, 0.011f, 0), new Vector3(0.05f, 0.002f, 1.13f), Quaternion.Euler(0, 4f, 0), trim, Surf.Plaster, 0.5f);
+                k.Shadow = true;
+                return;
+            }
+            float w = 2.5f, d = 1.8f;
+            k.Box(c + Vector3.up * 0.006f, new Vector3(w, 0.012f, d), Quaternion.identity, main * 0.76f, Surf.Plaster, 0.5f);
+            k.Box(c + Vector3.up * 0.013f, new Vector3(w - 0.2f, 0.002f, d - 0.2f), Quaternion.identity, trim, Surf.Plaster, 0.4f);
+            k.Box(c + Vector3.up * 0.015f, new Vector3(w - 0.28f, 0.002f, d - 0.28f), Quaternion.identity, main, Surf.Plaster, 0.5f);
             // 가운데 마름모 무늬
-            k.Box(c + Vector3.up * 0.017f, new Vector3(0.75f, 0.002f, 0.75f), Quaternion.Euler(0, 45f, 0), new Color(0.24f, 0.28f, 0.42f), Surf.Plaster, 0.4f);
-            k.Box(c + Vector3.up * 0.019f, new Vector3(0.42f, 0.002f, 0.42f), Quaternion.Euler(0, 45f, 0), new Color(0.78f, 0.66f, 0.48f), Surf.Plaster, 0.4f);
+            k.Box(c + Vector3.up * 0.017f, new Vector3(0.75f, 0.002f, 0.75f), Quaternion.Euler(0, 45f, 0), mark, Surf.Plaster, 0.4f);
+            k.Box(c + Vector3.up * 0.019f, new Vector3(0.42f, 0.002f, 0.42f), Quaternion.Euler(0, 45f, 0), trim, Surf.Plaster, 0.4f);
             // 모서리 작은 무늬
             for (int sx = -1; sx <= 1; sx += 2)
                 for (int sz = -1; sz <= 1; sz += 2)
-                    k.Box(c + new Vector3(sx * (w * 0.5f - 0.38f), 0.017f, sz * (d * 0.5f - 0.38f)), new Vector3(0.18f, 0.002f, 0.18f), Quaternion.Euler(0, 45f, 0), new Color(0.24f, 0.28f, 0.42f), Surf.Plaster, 0.4f);
+                    k.Box(c + new Vector3(sx * (w * 0.5f - 0.38f), 0.017f, sz * (d * 0.5f - 0.38f)), new Vector3(0.18f, 0.002f, 0.18f), Quaternion.Euler(0, 45f, 0), mark, Surf.Plaster, 0.4f);
             // 술 (양 끝)
             for (int sx = -1; sx <= 1; sx += 2)
                 for (float z = -d * 0.5f + 0.05f; z < d * 0.5f - 0.02f; z += 0.07f)
@@ -474,28 +555,32 @@ namespace Dollcov.Game
 
         // ── 바닥 등 (진짜 조명) ────────────────
 
-        Vector3 m_LampPos, m_BenchPos;
-
         void FloorLamp()
         {
             var p = new Vector3(-1.0f, 0, -1.55f);
             k.Cyl(p + Vector3.up * 0.02f, Quaternion.identity, 0.04f, 0.17f, 0.15f, 12, new Color(0.3f, 0.26f, 0.2f), Surf.Plaster, 0f);
             k.Cyl(p + Vector3.up * 0.78f, Quaternion.identity, 1.5f, 0.015f, 0.015f, 6, new Color(0.3f, 0.26f, 0.2f), Surf.Plaster, 0f);
-            // 갓: 안쪽에서 빛이 비쳐 따뜻하게 빛난다 (위아래가 열린 원뿔대)
             var shade = p + Vector3.up * 1.6f;
-            m_Glow.Cyl(shade, Quaternion.identity, 0.3f, 0.25f, 0.16f, 16, new Color(1f, 0.72f, 0.42f), 1f);
-            m_Glow.Cyl(shade + Vector3.down * 0.16f, Quaternion.identity, 0.02f, 0.255f, 0.255f, 16, new Color(0.7f, 0.42f, 0.22f), 1f);
-            m_Halo.Quad(shade + new Vector3(0, -0.02f, 0.3f), Vector3.right * 0.85f, Vector3.up * 0.8f, new Color(Lamp.r, Lamp.g, Lamp.b, 0.75f));
-            m_Pool.Quad(new Vector3(p.x, 0.01f, p.z + 0.3f), Vector3.right * 1.6f, Vector3.forward * 1.4f, new Color(Lamp.r, Lamp.g, Lamp.b, 0.55f));
-            m_LampPos = shade + Vector3.down * 0.05f;
-            m_BenchPos = new Vector3(1.6f, 1.25f, ZB + 0.45f);
+            if (m_S.Damaged)
+            {
+                // 첫 은신처: 갓 없는 알전구
+                k.Cyl(p + Vector3.up * 1.55f, Quaternion.identity, 0.08f, 0.028f, 0.028f, 8, Gun, Surf.Plaster, 0f);
+                m_Glow.Blob(p + Vector3.up * 1.64f, new Vector3(0.1f, 0.13f, 0.1f), Quaternion.identity, new Color(1f, 0.88f, 0.62f), 1f, 1, 0f, false, null, 6, 10);
+            }
+            else
+            {
+                // 갓: 안쪽에서 빛이 비쳐 따뜻하게 빛난다 (위아래가 열린 원뿔대)
+                m_Glow.Cyl(shade, Quaternion.identity, 0.3f, 0.25f, 0.16f, 16, new Color(1f, 0.72f, 0.42f), 1f);
+                m_Glow.Cyl(shade + Vector3.down * 0.16f, Quaternion.identity, 0.02f, 0.255f, 0.255f, 16, new Color(0.7f, 0.42f, 0.22f), 1f);
+            }
+            LampGlow(shade);
         }
 
         // ── 인형 뒤 벽: 지도 게시판 ────────────
 
         void CorkBoard()
         {
-            float x = 0.2f, y = 1.98f, w = 1.15f, h = 0.66f, z = ZB + 0.02f;
+            float x = 0.12f, y = 1.98f, w = 1.15f, h = 0.66f, z = ZB + 0.02f;
             k.Box(new Vector3(x, y, z), new Vector3(w + 0.08f, h + 0.08f, 0.03f), Quaternion.identity, WoodDark, Surf.Wood, 0.5f);
             k.Box(new Vector3(x, y, z + 0.017f), new Vector3(w, h, 0.004f), Quaternion.identity, new Color(0.58f, 0.43f, 0.28f), Surf.Plaster, 0.7f);
             // 지도 한 장 (길·강 줄)
@@ -530,6 +615,7 @@ namespace Dollcov.Game
 
         void StringLights()
         {
+            if (!m_S.StringLights) return;
             float y = CH - 0.2f, z = ZB + 0.08f;
             float[] hooks = { XR + 0.15f, -1.05f, 0.75f, XL - 0.15f };
             var bulbs = new[] { new Color(1f, 0.82f, 0.5f), new Color(1f, 0.92f, 0.72f), new Color(1f, 0.62f, 0.4f) };
@@ -575,9 +661,9 @@ namespace Dollcov.Game
             if (m_Glow.VertexCount > 0)
             {
                 var go = new GameObject("빛나는 부분");
-                go.transform.SetParent(transform, false);
+                go.transform.SetParent(m_Next.Root.transform, false);
                 var mesh = m_Glow.Bake("빛나는 부분");
-                m_Meshes.Add(mesh);
+                m_Next.Meshes.Add(mesh);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = Mats.Unlit;
@@ -594,12 +680,12 @@ namespace Dollcov.Game
             var halo = new Material(sh) { name = "방 빛무리" };
             halo.SetFloat("_Mul", 0f);
             halo.SetFloat("_Add", 0.32f);
-            m_Mats.Add(pool);
-            m_Mats.Add(halo);
+            m_Next.Mats.Add(pool);
+            m_Next.Mats.Add(halo);
             var gm = GlowMesh.Bake(m_Pool, m_Halo);
-            m_Meshes.Add(gm);
+            m_Next.Meshes.Add(gm);
             var g = new GameObject("빛무리");
-            g.transform.SetParent(transform, false);
+            g.transform.SetParent(m_Next.Root.transform, false);
             g.AddComponent<MeshFilter>().sharedMesh = gm;
             var r = g.AddComponent<MeshRenderer>();
             r.sharedMaterials = new[] { pool, halo };
@@ -611,14 +697,14 @@ namespace Dollcov.Game
 
         void MakeLights()
         {
-            m_Lamp = MakeLight("바닥 등", m_LampPos, new Color(1f, 0.74f, 0.46f), 5.5f, 1.7f);
-            m_Bench = MakeLight("작업대 등", m_BenchPos, new Color(1f, 0.78f, 0.52f), 2.6f, 1.1f);
+            m_Next.Lamp = MakeLight("바닥 등", m_LampPos, m_LampCol, m_S.LampRange, m_S.LampPower);
+            m_Next.Bench = MakeLight("작업대 등", new Vector3(BenchX - 0.15f, 1.25f, ZB + 0.45f), new Color(1f, 0.78f, 0.52f), 2.6f, 1.1f);
         }
 
         Light MakeLight(string name, Vector3 pos, Color c, float range, float intensity)
         {
             var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
+            go.transform.SetParent(m_Next.Root.transform, false);
             go.transform.localPosition = pos;
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
@@ -636,19 +722,8 @@ namespace Dollcov.Game
         void Apply()
         {
             m_Gfx = GameSettings.Graphics;
-            if (m_Lamp != null) m_Lamp.shadows = m_Gfx <= 1 ? LightShadows.Hard : LightShadows.Soft;
-            if (m_Bench != null) m_Bench.enabled = m_Gfx >= 2;
-        }
-
-        void Update()
-        {
-            if (GameSettings.Graphics != m_Gfx) Apply();
-        }
-
-        void OnDestroy()
-        {
-            foreach (var m in m_Meshes) if (m != null) Destroy(m);
-            foreach (var m in m_Mats) if (m != null) Destroy(m);
+            if (m_Now?.Lamp != null) m_Now.Lamp.shadows = m_Gfx <= 1 ? LightShadows.Hard : LightShadows.Soft;
+            if (m_Now?.Bench != null) m_Now.Bench.enabled = m_Gfx >= 2;
         }
 
         /// <summary>Dollcov/Glow 용 사각형 모음 (무늬 좌표 -1..1, 가운데에서 멀수록 옅다).</summary>
