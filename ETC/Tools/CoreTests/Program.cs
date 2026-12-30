@@ -63,6 +63,7 @@ static class Program
         CompanionTests();
         DwellingTests();
         LayoutTests();
+        CompanionRoamTests.Run(Check);
         MedicalTests();
         ProgressTests();
         ContentTests();

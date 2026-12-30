@@ -36,8 +36,15 @@ namespace Dollcov.Game
         sealed class Resident
         {
             public Transform T;
-            public float Yaw;
+            public DollVisual Visual;
             public CompanionDefinition Def;
+            /// <summary>돌아다니는 방 (작업 마당이면 null).</summary>
+            public RoomPlot Room;
+            /// <summary>갈 자리와 걸음을 정하는 규칙.</summary>
+            public CompanionRoamer Roam;
+            /// <summary>함께 옮겨 다니는 이름표와 말 걸기 자리의 번호.</summary>
+            public int TagAt, SpotAt;
+            public float StepTimer;
             /// <summary>가까이 다가왔을 때 건네는 한마디 (멀어지면 비움).</summary>
             public string Line;
             public float LineAt;
@@ -53,6 +60,7 @@ namespace Dollcov.Game
         readonly List<Spot> m_Spots = new List<Spot>();
         readonly List<Tag> m_Tags = new List<Tag>();
         readonly List<Resident> m_Residents = new List<Resident>();
+        readonly List<CompanionRoamer> m_Roamers = new List<CompanionRoamer>();
         int m_Focus = -1;
         /// <summary>화면을 덮는 검은 막 (1 = 완전히 검음). 층을 옮기면 덮였다가 걷힌다.</summary>
         float m_Fade = 1f;
@@ -139,6 +147,7 @@ namespace Dollcov.Game
             m_Spots.Clear();
             m_Tags.Clear();
             m_Residents.Clear();
+            m_Roamers.Clear();
             m_Focus = -1;
             m_Fade = 1f;
             m_Floor = floor;
@@ -236,6 +245,83 @@ namespace Dollcov.Game
             props.Bake(root, "가구");
             m_Furniture.Bake(new List<Mesh>());
             m_Furniture = null;
+            StartRoaming();
+        }
+
+        /// <summary>방금 지은 층의 충돌체를 읽어, 동료마다 돌아다닐 구역을 정한다.</summary>
+        void StartRoaming()
+        {
+            if (m_Residents.Count == 0) return;
+            Physics.SyncTransforms();
+            var solids = new List<RoamRect>();
+            foreach (var c in m_FloorRoot.GetComponentsInChildren<BoxCollider>())
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                var b = c.bounds;
+                // 바닥판과 머리 위 상인방은 걸음을 막지 않는다
+                if (b.max.y < 0.03f || b.min.y > 1.75f) continue;
+                solids.Add(new RoamRect(b.min.x, b.min.z, b.max.x, b.max.z));
+            }
+            RoamArea hall = null;
+            foreach (var r in m_Residents)
+            {
+                RoamArea area;
+                if (r.Room != null)
+                {
+                    P.RoomItems.TryGetValue(r.Room.Room.Id, out var grid);
+                    area = RoamArea.ForRoom(r.Room, grid, solids);
+                }
+                else area = hall ?? (hall = RoamArea.ForHall(m_Plan, solids));
+                var at = r.T.position;
+                r.Roam = new CompanionRoamer(area, at.x, at.z, r.T.eulerAngles.y, r.Room != null ? (StationType?)null : r.Def.Station, m_Rng);
+                m_Roamers.Add(r.Roam);
+                Place(r);
+            }
+        }
+
+        /// <summary>규칙이 정한 자리로 인형과 이름표, 말 걸기 자리를 함께 옮긴다.</summary>
+        void Place(Resident r)
+        {
+            var at = new Vector3(r.Roam.X, 0f, r.Roam.Z);
+            r.T.SetPositionAndRotation(at, Quaternion.Euler(0f, r.Roam.Yaw, 0f));
+            var tag = m_Tags[r.TagAt];
+            tag.Pos = at + Vector3.up * 2.05f;
+            m_Tags[r.TagAt] = tag;
+            var spot = m_Spots[r.SpotAt];
+            spot.Pos = at;
+            m_Spots[r.SpotAt] = spot;
+        }
+
+        /// <summary>동료의 걸음과 한마디. 가까이 오면 멈춰 나를 보고, 멀어지면 다시 돌아다닌다.</summary>
+        void UpdateResidents(Vector3 me)
+        {
+            float dt = Time.deltaTime;
+            foreach (var r in m_Residents)
+            {
+                if (r.T == null || r.Roam == null) continue;
+                r.Roam.Tick(dt, me.x, me.z, m_Roamers);
+                Place(r);
+                r.Visual.SetMoveSpeed(r.Roam.Speed);
+                if (r.Roam.Speed > 0.3f)
+                {
+                    r.StepTimer -= dt;
+                    if (r.StepTimer <= 0f)
+                    {
+                        r.StepTimer = 0.62f;
+                        Sfx.Footstep(r.T.position, 0.2f, false);
+                    }
+                }
+                var d = me - r.T.position;
+                d.y = 0;
+                float dist = d.magnitude;
+                if (dist < 3f && r.Line == null && r.Def != null)
+                {
+                    var lines = r.Def.Lines;
+                    r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
+                    r.LineAt = Time.unscaledTime;
+                }
+                else if (dist > 4.5f) r.Line = null;
+            }
         }
 
         PropKit m_Furniture;
@@ -408,7 +494,7 @@ namespace Dollcov.Game
                 });
             }
 
-            // 개인 방이 없는 동료는 맡은 시설 앞에 선다
+            // 개인 방이 없는 동료는 맡은 시설 앞에서 시작해 작업 마당을 돌아다닌다
             foreach (var c in CompanionDatabase.All)
             {
                 if (!CompanionLogic.IsJoined(P, c.Id) || DwellingLogic.RoomOfCompanion(P, c.Id) != null) continue;
@@ -416,7 +502,7 @@ namespace Dollcov.Game
                 foreach (var s in p.Stations) if (s.Type == c.Station) { sp = s; break; }
                 if (sp == null) continue;
                 HideoutLayout.KeeperSpot(sp, out float kx, out float kz);
-                AddResident(c, new Vector3(kx, 0, kz), sp.North ? 200f : 20f);
+                AddResident(c, new Vector3(kx, 0, kz), sp.North ? 200f : 20f, null);
             }
         }
 
@@ -555,11 +641,11 @@ namespace Dollcov.Game
                 var c = CompanionDatabase.Get(kv.Value);
                 if (c == null || !CompanionLogic.IsJoined(P, c.Id)) continue;
                 HideoutLayout.StandSpot(r, idx++, out float sx, out float sz);
-                AddResident(c, new Vector3(sx, 0, sz), r.North ? 180f : 0f);
+                AddResident(c, new Vector3(sx, 0, sz), r.North ? 180f : 0f, r);
             }
         }
 
-        void AddResident(CompanionDefinition c, Vector3 pos, float yaw)
+        void AddResident(CompanionDefinition c, Vector3 pos, float yaw, RoomPlot room)
         {
             var go = new GameObject(c.Name);
             go.transform.SetParent(m_FloorRoot.transform, false);
@@ -571,7 +657,7 @@ namespace Dollcov.Game
             var v = DollVisual.Build(go.transform, null, CompanionLogic.LookOf(c), DollVisual.PlayerPalette(c.Outfit, c.WearSet()), false);
             foreach (var hb in v.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             v.SetWeapon(null);
-            m_Residents.Add(new Resident { T = go.transform, Yaw = yaw, Def = c });
+            m_Residents.Add(new Resident { T = go.transform, Visual = v, Def = c, Room = room, TagAt = m_Tags.Count, SpotAt = m_Spots.Count });
             m_Tags.Add(new Tag { Pos = pos + Vector3.up * 2.05f, Text = $"{c.Name}  <color=#9cf>{c.Role}</color>", Range = 7f, Color = Color.white });
             string id = c.Id;
             m_Spots.Add(new Spot
@@ -617,6 +703,8 @@ namespace Dollcov.Game
                 m_Walker.Teleport(new Vector3(ax, 0.05f, az), 90f);
             }
 
+            UpdateResidents(pos);
+
             // 가장 가까운 상호작용 자리
             m_Focus = -1;
             float best = float.MaxValue;
@@ -638,25 +726,6 @@ namespace Dollcov.Game
                 m_Ring.localScale = new Vector3(1.2f * pulse, 0.005f, 1.2f * pulse);
             }
             else if (m_Ring.gameObject.activeSelf) m_Ring.gameObject.SetActive(false);
-
-            // 동료는 가까이 오면 나를 본다
-            foreach (var r in m_Residents)
-            {
-                if (r.T == null) continue;
-                var d = pos - r.T.position;
-                d.y = 0;
-                float dist = d.magnitude;
-                float yaw = dist < 3.5f ? Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg : r.Yaw;
-                if (dist < 3f && r.Line == null && r.Def != null)
-                {
-                    var lines = r.Def.Lines;
-                    r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
-                    r.LineAt = Time.unscaledTime;
-                }
-                else if (dist > 4.5f) r.Line = null;
-                var want = Quaternion.Euler(0, yaw, 0);
-                r.T.rotation = Quaternion.Slerp(r.T.rotation, want, 1f - Mathf.Exp(-Time.deltaTime * 4f));
-            }
         }
 
         void OnGUI()
