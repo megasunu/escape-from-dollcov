@@ -13,13 +13,15 @@
 | 7 | 출격 준비 시간과 그리기 부담 줄이기 (도심지, 습지 먼저) | `World/RaidWorld.cs`, `RaidPlan*.cs`, `Common/MeshBatch.cs` | `claude/task-7-raid-speed` |
 | 8 | 촘촘해진 지도의 밤·비·눈보라 확인과 나머지 네 지도 속도 재기, 찾은 흠 고치기 | `Data/Maps/*.cs` | `claude/task-8-map-check` |
 
-상태: 1~6번과 8번은 합쳤다(1번은 이미 끝나 있던 일이라 예비 모양만 고쳤다). 7번은 아직이다.
+상태: 1~6번과 8번은 합쳤다(1번은 이미 끝나 있던 일이라 예비 모양만 고쳤다). 7번도 합쳤다.
 
 ## 둘째 묶음
 | 번호 | 작업 | 주로 고치는 곳 | 가지 |
 |---|---|---|---|
 | 9 | 은신처를 걸어 다니며 가구 옮기기 | `World/HideoutWalk.cs`, 새 파일, 규칙 | `claude/task-9-move-furniture` |
 | 10 | 긴 총을 겨눌 때 접히는 팔꿈치 | `Actors/DollVisual.Pose.cs` 둘레 | `claude/task-10-aim-elbow` |
+
+상태: 9번과 10번도 합쳤다.
 
 경로는 `GAME/Assets/Systems/` 아래다 (8번만 `GAME/Assets/Data/Maps/`).
 
