@@ -367,6 +367,21 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 거처가 그 등급이 되도록 방·시설·동료를 채운다 (배경 방 확인용, 저장 파일도 바뀐다. 오르기만 한다).</summary>
+        public void TestDwelling(string grade)
+        {
+            if (Profile == null || !int.TryParse(grade, out int g)) return;
+            g = Mathf.Clamp(g, 1, Dollcov.Core.Progress.DwellingLogic.MaxGrade);
+            foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms)
+                if (Dollcov.Core.Progress.DwellingLogic.RestoredCount(Profile) < Dollcov.Core.Progress.DwellingLogic.GradeRooms[g]) Profile.RestoredRooms.Add(r.Id);
+            for (int lv = 1; lv <= 5; lv++)
+                for (int i = 0; i < Profile.StationLevels.Length; i++)
+                    if (Profile.StationLevels[i] < lv && Dollcov.Core.Progress.DwellingLogic.StationSum(Profile) < Dollcov.Core.Progress.DwellingLogic.GradeStations[g]) Profile.StationLevels[i] = lv;
+            Profile.ApplyStashSize();
+            foreach (var c in Dollcov.Core.Progress.CompanionDatabase.All)
+                if (Dollcov.Core.Progress.CompanionLogic.JoinedCount(Profile) < Dollcov.Core.Progress.DwellingLogic.GradeCompanions[g]) Dollcov.Core.Progress.CompanionLogic.StateOf(Profile, c.Id).Joined = true;
+        }
+
         public void TestToggle(string spec)
         {
             if (string.IsNullOrEmpty(spec)) return;
@@ -533,7 +548,7 @@ namespace Dollcov.Game
             if (m_HideoutRoot != null) Destroy(m_HideoutRoot);
             m_HideoutRoot = new GameObject("은신처");
             // 가구·조명·소품이 있는 방 (그리기 호출은 겉면 종류 수만큼)
-            HideoutRoom.Build(m_HideoutRoot.transform);
+            HideoutRoom.Build(m_HideoutRoot.transform, () => Profile);
         }
 
         // ── 걸어 다니는 은신처 ──────────────────────
