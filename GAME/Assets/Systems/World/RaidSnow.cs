@@ -35,19 +35,20 @@ namespace Dollcov.Game
                 for (int z = az; z < bz; z++)
                     for (int x = ax; x < bx; x++) px[z * SnowSize + x] = c;
             }
+            // 네 번째 값(알파)은 물과 발자국 길에만 준다: 그 밖의 맨땅은 셰이더가 늘 눈으로 덮는다
             // 치운 바닥: 0.25m 아래에는 눈이 얼룩으로만 남는다 (차 지붕이나 상자 위에는 쌓인다)
-            var cleared = new Color32(4, 255, 0, 255);
+            var cleared = new Color32(4, 255, 0, 0);
             foreach (var q in plan.Paved) Paint(q.X0, q.Z0, q.X1, q.Z1, cleared);
             // 흙길은 물이 스며들어, 비가 와도 웅덩이가 작고 옅게 고인다 (초록 값이 낮으면 포장이 아닌 바닥)
-            foreach (var q in plan.Roads) Paint(q.X0, q.Z0, q.X1, q.Z1, rain && q.Dirt ? new Color32(cleared.r, 51, cleared.b, 255) : cleared);
+            foreach (var q in plan.Roads) Paint(q.X0, q.Z0, q.X1, q.Z1, rain && q.Dirt ? new Color32(cleared.r, 51, cleared.b, 0) : cleared);
             // 눈 위의 발자국 길: 새 눈을 걷고, 다져진 눈은 RaidWear 의 SnowPath 가 그린다
             if (Snowy)
                 foreach (var l in plan.Paths)
                     foreach (var p in l) Paint(p.X - 0.55f, p.Z - 0.55f, p.X + 0.55f, p.Z + 0.55f, new Color32(4, 40, 0, 255));
-            foreach (var q in plan.Ice) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 200, 0, 255));
+            foreach (var q in plan.Ice) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 200, 0, 0));
             foreach (var q in plan.Waters) Paint(q.X0, q.Z0, q.X1, q.Z1, new Color32(4, 0, 0, 255));
             // 실내에는 쌓이지 않고 지붕 위에만 쌓인다
-            foreach (var b in plan.Buildings) Paint(b.X0, b.Z0, b.X1, b.Z1, new Color32((byte)Mathf.Min(255, Mathf.RoundToInt((b.Height + 0.12f) / 16f * 255f)), 0, 0, 255));
+            foreach (var b in plan.Buildings) Paint(b.X0, b.Z0, b.X1, b.Z1, new Color32((byte)Mathf.Min(255, Mathf.RoundToInt((b.Height + 0.12f) / 16f * 255f)), 0, 0, 0));
             // 바람에 쓸린 무늬: 되풀이되지 않는 큰 얼룩과 작은 얼룩을 b 에 담는다
             float seed = plan.LookSeed % 97 * 3.1f;
             for (int z = 0; z < SnowSize; z++)

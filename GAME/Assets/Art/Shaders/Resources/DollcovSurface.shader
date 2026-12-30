@@ -37,16 +37,18 @@ Shader "Dollcov/Surface"
             return a.x > a.z ? wp.zy : wp.xy;
         }
 
-        // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈, b 는 바람에 쓸린 무늬
+        // 눈 덮인 지도: 눈 지도의 r 은 눈이 쌓이기 시작하는 높이(16m 를 1로), g 는 그보다 낮은 바닥에 드문드문 남은 눈, b 는 바람에 쓸린 무늬, a 는 물이나 발자국 길이라 맨땅에도 눈을 덮지 않는 자리
         sampler2D _SnowMask;
         float4 _SnowArea; // x: 1 / 지도 너비(m), y: 눈 세기 (0 이면 눈 없는 장면), z: 비에 젖은 정도
 
         float3 Snowed(float3 col, float3 wp, float3 n, float m2, float grain)
         {
-            float3 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0)).rgb;
+            float4 k = tex2Dlod(_SnowMask, float4(wp.xz * _SnowArea.x + 0.5, 0, 0));
             // 되풀이되지 않는 큰 무늬에 잔무늬를 조금만 섞어 가장자리를 들쭉날쭉하게 한다
             float drift = k.b + (m2 - 0.5) * 0.22;
             float over = smoothstep(-0.06, -0.01, wp.y - k.r * 16.0);
+            // 눈 지도의 칸이 굵어(약 0.7m) 포장과 건물 가장자리의 맨땅까지 눈이 걷혔다. 맨땅은 높이 0, 포장은 0.012 부터이므로 높이로 가려 덮는다
+            over = max(over, step(wp.y, 0.005) * (1.0 - smoothstep(0.04, 0.24, k.a)));
             // 맨땅은 바람에 쓸린 자리마다 마른 풀이 비친다
             over *= 1.0 - 0.7 * smoothstep(0.62, 0.74, drift) * step(wp.y, 0.06);
             float left = k.g * smoothstep(0.55, 0.67, drift) * 0.85 * step(wp.y, 0.3);

@@ -167,6 +167,7 @@ namespace Dollcov.Game
         public static void Raid(MapDefinition map, Light sun, Camera cam, float hour)
         {
             s_Day = DayLook(map);
+            s_SnowField = map.Layout == MapLayout.Snow;
             s_Cam = cam;
             s_FogClear = 1f;
             s_FlashNow = 0f;
@@ -180,6 +181,9 @@ namespace Dollcov.Game
         // 밤: 푸른 달빛, 어두운 안개 (시야가 좁다). 바닥·벽 무늬가 읽힐 만큼은 달빛과 주변광을 둔다
         static readonly Color s_MoonLight = new Color(0.6f, 0.7f, 1f), s_NightFog = new Color(0.05f, 0.065f, 0.1f);
         static readonly Color s_NightSky = new Color(0.2f, 0.22f, 0.32f), s_NightEquator = new Color(0.15f, 0.165f, 0.23f), s_NightGround = new Color(0.07f, 0.07f, 0.095f);
+        // 눈밭의 밤: 눈에 되비친 빛이 벽과 처마 밑까지 올라온다 (없으면 눈은 환한데 벽만 새까맣다)
+        static readonly Color s_SnowNightEquator = new Color(0.23f, 0.25f, 0.33f), s_SnowNightGround = new Color(0.17f, 0.185f, 0.25f);
+        static bool s_SnowField;
 
         /// <summary>
         /// 시각에 따라 해·달의 자리와 빛, 하늘빛, 안개를 바꾼다. 한낮은 지도마다 정한 모습 그대로이고,
@@ -213,10 +217,10 @@ namespace Dollcov.Game
             }
             Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.6f), deep, dark);
             s_SkyNow = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
-            s_SideNow = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_NightEquator);
+            s_SideNow = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_SnowField ? s_SnowNightEquator : s_NightEquator);
             s_SunNow = s_Sun.intensity;
             Flash(s_FlashNow);
-            RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_NightGround);
+            RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_SnowField ? s_SnowNightGround : s_NightGround);
             var fog = Mix(s_Day.FogColor, new Color(0.76f, 0.55f, 0.44f), s_NightFog);
             RenderSettings.fogColor = fog;
             s_Cam.backgroundColor = fog;
