@@ -1,0 +1,31 @@
+# 나눠서 하는 작업 목록 (2026-12-30)
+
+세션 하나가 작업 하나를 맡는다. 합치기, 빌드, 게시는 모으는 세션(가지 `claude/tender-newton-ept9zf`)이 한 번에 한다.
+
+| 번호 | 작업 | 주로 고치는 곳 | 가지 |
+|---|---|---|---|
+| 1 | 걷는 은신처의 시설과 유물을 단색 상자 대신 질감 있는 모양으로 | `World/HideoutProps*.cs` | `claude/task-1-hideout-props` |
+| 2 | 은신처의 동료가 방 안을 돌아다니게 | `World/HideoutWalk.cs`, 새 파일, 규칙 | `claude/task-2-companion-walk` |
+| 3 | 은신처 화면의 방 배경에 거처 등급과 꾸민 가구 반영 | `World/HideoutRoom.cs` | `claude/task-3-hideout-room` |
+| 4 | 적의 전투: 돌린 건물 모서리의 엄폐, 동료 사선을 피하는 옆돌기 | `Actors/EnemyAI*.cs`, `Rules/Enemies` | `claude/task-4-enemy-tactics` |
+| 5 | 적의 치료 동작에 붕대 같은 물건과 두 손 동작 | `Actors/DollVisual.Pose.cs` 둘레 | `claude/task-5-heal-pose` |
+| 6 | 소리: 실내 울림과 앞뒤 위치감 | `Common/Sfx*.cs` | `claude/task-6-sound-space` |
+| 7 | 출격 준비 시간과 그리기 부담 줄이기 (도심지, 습지 먼저) | `World/RaidWorld.cs`, `RaidPlan*.cs`, `Common/MeshBatch.cs` | `claude/task-7-raid-speed` |
+| 8 | 촘촘해진 지도의 밤·비·눈보라 확인과 나머지 네 지도 속도 재기, 찾은 흠 고치기 | `Data/Maps/*.cs` | `claude/task-8-map-check` |
+
+경로는 `GAME/Assets/Systems/` 아래다 (8번만 `GAME/Assets/Data/Maps/`).
+
+## 모든 세션이 지킬 것
+- 자기 가지에만 올린다. **모든 커밋 제목 끝에 `[skip ci]`** 를 붙이고 빌드를 손으로 걸지도 않는다. 어느 가지에서든 빌드가 돌면 공개된 브라우저판(`gh-pages`)을 덮어쓰기 때문이다.
+- 병합 요청을 만들지 않고, 다른 가지에 올리거나 다른 가지를 지우지 않는다.
+- 준비: `bash ETC/Tools/mapwork/unity_libs.sh` (한 번). 검사: `bash ETC/Tools/mapwork/check.sh` 가 "실패 0" 이어야 올린다. 새 파일을 `GAME/Assets` 에 더하면 `python3 ETC/Tools/gen_meta.py`.
+- 맡은 곳 밖의 파일은 꼭 필요할 때만, 작게 고친다. 규칙 검사는 새 파일로 더하고 `CoreTests/Program.cs` 에는 부르는 한 줄만 넣는다.
+- 이 문서, `quality-pass.md`, `map-handoff.md` 는 고치지 않는다 (서로 부딪친다). 기록할 내용은 마지막 보고에 적는다.
+- 새 화면은 빌드한 뒤에만 볼 수 있다. 지금 게시된 판의 화면은 찍어 볼 수 있지만 고친 것은 들어 있지 않으니, 화면으로 확인하지 못한 것은 그렇게 적는다.
+
+## 뒤로 미룬 것
+- 은신처를 걸어 다니며 가구 옮기기: 1~3번과 같은 파일을 크게 고쳐야 하므로 그것들이 합쳐진 뒤에.
+- 긴 총을 겨눌 때 접히는 팔꿈치: 5번과 같은 파일이라 그 뒤에.
+- 동료 탭 가운데 판에 옅게 비치는 인형: 읽는 데 문제가 없어 나중에.
+- 다른 플레이어의 은신처 방문: 온라인 기능이 먼저 있어야 한다.
+- 세계관, 대원 수집 방식: 사용자가 정할 일이다.
