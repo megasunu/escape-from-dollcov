@@ -657,6 +657,12 @@ namespace Dollcov.Game
                     m_NextStrafe = Time.time + 2f;
                     SetDestination(transform.position - flat.normalized * 8f);
                 }
+                else if (Aside != 0 && Time.time >= m_NextStrafe)
+                {
+                    // 동료가 사선을 막고 서 있으면 옆으로 조금 비켜선다
+                    m_NextStrafe = Time.time + 2f;
+                    SetDestination(transform.position + Vector3.Cross(Vector3.up, flat.normalized) * (2.5f * Aside));
+                }
                 else if (dist >= 12f && m_Agent.hasPath && Arrived) StopMoving();
                 TryShoot(dist);
                 return;
@@ -789,6 +795,7 @@ namespace Dollcov.Game
                 if (m_Gun.StartReload(n => n, 999)) Sfx.Reload(m_Gun, Visual, transform, false);
                 return;
             }
+            if (HoldForMate()) return; // 동료가 사선에 있다
             if (!m_Gun.Trigger(true, true, out _)) return;
             m_Gun.Trigger(false, false, out _);
 
