@@ -208,11 +208,33 @@ namespace Dollcov.Game
                 for (int i = 0; i < 3; i++) KB(k, f, -0.05f + i * 0.05f, y + 0.015f, -0.132f, 0.025f, 0.02f, 0.01f, i == 1 ? SGlow : main, Surf.Plaster, 0f);
                 return;
             }
-            // 모르는 유물 (모드): 크기 모양대로 상자·기둥·구슬
-            float s = 0.16f + 0.04f * (RelicLogic.RequiredStudyLevel(d) - 1);
-            if (d.Width > d.Height) KB(k, f, 0, y, 0, s * 1.6f, s * 0.8f, s, main, Surf.Metal, 0.3f, 20f);
-            else if (d.Height > d.Width) KC(k, f, 0, y, 0, s * 0.8f, s * 1.8f, main, Surf.Metal, 0.3f);
-            else KS(k, f, 0, y + s * 0.5f, 0, Vector3.one * s, main, Surf.Plaster, 5);
+            // 모르는 유물 (모드): 크기 모양대로 띠 두른 함·목 있는 항아리·받침 위 구슬. 전시 덮개(안쪽 0.47m) 안에 들어간다
+            float s = Mathf.Min(0.28f, 0.16f + 0.04f * (RelicLogic.RequiredStudyLevel(d) - 1));
+            if (d.Width > d.Height)
+            {
+                float w = s * 1.4f, h = s * 0.55f, dp = s * 0.8f;
+                KB(k, f, 0, y, 0, w, h, dp, main, Surf.Wood, 0.4f, 12f);
+                KB(k, f, 0, y + h, 0, w + 0.012f, s * 0.2f, dp + 0.012f, Shade(main, 0.82f), Surf.Wood, 0.4f, 12f);
+                var t = f; t.Rot = f.Rot * Quaternion.Euler(0, 12f, 0);
+                foreach (var sx in new[] { -0.3f, 0.3f }) KB(k, t, sx * w, y, 0, 0.022f, h + s * 0.2f + 0.004f, dp + 0.022f, SBrass, Surf.Metal, 0.1f);
+                KB(k, t, 0, y + h - 0.02f, -dp * 0.5f - 0.008f, 0.04f, 0.05f, 0.014f, SBrass, Surf.Metal, 0f);
+            }
+            else if (d.Height > d.Width)
+            {
+                KC(k, f, 0, y, 0, s * 0.55f, s * 0.12f, Shade(main, 0.7f), Surf.Metal, 0.2f, 12);
+                k.Cyl(f.P(0, y + s * 0.42f, 0), f.Rot, s * 0.6f, s * 0.26f, s * 0.45f, 14, main, Surf.Plaster, 0.3f);
+                k.Cyl(f.P(0, y + s * 0.92f, 0), f.Rot, s * 0.4f, s * 0.45f, s * 0.2f, 14, main, Surf.Plaster, 0.3f);
+                KC(k, f, 0, y + s * 0.68f, 0, s * 0.93f, s * 0.08f, SBrass, Surf.Metal, 0.1f, 14);
+                KC(k, f, 0, y + s * 1.12f, 0, s * 0.36f, s * 0.3f, Shade(main, 0.85f), Surf.Plaster, 0.2f, 12);
+                KC(k, f, 0, y + s * 1.42f, 0, s * 0.5f, s * 0.08f, SBrass, Surf.Metal, 0.1f, 12, SBlack);
+            }
+            else
+            {
+                KC(k, f, 0, y, 0, s * 0.9f, 0.02f, SWood, Surf.Wood, 0.4f, 14);
+                KC(k, f, 0, y + 0.02f, 0, s * 0.5f, s * 0.18f, SBrass, Surf.Metal, 0.1f, 12);
+                KS(k, f, 0, y + 0.02f + s * 0.6f, 0, Vector3.one * s, main, Surf.Plaster, 5, 0.3f, 0f);
+                KC(k, f, 0, y + 0.01f + s * 0.6f, 0, s * 1.03f, 0.02f, SBrass, Surf.Metal, 0.1f, 16);
+            }
         }
 
         // ── 시설 ──────────────────────────────
