@@ -262,9 +262,6 @@ namespace Dollcov.Game
         /// <summary>웅크리기 자세.</summary>
         public void SetCrouch(bool on) => m_CrouchTarget = on ? 1f : 0f;
 
-        /// <summary>응급 처치 동작: 총을 낮추고 왼손을 배·가슴 앞에 대어 감듯이 움직인다.</summary>
-        public void SetHealing(bool on) => m_Healing = on;
-
         /// <summary>근접 공격 동작.</summary>
         public void Swing() => m_Recoil = 1.6f;
 
@@ -324,7 +321,8 @@ namespace Dollcov.Game
         public void SnapReady()
         {
             m_ReadyUntil = Time.time + 1.3f;
-            if (!m_Armed || m_Dead || m_AimW >= 0.999f) return;
+            if (!m_Armed || m_Dead || (m_AimW >= 0.999f && m_HealW <= 0f)) return;
+            EndHealPose();
             m_AimW = 1f;
             Pose(0f);
         }
@@ -371,6 +369,7 @@ namespace Dollcov.Game
             m_DeathT = 0f;
             m_DeathTwist = Random.Range(-25f, 25f);
             m_DeathLanded = false;
+            EndHealPose();
             foreach (var hb in Hitboxes)
                 if (hb != null) hb.GetComponent<Collider>().enabled = false;
             DropGun();
@@ -385,8 +384,8 @@ namespace Dollcov.Game
             float t = Time.time;
             float move = Mathf.Clamp01(m_Speed / 3.5f);
             m_Head.localPosition = m_HeadBase + new Vector3(0, Mathf.Sin(t * 1.7f) * 0.0025f * (1f - move), 0);
-            // 윗몸이 숙이거나 비틀린 만큼 고개는 되돌려 겨눈 쪽을 본다
-            m_Head.localRotation = Quaternion.Euler(-m_Lean * 0.75f, -m_Twist * 0.85f, 0f)
+            // 윗몸이 숙이거나 비틀린 만큼 고개는 되돌려 겨눈 쪽을 본다 (치료 중에는 감는 팔을 내려다본다)
+            m_Head.localRotation = Quaternion.Euler(-m_Lean * 0.75f + 16f * m_HealW, -m_Twist * 0.85f, 0f)
                 * Quaternion.Euler(Mathf.Sin(t * 0.6f) * 1.5f * (1f - move), Mathf.Sin(t * 0.37f) * 3f * (1f - move), Mathf.Sin(t * 0.45f) * 2.5f * (1f - move));
             if (t > m_NextBlink)
             {
