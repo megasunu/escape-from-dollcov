@@ -25,34 +25,48 @@ namespace Dollcov.Game
         /// <summary>시작할 때 만드는 효과음 전부 (화면 소리가 앞에 온다). 환경음은 지도에 들어갈 때 따로 만든다.</summary>
         public static List<Recipe> Recipes()
         {
-            var o = new List<Recipe>(160);
-            void A(string n, Func<Wave> f) => o.Add(new Recipe(n, f));
+            var o = new List<Recipe>(280);
+            // 뒤 소리와 울림은 바로 앞에 만든 원래 소리에서 뽑는다 (차례대로 만들면 원래 소리를 두 번 합성하지 않는다)
+            Wave held = null;
+            Wave From(string n, Func<Wave> f) => held != null && held.Name == n ? held : held = f();
+            void A(string n, Func<Wave> f) => o.Add(new Recipe(n, () => held = f()));
+            // 자주 들리고 방향이 중요한 소리: 뒤 소리도 만든다. room 초가 있으면 건물 안 울림도 만든다
+            void S(string n, Func<Wave> f, float room = 0f, float use = 0.3f, bool back = true)
+            {
+                A(n, f);
+                if (back) o.Add(new Recipe(n + ".back", () => BackOf(From(n, f), 1500f, 0.2f, 0.4f)));
+                if (room > 0f) o.Add(new Recipe(n + ".room", () => RoomOf(From(n, f), use, room)));
+            }
             A("ui.hover", UiHover); A("ui.press", UiPress); A("ui.tab", UiTab); A("ui.pick", UiPick); A("ui.drop", UiDrop);
             A("ui.equip", UiEquip); A("ui.buy", UiBuy); A("ui.sell", UiSell); A("ui.deploy", UiDeploy); A("ui.extract", UiExtract);
             A("ui.fail", UiFail); A("ui.beep", UiBeep); A("ui.error", UiError); A("ui.heal", UiHeal); A("ui.loot", UiLoot);
             for (int s = 0; s < StepNames.Length; s++)
-                for (int v = 0; v < StepVariants; v++) { int ss = s, vv = v; A("step." + StepNames[s] + "." + v, () => Step(ss, vv)); }
+                for (int v = 0; v < StepVariants; v++) { int ss = s, vv = v; S("step." + StepNames[s] + "." + v, () => Step(ss, vv), v == 0 && (s == 2 || s == 4) ? 0.4f : 0f); }
             for (int k = 0; k < GunNames.Length; k++)
             {
                 int kk = k;
-                for (int v = 0; v < GunNearVariants; v++) { int vv = v; A("gun." + GunNames[k] + ".near." + v, () => GunNear(kk, vv)); }
-                A("gun." + GunNames[k] + ".sup", () => GunSuppressed(kk));
-                A("gun." + GunNames[k] + ".far", () => GunFar(kk));
+                for (int v = 0; v < GunNearVariants; v++) { int vv = v; S("gun." + GunNames[k] + ".near." + v, () => GunNear(kk, vv), v == 0 ? 0.55f : 0f); }
+                S("gun." + GunNames[k] + ".sup", () => GunSuppressed(kk), k == 4 ? 0.45f : 0f);
+                string fn = "gun." + GunNames[k] + ".far";
+                Func<Wave> far = () => GunFar(kk);
+                A(fn, far);
+                // 먼 소리는 본디 낮아서 더 낮은 데부터 깎아야 앞뒤가 다르게 들린다
+                o.Add(new Recipe(fn + ".back", () => BackOf(From(fn, far), 380f, 0.25f, 0f)));
             }
-            A("gun.boltcycle", BoltCycle); A("gun.pump", Pump);
-            A("rl.magout.s", () => MagOut(true)); A("rl.magout.l", () => MagOut(false));
-            A("rl.magin.s", () => MagIn(true)); A("rl.magin.l", () => MagIn(false));
-            A("rl.slide", Slide); A("rl.charge", Charge); A("rl.boltopen", BoltOpen); A("rl.boltclose", BoltClose);
-            A("rl.shell", ShellIn); A("rl.lidopen", LidOpen); A("rl.lidclose", LidClose); A("rl.dry", DryFire); A("rl.switch", Switch);
+            S("gun.boltcycle", BoltCycle, 0.35f, 0.45f); S("gun.pump", Pump, 0.35f, 0.45f);
+            S("rl.magout.s", () => MagOut(true), 0.35f, 0.45f); S("rl.magout.l", () => MagOut(false), 0.35f, 0.45f);
+            S("rl.magin.s", () => MagIn(true), 0.35f, 0.45f); S("rl.magin.l", () => MagIn(false), 0.35f, 0.45f);
+            S("rl.slide", Slide, 0.35f, 0.45f); S("rl.charge", Charge, 0.35f, 0.45f); S("rl.boltopen", BoltOpen); S("rl.boltclose", BoltClose);
+            S("rl.shell", ShellIn); A("rl.lidopen", LidOpen); A("rl.lidclose", LidClose); A("rl.dry", DryFire); A("rl.switch", Switch);
             A("casing.brass.0", () => Casing(false, false, 0)); A("casing.brass.1", () => Casing(false, false, 1));
             A("casing.brass.soft", () => Casing(false, true, 0));
             A("casing.shell.0", () => Casing(true, false, 0)); A("casing.shell.soft", () => Casing(true, true, 0));
             for (int m = 0; m < HitNames.Length; m++)
-                for (int v = 0; v < HitVariants; v++) { int mm = m, vv = v; A("hit." + HitNames[m] + "." + v, () => Impact(mm, vv)); }
+                for (int v = 0; v < HitVariants; v++) { int mm = m, vv = v; S("hit." + HitNames[m] + "." + v, () => Impact(mm, vv), v == 0 && (m == 0 || m == 2) ? 0.4f : 0f, 0.3f, false); }
             for (int v = 0; v < 3; v++) { int vv = v; A("hit.ricochet." + v, () => Ricochet(vv)); }
-            for (int v = 0; v < 2; v++) { int vv = v; A("hit.flyby." + v, () => Flyby(vv)); }
-            A("boom.near", ExplosionNear); A("boom.far", ExplosionFar); A("boom.flash", FlashBang); A("boom.crash", Crash);
-            A("act.swish", Swish); A("act.throw", Throw); A("act.breath", Breath); A("act.death", Death); A("act.bombbeep", BombBeep);
+            for (int v = 0; v < 2; v++) { int vv = v; S("hit.flyby." + v, () => Flyby(vv)); }
+            S("boom.near", ExplosionNear, 0.9f, 0.5f); A("boom.far", ExplosionFar); S("boom.flash", FlashBang, 0.8f, 0.4f); A("boom.crash", Crash);
+            S("act.swish", Swish); A("act.throw", Throw); A("act.breath", Breath); S("act.death", Death, 0.4f, 0.55f); A("act.bombbeep", BombBeep);
             return o;
         }
 

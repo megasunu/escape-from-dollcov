@@ -20,7 +20,7 @@ namespace Dollcov.Game
                 var keys = new string[SfxSynth.GunNearVariants];
                 for (int v = 0; v < keys.Length; v++) keys[v] = g + ".near." + v;
                 s_GunNear[k] = new Snd(keys) { Pitch = 0.035f, VolJitter = 0.07f, Ref = 10f, Max = 170f, Limit = 4, Priority = 3f };
-                s_GunSup[k] = new Snd(g + ".sup") { Pitch = 0.04f, VolJitter = 0.08f, Ref = 4f, Max = 60f, Limit = 4, Priority = 2f };
+                s_GunSup[k] = new Snd(g + ".sup") { Pitch = 0.04f, VolJitter = 0.08f, Ref = 4f, Max = 60f, Limit = 4, Priority = 2f, Room = "gun.rifle.sup" };
                 s_GunFar[k] = new Snd(g + ".far") { Pitch = 0.05f, VolJitter = 0.1f, Ref = 12f, Max = 260f, Limit = 3, Priority = 2f };
             }
         }
@@ -177,6 +177,7 @@ namespace Dollcov.Game
                     var keys = new string[SfxSynth.HitVariants];
                     for (int v = 0; v < keys.Length; v++) keys[v] = "hit." + SfxSynth.HitNames[i] + "." + v;
                     s_Hit[i] = new Snd(keys) { Pitch = 0.1f, VolJitter = 0.15f, Ref = 3f, Max = 45f, Limit = 5, Priority = 0.6f };
+                    if (SfxSynth.HitNames[i] == "metal") s_Hit[i].Room = "hit.concrete.0";
                 }
             }
             return s_Hit[m];
@@ -275,6 +276,8 @@ namespace Dollcov.Game
                     var keys = new string[SfxSynth.StepVariants];
                     for (int v = 0; v < keys.Length; v++) keys[v] = "step." + SfxSynth.StepNames[i] + "." + v;
                     s_Steps[i] = new Snd(keys) { Pitch = 0.06f, VolJitter = 0.12f, Ref = 2f, Max = 32f, Limit = 6, Priority = 0.5f };
+                    // 단단한 바닥은 울림을 함께 쓴다 (풀·흙·눈은 울리지 않는다)
+                    if (SfxSynth.StepNames[i] == "asphalt") s_Steps[i].Room = "step.concrete.0";
                 }
             }
             int k;

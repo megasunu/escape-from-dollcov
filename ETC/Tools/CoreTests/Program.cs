@@ -34,6 +34,7 @@ static class Program
             Console.WriteLine($"지도 검사만: 통과 {s_Pass}, 실패 {s_Fail}");
             return s_Fail > 0 ? 1 : 0;
         }
+        SoundSpaceTests.Run(Check);
         GridTests();
         StackTests();
         HealthTests();

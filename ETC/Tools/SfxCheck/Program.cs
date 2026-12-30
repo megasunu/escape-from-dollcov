@@ -34,6 +34,8 @@ static class Program
 
         int bad = 0;
         long samples = 0;
+        var byName = new Dictionary<string, Wave>();
+        foreach (var w in all) byName[w.Name] = w;
         var names = new HashSet<string>();
         Console.WriteLine($"{"이름",-26} {"초",6} {"표본빈도",7} {"최대",6} {"평균dB",7} {"잘림",4} {"직류",7} {"중심Hz",7} {"이음매",6}");
         foreach (var w in all)
@@ -71,17 +73,75 @@ static class Program
             if (!w.Loop && w.Seconds > 4.5f) why.Add("너무 김");
             if (w.Loop && seam > 6) why.Add("이음매 튐");
             if (!w.Loop && Math.Abs(d[d.Length - 1]) > 0.01f) why.Add("끝이 끊김");
+            CheckSpace(w, byName, centroid, why);
             if (why.Count > 0) bad++;
             Console.WriteLine($"{w.Name,-26} {w.Seconds,6:0.00} {w.Rate,7} {peak,6:0.000} {rmsDb,7:0.0} {clip,4} {dc,7:0.0000} {centroid,7:0} {(w.Loop ? seam.ToString("0.0") : "-"),6} {string.Join(",", why)}");
             if (outDir != null) WriteWav(Path.Combine(outDir, w.Name + ".wav"), w);
         }
         long coreSamples = 0;
         foreach (var w in all) if (!w.Name.StartsWith("amb.")) coreSamples += w.Data.Length;
+        long backSamples = 0, roomSamples = 0;
+        foreach (var w in all) { if (w.Name.EndsWith(".back")) backSamples += w.Data.Length; else if (w.Name.EndsWith(".room")) roomSamples += w.Data.Length; }
         double mb = samples * 4 / 1048576.0, coreMb = coreSamples * 4 / 1048576.0;
         Console.WriteLine($"\n소리 {all.Count}개, 시작 때 합성 {coreMs:0} ms, 환경음 전부 {ambMs:0} ms, 메모리 효과음 {coreMb:0.0} MB · 환경음 포함 {mb:0.0} MB (32비트 실수)");
+        Console.WriteLine($"그 가운데 뒤 소리 {backSamples * 4 / 1048576.0:0.0} MB, 실내 울림 {roomSamples * 4 / 1048576.0:0.0} MB");
+        if (coreMb > MaxCoreMb) { Console.WriteLine($"효과음 메모리가 {MaxCoreMb} MB 를 넘음: 검사 실패"); bad++; }
         if (coreMs > 1500) { Console.WriteLine("시작 합성이 너무 오래 걸림"); bad++; }
         Console.WriteLine(bad == 0 ? "효과음 검사 통과" : $"효과음 검사 실패 {bad}개");
         return bad == 0 ? 0 : 1;
+    }
+
+    /// <summary>효과음(환경음 제외)이 쓸 수 있는 메모리.</summary>
+    const double MaxCoreMb = 13;
+
+    /// <summary>
+    /// 공간감용 다른 판을 원래 소리와 견준다. 뒤 소리(.back)는 더 어둡되 크기는 비슷해야 하고,
+    /// 울림(.room)은 원래 소리보다 늦게 시작하고 훨씬 작아야 방향을 흐리거나 소리를 키우지 않는다.
+    /// </summary>
+    static void CheckSpace(Wave w, Dictionary<string, Wave> byName, double centroid, List<string> why)
+    {
+        bool back = w.Name.EndsWith(".back"), room = w.Name.EndsWith(".room");
+        if (!back && !room) return;
+        if (!byName.TryGetValue(w.Name.Substring(0, w.Name.Length - 5), out var src)) { why.Add("원래 소리 없음"); return; }
+        double db = 10 * Math.Log10(SfxSynth.Energy(w) / SfxSynth.Energy(src));
+        if (back)
+        {
+            if (db < -3 || db > 0) why.Add($"뒤 소리 크기 {db:0.0}dB");
+            double dark = centroid / Centroid(src.Data, src.Rate);
+            if (dark > 0.8) why.Add($"뒤 소리가 덜 어두움 {dark:0.00}");
+            double late = Math.Abs(Lag(w, src));
+            if (late > 0.001) why.Add($"뒤 소리가 {late * 1000:0.0}ms 어긋남");
+        }
+        else
+        {
+            if (db > -6 || db < -14) why.Add($"울림 크기 {db:0.0}dB");
+            double late = Onset(w) - Onset(src);
+            if (late < 0.004) why.Add($"울림이 원래 소리와 겹쳐 시작 {late * 1000:0.0}ms");
+            if (w.Seconds > 1.6f) why.Add("울림이 너무 김");
+        }
+    }
+
+    /// <summary>표본 빈도를 반으로 낮춘 소리가 원래 소리보다 몇 초 늦은지 (둘이 가장 잘 겹치는 자리).</summary>
+    static double Lag(Wave w, Wave src)
+    {
+        int best = 0, max = w.Rate / 100;
+        double bestE = double.MinValue;
+        for (int lag = -max; lag <= max; lag++)
+        {
+            double e = 0;
+            for (int i = Math.Max(0, lag); i < w.Data.Length && (i - lag) * 2 < src.Data.Length; i++) e += w.Data[i] * src.Data[(i - lag) * 2];
+            if (e > bestE) { bestE = e; best = lag; }
+        }
+        return best / (double)w.Rate;
+    }
+
+    /// <summary>소리가 처음으로 가장 큰 값의 5분의 1을 넘는 때 (초).</summary>
+    static double Onset(Wave w)
+    {
+        float peak = 0f;
+        foreach (var x in w.Data) peak = Math.Max(peak, Math.Abs(x));
+        for (int i = 0; i < w.Data.Length; i++) if (Math.Abs(w.Data[i]) >= peak * 0.2f) return i / (double)w.Rate;
+        return 0;
     }
 
     /// <summary>스펙트럼 무게 중심 (소리가 가장 큰 부분 4096 표본을 푸리에 변환).</summary>
