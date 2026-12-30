@@ -33,9 +33,11 @@ namespace Dollcov.Data
             internal K[] Yard;
             /// <summary>나란히 놓는 물건 더미.</summary>
             internal K[][] Heaps;
+            /// <summary>새 집의 문 옆 불빛: 참이면 돌등, 거짓이면 가로등.</summary>
+            internal bool Lantern;
         }
 
-        static Style Make(K fence, K[] walls, K[] yard, K[][] heaps, params Hut[] huts) => new Style { Fence = fence, Walls = walls, Yard = yard, Heaps = heaps, Huts = huts };
+        static Style Make(K fence, K[] walls, K[] yard, K[][] heaps, params Hut[] huts) => new Style { Fence = fence, Walls = walls, Yard = yard, Heaps = heaps, Huts = huts, Lantern = fence == K.Hedge || fence == K.PicketFence && Array.IndexOf(walls, K.LogPile) >= 0 };
         static K[] L(params K[] k) => k;
 
         internal static readonly Style Town = Make(K.PicketFence, L(K.GardenWall, K.BrokenWall, K.Hedge),
@@ -147,6 +149,7 @@ namespace Dollcov.Data
             var rng = new Random(seed);
             int old = m.Buildings.Count;
             var built = new List<PlanPoint>();
+            var doors = new List<(float x, float z, int turns, float front, float hd)>();
             // 넓은 집부터 놓아 보고, 자리가 없으면 마당 없는 작은 집을 놓는다
             Spread(rng, huts, 9000, x0, z0, x1, z1, (x, z, n) =>
             {
@@ -156,8 +159,9 @@ namespace Dollcov.Data
                 float w = new[] { 7f, 11f, 8f, 9f, 11.6f }[rng.Next(5)], d = 6f + rng.Next(3) * 0.5f, back = yard ? 6f : 0f;
                 if (!Clear(m, x, z, turns, -w * 0.5f, -d * 0.5f, w * 0.5f, d * 0.5f + back, 2.3f)) return false;
                 var t = new MapPlan();
-                House(t, rng, s, (Hut)s.Huts[n % s.Huts.Length], w, d, yard);
+                float front = House(t, rng, s, (Hut)s.Huts[n % s.Huts.Length], w, d, yard);
                 Stamp(m, t, x, z, turns);
+                doors.Add((x, z, turns, front, d * 0.5f));
                 built.Add(new PlanPoint(x, z));
                 return true;
             });
@@ -166,7 +170,7 @@ namespace Dollcov.Data
                 int turns = rng.Next(4);
                 if (built.Exists(p => p.To(new PlanPoint(x, z)) < 26f) || !Clear(m, x, z, turns, -6, -5.4f, 6, 5.4f, 1.4f)) return false;
                 var t = new MapPlan();
-                Shell(t, rng, s);
+                Shell(t, rng, s, m.Paved.Exists(q => q.Contains(x, z, 0f)));
                 Stamp(m, t, x, z, turns);
                 built.Add(new PlanPoint(x, z));
                 return true;
@@ -196,6 +200,33 @@ namespace Dollcov.Data
                 Stamp(m, t, x, z, turns);
                 return true;
             });
+            // 밤에 문을 알아보게: 가까이에 불빛이 없는 새 집은 정면 문 옆에 등을 세운다. 맨 끝에 놓으므로 앞의 자리는 바뀌지 않는다
+            foreach (var q in doors) DoorLight(m, s, q.x, q.z, q.turns, q.front, q.hd);
+        }
+
+        /// <summary>돌등과 모닥불은 자리에 따라 넷에 하나가 꺼져 있다 (20cm 눈금, RaidWorld.SmallFires 와 같은 셈).</summary>
+        static bool Unlit(int gx, int gz) => Math.Abs(gx * 7 + gz * 13) % 4 == 0;
+
+        /// <summary>정면 문 옆, 드나드는 길을 막지 않는 빈 자리에 등 하나. 자리가 없거나 문 앞이 이미 밝으면 세우지 않는다.</summary>
+        static void DoorLight(MapPlan m, Style s, float x, float z, int turns, float front, float hd)
+        {
+            float da = front, db = -hd - 1f;
+            for (int i = 0; i < turns; i++) (da, db) = (db, -da);
+            var door = new PlanPoint(x + da, z + db);
+            if (m.Lamps.Exists(p => p.To(door) < 9f) || m.Items.Exists(i => (i.Kind == K.StoneLantern || i.Kind == K.Campfire) && !Unlit((int)Math.Round(i.X * 5f), (int)Math.Round(i.Z * 5f)) && new PlanPoint(i.X, i.Z).To(door) < 6f)) return;
+            foreach (float ahead in new[] { 2.8f, 3.6f })
+                foreach (float side in new[] { 2.4f, -2.4f, 3.4f, -3.4f })
+                {
+                    float a = front + side, b = -hd - ahead;
+                    for (int i = 0; i < turns; i++) (a, b) = (b, -a);
+                    // 돌등은 20cm 눈금에 맞추고, 꺼진 자리면 한 눈금 옮긴다
+                    int gx = (int)Math.Round((x + a) * 5f), gz = (int)Math.Round((z + b) * 5f);
+                    if (Unlit(gx, gz)) gx++;
+                    float px = gx * 0.2f, pz = gz * 0.2f;
+                    if (!Free(m, px, pz, 0.4f)) continue;
+                    if (s.Lantern) Put(m, K.StoneLantern, 0, px, pz); else m.Lamps.Add(new PlanPoint(px, pz));
+                    return;
+                }
         }
 
         static void Spread(Random rng, int count, int tries, float x0, float z0, float x1, float z1, Func<float, float, int, bool> put)
@@ -257,8 +288,8 @@ namespace Dollcov.Data
             return !m.Marks.Exists(q => Over(q.X0, q.Z0, q.X1, q.Z1, 0.6f)) && !m.Labels.Exists(l => !l.Major && In(l.At, 4.5f));
         }
 
-        /// <summary>한 칸이나 두 칸짜리 작은 집. 정면은 남쪽이고, 마당은 뒤(북쪽)에 붙는다.</summary>
-        static void House(MapPlan t, Random rng, Style s, Hut hut, float w, float d, bool yard)
+        /// <summary>한 칸이나 두 칸짜리 작은 집. 정면은 남쪽이고, 마당은 뒤(북쪽)에 붙는다. 정면 문의 자리를 돌려준다.</summary>
+        static float House(MapPlan t, Random rng, Style s, Hut hut, float w, float d, bool yard)
         {
             float hw = w * 0.5f, hd = d * 0.5f;
             bool two = w > 10f, side = rng.Next(2) == 0;
@@ -303,7 +334,7 @@ namespace Dollcov.Data
             Room(-hw, split);
             if (two) Room(split, hw);
             t.Labels.Add(new PlanLabel(hut.Name, 0, 0));
-            if (!yard) return;
+            if (!yard) return front;
             // 뒷마당: 담 세 줄 가운데 한 토막을 비워 드나든다
             int count = (int)(w / 4.1f), gate = rng.Next(count);
             for (int i = 0; i < count; i++)
@@ -318,19 +349,28 @@ namespace Dollcov.Data
                 if (Math.Abs(x - rear) < 1.3f + Math.Min(iw, id) * 0.5f || Math.Max(iw, id) > 4f) continue;
                 Put(t, k, iw > id ? (q < 0f ? 270 : 90) : 0, x, hd + 2.8f);
             }
+            return front;
         }
 
-        /// <summary>무너진 집터: 벽 토막 일고여덟 개와 돌무더기. 남쪽 벽 절반은 늘 트여 있다.</summary>
-        static void Shell(MapPlan t, Random rng, Style s)
+        /// <summary>무너진 집터: 벽 토막과 돌무더기. 바닥이 다 남은 집, 반만 남은 집, 흙바닥만 남은 집이 섞이고, 셋에 하나쯤은 누가 피운 모닥불이 있다. 남쪽 벽 절반은 늘 트여 있다.</summary>
+        static void Shell(MapPlan t, Random rng, Style s, bool paved)
         {
-            Pad(t, -5.2f, -4.6f, 5.2f, 4.6f);
-            Put(t, K.BrokenWall, 0, -2.65f, 5, 2.65f, 5, rng.Next(2) == 0 ? -2.65f : 2.65f, -5);
-            foreach (float x in new[] { -5.7f, 5.7f }) foreach (float z in new[] { -2.6f, 2.6f }) if (rng.Next(100) < 72) Put(t, K.BrokenWall, 90, x, z);
+            int look = rng.Next(3), fire = rng.Next(8);
+            // 포장된 동네에서는 바닥을 겹쳐 깔지 않는다 (흙 네모가 포장 위에 뜬다)
+            if (paved) { if (look == 2) look = 1; }
+            else if (look == 0) Pad(t, -5.2f, -4.6f, 5.2f, 4.6f);
+            else if (look == 1) { float e = rng.Next(2) == 0 ? -1f : 1f; Pad(t, Math.Min(e * 5.2f, 0f), -4.6f, Math.Max(e * 5.2f, 0f), 4.6f); }
+            else Soil(t, -5f, -4.4f, 5f, 4.4f);
+            int gone = look == 0 ? 0 : 1 + rng.Next(2);                                   // 무너져 없어진 뒷벽 (0 이면 둘 다 남음)
+            foreach (float x in new[] { -2.65f, 2.65f }) if (gone != (x < 0f ? 1 : 2)) Put(t, K.BrokenWall, 0, x, 5);
+            Put(t, K.BrokenWall, 0, rng.Next(2) == 0 ? -2.65f : 2.65f, -5);
+            foreach (float x in new[] { -5.7f, 5.7f }) foreach (float z in new[] { -2.6f, 2.6f }) if (rng.Next(100) < (look == 2 ? 50 : 72)) Put(t, K.BrokenWall, 90, x, z);
             if (rng.Next(2) == 0) Put(t, K.BrokenWall, 90, 0.4f, 2);                      // 안쪽 칸막이
             int skip = rng.Next(4), at = 0;
             foreach (var (x, z) in new[] { (-3f, 2.6f), (3.2f, 2.6f), (-3.2f, -1.6f), (3.2f, -1.6f) })
             {
                 if (at++ == skip) { Loot(t, ContainerKind.Junk, x, z, 0.6f); continue; }
+                if (at - 1 == fire) { Put(t, K.Campfire, 0, x, z); continue; }
                 var k = at == 2 ? K.StoneBlocks : s.Yard[rng.Next(s.Yard.Length)];
                 var (iw, _, id) = PlanItem.SizeOf(k);
                 if (iw <= 3.5f && id <= 2.7f) Put(t, k, 0, x, z);
