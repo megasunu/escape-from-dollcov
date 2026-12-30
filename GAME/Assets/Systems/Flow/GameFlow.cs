@@ -305,7 +305,10 @@ namespace Dollcov.Game
         /// </summary>
         public void TestFurnish(string room)
         {
-            if (!int.TryParse(room, out int roomIndex)) roomIndex = 0;
+            // "방" 또는 "방,가구 수": 수를 주면 그만큼만 놓아 빈자리를 남긴다 (가구 옮기기 확인용)
+            var spec = (room ?? "").Split(',');
+            if (!int.TryParse(spec[0], out int roomIndex)) roomIndex = 0;
+            if (spec.Length < 2 || !int.TryParse(spec[1], out int most)) most = 12;
             if (Profile == null) return;
             var decor = new System.Collections.Generic.List<Dollcov.Core.Items.ItemDefinition>();
             foreach (var d in Dollcov.Core.Items.ItemDatabase.All) if (d.Decor != null) decor.Add(d);
@@ -316,11 +319,10 @@ namespace Dollcov.Game
                 Profile.RestoredRooms.Add(r.Id);
                 var g = Dollcov.Core.Progress.DwellingLogic.GridOf(Profile, r);
                 // 큰 것부터 넣어 방마다 여러 종류가 보이게
-                for (int tries = 0; tries < decor.Count; tries++)
+                for (int tries = 0; tries < decor.Count && g.Items.Count < most; tries++)
                 {
                     var d = decor[(next + tries) % decor.Count];
                     if (g.TryAdd(new Dollcov.Core.Items.ItemInstance(d))) { next = (next + tries + 1) % decor.Count; tries = -1; }
-                    if (g.Items.Count >= 12) break;
                 }
             }
             if (m_Walk != null) m_Walk.TestRebuild(roomIndex);

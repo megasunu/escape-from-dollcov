@@ -156,6 +156,12 @@ const MOVEFURN_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1349, 29]
   ['key', 's', 700], ['wait', 1500], ['shot', 'move_3_carry'], ['key', 'r', 300], ['wait', 1500], ['shot', 'move_4_turn'],
   ['key', 'a', 600], ['wait', 1500], ['shot', 'move_5_side'], ['key', 'g', 300], ['wait', 1500], ['shot', 'move_6_drop'],
   ['key', 'd', 900], ['wait', 1200], ['key', 'w', 500], ['wait', 1200], ['key', 'g', 300], ['wait', 1500], ['shot', 'move_7_again'], ['key', 'Escape', 300], ['wait', 1500], ['shot', 'move_8_cancel']];
+// 놓기까지 되는 순서 (dropfurn): 가구 넷만 둔 방에서 침대를 집어 빈자리에 돌려 놓고, 방을 나갔다 와도 남는지 본다.
+const DROPFURN_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1349, 29], ['wait', 6000], ['furnish', '0,4'], ['wait', 3500], ['zoom', 4], ['wait', 1000],
+  ['shot', 'drop_1_near'], ['key', 'w', 200], ['wait', 1200], ['key', 'g', 300], ['wait', 1500], ['shot', 'drop_2_lift'],
+  ['key', 'd', 300], ['wait', 1500], ['shot', 'drop_3_right'], ['key', 'r', 300], ['wait', 1500], ['shot', 'drop_4_turn'], ['key', 'g', 300], ['wait', 1500], ['shot', 'drop_5_down'],
+  ['key', 's', 300], ['wait', 1500], ['shot', 'drop_6_s'], ['key', 'g', 300], ['wait', 1500], ['shot', 'drop_7_s_g'],
+  ['key', 'a', 500], ['wait', 1500], ['shot', 'drop_8_a'], ['key', 'g', 300], ['wait', 1500], ['shot', 'drop_9_a_g']];
 // 은신처 가구 (furnish): 걸어 다니는 은신처에서 1층 방을 되찾고 가구를 놓은 뒤(개발용 TestFurnish) 방마다 문 안쪽에 서서 찍는다.
 const FURNISH_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1349, 29], ['wait', 6000]];
 for (let i = 0; i < 4; i++) FURNISH_STEPS.push(['furnish', i], ['wait', 3500], ['shot', 'furnish_' + i], ['zoom', 4], ['wait', 1200], ['shot', 'furnish_' + i + '_near'], ['zoom', -4], ['wait', 600]);
@@ -253,12 +259,12 @@ const AIM_STEPS = [
   ['click', 241, 376], ['wait', 4000],
   ['cclick', 1230, 160], ['wait', 2000],
   ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 20000],
-  ['hurt'], ['zoom', 9], ['wait', 1500],
-  ['move', 800, 1150], ['rdown'], ['wait', 1200], ['shot', 'aim_1_front'],
-  ['move', 150, 640], ['wait', 1200], ['shot', 'aim_2_left'],
-  ['move', 1450, 640], ['wait', 1200], ['shot', 'aim_3_right'],
-  ['move', 800, 150], ['wait', 1200], ['shot', 'aim_4_back'], ['rup'],
-  ['move', 800, 1150], ['wait', 1500], ['shot', 'aim_5_front_rest'],
+  ['zoom', 9], ['wait', 1500],
+  // 오른쪽 단추를 누르면 1인칭이 되어 몸이 안 보인다. 쏘는 동안 겨눈 자세를 찍는다
+  ['move', 800, 1150], ['wait', 800], ['burst', 2, 500, 'aim_1_front'],
+  ['move', 150, 640], ['wait', 800], ['burst', 2, 500, 'aim_2_left'],
+  ['move', 1450, 640], ['wait', 800], ['burst', 2, 500, 'aim_3_right'],
+  ['press', 'c'], ['wait', 800], ['move', 800, 1150], ['wait', 800], ['burst', 2, 500, 'aim_4_crouch'],
 ];
 
 // 조준경 (scopes): 총과 조준경을 바꿔 가며 정조준 1인칭 화면을 찍는다. 마우스를 묶은 채 돌리기·반동·원래 시점으로 돌아오기도 본다.
@@ -522,7 +528,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'roam' ? ROAM_STEPS : process.argv[3] === 'movefurn' ? MOVEFURN_STEPS : process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'nature' ? NATURE_STEPS : process.argv[3] === 'marsh' ? spotSteps('marsh', 6, MARSH_SPOTS) : process.argv[3] === 'airfield' ? spotSteps('airfield', 5, AIRFIELD_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'dress' ? DRESS_STEPS : process.argv[3] === 'rush' ? RUSH_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'roam' ? ROAM_STEPS : process.argv[3] === 'dropfurn' ? DROPFURN_STEPS : process.argv[3] === 'movefurn' ? MOVEFURN_STEPS : process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'nature' ? NATURE_STEPS : process.argv[3] === 'marsh' ? spotSteps('marsh', 6, MARSH_SPOTS) : process.argv[3] === 'airfield' ? spotSteps('airfield', 5, AIRFIELD_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'dress' ? DRESS_STEPS : process.argv[3] === 'rush' ? RUSH_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'gap0') { await page.evaluate(() => { let l = performance.now(); window.__g = []; const f = () => { const n = performance.now(); window.__g.push(Math.round(n - l)); l = n; requestAnimationFrame(f); }; requestAnimationFrame(f); }); continue; }
