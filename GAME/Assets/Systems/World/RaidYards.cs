@@ -110,8 +110,8 @@ namespace Dollcov.Game
         }
 
         static bool OpenYard(MapPlan plan, Vector3 p, float pad) =>
-            !plan.Indoors(p.x, p.z, pad) && !plan.InWater(p.x, p.z, pad) && !plan.Roads.Exists(q => q.Contains(p.x, p.z, pad))
-            && !plan.Rails.Exists(q => q.Contains(p.x, p.z, pad)) && !plan.Ice.Exists(q => q.Contains(p.x, p.z, pad));
+            !plan.Indoors(p.x, p.z, pad) && !plan.InWater(p.x, p.z, pad) && !plan.OnRoad(p.x, p.z, pad)
+            && !plan.OnRail(p.x, p.z, pad) && !plan.OnIce(p.x, p.z, pad);
 
         /// <summary>바랜 구획선: 컨테이너보다 조금 넓은 네모와, 문 앞으로 흘러내린 녹물.</summary>
         void CargoBay(Vector3 p, float yaw)

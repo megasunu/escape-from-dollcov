@@ -53,9 +53,15 @@ namespace Dollcov.Game
         {
             bool shadow = Shadow && extent >= SmallCaster;
             int key = (m_Cell * 32 + (int)s) * 2 + (shadow ? 1 : 0);
+            // 한 물건의 조각들은 대개 같은 그물에 잇달아 담긴다
+            if (key == m_LastKey) return m_Last;
             if (!m_Parts.TryGetValue(key, out var m)) m_Parts[key] = m = new SurfMesh();
-            return m;
+            m_LastKey = key;
+            return m_Last = m;
         }
+
+        int m_LastKey = -1;
+        SurfMesh m_Last;
 
         public void Box(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex = 1f)
         {
@@ -122,6 +128,7 @@ namespace Dollcov.Game
                 var go = new GameObject("소품 " + surf);
                 go.transform.SetParent(m_Root, false);
                 var mesh = kv.Value.Bake("소품 " + surf);
+                kv.Value.Drop();
                 meshes.Add(mesh);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
@@ -133,6 +140,8 @@ namespace Dollcov.Game
                 mesh.UploadMeshData(true);
             }
             m_Parts.Clear();
+            m_LastKey = -1;
+            m_Last = null;
         }
     }
 
@@ -975,20 +984,18 @@ namespace Dollcov.Game
                     if (Mathf.Abs(p.x - c) < 4f + r || Mathf.Abs(p.z - c) < 4f + r) return true;
             if (Map.Plan != null)
             {
-                foreach (var road in Map.Plan.Roads)
-                    if (road.Contains(p.x, p.z, r)) return true;
-                if (Map.Plan.InWater(p.x, p.z, r) || Map.Plan.Ice.Exists(q => q.Contains(p.x, p.z, r))) return true;
-                foreach (var rail in Map.Plan.Rails)
-                    if (rail.Contains(p.x, p.z, r)) return true;
+                if (Map.Plan.OnRoad(p.x, p.z, r)) return true;
+                if (Map.Plan.InWater(p.x, p.z, r) || Map.Plan.OnIce(p.x, p.z, r)) return true;
+                if (Map.Plan.OnRail(p.x, p.z, r)) return true;
                 if (Map.Plan.OnPath(p.x, p.z, r - 0.15f)) return true;
                 // 경기장·착륙장처럼 비워 둔 자리에는 덤불도 없다
-                if (Map.Plan.Keep.Exists(q => q.Contains(p.x, p.z, r - 0.5f))) return true;
+                if (Map.Plan.OnKeep(p.x, p.z, r - 0.5f)) return true;
             }
             if (!float.IsNaN(m_PathX) && (Mathf.Abs(p.x - m_PathX) < 2.5f + r || Mathf.Abs(p.z - m_PathZ) < 2.5f + r)) return true;
             return false;
         }
 
-        bool OnPaving(Vector3 p) => Map.Plan != null && Map.Plan.Paved.Exists(q => q.Contains(p.x, p.z, 0f));
+        bool OnPaving(Vector3 p) => Map.Plan != null && Map.Plan.OnPaved(p.x, p.z, 0f);
 
         bool InBuilding(Vector3 p, float r)
         {

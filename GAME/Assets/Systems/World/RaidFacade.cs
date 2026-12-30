@@ -22,20 +22,25 @@ namespace Dollcov.Game
         static bool Homely(PlanLook k) => k == PlanLook.CreamHouse || k == PlanLook.BlueHouse || k == PlanLook.GreenHouse || k == PlanLook.Villa || k == PlanLook.Cabin || k == PlanLook.Manor;
         static bool Works(PlanLook k) => k == PlanLook.Factory || k == PlanLook.Metal;
 
-        /// <summary>꾸밈 그물을 벽이나 지붕에 붙인다.</summary>
+        /// <summary>벽이나 지붕의 꾸밈을 모을 거푸집. 겉면이 벽과 같은 꾸밈은 아직 굽지 않은 벽 그물에 바로 담긴다.</summary>
+        Mold DressOf(GameObject shell)
+        {
+            var m = new Mold();
+            if (m_ShellMesh != null && m_Shell == shell) m.Parts[m_ShellSurf] = m_ShellMesh;
+            return m;
+        }
+
+        /// <summary>꾸밈 그물을 벽이나 지붕에 붙인다 (벽 그물에 함께 담은 것은 벽을 구울 때 나온다).</summary>
         void Attach(Mold m, Transform to)
         {
             foreach (var part in m.Parts)
             {
+                if (part.Value == m_ShellMesh) continue;
                 var go = new GameObject("겉꾸밈");
                 go.transform.SetParent(to, false);
                 var mesh = part.Value.Bake("겉꾸밈");
                 m_Meshes.Add(mesh);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(part.Key);
-                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-                mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                Skin(go, mesh, part.Key);
             }
         }
 
@@ -43,7 +48,7 @@ namespace Dollcov.Game
         void DressWall(GameObject wall, PlanBuilding b, WallStyle st, float len, float side, bool cornerA, bool cornerB, System.Random r)
         {
             if (wall == null || !Surfaces.Available || len < 1.2f || b.Look == PlanLook.Glasshouse) return;
-            var m = new Mold();
+            var m = DressOf(wall);
             float h = b.Height, half = PlanBuilding.WallThickness * 0.5f;
             // along: 벽을 따라, y: 땅에서, o: 벽에서 튀어나온 거리의 가운데
             void Box(float along, float y, float o, float wide, float high, float deep, Color c, Surf s = Surf.Metal, float tilt = 0f) => m.B(side * (half + o), y - h * 0.5f, along, deep, high, wide, c, s, 0, 0, side * tilt);
@@ -145,12 +150,12 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 안쪽 칸막이벽에 거는 것: 액자, 벽시계, 게시판, 소화기, 연장판, 표지. 건물 갈래에 따라 다르고 벽이 숨을 때 함께 숨는다.
-        /// 벽 하나에 그물이 하나만 늘도록 질감은 한 가지만 쓴다.
+        /// 벽 하나에 그물이 많아야 하나만 늘도록 질감은 한 가지만 쓴다 (회벽이면 벽 그물에 함께 담겨 늘지 않는다).
         /// </summary>
         void HangInside(GameObject wall, PlanBuilding b, float len, System.Random r)
         {
             if (wall == null || !Surfaces.Available || len < 1.6f || b.Look == PlanLook.Glasshouse) return;
-            var m = new Mold();
+            var m = DressOf(wall);
             float h = b.Height, half = PlanBuilding.WallThickness * 0.5f;
             foreach (float side in new[] { -1f, 1f })
             {
@@ -230,7 +235,7 @@ namespace Dollcov.Game
         void DressDoor(GameObject lintel, PlanBuilding b, HouseLook look, float width, float side)
         {
             if (lintel == null || !Surfaces.Available) return;
-            var m = new Mold();
+            var m = DressOf(lintel);
             float h = b.Height, mid = 2.5f + (h - 2.5f) * 0.5f, half = PlanBuilding.WallThickness * 0.5f;
             void Box(float along, float y, float o, float wide, float high, float deep, Color c, Surf s = Surf.Metal, float tilt = 0f) => m.B(side * (half + o), y - mid, along, deep, high, wide, c, s, 0, 0, side * tilt);
             void SideLamps(float along)
@@ -298,7 +303,7 @@ namespace Dollcov.Game
         void DressRoof(GameObject roof, PlanBuilding b, HouseLook look, float w, float d, System.Random r)
         {
             if (roof == null || !Surfaces.Available || b.Look == PlanLook.Glasshouse) return;
-            var m = new Mold();
+            var m = DressOf(roof);
             const float top = 0.15f;
             if (!look.Roof.Metal)
             {

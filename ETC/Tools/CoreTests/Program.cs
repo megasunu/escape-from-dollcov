@@ -82,6 +82,7 @@ static class Program
         AccuracyHeatTests();
         AmmoKindTests();
         PlanTests();
+        PlanLookup.Run(Check);
         DayClockTests();
         WeatherTests();
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");

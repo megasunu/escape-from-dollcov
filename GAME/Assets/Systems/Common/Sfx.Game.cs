@@ -342,5 +342,7 @@ namespace Dollcov.Game
     public sealed class SurfaceTag : MonoBehaviour
     {
         public Surf Surf;
+        /// <summary>맞은 자리에서 튀는 부스러기의 색 (그물이 다른 물체에 합쳐진 조각만 적는다).</summary>
+        public Color? Tint;
     }
 }

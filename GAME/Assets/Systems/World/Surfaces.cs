@@ -453,90 +453,183 @@ namespace Dollcov.Game
     /// </summary>
     public sealed class SurfMesh
     {
-        readonly List<Vector3> m_V = new List<Vector3>();
-        readonly List<Vector3> m_N = new List<Vector3>();
-        readonly List<Color> m_C = new List<Color>();
-        readonly List<int> m_T = new List<int>();
+        // 지도 하나에 수백만 정점을 담으므로 목록 대신 배열에 바로 적는다
+        Vector3[] m_V = new Vector3[96], m_N = new Vector3[96];
+        Color[] m_C = new Color[96];
+        int[] m_T = new int[144];
+        int m_Vn, m_Tn;
 
-        static readonly Vector3[] s_Dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+        public int VertexCount => m_Vn;
+
+        /// <summary>정점 v 개와 세모 꼭짓점 t 개가 들어갈 자리를 늘린다.</summary>
+        void Room(int v, int t)
+        {
+            if (m_Vn + v > m_V.Length)
+            {
+                int n = Mathf.Max(m_V.Length * 2, m_Vn + v);
+                System.Array.Resize(ref m_V, n); System.Array.Resize(ref m_N, n); System.Array.Resize(ref m_C, n);
+            }
+            if (m_Tn + t > m_T.Length) System.Array.Resize(ref m_T, Mathf.Max(m_T.Length * 2, m_Tn + t));
+        }
+
+        void Vert(Vector3 v, Vector3 n, Color c) { m_V[m_Vn] = v; m_N[m_Vn] = n; m_C[m_Vn++] = c; }
+        void Face(int a, int b, int c) { m_T[m_Tn] = a; m_T[m_Tn + 1] = b; m_T[m_Tn + 2] = c; m_Tn += 3; }
+
+        // ── 미리 구해 두는 값: 도형마다 같은 계산을 되풀이하지 않게 한다 ──
+
+        /// <summary>돌림을 풀어 둔 것. 사원수에 벡터를 곱하는 것과 같은 식이라 결과가 끝자리까지 같다.</summary>
+        readonly struct Turn
+        {
+            readonly float m_00, m_01, m_02, m_10, m_11, m_12, m_20, m_21, m_22;
+
+            public Turn(Quaternion q)
+            {
+                float x = q.x * 2f, y = q.y * 2f, z = q.z * 2f;
+                float xx = q.x * x, yy = q.y * y, zz = q.z * z, xy = q.x * y, xz = q.x * z, yz = q.y * z, wx = q.w * x, wy = q.w * y, wz = q.w * z;
+                m_00 = 1f - (yy + zz); m_01 = xy - wz; m_02 = xz + wy;
+                m_10 = xy + wz; m_11 = 1f - (xx + zz); m_12 = yz - wx;
+                m_20 = xz - wy; m_21 = yz + wx; m_22 = 1f - (xx + yy);
+            }
+
+            public Vector3 Of(Vector3 p) => new Vector3(m_00 * p.x + m_01 * p.y + m_02 * p.z, m_10 * p.x + m_11 * p.y + m_12 * p.z, m_20 * p.x + m_21 * p.y + m_22 * p.z);
+        }
+
+        /// <summary>상자 여섯 면의 방향과 꼭짓점 스물넷 (한 변 1).</summary>
+        static readonly Vector3[] s_Dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back }, s_Corners = Corners();
+
+        static Vector3[] Corners()
+        {
+            var l = new Vector3[24];
+            for (int k = 0; k < 6; k++)
+            {
+                var d = s_Dirs[k];
+                var a = d.y != 0 ? Vector3.forward : Vector3.up;
+                var b = Vector3.Cross(d, a);
+                l[k * 4] = (d - a - b) * 0.5f; l[k * 4 + 1] = (d + a - b) * 0.5f; l[k * 4 + 2] = (d + a + b) * 0.5f; l[k * 4 + 3] = (d - a + b) * 0.5f;
+            }
+            return l;
+        }
+
+        /// <summary>둘레를 sides 로 나눈 방향들 (cos, 0, sin). 처음과 끝을 모두 담는다.</summary>
+        static Vector3[] Circle(int sides)
+        {
+            if (s_Circles.TryGetValue(sides, out var l)) return l;
+            s_Circles[sides] = l = new Vector3[sides + 1];
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                l[i] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            }
+            return l;
+        }
+        static readonly Dictionary<int, Vector3[]> s_Circles = new Dictionary<int, Vector3[]>();
+
+        /// <summary>울퉁불퉁한 공의 방향들 (위도 lat + 1 줄, 경도 lon + 1 칸).</summary>
+        static Vector3[] Globe(int lat, int lon)
+        {
+            int key = lat * 1000 + lon;
+            if (s_Globes.TryGetValue(key, out var l)) return l;
+            s_Globes[key] = l = new Vector3[(lat + 1) * (lon + 1)];
+            for (int y = 0; y <= lat; y++)
+            {
+                float th = y * Mathf.PI / lat;
+                for (int x = 0; x <= lon; x++)
+                {
+                    float ph = x % lon * Mathf.PI * 2f / lon + (y % 2) * 0.4f;
+                    l[y * (lon + 1) + x] = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                }
+            }
+            return l;
+        }
+        static readonly Dictionary<int, Vector3[]> s_Globes = new Dictionary<int, Vector3[]>();
+
+        // 색을 선형으로 바꾸는 거듭제곱이 비싼데 같은 색이 잇달아 쓰이므로, 최근에 바꾼 색을 기억해 둔다
+        const int Tints = 256;
+        static readonly Color[] s_From = new Color[Tints], s_To = new Color[Tints];
+        static int s_Linear = -1;
+
+        static Color Lin(Color c, float tex)
+        {
+            if (s_Linear < 0) s_Linear = QualitySettings.activeColorSpace == ColorSpace.Linear ? 1 : 0;
+            if (s_Linear == 1)
+            {
+                int at = (int)(c.r * 7919f + c.g * 104729f + c.b * 1299709f) & (Tints - 1);
+                var from = s_From[at];
+                if (from.r == c.r && from.g == c.g && from.b == c.b) c = s_To[at];
+                else { s_From[at] = c; c = c.linear; s_To[at] = c; }
+            }
+            c.a = tex;
+            return c;
+        }
+
+        // ── 도형 ──
 
         /// <summary>상자 하나. top 을 주면 위쪽 정점은 그 색 (유리의 하늘빛 등).</summary>
         public void Box(Vector3 center, Vector3 size, Color color, float tex = 1f, Color? top = null)
         {
-            var tc = top ?? color;
             // 정점 색은 재질 색과 달리 자동으로 바뀌지 않으므로 선형 색 공간이면 직접 바꾼다
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) { color = color.linear; tc = tc.linear; }
-            color.a = tex;
-            tc.a = tex;
-            foreach (var d in s_Dirs)
+            var col = Lin(color, tex);
+            var tc = top.HasValue ? Lin(top.Value, tex) : col;
+            Room(24, 36);
+            for (int k = 0; k < 6; k++)
             {
-                var a = d.y != 0 ? Vector3.forward : Vector3.up;
-                var b = Vector3.Cross(d, a);
-                int i = m_V.Count;
-                var q = new[] { (d - a - b) * 0.5f, (d + a - b) * 0.5f, (d + a + b) * 0.5f, (d - a + b) * 0.5f };
-                foreach (var p in q)
+                int i = m_Vn;
+                var d = s_Dirs[k];
+                for (int c = k * 4; c < k * 4 + 4; c++)
                 {
-                    m_V.Add(center + Vector3.Scale(p, size));
-                    m_N.Add(d);
-                    m_C.Add(p.y > 0 ? tc : color);
+                    var p = s_Corners[c];
+                    Vert(new Vector3(center.x + p.x * size.x, center.y + p.y * size.y, center.z + p.z * size.z), d, p.y > 0 ? tc : col);
                 }
-                m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
+                Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
             }
         }
 
         /// <summary>평평한 사각형 하나 (d 를 c 와 같게 주면 삼각형). out 쪽을 바라보도록 감는 방향을 맞춘다.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, Color color, float tex = 1f)
         {
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) color = color.linear;
-            color.a = tex;
+            var col = Lin(color, tex);
             var n = Vector3.Cross(b - a, c - a).normalized;
             if (Vector3.Dot(n, outward) < 0f) { var t = b; b = d; d = t; n = -n; }
-            int i = m_V.Count;
-            m_V.Add(a); m_V.Add(b); m_V.Add(c); m_V.Add(d);
-            for (int k = 0; k < 4; k++) { m_N.Add(n); m_C.Add(color); }
-            m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
+            Room(4, 6);
+            int i = m_Vn;
+            Vert(a, n, col); Vert(b, n, col); Vert(c, n, col); Vert(d, n, col);
+            Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
         }
 
         /// <summary>바닥에 깔린 울퉁불퉁한 얼룩 (윗면만). 흙·풀 가장자리, 웅덩이, 기름 자국.</summary>
         public void Patch(Vector3 center, float rx, float rz, float yaw, int sides, float jitter, Color color, float tex, int seed)
         {
             var col = Lin(color, tex);
-            var rot = Quaternion.Euler(0, yaw, 0);
-            int b = m_V.Count;
-            m_V.Add(center); m_N.Add(Vector3.up); m_C.Add(col);
+            var turn = new Turn(Quaternion.Euler(0, yaw, 0));
+            var ring = Circle(sides);
+            var up = Vector3.up;
+            Room(sides + 1, sides * 3);
+            int b = m_Vn;
+            Vert(center, up, col);
             for (int i = 0; i < sides; i++)
             {
-                float a = i * Mathf.PI * 2f / sides, k = 1f + Jit(i, seed) * jitter * 2f;
-                m_V.Add(center + rot * new Vector3(Mathf.Cos(a) * rx * k, 0, Mathf.Sin(a) * rz * k)); m_N.Add(Vector3.up); m_C.Add(col);
+                float k = 1f + Jit(i, seed) * jitter * 2f;
+                Vert(center + turn.Of(new Vector3(ring[i].x * rx * k, 0, ring[i].z * rz * k)), up, col);
             }
-            for (int i = 0; i < sides; i++) { m_T.Add(b); m_T.Add(b + 1 + (i + 1) % sides); m_T.Add(b + 1 + i); }
-        }
-
-        public int VertexCount => m_V.Count;
-
-        static Color Lin(Color c, float tex)
-        {
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) c = c.linear;
-            c.a = tex;
-            return c;
+            for (int i = 0; i < sides; i++) Face(b, b + 1 + (i + 1) % sides, b + 1 + i);
         }
 
         /// <summary>돌린 상자 (세계 좌표).</summary>
         public void Box(Vector3 center, Vector3 size, Quaternion rot, Color color, float tex = 1f)
         {
             var col = Lin(color, tex);
-            foreach (var d in s_Dirs)
+            var turn = new Turn(rot);
+            Room(24, 36);
+            for (int k = 0; k < 6; k++)
             {
-                var a = d.y != 0 ? Vector3.forward : Vector3.up;
-                var b = Vector3.Cross(d, a);
-                int i = m_V.Count;
-                var n = rot * d;
-                m_V.Add(center + rot * Vector3.Scale((d - a - b) * 0.5f, size));
-                m_V.Add(center + rot * Vector3.Scale((d + a - b) * 0.5f, size));
-                m_V.Add(center + rot * Vector3.Scale((d + a + b) * 0.5f, size));
-                m_V.Add(center + rot * Vector3.Scale((d - a + b) * 0.5f, size));
-                for (int k = 0; k < 4; k++) { m_N.Add(n); m_C.Add(col); }
-                m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
+                int i = m_Vn;
+                var n = turn.Of(s_Dirs[k]);
+                for (int c = k * 4; c < k * 4 + 4; c++)
+                {
+                    var p = s_Corners[c];
+                    Vert(center + turn.Of(new Vector3(p.x * size.x, p.y * size.y, p.z * size.z)), n, col);
+                }
+                Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
             }
         }
 
@@ -547,43 +640,40 @@ namespace Dollcov.Game
         public void Cyl(Vector3 center, Quaternion rot, float h, float r0, float r1, int sides, Color color, float tex = 1f, Color? top = null, bool bottom = false)
         {
             var col = Lin(color, tex);
-            var up = rot * Vector3.up;
+            var turn = new Turn(rot);
+            var ring = Circle(sides);
+            var up = turn.Of(Vector3.up);
             Vector3 c0 = center - up * h * 0.5f, c1 = center + up * h * 0.5f;
             float slope = (r0 - r1) / Mathf.Max(0.001f, h);
-            int b = m_V.Count;
+            Room(sides * 2 + 2, sides * 6);
+            int b = m_Vn;
             for (int i = 0; i <= sides; i++)
             {
-                float a = i * Mathf.PI * 2f / sides;
-                var d = rot * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                var d = turn.Of(ring[i]);
                 var n = (d + up * slope).normalized;
-                m_V.Add(c0 + d * r0); m_N.Add(n); m_C.Add(col);
-                m_V.Add(c1 + d * r1); m_N.Add(n); m_C.Add(col);
+                Vert(c0 + d * r0, n, col);
+                Vert(c1 + d * r1, n, col);
             }
             for (int i = 0; i < sides; i++)
             {
                 int a = b + i * 2;
-                m_T.Add(a); m_T.Add(a + 1); m_T.Add(a + 2);
-                m_T.Add(a + 1); m_T.Add(a + 3); m_T.Add(a + 2);
+                Face(a, a + 1, a + 2); Face(a + 1, a + 3, a + 2);
             }
-            if (r1 > 0.01f) Disc(c1, up, rot, r1, sides, top ?? color, tex);
-            if (bottom) Disc(c0, -up, rot, r0, sides, color, tex);
+            if (r1 > 0.01f) Disc(c1, up, turn, r1, sides, top.HasValue ? Lin(top.Value, tex) : col, true);
+            if (bottom) Disc(c0, -up, turn, r0, sides, col, false);
         }
 
-        void Disc(Vector3 c, Vector3 n, Quaternion rot, float r, int sides, Color color, float tex)
+        void Disc(Vector3 c, Vector3 n, Turn turn, float r, int sides, Color col, bool flip)
         {
-            var col = Lin(color, tex);
-            int b = m_V.Count;
-            m_V.Add(c); m_N.Add(n); m_C.Add(col);
-            for (int i = 0; i <= sides; i++)
-            {
-                float a = i * Mathf.PI * 2f / sides;
-                m_V.Add(c + rot * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * r); m_N.Add(n); m_C.Add(col);
-            }
-            bool flip = Vector3.Dot(n, rot * Vector3.up) > 0f;
+            var ring = Circle(sides);
+            Room(sides + 2, sides * 3);
+            int b = m_Vn;
+            Vert(c, n, col);
+            for (int i = 0; i <= sides; i++) Vert(c + turn.Of(ring[i]) * r, n, col);
             for (int i = 0; i < sides; i++)
             {
-                if (flip) { m_T.Add(b); m_T.Add(b + 2 + i); m_T.Add(b + 1 + i); }
-                else { m_T.Add(b); m_T.Add(b + 1 + i); m_T.Add(b + 2 + i); }
+                if (flip) Face(b, b + 2 + i, b + 1 + i);
+                else Face(b, b + 1 + i, b + 2 + i);
             }
         }
 
@@ -598,6 +688,10 @@ namespace Dollcov.Game
             }
         }
 
+        // 공 하나를 만드는 동안만 쓰는 자리 (공마다 새로 만들지 않는다)
+        static Vector3[] s_Pts = new Vector3[0], s_Nrm = new Vector3[0];
+        static Color[] s_Cols = new Color[0];
+
         /// <summary>
         /// 울퉁불퉁한 공 (잎 덩어리·바위). jitter 만큼 반지름을 흔든다. flat 이면 면마다 꺾인 그늘 (바위),
         /// 아니면 부드러운 그늘 (잎). under 를 주면 아래쪽으로 갈수록 그 색에 가까워진다 (그늘진 밑면).
@@ -605,86 +699,84 @@ namespace Dollcov.Game
         public void Blob(Vector3 center, Vector3 size, Quaternion rot, Color color, float tex, int seed, float jitter, bool flat, Color? under = null, int lat = 4, int lon = 7)
         {
             var top = Lin(color, tex);
-            var bot = Lin(under ?? color, tex);
-            var pts = new Vector3[(lat + 1) * (lon + 1)];
-            var nrm = new Vector3[pts.Length];
-            var cols = new Color[pts.Length];
+            var bot = under.HasValue ? Lin(under.Value, tex) : top;
+            var turn = new Turn(rot);
+            var dirs = Globe(lat, lon);
+            if (s_Pts.Length < dirs.Length) { s_Pts = new Vector3[dirs.Length]; s_Nrm = new Vector3[dirs.Length]; s_Cols = new Color[dirs.Length]; }
+            Vector3[] pts = s_Pts, nrm = s_Nrm;
+            var cols = s_Cols;
+            var inv = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
             for (int y = 0; y <= lat; y++)
-            {
-                float th = y * Mathf.PI / lat;
                 for (int x = 0; x <= lon; x++)
                 {
-                    int xi = x % lon;
-                    float ph = xi * Mathf.PI * 2f / lon + (y % 2) * 0.4f;
-                    var d = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
-                    int key = (y == 0 || y == lat) ? y * 1000 : y * 1000 + xi;
-                    float k = 1f + Jit(key, seed) * jitter * 2f;
                     int i = y * (lon + 1) + x;
-                    pts[i] = center + rot * Vector3.Scale(d * 0.5f * k, size);
-                    nrm[i] = (rot * Vector3.Scale(d, new Vector3(1f / size.x, 1f / size.y, 1f / size.z))).normalized;
+                    var d = dirs[i];
+                    int key = (y == 0 || y == lat) ? y * 1000 : y * 1000 + x % lon;
+                    float k = 1f + Jit(key, seed) * jitter * 2f;
+                    pts[i] = center + turn.Of(Vector3.Scale(d * 0.5f * k, size));
+                    if (!flat) nrm[i] = turn.Of(Vector3.Scale(d, inv)).normalized;
                     cols[i] = Color.Lerp(bot, top, Mathf.Clamp01(d.y * 0.6f + 0.6f));
                 }
-            }
             if (!flat)
             {
                 // 부드러운 그늘: 정점을 나눠 쓴다 (정점 수를 줄인다)
-                int b0 = m_V.Count;
-                for (int i = 0; i < pts.Length; i++) { m_V.Add(pts[i]); m_N.Add(nrm[i]); m_C.Add(cols[i]); }
+                Room(dirs.Length, lat * lon * 6);
+                int b0 = m_Vn;
+                for (int i = 0; i < dirs.Length; i++) Vert(pts[i], nrm[i], cols[i]);
                 for (int y = 0; y < lat; y++)
                     for (int x = 0; x < lon; x++)
                     {
                         int a = b0 + y * (lon + 1) + x, b = a + lon + 1;
-                        if (y > 0) { m_T.Add(a); m_T.Add(a + 1); m_T.Add(b); }
-                        if (y < lat - 1) { m_T.Add(a + 1); m_T.Add(b + 1); m_T.Add(b); }
+                        if (y > 0) Face(a, a + 1, b);
+                        if (y < lat - 1) Face(a + 1, b + 1, b);
                     }
                 return;
             }
+            Room(lat * lon * 6, lat * lon * 6);
             for (int y = 0; y < lat; y++)
                 for (int x = 0; x < lon; x++)
                 {
                     int a = y * (lon + 1) + x, b = a + lon + 1;
-                    if (y > 0) Tri(pts, nrm, cols, a, a + 1, b, true);
-                    if (y < lat - 1) Tri(pts, nrm, cols, a + 1, b + 1, b, true);
+                    if (y > 0) Tri(pts, cols, a, a + 1, b);
+                    if (y < lat - 1) Tri(pts, cols, a + 1, b + 1, b);
                 }
         }
 
-        void Tri(Vector3[] p, Vector3[] n, Color[] c, int a, int b, int d, bool flat)
+        void Tri(Vector3[] p, Color[] c, int a, int b, int d)
         {
-            int i = m_V.Count;
-            m_V.Add(p[a]); m_V.Add(p[b]); m_V.Add(p[d]);
-            if (flat)
-            {
-                var fn = Vector3.Cross(p[b] - p[a], p[d] - p[a]).normalized;
-                m_N.Add(fn); m_N.Add(fn); m_N.Add(fn);
-            }
-            else { m_N.Add(n[a]); m_N.Add(n[b]); m_N.Add(n[d]); }
-            m_C.Add(c[a]); m_C.Add(c[b]); m_C.Add(c[d]);
-            m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2);
+            int i = m_Vn;
+            var fn = Vector3.Cross(p[b] - p[a], p[d] - p[a]).normalized;
+            Vert(p[a], fn, c[a]); Vert(p[b], fn, c[b]); Vert(p[d], fn, c[d]);
+            Face(i, i + 1, i + 2);
         }
 
         /// <summary>풀잎 하나 (양면 세모). 뿌리 색에서 끝 색으로. 땅과 같은 빛을 받도록 법선은 위를 본다.</summary>
         public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color rootCol, Color tipCol, float tex)
         {
             var c0 = Lin(rootCol, tex); var c1 = Lin(tipCol, tex);
-            int i = m_V.Count;
-            for (int k = 0; k < 2; k++)
-            {
-                m_V.Add(root - side); m_V.Add(root + side); m_V.Add(tip);
-                m_N.Add(Vector3.up); m_N.Add(Vector3.up); m_N.Add(Vector3.up);
-                m_C.Add(c0); m_C.Add(c0); m_C.Add(c1);
-            }
-            m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 1);
-            m_T.Add(i + 3); m_T.Add(i + 4); m_T.Add(i + 5);
+            var up = Vector3.up;
+            Room(6, 6);
+            int i = m_Vn;
+            for (int k = 0; k < 2; k++) { Vert(root - side, up, c0); Vert(root + side, up, c0); Vert(tip, up, c1); }
+            Face(i, i + 2, i + 1); Face(i + 3, i + 4, i + 5);
+        }
+
+        /// <summary>구운 뒤 더 쓰지 않을 때 모아 둔 정점을 바로 놓아준다 (큰 지도는 이것만 수백 MB 다).</summary>
+        public void Drop()
+        {
+            m_V = m_N = new Vector3[0]; m_C = new Color[0]; m_T = new int[0];
+            m_Vn = m_Tn = 0;
         }
 
         public Mesh Bake(string name)
         {
             var m = new Mesh { name = name };
-            if (m_V.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            m.SetVertices(m_V);
-            m.SetNormals(m_N);
-            m.SetColors(m_C);
-            m.SetTriangles(m_T, 0);
+            if (m_Vn > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(m_V, 0, m_Vn);
+            m.SetNormals(m_N, 0, m_Vn);
+            m.SetColors(m_C, 0, m_Vn);
+            // 둘레 크기는 아래에서 한 번만 잰다
+            m.SetTriangles(m_T, 0, m_Tn, 0, false);
             m.RecalculateBounds();
             return m;
         }

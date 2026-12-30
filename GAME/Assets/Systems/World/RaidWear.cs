@@ -76,11 +76,22 @@ namespace Dollcov.Game
         }
 
         /// <summary>그 자리가 풀밭인지: 길·포장·물·건물 위에는 덧칠하지 않는다.</summary>
-        bool OpenGrass(MapPlan plan, Vector3 p, float pad) =>
-            !OnPaving(p) && !plan.Indoors(p.x, p.z, pad) && !plan.InWater(p.x, p.z, pad)
-            && !plan.Marks.Exists(q => (q.Look == MarkLook.Turf || q.Look == MarkLook.Sand) && p.x > q.X0 && p.x < q.X1 && p.z > q.Z0 && p.z < q.Z1)
-            && !plan.Bridges.Exists(q => p.x > q.X0 && p.x < q.X1 && p.z > q.Z0 && p.z < q.Z1)
-            && !plan.Roads.Exists(q => q.Contains(p.x, p.z, pad)) && !plan.Rails.Exists(q => q.Contains(p.x, p.z, pad));
+        bool OpenGrass(MapPlan plan, Vector3 p, float pad)
+        {
+            if (OnPaving(p) || plan.Indoors(p.x, p.z, pad) || plan.InWater(p.x, p.z, pad)) return false;
+            if (plan.OnRoad(p.x, p.z, pad) || plan.OnRail(p.x, p.z, pad)) return false;
+            if (m_Covers == null)
+            {
+                // 칠한 표시 수백 개 가운데 잔디와 모래만, 다리와 함께 추려 둔다
+                m_Covers = new List<PlanRoad>();
+                foreach (var q in plan.Marks) if (q.Look == MarkLook.Turf || q.Look == MarkLook.Sand) m_Covers.Add(new PlanRoad(q.X0, q.Z0, q.X1, q.Z1));
+                foreach (var q in plan.Bridges) m_Covers.Add(new PlanRoad(q.X0, q.Z0, q.X1, q.Z1));
+            }
+            foreach (var q in m_Covers) if (q.Contains(p.x, p.z, 0f)) return false;
+            return true;
+        }
+
+        List<PlanRoad> m_Covers;
 
         /// <summary>밟혀 드러난 흙: 큰 얼룩 하나와 가장자리로 번진 작은 얼룩 몇 개.</summary>
         void Trodden(MapPlan plan, Vector3 p, float r)

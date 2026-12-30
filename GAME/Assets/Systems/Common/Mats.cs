@@ -105,14 +105,36 @@ namespace Dollcov.Game
         public static GameObject Make(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 localScale,
             Color color, bool collider = true, string name = null)
         {
-            var go = GameObject.CreatePrimitive(type);
-            if (name != null) go.name = name;
+            GameObject go;
+            if (collider)
+            {
+                go = GameObject.CreatePrimitive(type);
+                if (name != null) go.name = name;
+            }
+            else
+            {
+                // 엔진이 만드는 기본 도형에는 늘 충돌체가 붙어 나온다. 붙였다 바로 지우는 대신 그물만 가져다 쓴다
+                go = new GameObject(name ?? type.ToString());
+                go.AddComponent<MeshFilter>().sharedMesh = MeshOf(type);
+                go.AddComponent<MeshRenderer>();
+            }
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
             go.GetComponent<Renderer>().sharedMaterial = Mats.Get(color);
-            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
             return go;
+        }
+
+        static readonly Dictionary<PrimitiveType, Mesh> s_Meshes = new Dictionary<PrimitiveType, Mesh>();
+
+        /// <summary>엔진의 기본 도형 그물 (한 번만 꺼내 돌려 쓴다).</summary>
+        static Mesh MeshOf(PrimitiveType type)
+        {
+            if (s_Meshes.TryGetValue(type, out var m) && m != null) return m;
+            var go = GameObject.CreatePrimitive(type);
+            m = go.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(go);
+            return s_Meshes[type] = m;
         }
 
         public static GameObject Box(Transform parent, Vector3 localPos, Vector3 size, Color color, bool collider = true, string name = null)

@@ -111,6 +111,7 @@ namespace Dollcov.Core.Progress
             m_Trees = trees;
             m_Cells = null;
             m_PathCells = null;
+            m_RoadCells = new RectCells(); m_RailCells = new RectCells(); m_PavedCells = new RectCells(); m_IceCells = new RectCells(); m_KeepCells = new RectCells();
             return Restored = true;
         }
 

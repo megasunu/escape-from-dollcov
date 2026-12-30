@@ -374,6 +374,7 @@ namespace Dollcov.Game
             yield return 0.02f;
             if (Map.Plan != null) foreach (float done in BuildPlan(Map.Plan, profile)) yield return Mathf.Lerp(0.02f, 0.55f, done);
             else m_Spawn = BuildRandom(profile);
+            SealShell();
             // 소품 (겉모습 난수만 쓴다)
             foreach (float done in PlaceProps(m_Spawn)) yield return Mathf.Lerp(0.55f, 1f, done);
         }
@@ -610,16 +611,35 @@ namespace Dollcov.Game
                     sm.Box(new Vector3(0, y0 - baseY * 0.5f, -len * 0.5f + 0.05f), new Vector3(fd, baseY, 0.1f), st.Frame, 0.2f);
                     sm.Box(new Vector3(0, y0 - baseY * 0.5f, len * 0.5f - 0.05f), new Vector3(fd, baseY, 0.1f), st.Frame, 0.2f);
                 }
-                var mesh = sm.Bake("벽");
-                m_Meshes.Add(mesh);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(st.Surf);
-                mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-                mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                OpenShell(go, sm, st.Surf, "벽");
             }
             go.AddComponent<Occluder>();
             return go;
+        }
+
+        GameObject m_Shell;
+        SurfMesh m_ShellMesh;
+        Surf m_ShellSurf;
+        string m_ShellName;
+
+        /// <summary>
+        /// 벽이나 지붕의 그물을 바로 굽지 않고 열어 둔다. 뒤이어 붙이는 꾸밈 가운데 겉면이 같은 것은 이 그물에 함께 담아
+        /// (<see cref="Attach"/>) 그리는 물체를 줄인다. 다음 벽을 세우거나 건물이 끝날 때 굽는다.
+        /// </summary>
+        void OpenShell(GameObject go, SurfMesh sm, Surf surf, string name)
+        {
+            SealShell();
+            m_Shell = go; m_ShellMesh = sm; m_ShellSurf = surf; m_ShellName = name;
+        }
+
+        void SealShell()
+        {
+            if (m_ShellMesh == null) return;
+            var mesh = m_ShellMesh.Bake(m_ShellName);
+            m_Meshes.Add(mesh);
+            Skin(m_Shell, mesh, m_ShellSurf);
+            m_Shell = null;
+            m_ShellMesh = null;
         }
 
         /// <summary>벽 양면에 창문 (어두운 유리, 창틀, 창턱). Windows 1: 보통 창, 2: 높이 달린 띠 창 (창고·공장).</summary>
@@ -1297,13 +1317,7 @@ namespace Dollcov.Game
                     sm.Box(new Vector3(cx, yb + rise + 0.62f, cz), new Vector3(0.75f, 0.08f, 0.75f), new Color(0.4f, 0.4f, 0.4f), 0.5f);
                 }
             }
-            var mesh = sm.Bake("지붕");
-            m_Meshes.Add(mesh);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(rs.Metal && rs.Surf == Surf.RoofTile ? Surf.Metal : rs.Surf);
-            mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-            mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            OpenShell(go, sm, rs.Metal && rs.Surf == Surf.RoofTile ? Surf.Metal : rs.Surf, "지붕");
             return go;
         }
 

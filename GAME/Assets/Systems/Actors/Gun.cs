@@ -180,6 +180,7 @@ namespace Dollcov.Game
         {
             var r = c.GetComponent<Renderer>();
             if (r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) return r.sharedMaterial.color;
+            if (r == null && c.TryGetComponent<SurfaceTag>(out var tag) && tag.Tint.HasValue) return tag.Tint.Value;
             return new Color(0.6f, 0.56f, 0.5f);
         }
 

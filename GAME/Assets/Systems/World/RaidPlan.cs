@@ -293,6 +293,7 @@ namespace Dollcov.Game
             DressRoof(roof, b, look, w + 0.6f, d + 0.6f, face);
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
+            SealShell();
         }
 
         HouseLook PlanLookOf(PlanLook look)
@@ -434,6 +435,12 @@ namespace Dollcov.Game
         };
 
         void BuildPlanItem(Transform root, PlanItem i)
+        {
+            ShapePlanItem(root, i);
+            SealGroup();
+        }
+
+        void ShapePlanItem(Transform root, PlanItem i)
         {
             var p = new Vector3(i.X, 0, i.Z);
             var (w, h, d) = PlanItem.SizeOf(i.Kind);
@@ -694,15 +701,97 @@ namespace Dollcov.Game
             return go;
         }
 
-        static void Part(Transform parent, Vector3 c, Vector3 size, Color col, Surf surf, bool solid)
+        /// <summary>
+        /// 여러 상자로 된 물건의 상자 하나. 상자마다 물체를 만들면 책장 하나가 스무 개를 넘으므로, 모양은 모아 두었다가
+        /// <see cref="SealGroup"/> 에서 겉면마다 그물 하나로 굽는다. 막는 상자의 충돌체는 예전과 같은 자리·크기·차례로 따로 둔다.
+        /// </summary>
+        void Part(Transform parent, Vector3 c, Vector3 size, Color col, Surf surf, bool solid, Quaternion? turn = null)
         {
-            var go = Prim.Box(parent, c, size, col, solid);
-            Surfaces.Paint(go, surf, col);
+            var rot = turn ?? Quaternion.identity;
+            if (!Surfaces.Available)
+            {
+                Surfaces.Paint(Prim.Box(parent, c, size, col, solid), surf, col).transform.localRotation = rot;
+                return;
+            }
+            m_Group = parent;
+            m_Pieces.Add(new Piece { C = c, Size = size, R = rot, Col = col, Surf = surf });
+            if (!solid) return;
+            var go = new GameObject("막음");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = c;
+            go.transform.localRotation = rot;
+            go.transform.localScale = size;
+            go.AddComponent<BoxCollider>();
+            var tag = go.AddComponent<SurfaceTag>();
+            tag.Surf = surf;
+            tag.Tint = col;
+        }
+
+        struct Piece
+        {
+            public Vector3 C, Size;
+            public Quaternion R;
+            public Color Col;
+            public Surf Surf;
+        }
+
+        Transform m_Group;
+        readonly List<Piece> m_Pieces = new List<Piece>();
+        /// <summary>모양이 같은 물건끼리 함께 쓰는 그물 (상자들의 값으로 만든 열쇠).</summary>
+        readonly Dictionary<ulong, Mesh> m_GroupMeshes = new Dictionary<ulong, Mesh>();
+
+        /// <summary>모아 둔 상자들을 겉면마다 그물 하나로 구워 물건에 붙인다.</summary>
+        void SealGroup()
+        {
+            if (m_Pieces.Count == 0) return;
+            int left = 0;
+            foreach (var q in m_Pieces) left |= 1 << (int)q.Surf;
+            for (int s = 0; left != 0; s++, left >>= 1)
+            {
+                if ((left & 1) == 0) continue;
+                var surf = (Surf)s;
+                ulong key = 14695981039346656037UL;
+                foreach (var q in m_Pieces)
+                {
+                    if (q.Surf != surf) continue;
+                    Mix(ref key, q.C.x); Mix(ref key, q.C.y); Mix(ref key, q.C.z);
+                    Mix(ref key, q.Size.x); Mix(ref key, q.Size.y); Mix(ref key, q.Size.z);
+                    Mix(ref key, q.R.x); Mix(ref key, q.R.y); Mix(ref key, q.R.z); Mix(ref key, q.R.w);
+                    Mix(ref key, q.Col.r); Mix(ref key, q.Col.g); Mix(ref key, q.Col.b);
+                }
+                if (!m_GroupMeshes.TryGetValue(key, out var mesh))
+                {
+                    var sm = new SurfMesh();
+                    foreach (var q in m_Pieces) if (q.Surf == surf) sm.Box(q.C, q.Size, q.R, q.Col);
+                    mesh = sm.Bake("물건 " + surf);
+                    mesh.UploadMeshData(true);
+                    m_Meshes.Add(mesh);
+                    m_GroupMeshes[key] = mesh;
+                }
+                var go = new GameObject(surf.ToString());
+                go.transform.SetParent(m_Group, false);
+                Skin(go, mesh, surf);
+            }
+            m_Pieces.Clear();
+            m_Group = null;
+        }
+
+        static void Mix(ref ulong key, float f) { unchecked { key = (key ^ (uint)System.BitConverter.SingleToInt32Bits(f)) * 1099511628211UL; } }
+
+        /// <summary>정점 색으로 칠한 그물을 물체에 입힌다.</summary>
+        static void Skin(GameObject go, Mesh mesh, Surf surf)
+        {
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Surfaces.Painted(surf);
+            mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
 
         /// <summary>여러 상자로 된 키 큰 물건의 뿌리. 사람을 가리면 통째로 숨는다.</summary>
         Transform Group(Transform root, Fr f, string name)
         {
+            SealGroup();
             var g = new GameObject(name).transform;
             g.SetParent(root, false);
             g.SetPositionAndRotation(f.P, f.R);
@@ -896,9 +985,7 @@ namespace Dollcov.Game
             // 뱃머리: 모로 돌린 상자의 앞 모서리
             foreach (var (y, h, s, c) in new[] { (0.5f, 1f, 6.7f, rust), (2.35f, 2.8f, 7f, hull) })
             {
-                var bow = Prim.Box(g, new Vector3(17f, y, 0), new Vector3(s, h, s), c, true, "뱃머리");
-                bow.transform.localRotation = Quaternion.Euler(0, 45, 0);
-                Surfaces.Paint(bow, Surf.Metal, c);
+                Part(g, new Vector3(17f, y, 0), new Vector3(s, h, s), c, Surf.Metal, true, Quaternion.Euler(0, 45, 0));
             }
             Part(g, new Vector3(-2.5f, 3.47f, 0), new Vector3(38.6f, 0.06f, 9.6f), new Color(0.42f, 0.33f, 0.28f), Surf.Metal, false);
             foreach (float z in new[] { -4.9f, 4.9f }) Part(g, new Vector3(-2.5f, 3.75f, z), new Vector3(39f, 0.55f, 0.14f), white * 0.85f, Surf.Metal, false);
@@ -997,9 +1084,7 @@ namespace Dollcov.Game
             foreach (float x in new[] { -1.6f, 1.6f })
                 foreach (float s in new[] { -1f, 1f })
                 {
-                    var leg = Prim.Box(g, new Vector3(x, 1.12f, s * 0.33f), new Vector3(0.09f, 2.3f, 0.09f), red, true, "다리");
-                    leg.transform.localRotation = Quaternion.Euler(-s * 16f, 0, 0);
-                    Surfaces.Paint(leg, Surf.Metal, red);
+                    Part(g, new Vector3(x, 1.12f, s * 0.33f), new Vector3(0.09f, 2.3f, 0.09f), red, Surf.Metal, true, Quaternion.Euler(-s * 16f, 0, 0));
                 }
             foreach (float x in new[] { -0.75f, 0.75f })
             {
@@ -1022,9 +1107,7 @@ namespace Dollcov.Game
                 Part(g, new Vector3(x, 1.85f, 1.3f), new Vector3(0.05f, 0.08f, 0.9f), yellow, Surf.Metal, false);
             }
             for (float y = 0.3f; y < 1.3f; y += 0.3f) Part(g, new Vector3(0, y, 1.9f), new Vector3(0.8f, 0.06f, 0.1f), yellow, Surf.Metal, false);
-            var ramp = Prim.Box(g, new Vector3(0, 0.76f, -0.55f), new Vector3(0.8f, 0.07f, 2.9f), yellow, true, "미끄럼판");
-            ramp.transform.localRotation = Quaternion.Euler(-24f, 0, 0);
-            Surfaces.Paint(ramp, Surf.Metal, yellow);
+            Part(g, new Vector3(0, 0.76f, -0.55f), new Vector3(0.8f, 0.07f, 2.9f), yellow, Surf.Metal, true, Quaternion.Euler(-24f, 0, 0));
             FootBlock(g, new Vector3(1f, 0.5f, 4f));
         }
 
