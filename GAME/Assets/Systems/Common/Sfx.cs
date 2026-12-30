@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -27,11 +28,14 @@ namespace Dollcov.Game
         public int Limit = 4;
         /// <summary>목소리가 모자랄 때 남길 순위 (크기와 곱한다).</summary>
         public float Priority = 1f;
+        /// <summary>건물 안에서 같이 틀 울림을 빌려 올 소리 이름 (비우면 자기 첫 갈래).</summary>
+        public string Room;
         int m_Last = -1;
 
         public Snd(params string[] keys) { Keys = keys; }
 
-        internal AudioClip Pick()
+        /// <summary>낼 갈래의 이름을 고른다.</summary>
+        internal string Pick()
         {
             int i = 0;
             if (Keys.Length > 1)
@@ -40,7 +44,36 @@ namespace Dollcov.Game
                 if (m_Last >= 0 && i >= m_Last) i++;
             }
             m_Last = i;
-            return Sfx.Clip(Keys[i]);
+            return Keys[i];
+        }
+
+        string[] m_Back;
+        string m_Room;
+
+        /// <summary>뒤에서 난 소리로 만든 판의 이름. 없으면 원래 이름 (이름 글을 매번 새로 만들지 않게 적어 둔다).</summary>
+        internal string BackKey(string key)
+        {
+            if (m_Back == null)
+            {
+                m_Back = new string[Keys.Length];
+                for (int i = 0; i < Keys.Length; i++) m_Back[i] = Sfx.Has(Keys[i] + ".back") ? Keys[i] + ".back" : Keys[i];
+            }
+            int k = System.Array.IndexOf(Keys, key);
+            return k >= 0 ? m_Back[k] : key;
+        }
+
+        /// <summary>건물 안 울림의 이름. 따로 정하지 않으면 첫 갈래의 울림을 쓴다. 없으면 빈 글.</summary>
+        internal string RoomKey
+        {
+            get
+            {
+                if (m_Room == null)
+                {
+                    string k = (Room ?? Keys[0]) + ".room";
+                    m_Room = Sfx.Has(k) ? k : "";
+                }
+                return m_Room;
+            }
         }
     }
 
@@ -48,7 +81,7 @@ namespace Dollcov.Game
     /// 소리 파일 없이 코드로 만든 효과음을 내는 곳.
     /// 합성은 <see cref="SfxSynth"/> 가 하고, 여기서는 소리 자료(AudioClip) 만들기, 목소리(AudioSource) 나눠 쓰기,
     /// 거리에 따른 크기, 좌우 위치, 설정의 소리 크기, 나중에 낼 소리 예약을 맡는다.
-    /// 브라우저판은 엔진의 소리 걸러 내기(저역 통과 등)를 쓸 수 없어서 먼 소리는 미리 둔하게 만든 갈래를 따로 쓴다.
+    /// 브라우저판은 엔진의 소리 걸러 내기(저역 통과 등)와 울림을 쓸 수 없어서 먼 소리·뒤 소리·실내 울림은 미리 만든 판을 따로 쓴다.
     /// </summary>
     public static partial class Sfx
     {
@@ -132,6 +165,12 @@ namespace Dollcov.Game
                 s_Runner = go.AddComponent<SfxRunner>();
                 s_Voices.Clear();
             }
+        }
+
+        internal static bool Has(string name)
+        {
+            if (!s_Built) EnsureBuilt();
+            return s_Recipes.ContainsKey(name);
         }
 
         /// <summary>이름으로 소리 자료를 얻는다. 아직 안 만들었으면 지금 만든다.</summary>
@@ -310,18 +349,69 @@ namespace Dollcov.Game
         /// <summary>
         /// 소리를 낸다. world 가 없으면 화면 소리(가운데). gain 은 거리 감쇠까지 곱한 크기.
         /// pan 은 좌우로 퍼지는 정도 (0 가운데, 1 소리 나는 쪽으로).
+        /// 뒤(화면 아래쪽)에서 난 소리는 어둡게 만든 판을 틀고, 건물 안에서 난 소리는 울림을 작게 함께 튼다.
         /// </summary>
-        static AudioSource Emit(Snd snd, AudioClip clip, Vector3? world, float gain, float pitch, float pan)
+        static void Emit(Snd snd, string key, Vector3? world, float gain, float pitch, float pan)
         {
-            if (clip == null || snd == null) return null;
+            if (snd == null) return;
             float bus = BusVolume(snd.Bus);
             float vol = gain * snd.Volume * bus * (1f + Random.Range(-snd.VolJitter, snd.VolJitter));
-            if (vol < 0.003f) return null;
+            if (vol < 0.003f) return;
             // 한 프레임에 같은 소리가 너무 많이 겹치지 않게 (산탄 여러 알이 동시에 맞을 때)
             if (Time.frameCount != s_Frame) { s_Frame = Time.frameCount; s_FrameCount = 0; }
-            if (++s_FrameCount > 12) return null;
+            if (++s_FrameCount > 12) return;
+            // 주인공 자신의 소리(pan 이 작다)는 앞뒤를 가르지 않는다
+            if (world.HasValue && pan >= 0.5f && IsBehind(world.Value)) key = snd.BackKey(key);
+            if (!Start(snd, Clip(key), world, vol, pitch, pan) || !world.HasValue || snd.Bus != SfxBus.Effects) return;
+            string room = snd.RoomKey;
+            if (room.Length == 0) return;
+            float echo = EchoAt(world.Value, out float tone);
+            // 울림은 방 전체에서 오므로 좌우로 덜 치우친다. 방향은 먼저 나는 원래 소리가 알려 준다
+            if (vol * echo >= 0.01f) Start(RoomSnd(room, snd), Clip(room), world, vol * echo, pitch * tone, pan * 0.5f);
+        }
+
+        // ── 앞뒤와 실내 ───────────────────────
+
+        static readonly Dictionary<string, Snd> s_Rooms = new Dictionary<string, Snd>();
+
+        /// <summary>울림이 쓰는 소리 종류. 중요도가 낮아 목소리가 모자라면 원래 소리에 자리를 내준다.</summary>
+        static Snd RoomSnd(string room, Snd of)
+        {
+            if (!s_Rooms.TryGetValue(room, out var s)) s_Rooms[room] = s = new Snd(room) { Limit = 3, Priority = of.Priority * 0.25f };
+            return s;
+        }
+
+        /// <summary>소리가 화면 기준 어느 쪽에서 나는지 (x 오른쪽, y 위쪽 = 앞, 미터).</summary>
+        static Vector2 Bearing(Transform listener, Vector3 world)
+        {
+            Vector3 off = world - EarPos;
+            Vector3 right = listener.right; right.y = 0f; right.Normalize();
+            return new Vector2(Vector3.Dot(off, right), Vector3.Dot(off, Vector3.Cross(right, Vector3.up)));
+        }
+
+        static bool IsBehind(Vector3 world)
+        {
+            var l = Listener;
+            if (l == null) return false;
+            var b = Bearing(l.transform, world);
+            return SoundSpace.Behind(b.x, b.y);
+        }
+
+        static float EchoAt(Vector3 world, out float tone)
+        {
+            var w = RaidWorld.Current;
+            // 출격 중이 아니면 걷는 은신처다 (지붕 있는 방)
+            if (w == null) { tone = 1.05f; return 0.8f; }
+            Vector3 ear = EarPos;
+            return SoundSpace.Echo(w.Map?.Plan, world.x, world.z, ear.x, ear.z, out tone);
+        }
+
+        /// <summary>목소리 하나를 골라 튼다. vol 은 설정과 흔들기까지 곱한 크기. 자리가 없으면 거짓.</summary>
+        static bool Start(Snd snd, AudioClip clip, Vector3? world, float vol, float pitch, float pan)
+        {
+            if (clip == null) return false;
             var v = GetVoice(snd, vol * snd.Priority);
-            if (v == null) return null;
+            if (v == null) return false;
             var src = v.Src;
             if (src.isPlaying) src.Stop(); // 빼앗아 쓰는 목소리만 멈춘다
             src.clip = clip;
@@ -341,10 +431,8 @@ namespace Dollcov.Game
             {
                 // 위에서 내려다보는 카메라라 실제 거리 대신 화면 기준 좌우·앞뒤 방향으로 가까이 놓아 위치감만 준다
                 var lt = l.transform;
-                Vector3 off = world.Value - EarPos;
-                Vector3 right = lt.right; right.y = 0f; right.Normalize();
-                Vector3 fwd = Vector3.Cross(right, Vector3.up);
-                float x = Vector3.Dot(off, right), z = Vector3.Dot(off, fwd);
+                var b = Bearing(lt, world.Value);
+                float x = b.x, z = b.y;
                 float h = Mathf.Sqrt(x * x + z * z);
                 Vector3 dir = h > 0.01f ? (lt.right * (x / h) + lt.forward * (z / h)) : lt.forward;
                 src.transform.position = lt.position + dir * 3f;
@@ -354,7 +442,7 @@ namespace Dollcov.Game
             src.Play();
             v.Snd = snd;
             v.Prio = vol * snd.Priority;
-            return src;
+            return true;
         }
 
         static float PitchOf(Snd s, float pitchJitter) => 1f + Random.Range(-1f, 1f) * (pitchJitter >= 0f ? pitchJitter : s.Pitch);
