@@ -11,7 +11,7 @@ namespace Dollcov.Game
     /// 방 배치는 <see cref="HideoutLayout"/> 이 방 목록만 보고 정한다.
     /// 동료·시설·방 문에서 상호작용 키를 누르면 은신처 화면의 해당 탭으로 돌아간다.
     /// </summary>
-    public class HideoutWalk : MonoBehaviour
+    public partial class HideoutWalk : MonoBehaviour
     {
         const float WallHeight = 2.4f;
         const float WallThick = 0.15f;
@@ -45,6 +45,8 @@ namespace Dollcov.Game
             /// <summary>함께 옮겨 다니는 이름표와 말 걸기 자리의 번호.</summary>
             public int TagAt, SpotAt;
             public float StepTimer;
+            /// <summary>가구가 바뀌어 규칙의 자리가 옮겨졌을 때, 걸어서 메울 남은 거리.</summary>
+            public Vector3 Slip;
             /// <summary>가까이 다가왔을 때 건네는 한마디 (멀어지면 비움).</summary>
             public string Line;
             public float LineAt;
@@ -124,6 +126,8 @@ namespace Dollcov.Game
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
             if (m_RingMat != null) Destroy(m_RingMat);
+            if (m_PlateMat != null) Destroy(m_PlateMat);
+            if (m_RedMat != null) Destroy(m_RedMat);
         }
 
         static List<StationType> StationTypes()
@@ -139,6 +143,9 @@ namespace Dollcov.Game
 
         void GoTo(Floor floor, Floor? from)
         {
+            ClearCarry(); // 들고 계단을 오르면 가구는 제자리에 남는다
+            m_RoomFurniture.Clear();
+            m_RoomTags.Clear();
             if (m_FloorRoot != null)
             {
                 MeshBatch.DestroyMeshes(m_FloorRoot);
@@ -222,7 +229,7 @@ namespace Dollcov.Game
             var root = m_FloorRoot.transform;
             var ground = new MeshBatch();
             var props = new MeshBatch();
-            // 방 가구는 은신처 방 배경과 같은 겉면 질감 그물로 (작은 조각은 그림자를 드리우지 않음)
+            // 시설은 겉면 질감 그물로 (작은 조각은 그림자를 드리우지 않음). 방 가구는 방마다 따로 굽는다 (BuildFurniture)
             m_Furniture = new PropKit(root) { SmallCaster = 0.4f };
             float half = HideoutLayout.CorridorWidth * 0.5f;
             var p = m_Plan;
@@ -248,10 +255,9 @@ namespace Dollcov.Game
             StartRoaming();
         }
 
-        /// <summary>방금 지은 층의 충돌체를 읽어, 동료마다 돌아다닐 구역을 정한다.</summary>
-        void StartRoaming()
+        /// <summary>지금 층에서 걸음을 막는 충돌체의 자리.</summary>
+        List<RoamRect> FloorSolids()
         {
-            if (m_Residents.Count == 0) return;
             Physics.SyncTransforms();
             var solids = new List<RoamRect>();
             foreach (var c in m_FloorRoot.GetComponentsInChildren<BoxCollider>())
@@ -262,6 +268,14 @@ namespace Dollcov.Game
                 if (b.max.y < 0.03f || b.min.y > 1.75f) continue;
                 solids.Add(new RoamRect(b.min.x, b.min.z, b.max.x, b.max.z));
             }
+            return solids;
+        }
+
+        /// <summary>방금 지은 층의 충돌체를 읽어, 동료마다 돌아다닐 구역을 정한다.</summary>
+        void StartRoaming()
+        {
+            if (m_Residents.Count == 0) return;
+            var solids = FloorSolids();
             RoamArea hall = null;
             foreach (var r in m_Residents)
             {
@@ -282,7 +296,7 @@ namespace Dollcov.Game
         /// <summary>규칙이 정한 자리로 인형과 이름표, 말 걸기 자리를 함께 옮긴다.</summary>
         void Place(Resident r)
         {
-            var at = new Vector3(r.Roam.X, 0f, r.Roam.Z);
+            var at = new Vector3(r.Roam.X, 0f, r.Roam.Z) + r.Slip;
             r.T.SetPositionAndRotation(at, Quaternion.Euler(0f, r.Roam.Yaw, 0f));
             var tag = m_Tags[r.TagAt];
             tag.Pos = at + Vector3.up * 2.05f;
@@ -300,9 +314,15 @@ namespace Dollcov.Game
             {
                 if (r.T == null || r.Roam == null) continue;
                 r.Roam.Tick(dt, me.x, me.z, m_Roamers);
+                float speed = r.Roam.Speed;
+                if (r.Slip != Vector3.zero)
+                {
+                    r.Slip = Vector3.MoveTowards(r.Slip, Vector3.zero, dt * CompanionRoamer.WalkSpeed);
+                    speed = Mathf.Max(speed, CompanionRoamer.WalkSpeed);
+                }
                 Place(r);
-                r.Visual.SetMoveSpeed(r.Roam.Speed);
-                if (r.Roam.Speed > 0.3f)
+                r.Visual.SetMoveSpeed(speed);
+                if (speed > 0.3f)
                 {
                     r.StepTimer -= dt;
                     if (r.StepTimer <= 0f)
@@ -513,7 +533,6 @@ namespace Dollcov.Game
             var rng = new System.Random(StableHash(room.Id));
             float cx = r.X + r.W * 0.5f, cz = r.Z + r.D * 0.5f;
             float back = r.North ? r.Z + r.D : r.Z;
-            var fwd = new Vector3(0, 0, -r.Inward);
 
             Color floor = !restored ? new Color(0.22f, 0.2f, 0.18f)
                 : room.Kind == RoomKind.Display ? new Color(0.78f, 0.76f, 0.72f)
@@ -574,12 +593,8 @@ namespace Dollcov.Game
             });
 
             // 이름표
-            string owner = DwellingLogic.OwnerOf(P, room);
-            var oc = owner != null ? CompanionDatabase.Get(owner) : null;
-            string title = restored
-                ? $"<b>{room.Name}</b>" + (oc != null ? $"  <color=#9cf>{oc.Name}의 방</color>" : "") + $"  <color=#9e9>아늑함 {DwellingLogic.RoomComfort(P, room)}</color>"
-                : $"<b>{room.Name}</b>  <color=#f99>무너짐</color>";
-            m_Tags.Add(new Tag { Pos = new Vector3(r.DoorX, 2.6f, r.DoorZ), Text = title, Range = 9f, Color = Color.white });
+            m_RoomTags[room.Id] = m_Tags.Count;
+            m_Tags.Add(new Tag { Pos = new Vector3(r.DoorX, 2.6f, r.DoorZ), Text = RoomTitle(room), Range = 9f, Color = Color.white });
 
             string roomId = room.Id;
             if (!restored)
@@ -614,18 +629,7 @@ namespace Dollcov.Game
             }
 
             // 가구와 유물
-            if (P.RoomItems.TryGetValue(room.Id, out var grid))
-            {
-                foreach (var it in grid.Items)
-                {
-                    if (it.Def == null) continue;
-                    HideoutLayout.CellCenter(r, it.X, it.Y, it.Width, it.Height, out float fx, out float fz);
-                    var frame = HideoutProps.MakeFrame(new Vector3(fx, 0, fz), fwd, it.Width * HideoutLayout.Cell, it.Height * HideoutLayout.Cell);
-                    m_Furniture.At(frame.Origin);
-                    if (it.Def.Decor != null) HideoutProps.Furniture(m_Furniture, props, it.Def, frame);
-                    else if (it.Def.IsRelic) HideoutProps.Relic(m_Furniture, props, it.Def, frame, room.Kind == RoomKind.Display);
-                }
-            }
+            BuildFurniture(r);
             m_Spots.Add(new Spot
             {
                 Pos = new Vector3(r.DoorX, 0, r.DoorZ + r.Inward * 0.45f), Range = 1.0f,
@@ -693,7 +697,11 @@ namespace Dollcov.Game
         void Update()
         {
             if (m_Leaving || m_Walker == null) return;
-            if (GameInput.Pause) { Leave(null); return; }
+            if (GameInput.Pause)
+            {
+                if (m_Carry == null) { Leave(null); return; }
+                PutBack();
+            }
 
             var pos = m_Walker.transform.position;
             float H = HideoutLayout.FloorHeight;
@@ -706,11 +714,13 @@ namespace Dollcov.Game
             }
 
             UpdateResidents(pos);
+            bool carrying = UpdateFurniture(pos);
+            pos = m_Walker.transform.position;
 
             // 가장 가까운 상호작용 자리
             m_Focus = -1;
             float best = float.MaxValue;
-            for (int i = 0; i < m_Spots.Count; i++)
+            for (int i = 0; i < m_Spots.Count && !carrying; i++)
             {
                 var d = m_Spots[i].Pos - pos;
                 d.y = 0;
@@ -757,6 +767,8 @@ namespace Dollcov.Game
                 UiStyle.Frame(box, UiStyle.Accent);
                 GUI.Label(box, $"<b>[{key}]</b>  {m_Spots[m_Focus].Label}", UiStyle.Center);
             }
+
+            DrawFurnitureHint(W, Hh);
 
             // 위쪽: 층과 거처 등급
             var top = new Rect(20, 16, 520, 74);

@@ -64,6 +64,7 @@ static class Program
         DwellingTests();
         LayoutTests();
         CompanionRoamTests.Run(Check);
+        FurnitureMoveTests.Run(Check);
         MedicalTests();
         ProgressTests();
         ContentTests();
