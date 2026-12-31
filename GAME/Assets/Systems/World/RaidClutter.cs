@@ -476,7 +476,7 @@ namespace Dollcov.Game
                 float x = Bd(b.X0, b.X1), z = Bd(b.Z0, b.Z1);
                 if (!OffWalls(b, x, z, 0.35f) || plan.HitsItem(x, z, 0.2f) || IsBusy(x, z, 0.12f)) continue;
                 m_Bits.At(new Vector3(x, 0, z));
-                var f = new Fr(new Vector3(x, 0.125f, z), Bd(0f, 360f));
+                var f = new Fr(new Vector3(x, 0.13f, z), Bd(0f, 360f));
                 int roll = m_Bit.Next(100);
                 if (roll < 20) Papers(f, m_Bit.Next(2, 5), 0.38f);
                 else if (roll < 34) Plasterfall(f, plaster);
