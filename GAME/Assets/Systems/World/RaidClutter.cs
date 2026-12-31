@@ -133,6 +133,11 @@ namespace Dollcov.Game
                 DressSteps(plan, b);
             }
             if (!Snowy) foreach (var t in plan.Trees()) Windfall(plan, t.X, t.Z);
+            for (float x = -HalfSize + 5f; x < HalfSize - 5f; x += 8.5f)
+            {
+                yield return 0.8f;
+                for (float z = -HalfSize + 5f; z < HalfSize - 5f; z += 8.5f) Wildling(plan, x, z);
+            }
             yield return 0.85f;
             var meshes = new List<Mesh>();
             foreach (float k in m_Bits.BakeSteps(meshes)) yield return 0.85f + 0.15f * k;
@@ -471,7 +476,7 @@ namespace Dollcov.Game
             SeedBits((b.X0 + b.X1) * 0.5f, (b.Z0 + b.Z1) * 0.5f, 2);
             var plaster = Color.Lerp(PlanLookOf(b.Look).Wall.Body, Color.white, 0.12f);
             // 바닥에 흩어진 납작한 것
-            for (int n = Mathf.Clamp(Mathf.RoundToInt(area / 11f), 3, 70); n > 0; n--)
+            for (int n = Mathf.Clamp(Mathf.RoundToInt(area / 7f), 5, 110); n > 0; n--)
             {
                 float x = Bd(b.X0, b.X1), z = Bd(b.Z0, b.Z1);
                 if (!OffWalls(b, x, z, 0.35f) || plan.HitsItem(x, z, 0.2f) || IsBusy(x, z, 0.12f)) continue;
@@ -496,7 +501,7 @@ namespace Dollcov.Game
             foreach (var w in b.Walls)
             {
                 float from = Mathf.Min(w.From, w.To), to = Mathf.Max(w.From, w.To), mid = w.AlongX ? (b.Z0 + b.Z1) * 0.5f : (b.X0 + b.X1) * 0.5f;
-                for (int n = Mathf.Clamp(Mathf.RoundToInt((to - from) / 3.6f), 1, 14); n > 0; n--)
+                for (int n = Mathf.Clamp(Mathf.RoundToInt((to - from) / 1.9f), 2, 26); n > 0; n--)
                 {
                     float at = Bd(from + 0.5f, to - 0.5f), side = w.Outer ? (w.Line < mid ? 1f : -1f) : BdC(0.5f) ? 1f : -1f;
                     int pick = m_Bit.Next(100);
@@ -567,6 +572,57 @@ namespace Dollcov.Game
                         else NewsStack(f);
                     }
                 }
+            }
+        }
+
+        /// <summary>빈 들판의 작은 자연물: 들꽃, 고사리, 조약돌, 그루터기 이끼. 눈밭에는 마른 풀대와 짐승 발자국.</summary>
+        void Wildling(MapPlan plan, float x, float z)
+        {
+            SeedBits(x, z, 5);
+            if (!BdC(0.7f)) return;
+            x += Bd(-3.5f, 3.5f); z += Bd(-3.5f, 3.5f);
+            var p = new Vector3(x, 0.01f, z);
+            if (!OpenGrass(plan, p, 0.8f) || !YardFree(plan, x, z, 0.6f)) return;
+            m_Bits.At(p);
+            var f = new Fr(p, Bd(0f, 360f));
+            var layout = LayoutAt(p);
+            bool wild = layout == MapLayout.Woods || layout == MapLayout.Marsh;
+            int roll = m_Bit.Next(100);
+            if (Snowy)
+            {
+                if (roll < 45) for (int k = 0; k < 9; k++) Bf(f, (k % 2 - 0.5f) * 0.16f + Bd(-0.03f, 0.03f), k * 0.34f - 1.4f, 0.06f, 0.09f, new Color(0.55f, 0.6f, 0.68f), 0, 6, 0.1f, 0.045f);
+                else if (roll < 75) Fern(f, m_Bit.Next(4, 7), Bd(0.3f, 0.6f), new Color(0.46f, 0.38f, 0.24f), new Color(0.68f, 0.58f, 0.4f));
+                else Pebbles(f, new Color(0.46f, 0.48f, 0.52f));
+                return;
+            }
+            if (roll < (wild ? 22 : 46))
+            {
+                // 들꽃 무리: 한 무리는 한 빛깔
+                var c = BdP(s_Petals);
+                for (int k = m_Bit.Next(7, 13); k > 0; k--)
+                {
+                    float fx = Bd(-0.75f, 0.75f), fz = Bd(-0.75f, 0.75f), h = Bd(0.16f, 0.32f);
+                    Bc(f, fx, h * 0.5f, fz, h, 0.008f, 0.007f, s_Sprout, null, 3);
+                    Bc(f, fx, h + 0.012f, fz, 0.03f, 0.02f, 0.06f, BdV(c, 0.12f), s_Brass * 1.2f, 6, Bd(-20f, 20f), 0, Bd(-20f, 20f));
+                }
+            }
+            else if (roll < (wild ? 62 : 60)) for (int k = m_Bit.Next(1, 4); k > 0; k--) Fern(new Fr(f.W(Bd(-0.6f, 0.6f), 0, Bd(-0.6f, 0.6f)), Bd(0f, 360f)), m_Bit.Next(7, 10), Bd(0.4f, 0.75f), new Color(0.2f, 0.31f, 0.15f), new Color(0.38f, 0.5f, 0.24f));
+            else if (roll < 82) Pebbles(f, new Color(0.5f, 0.49f, 0.45f));
+            else if (roll < 94) Leaves(new Fr(f.W(0, 0.04f, 0), 0), m_Bit.Next(5, 10), 1f, wild ? s_WoodLeaves : s_TownLeaves);
+            else if (roll < 97) DollLimb(f);
+            else Bottle(f, true);
+        }
+
+        void Pebbles(Fr f, Color c) { for (int k = m_Bit.Next(4, 9); k > 0; k--) { float s = Bd(0.07f, 0.24f); m_Bits.Blob(f.W(Bd(-0.7f, 0.7f), s * 0.15f, Bd(-0.7f, 0.7f)), new Vector3(s * 1.3f, s * 0.7f, s), f.R * Quaternion.Euler(0, Bd(0f, 180f), 0), BdV(c, 0.15f), Surf.Plaster, 0f, k, 0.14f, true); } }
+
+        /// <summary>둥글게 벌어진 잎줄기 다발.</summary>
+        void Fern(Fr f, int n, float size, Color root, Color tip)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float a = (k + Bd(-0.3f, 0.3f)) * 6.283f / n, s = size * Bd(0.75f, 1.1f);
+                var dir = f.R * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                m_Bits.Blade(f.P, f.P + dir * s * 0.75f + Vector3.up * s * 0.6f, new Vector3(-dir.z, 0, dir.x) * s * 0.16f, root, tip, Surf.Plaster, 0f);
             }
         }
 

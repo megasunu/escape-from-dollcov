@@ -268,6 +268,7 @@ namespace Dollcov.Game
             var inner = look.Wall.Darker(0.96f);
             var face = new System.Random(Mathf.RoundToInt(b.X0 * 31 + b.Z0 * 17));
             var inside = new System.Random(Mathf.RoundToInt(b.X0 * 13 + b.Z0 * 29));
+            var hung = new System.Random(Mathf.RoundToInt(b.X0 * 19 + b.Z0 * 37));
             foreach (var wall in b.Walls)
             {
                 Vector3 P(float along, float y = 0f) => wall.AlongX ? new Vector3(along, y, wall.Line) : new Vector3(wall.Line, y, along);
@@ -279,6 +280,7 @@ namespace Dollcov.Game
                     var solid = Wall(root, P(from), P(to), h, PlanBuilding.WallThickness, st, 0f, wall.Outer);
                     if (!wall.Outer) HangInside(solid, b, to - from, inside);
                     if (wall.Outer) DressWall(solid, b, st, to - from, side, from <= Mathf.Min(wall.From, wall.To) + 0.01f, to >= Mathf.Max(wall.From, wall.To) - 0.01f, face);
+                    if (wall.Outer) HangInside(solid, b, to - from, hung, side, st.Windows > 0);
                 }
                 foreach (var door in wall.Doors)
                 {

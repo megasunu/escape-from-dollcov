@@ -156,6 +156,7 @@ namespace Dollcov.Data
             ScatterEnemies(m, rng, 130, -335, -335, 335, 335);
             ScatterSpots(m, rng, 6, 6);
             DenseKit.Thicken(m, 7202, DenseKit.Town, 50, 14, 60, 150);
+            DenseKit.FurnishGaps(m, 8607);
             Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당", "인형들의 잔치", "허수아비 밭");
             return m;
         }

@@ -229,6 +229,81 @@ namespace Dollcov.Data
                 }
         }
 
+        static readonly K[] s_CabinKit = { K.Shelf, K.Wardrobe, K.Table, K.Boxes, K.Bookshelf, K.Desk, K.GrandClock, K.Sofa, K.Workbench, K.Fridge, K.Television, K.Locker };
+        static readonly K[] s_PowerKit = { K.PowerBox, K.Generator, K.ServerRack, K.CableReel, K.Locker, K.Boxes }, s_GuardKit = { K.Desk, K.Locker, K.Television, K.Bookshelf, K.Boxes, K.Bench };
+
+        static readonly K[] s_PlainKit = { K.Shelf, K.Boxes, K.Table, K.Locker, K.Planter, K.Bench, K.Desk };
+
+        /// <summary>
+        /// 가구가 성긴 작은 건물의 빈 벽을 마저 채운다. 큰 가구가 안 들어가면 그 벽을 비워 두던 <see cref="House"/> 의 빈자리도 여기서 메운다.
+        /// 맨 끝에 놓으므로 앞서 놓은 것의 자리는 하나도 바뀌지 않는다. 문 앞, 상자, 적의 자리는 비운다.
+        /// </summary>
+        internal static void FurnishGaps(MapPlan m, int seed)
+        {
+            var kits = new Dictionary<string, K[]> { { "변전소", s_PowerKit }, { "경비실", s_GuardKit } };
+            foreach (var s in new[] { Town, City, Works, Wild, Garden, Secret, Cold, Marsh }) foreach (Hut h in s.Huts) kits[h.Name] = h.Kit;
+            for (int index = 0; index < m.Buildings.Count; index++)
+            {
+                var b = m.Buildings[index];
+                float area = (b.X1 - b.X0) * (b.Z1 - b.Z0);
+                if (area > 130f || b.Look == PlanLook.Glasshouse) continue;
+                if (!kits.TryGetValue(b.Name, out var kit)) { if (b.Look != PlanLook.Cabin) continue; kit = s_CabinKit; }
+                var rng = new Random(seed + index * 31);
+                bool In(float x, float z) => x > b.X0 && x < b.X1 && z > b.Z0 && z < b.Z1;
+                var hold = new List<(float x, float z, float r)>();
+                foreach (var l in new[] { m.EnemySpots, m.EliteSpots }) foreach (var p in l) if (In(p.X, p.Z)) hold.Add((p.X, p.Z, 0.95f));
+                foreach (var l in new[] { m.CacheSpots, m.RescueSpots }) foreach (var p in l) if (In(p.X, p.Z)) hold.Add((p.X, p.Z, 1.3f));
+                foreach (var c in m.Crates) if (In(c.X, c.Z)) hold.Add((c.X, c.Z, 1.6f));
+                var inside = m.Items.FindAll(i => In(i.X, i.Z) && PlanItem.SizeOf(i.Kind).h > 0f);
+                // 같은 가구는 한 집에 둘까지만. 모자라면 어디에나 어울리는 것으로 채운다
+                int Count(K k) => inside.FindAll(i => i.Kind == k).Count;
+                int have = inside.Count, most = (int)(area * 0.15f), n = rng.Next(kit.Length);
+                foreach (var w in b.Walls)
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        float mid = w.AlongX ? (b.Z0 + b.Z1) * 0.5f : (b.X0 + b.X1) * 0.5f, from = Math.Min(w.From, w.To), to = Math.Max(w.From, w.To);
+                        if (w.Outer && (w.Line < mid) != (side > 0f)) continue;
+                        for (float at = from + 0.3f + rng.Next(4) * 0.2f; at < to - 0.6f && have < most;)
+                        {
+                            float next = at + 0.35f;
+                            for (int tries = 0; tries < kit.Length + s_PlainKit.Length; tries++)
+                            {
+                                var k = tries < kit.Length ? kit[(n + tries) % kit.Length] : s_PlainKit[(n + tries) % s_PlainKit.Length];
+                                var (iw, _, id) = PlanItem.SizeOf(k);
+                                if (id > 1.6f || at + iw > to - 0.3f || Count(k) >= 2) continue;
+                                float along = at + iw * 0.5f, line = w.Line + side * (0.27f + id * 0.5f), x = w.AlongX ? along : line, z = w.AlongX ? line : along;
+                                if (!Vacant(m, b, hold, x, z, w.AlongX ? iw * 0.5f : id * 0.5f, w.AlongX ? id * 0.5f : iw * 0.5f)) continue;
+                                // 등을 벽에 대고 방을 본다 (앞은 -z)
+                                Put(m, k, w.AlongX ? (side < 0f ? 0 : 180) : side > 0f ? 270 : 90, x, z);
+                                inside.Add(m.Items[m.Items.Count - 1]);
+                                have++; n += tries + 1;
+                                next = at + iw + 0.15f + rng.Next(8) * 0.1f;
+                                break;
+                            }
+                            at = next;
+                        }
+                    }
+            }
+        }
+
+        /// <summary>방 안의 네모가 비어 있는지: 다른 물건, 칸막이, 문 앞, 비워 둘 자리.</summary>
+        static bool Vacant(MapPlan m, PlanBuilding b, List<(float x, float z, float r)> hold, float x, float z, float rx, float rz)
+        {
+            if (x - rx < b.X0 + 0.2f || x + rx > b.X1 - 0.2f || z - rz < b.Z0 + 0.2f || z + rz > b.Z1 - 0.2f) return false;
+            foreach (var q in hold) if (Math.Abs(q.x - x) < rx + q.r && Math.Abs(q.z - z) < rz + q.r) return false;
+            foreach (var w in b.Walls)
+            {
+                float across = w.AlongX ? z : x, along = w.AlongX ? x : z, ra = w.AlongX ? rz : rx, rl = w.AlongX ? rx : rz;
+                if (!w.Outer && Math.Abs(across - w.Line) < ra + 0.2f && along + rl > Math.Min(w.From, w.To) && along - rl < Math.Max(w.From, w.To)) return false;
+                foreach (var d in w.Doors) if (Math.Abs(across - w.Line) < ra + 1.7f && Math.Abs(along - d.At) < rl + d.Width * 0.5f + 0.2f) return false;
+            }
+            int nx = (int)Math.Ceiling(rx * 2f / 0.2f), nz = (int)Math.Ceiling(rz * 2f / 0.2f);
+            for (int i = 0; i <= nx; i++)
+                for (int k = 0; k <= nz; k++)
+                    if (m.HitsItem(x - rx + rx * 2f * i / nx, z - rz + rz * 2f * k / nz, 0.12f)) return false;
+            return true;
+        }
+
         static void Spread(Random rng, int count, int tries, float x0, float z0, float x1, float z1, Func<float, float, int, bool> put)
         {
             for (int n = 0; tries > 0 && n < count; tries--)

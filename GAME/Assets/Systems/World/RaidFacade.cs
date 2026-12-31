@@ -152,18 +152,30 @@ namespace Dollcov.Game
         /// 안쪽 칸막이벽에 거는 것: 액자, 벽시계, 게시판, 소화기, 연장판, 표지. 건물 갈래에 따라 다르고 벽이 숨을 때 함께 숨는다.
         /// 벽 하나에 그물이 많아야 하나만 늘도록 질감은 한 가지만 쓴다 (회벽이면 벽 그물에 함께 담겨 늘지 않는다).
         /// </summary>
-        void HangInside(GameObject wall, PlanBuilding b, float len, System.Random r)
+        void HangInside(GameObject wall, PlanBuilding b, float len, System.Random r, float outer = 0f, bool windows = false)
         {
             if (wall == null || !Surfaces.Available || len < 1.6f || b.Look == PlanLook.Glasshouse) return;
             var m = DressOf(wall);
             float h = b.Height, half = PlanBuilding.WallThickness * 0.5f;
+            // 바깥벽은 안쪽 면에만, 창과 창 사이에 건다 (창 자리는 DressWall 과 같은 셈)
+            float spacing = outer != 0f && PlanLookOf(b.Look).Wall.Windows == 2 ? 4.6f : 3.3f;
+            int panes = Mathf.FloorToInt((len - 0.8f) / spacing);
+            if (outer != 0f && windows && panes < 2) return;
             foreach (float side in new[] { -1f, 1f })
             {
-                int slots = Mathf.Max(1, Mathf.FloorToInt(len / 3f));
+                if (outer != 0f && side == outer) continue;
+                bool between = outer != 0f && windows;
+                int slots = between ? panes - 1 : Mathf.Max(1, Mathf.FloorToInt(len / 3f));
                 for (int i = 0; i < slots; i++)
                 {
-                    if (r.Next(100) >= 46) continue;
-                    float at = -len * 0.5f + len * (i + 0.5f) / slots + (r.Next(-20, 21) * 0.01f);
+                    if (r.Next(100) >= (between ? 60 : 46)) continue;
+                    float at = between ? -len * 0.5f + len * (i + 1f) / panes : -len * 0.5f + len * (i + 0.5f) / slots + (r.Next(-20, 21) * 0.01f);
+                    if (outer != 0f)
+                    {
+                        // 칸막이가 와 닿는 자리에는 걸지 않는다
+                        var world = wall.transform.TransformPoint(new Vector3(0, 0, at));
+                        if (m_NoWindow.Exists(p => new Vector2(p.x - world.x, p.z - world.z).magnitude < 0.95f)) continue;
+                    }
                     float s = side;
                     void Box(float along, float y, float o, float wide, float high, float deep, Color c, float lean = 0f) => m.B(s * (half + o), y - h * 0.5f, at + along, deep, high, wide, c, Surf.Plaster, lean);
                     int roll = r.Next(100);
