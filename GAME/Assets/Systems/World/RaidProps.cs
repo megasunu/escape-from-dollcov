@@ -24,6 +24,7 @@ namespace Dollcov.Game
         public bool Shadow = true;
 
         public bool Textured => m_Fallback == null;
+        public Transform Root => m_Root;
 
         public PropKit(Transform parent)
         {
@@ -1127,7 +1128,8 @@ namespace Dollcov.Game
             foreach (float k in PlaceTufts()) yield return Mathf.Lerp(0.55f, 0.8f, k);
             foreach (var c in crates) c.enabled = true;
             Step("모양을 다듬는 중");
-            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 1f, k);
+            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 0.92f, k);
+            foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires());
         }
 
