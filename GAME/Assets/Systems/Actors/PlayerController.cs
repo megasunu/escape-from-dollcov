@@ -1021,12 +1021,7 @@ namespace Dollcov.Game
             }
             if (InputBlocked || m_ThrowHolding) return;
             if (GameInput.UseBleed)
-            {
-                var it = Health.HasHeavyBleeding
-                    ? FindMed(m => m.StopsHeavyBleeding)
-                    : FindMed(m => m.StopsLightBleeding && m.HealPool <= 0) ?? FindMed(m => m.StopsLightBleeding);
-                StartUsingOrWarn(it, "지혈할 물건이 없습니다");
-            }
+                StartUsingOrWarn(MedicalLogic.PickForBleeding(Health, Loadout.FindCarried), "지혈할 물건이 없습니다");
             if (GameInput.UseSplint) StartUsingOrWarn(FindMed(m => m.FixesFracture), "부목이 없습니다");
             if (GameInput.UseMedkit) StartUsingOrWarn(FindMedItem(i => i.Def.Medical.HealPool > 0 && i.Durability > 0), "구급상자가 없습니다");
             if (GameInput.UsePainkiller) StartUsingOrWarn(FindMed(m => m.PainkillerDuration > 0), "진통제가 없습니다");

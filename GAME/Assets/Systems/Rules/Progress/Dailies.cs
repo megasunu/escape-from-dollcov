@@ -48,6 +48,7 @@ namespace Dollcov.Core.Progress
             for (int i = goals.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (goals[i], goals[j]) = (goals[j], goals[i]); }
 
             var maps = MapDatabase.All.Where(m => m.RequiredLevel <= level).ToList();
+            if (maps.Count == 0) maps.Add(MapDatabase.All[0]); // 첫 지역을 모드가 지웠을 때
             var tasks = new List<DailyTask>();
             for (int i = 0; i < PerDay; i++)
             {
@@ -140,6 +141,7 @@ namespace Dollcov.Core.Progress
             p.DailyClaimed[i] = true;
             p.Money += t.Money;
             p.AddXp(t.Xp);
+            QuestLogic.Refresh(p); // 등급이 올라 열리는 임무
             return true;
         }
     }

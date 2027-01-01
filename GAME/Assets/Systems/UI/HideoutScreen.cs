@@ -335,6 +335,10 @@ namespace Dollcov.Game
                 m_PreviewYaw = Mathf.LerpAngle(m_PreviewYaw, sway, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f));
             }
             m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
+
+            // 가운데를 판이 덮는 탭에서는 인형을 감춘다 (판이 조금 비쳐 글 뒤로 인형이 보였다). 화면 표시를 모두 숨겼을 때(제목 화면, 사진)는 보인다
+            bool covered = !HideUi && m_Tab != Tab.Stash && !looks && mate == null;
+            if (m_PreviewHolder.gameObject.activeSelf == covered) m_PreviewHolder.gameObject.SetActive(!covered);
         }
 
         // ── 옮기기 규칙 ─────────────────────────
@@ -742,7 +746,7 @@ namespace Dollcov.Game
                 UiStyle.Fill(row, new Color(1, 1, 1, st.Status == QuestStatus.Done ? 0.02f : 0.06f));
                 var col = st.Status == QuestStatus.ReadyToClaim ? UiStyle.Good : st.Status == QuestStatus.Done ? UiStyle.Muted : UiStyle.Accent;
                 UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), col);
-                string mapText = q.MapId != null ? " <color=#aaa>[" + MapDatabase.Get(q.MapId).Name + "]</color>" : "";
+                string mapText = !string.IsNullOrEmpty(q.MapId) ? " <color=#aaa>[" + MapDatabase.Get(q.MapId).Name + "]</color>" : "";
                 GUI.Label(new Rect(row.x + 14, row.y + 6, row.width - 200, 28), "<b>" + q.Title + "</b>" + mapText, UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 200, 24), q.Description, UiStyle.Small);
                 string progress = st.Status == QuestStatus.Done ? "<color=#888>완료</color>" : $"진행 {st.Progress} / {q.Count}";
@@ -864,7 +868,7 @@ namespace Dollcov.Game
             if (st.Type == StationType.Generator && lv > 0)
             {
                 long now = GameFlow.NowUnix;
-                if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
+                if (HideoutLogic.StartGenerator(P, now)) Flow.SaveNow();
                 long pending = HideoutLogic.GeneratorPending(P, now);
                 GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
                 if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
@@ -879,7 +883,7 @@ namespace Dollcov.Game
             {
                 if (P.GardenSince < 0) { HideoutLogic.StartGarden(P); Flow.SaveNow(); }
                 int pending = HideoutLogic.GardenPending(P);
-                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCap(lv)}</color>", UiStyle.RightLabel);
+                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCapOf(P)}</color>", UiStyle.RightLabel);
                 if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
                 {
                     int got = HideoutLogic.CollectGarden(P);
@@ -1307,9 +1311,10 @@ namespace Dollcov.Game
 
         void TalkTo(CompanionDefinition c)
         {
+            int before = CompanionLogic.StateOf(P, c.Id).Trust;
             var res = CompanionLogic.Talk(P, c, out var line);
             if (line != null) m_CompanionLine[c.Id] = line;
-            if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
+            if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.StateOf(P, c.Id).Trust - before}", UiStyle.Good); Flow.SaveNow(); }
             Sfx.Play2D(Sfx.UiClick);
         }
 

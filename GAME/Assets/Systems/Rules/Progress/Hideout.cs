@@ -134,6 +134,14 @@ namespace Dollcov.Core.Progress
             return secs * rate / 3600;
         }
 
+        /// <summary>발전기를 처음 돌리면 그때부터 돈이 쌓인다. 적힌 시각이 지금보다 뒤면(앞서 가던 컴퓨터 시계가 바로잡힘) 지금으로 고친다. 시각을 새로 적었으면 참 (저장해야 한다).</summary>
+        public static bool StartGenerator(PlayerProfile p, long now)
+        {
+            if (LevelOf(p, StationType.Generator) <= 0 || (p.GeneratorSince > 0 && p.GeneratorSince <= now)) return false;
+            p.GeneratorSince = now;
+            return true;
+        }
+
         /// <summary>쌓인 돈을 거둔다. 거둔 금액.</summary>
         public static long CollectGenerator(PlayerProfile p, long now)
         {
@@ -206,15 +214,8 @@ namespace Dollcov.Core.Progress
             var c = CanCraft(p, r);
             if (c != Result.Ok) return c;
             // 묶음 한도에 맞춰 나눠 넣는다. 자리가 모자라면 창고는 그대로 둔다.
-            var def = ItemDatabase.Get(r.OutputId);
-            int left = OutputCount(p, r), stack = System.Math.Max(1, def?.MaxStack ?? 1);
-            var made = new List<ItemInstance>();
-            while (left > 0)
-            {
-                var item = ItemDatabase.Create(r.OutputId, System.Math.Min(stack, left));
-                left -= item.Count;
-                made.Add(item);
-            }
+            var made = ItemDatabase.CreateStacks(r.OutputId, OutputCount(p, r));
+            if (made.Count == 0) return Result.NoItems; // 모드가 지운 물건
             if (!p.Stash.TryAddAll(made)) return Result.NoSpace;
             TakeItems(p, InputsFor(p, r));
             CompanionLogic.OnCrafted(p, r.Station);
@@ -309,7 +310,7 @@ namespace Dollcov.Core.Progress
             {
                 var items = new List<ItemInstance>();
                 foreach (var kv in GardenYield(lv, GardenBonus(p)))
-                    items.Add(ItemDatabase.Create(kv.Key, kv.Value));
+                    items.AddRange(ItemDatabase.CreateStacks(kv.Key, kv.Value));
                 if (!p.Stash.TryAddAll(items)) break;
                 done++;
             }

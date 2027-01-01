@@ -107,6 +107,7 @@ namespace Dollcov.Game
                 Debug.Log($"[돌코프] 모드 적용: {mod.Info.name} ({mod.Applied}줄" + (mod.Errors.Count > 0 ? $", 문제 {mod.Errors.Count}줄)" : ")"));
                 foreach (var e in mod.Errors) Debug.LogWarning($"[돌코프] 모드 '{mod.Info.name}': {e}");
             }
+            foreach (var note in ContentRegistry.Tidy()) Debug.Log("[돌코프] 모드 뒤 정리: " + note);
         }
 
         static ModInfo ReadInfo(string dir)

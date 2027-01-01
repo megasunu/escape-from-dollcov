@@ -50,6 +50,7 @@ namespace Dollcov.Core.Progress
             if (r != Result.Ok) return r;
             p.ReadRelics.Add(d.Id);
             p.AddXp(XpFor(p, d));
+            QuestLogic.Refresh(p); // 등급이 올라 열리는 임무
             CompanionLogic.OnCrafted(p, StationType.Study);
             return Result.Ok;
         }

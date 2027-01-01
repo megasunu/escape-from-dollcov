@@ -176,6 +176,8 @@ namespace Dollcov.Core.Profile
                     id = c.Id, joined = c.Joined, trust = c.Trust, story = c.StoryDone, talk = c.TalkRaid, gift = c.GiftRaid,
                     craftRaid = c.CraftRaid, craftTrust = c.CraftTrust, line = c.LineIndex,
                 });
+            s.quests.AddRange(p.MissingQuests);
+            s.items.AddRange(p.MissingItems);
             foreach (var q in p.Quests) s.quests.Add(new QuestSave { id = q.Id, progress = q.Progress, status = (int)q.Status });
             foreach (var it in p.Stash.Items) Write(s.items, it, "stash");
             foreach (var k in p.LastKit) s.kit.Add(new KitSave { slot = k.Slot, att = k.AttachTo, aslot = k.AttachSlot + 1, id = k.Id, count = k.Count });
@@ -310,12 +312,22 @@ namespace Dollcov.Core.Profile
                         });
             if (s.quests != null)
                 foreach (var q in s.quests)
-                    if (q != null && QuestDatabase.Get(q.id) != null)
-                        p.Quests.Add(new QuestState { Id = q.id, Progress = q.progress, Status = (QuestStatus)q.status });
+                {
+                    if (q == null || string.IsNullOrEmpty(q.id)) continue;
+                    var qd = QuestDatabase.Get(q.id);
+                    if (qd == null) { p.MissingQuests.Add(q); continue; } // 모드를 켜면 마친 기록이 되살아난다
+                    var st = new QuestState { Id = q.id, Progress = q.progress, Status = (QuestStatus)q.status };
+                    // 필요한 수가 줄어 이미 다 채운 임무는 보상 받기로 (납품은 더 낼 것이 없어 멈춰 버린다)
+                    if (st.Status == QuestStatus.Active && st.Progress >= qd.Count) { st.Progress = qd.Count; st.Status = QuestStatus.ReadyToClaim; }
+                    p.Quests.Add(st);
+                }
             QuestLogic.Refresh(p);
 
             var byUid = new Dictionary<int, ItemInstance>();
             var oldSidearm = new List<ItemInstance>();
+            // 제자리에 둘 수 없는 물건과 먼저 넣어 볼 격자. 제자리가 있는 물건을 모두 놓은 뒤에 빈 곳을 찾는다
+            var late = new List<KeyValuePair<GridInventory, ItemInstance>>();
+            void Later(ItemInstance it, GridInventory first = null) => late.Add(new KeyValuePair<GridInventory, ItemInstance>(first, it));
             var pending = new List<KeyValuePair<ItemSave, ItemInstance>>();
             var atts = new List<KeyValuePair<ItemSave, ItemInstance>>();
             if (s.items != null)
@@ -323,12 +335,22 @@ namespace Dollcov.Core.Profile
                 {
                     if (e == null) continue;
                     var def = ItemDatabase.Get(ItemDatabase.Resolve(e.id)); // 이름표가 바뀐 물건은 새 이름표로
-                    if (def == null) continue; // 삭제된 물건은 건너뜀
+                    if (def == null)
+                    {
+                        // 지금은 없는 물건(모드를 꺼 둠): 버리지 않고 맡아 둔다. 안에 있던 것은 아래에서 창고로 가고, 돌아올 때는 창고로 온다
+                        if (string.IsNullOrEmpty(e.id)) continue;
+                        if (e.uid > 0) ItemInstance.ReserveUid(e.uid);
+                        e.where = "stash";
+                        p.MissingItems.Add(e);
+                        continue;
+                    }
                     var it = new ItemInstance(def, e.count)
                     {
                         LoadedAmmo = Math.Max(0, e.ammo), UsesLeft = e.uses, Insured = e.ins,
                         LoadedAmmoId = string.IsNullOrEmpty(e.ammoId) || ItemDatabase.Get(ItemDatabase.Resolve(e.ammoId)) == null ? null : ItemDatabase.Resolve(e.ammoId),
                     };
+                    // 사용 횟수를 적지 않던 예전 저장은 새 물건 값으로 (다 쓴 물건은 저장에 남지 않는다)
+                    if (def.Medical != null && e.uses <= 0) it.UsesLeft = def.Medical.Uses;
                     // 숫자가 아닌 내구도(망가진 저장)는 새 물건 값 그대로 둔다
                     if (!float.IsNaN(e.durability) && !float.IsInfinity(e.durability)) it.Durability = e.durability;
                     if (def.Weapon != null && !(e.durability > 0f)) it.Durability = Repair.GunMax; // 예전 저장 파일
@@ -364,10 +386,12 @@ namespace Dollcov.Core.Profile
                     if (parsed && slot >= 0 && slot < p.Loadout.Slots.Length
                         && Loadout.Accepts((EquipSlot)slot, it.Def))
                     {
-                        p.Loadout.Equip((EquipSlot)slot, it);
+                        if (p.Loadout.Slots[slot] == null) p.Loadout.Equip((EquipSlot)slot, it);
+                        else Later(it); // 한 칸에 둘이 적힌 저장
                         continue;
                     }
-                    target = p.Stash;
+                    Later(it); // 적힌 자리가 창고 자리가 아니므로 제자리 물건을 먼저 놓는다
+                    continue;
                 }
                 else if (e.where != null && e.where.StartsWith("att:"))
                 {
@@ -384,9 +408,7 @@ namespace Dollcov.Core.Profile
                     if (int.TryParse(e.where.Substring(3), out int parent) && byUid.TryGetValue(parent, out var bag))
                         target = bag.Contents;
                 }
-                if (target == null) target = p.Stash;
-                if (!target.TryPlace(it, e.x, e.y, e.rot) && !target.TryAdd(it))
-                    p.Stash.TryAdd(it);
+                if (target == null || !target.TryPlace(it, e.x, e.y, e.rot)) Later(it, target);
             }
             // 부착물: 자리 번호 순서대로 (총열 덮개 → 부착물 1~4). 자리를 모르는 예전 저장은 알맞은 빈 자리를 고른다
             atts.Sort((a, b) => (a.Key.aslot > 0 ? a.Key.aslot : 99).CompareTo(b.Key.aslot > 0 ? b.Key.aslot : 99));
@@ -414,16 +436,30 @@ namespace Dollcov.Core.Profile
                         continue;
                     }
                 }
-                if (!p.Stash.TryAdd(it)) p.Loadout.TryAddCarried(it);
+                Later(it);
             }
             // 옛 3번 보조무기 칸에 있던 것: 1·2번 칸이 비어 있으면 그리로, 아니면 창고, 창고가 차면 주머니·배낭
             foreach (var it in oldSidearm)
             {
                 if (p.Loadout.Get(EquipSlot.Primary1) == null && Loadout.Accepts(EquipSlot.Primary1, it.Def)) p.Loadout.Equip(EquipSlot.Primary1, it);
                 else if (p.Loadout.Get(EquipSlot.Primary2) == null && Loadout.Accepts(EquipSlot.Primary2, it.Def)) p.Loadout.Equip(EquipSlot.Primary2, it);
-                else if (!p.Stash.TryAdd(it)) p.Loadout.TryAddCarried(it);
+                else Later(it);
             }
+            foreach (var kv in late) PlaceSomewhere(p, kv.Value, kv.Key);
             return p;
+        }
+
+        /// <summary>
+        /// 자리를 잃은 물건: 원래 격자 → 창고 → 주머니·배낭 → 보안 상자 → 창고에 있는 가방 안. 어디에도 자리가 없으면 말없이 잃지 않게 값의 절반을 돈으로 준다
+        /// (임시 대원 귀환·보험과 같은 셈).
+        /// </summary>
+        static void PlaceSomewhere(PlayerProfile p, ItemInstance it, GridInventory first)
+        {
+            if (first != null && first.TryAdd(it)) return;
+            if (p.Stash.TryAdd(it) || p.Loadout.TryAddCarried(it) || p.Loadout.Secure.TryAdd(it)) return;
+            foreach (var bag in p.Stash.Items)
+                if (bag.Contents != null && bag.Contents.TryAdd(it)) return;
+            p.Money += it.Value / 2;
         }
 
         /// <summary>지금 저장 판. 2: 무기 칸 셋 (1·2번 주무기 칸, 6번 = 3번 근접 무기 칸).</summary>

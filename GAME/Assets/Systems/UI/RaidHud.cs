@@ -158,7 +158,10 @@ namespace Dollcov.Game
             {
                 // 멀어지면 전리품 창을 닫는다
                 if (m_Looting == null || Vector3.Distance(Player.transform.position, m_Looting.transform.position) > 3.2f)
+                {
                     m_Looting = null;
+                    m_Inv.Cancel(); // 두고 온 상자의 물건을 끌거나 메뉴를 연 채로 멀리서 가져오지 못하게
+                }
             }
             if (Player.IsDead && m_InventoryOpen) CloseInventory();
 
@@ -230,10 +233,7 @@ namespace Dollcov.Game
                 return true;
             }
             // 전리품 창이 없으면 주머니 ↔ 배낭 사이로
-            if (from == lo.Pockets && lo.BackpackGrid != null) return lo.BackpackGrid.TryAdd(it);
-            if (from == lo.BackpackGrid) return lo.Pockets.TryAdd(it);
-            if (from == lo.Secure) return lo.TryAddCarried(it);
-            return false;
+            return ItemMoves.QuickCarried(lo, it, from);
         }
 
         List<MenuEntry> BuildMenu(ItemInstance it)

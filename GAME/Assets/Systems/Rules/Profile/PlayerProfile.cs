@@ -374,6 +374,9 @@ namespace Dollcov.Core.Profile
             foreach (var it in overflow) grid.TryAdd(it);
             Stash = grid;
         }
+        /// <summary>지금은 없는(모드를 꺼 둔) 물건과 임무 기록. 읽은 그대로 맡아 두었다가 다시 저장하고, 모드를 켜면 되살린다.</summary>
+        public readonly List<ItemSave> MissingItems = new List<ItemSave>();
+        public readonly List<QuestSave> MissingQuests = new List<QuestSave>();
         public readonly Loadout Loadout = new Loadout();
         public readonly ProfileStats Stats = new ProfileStats();
         /// <summary>옷 색 번호 (LookSlot.Outfit). 색을 따르는 의상 조각(상의·하의·소매)이 이 색을 쓴다.</summary>
@@ -419,11 +422,11 @@ namespace Dollcov.Core.Profile
         public bool GrantReliefIfBroke()
         {
             // 근접 무기만으로는 출격하기 어려우므로 총이 있는지 본다
-            bool hasWeapon = Loadout.HasAnyGun || Stash.Find(i => i.Def.Weapon != null) != null;
+            bool hasWeapon = Loadout.HasAnyGun || Stash.Find(i => i.Def.Weapon != null) != null || Loadout.FindCarried(i => i.Def.Weapon != null) != null;
             if (hasWeapon || Money >= 15000) return false;
             // 창고가 가득 찼으면 몸에 지닌다
             var gun = ItemDatabase.Create("wpn_hg_t1");
-            if (!Stash.TryAdd(gun))
+            if (gun != null && !Stash.TryAdd(gun))
             {
                 var slot = Loadout.FreeWeaponSlotFor(gun.Def);
                 if (slot.HasValue) Loadout.Equip(slot.Value, gun);

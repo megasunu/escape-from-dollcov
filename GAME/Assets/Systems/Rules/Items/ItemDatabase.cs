@@ -30,6 +30,20 @@ namespace Dollcov.Core.Items
             return it;
         }
 
+        /// <summary>한 묶음보다 많은 수를 묶음 한도에 맞춰 나눠 만든다 (Create 는 한 묶음까지만 만든다). 없는 물건이면 빈 목록.</summary>
+        public static List<ItemInstance> CreateStacks(string id, int count)
+        {
+            var made = new List<ItemInstance>();
+            while (count > 0)
+            {
+                var it = Create(id, count);
+                if (it == null) break;
+                count -= it.Count;
+                made.Add(it);
+            }
+            return made;
+        }
+
         /// <summary>물건을 등록한다. 같은 이름표가 있으면 그 자리를 새 정의로 바꾼다.</summary>
         public static void Register(ItemDefinition d)
         {
