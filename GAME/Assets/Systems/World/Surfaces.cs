@@ -596,6 +596,15 @@ namespace Dollcov.Game
             Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
         }
 
+        /// <summary>법선과 꼭짓점 색을 따로 주는 세모 (색의 알파가 무늬 세기). 스며드는 물빛이나, 법선을 눕혀 눈이 덮지 않게 한 자리에 쓴다.</summary>
+        public void Shade(Vector3 a, Vector3 b, Vector3 c, Vector3 n, Color ca, Color cb, Color cc)
+        {
+            Room(3, 3);
+            int i = m_Vn;
+            Vert(a, n, Lin(ca, ca.a)); Vert(b, n, Lin(cb, cb.a)); Vert(c, n, Lin(cc, cc.a));
+            Face(i, i + 1, i + 2);
+        }
+
         /// <summary>바닥에 깔린 울퉁불퉁한 얼룩 (윗면만). 흙·풀 가장자리, 웅덩이, 기름 자국.</summary>
         public void Patch(Vector3 center, float rx, float rz, float yaw, int sides, float jitter, Color color, float tex, int seed)
         {
@@ -768,17 +777,29 @@ namespace Dollcov.Game
             m_Vn = m_Tn = 0;
         }
 
+        /// <summary>모은 정점만 비우고 자리는 남긴다 (곧 다시 채울 때).</summary>
+        public void Empty() => m_Vn = m_Tn = 0;
+
         public Mesh Bake(string name)
         {
-            var m = new Mesh { name = name };
+            var m = new Mesh();
+            foreach (float _ in BakeInto(m, name)) { }
+            return m;
+        }
+
+        /// <summary><see cref="Bake"/> 를 몇 번에 나눠 한다 (진행 정도 0~1).</summary>
+        public IEnumerable<float> BakeInto(Mesh m, string name)
+        {
+            m.name = name;
             if (m_Vn > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.SetVertices(m_V, 0, m_Vn);
             m.SetNormals(m_N, 0, m_Vn);
+            yield return 0.4f;
             m.SetColors(m_C, 0, m_Vn);
+            yield return 0.7f;
             // 둘레 크기는 아래에서 한 번만 잰다
             m.SetTriangles(m_T, 0, m_Tn, 0, false);
             m.RecalculateBounds();
-            return m;
         }
     }
 }

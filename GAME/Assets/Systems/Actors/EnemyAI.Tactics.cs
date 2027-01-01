@@ -86,6 +86,7 @@ namespace Dollcov.Game
         float m_MoveAfter;
         float m_DodgeUntil;
 
+        public override bool IsReloadingGun => m_Gun != null && m_Gun.IsReloading;
         public override Vector3 EyePosition => transform.position + Vector3.up * (m_Crouched ? 1.0f : 1.47f);
         public override Vector3 ChestPosition => transform.position + Vector3.up * (m_Crouched ? 0.78f : 1.1f);
 
@@ -142,6 +143,9 @@ namespace Dollcov.Game
             m_LastHurt = Time.time;
             if (m_Meds == 0) m_Meds = 1;
         }
+
+        /// <summary>지금 웅크려 응급 처치를 하는 중 (숨으러 가는 동안은 아니다).</summary>
+        bool Healing => Current == State.Combat && m_Tactic == Tactic.Heal && m_HealUntil > 0f && m_Crouched;
 
         void ResetTactics()
         {
@@ -845,9 +849,10 @@ namespace Dollcov.Game
             if (m_Grenades <= 0 || lost < 1.5f || lost > 8f || Time.time < m_NextGrenade) return;
             float gd = Vector3.Distance(transform.position, m_LastKnown);
             if (gd <= 6f || gd >= 18f) return;
+            var stats = Dollcov.Core.Items.ItemDatabase.Get("thr_frag")?.Throwable;
+            if (stats == null) { m_Grenades = 0; return; } // 모드가 수류탄을 지웠다
             m_Grenades--;
             m_NextGrenade = Time.time + 8f;
-            var stats = Dollcov.Core.Items.ItemDatabase.Get("thr_frag").Throwable;
             SetCrouched(false);
             Grenade.Throw(this, transform.position + Vector3.up * 1.5f + transform.forward * 0.4f, m_LastKnown, stats);
             Visual.Kick();

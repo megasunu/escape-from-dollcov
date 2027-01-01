@@ -121,6 +121,7 @@ namespace Dollcov.Core.Loot
         /// </summary>
         public static bool PlaceInCorner(GridInventory grid, ItemInstance item)
         {
+            if (item == null) return false; // 모드가 지운 물건
             for (int y = grid.Height - item.Def.Height; y >= 0; y--)
                 for (int x = grid.Width - item.Def.Width; x >= 0; x--)
                     if (grid.TryPlace(item, x, y, false)) return true;

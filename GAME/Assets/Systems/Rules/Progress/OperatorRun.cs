@@ -92,6 +92,13 @@ namespace Dollcov.Core.Progress
             return it;
         }
 
+        /// <summary>지역에 들어가지도 못했을 때: 원래 장비를 돌려주고, 나가지 않았으므로 대기 시간도 물린다.</summary>
+        public static void Cancel(PlayerProfile p, Held held)
+        {
+            Finish(p, held, false, null);
+            p.OperatorReadyAt = 0;
+        }
+
         /// <summary>
         /// 출격이 끝나면 부른다. 살아 나왔으면 가지고 온 물건을 창고에 넣고, 자리가 없으면 상인에게 팔아 돈으로 받는다.
         /// 원래 장비는 그대로 돌려준다. 판 금액을 돌려준다.

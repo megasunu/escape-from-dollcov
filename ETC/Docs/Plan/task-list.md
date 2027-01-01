@@ -46,8 +46,10 @@
 | 20 | 숨은 버그 찾기: 전투, 적, 출격의 흐름 | `Actors/**`(얼굴과 자세 빼고), `Flow/GameFlow.cs`, `World/RaidWorld.cs` | `claude/task-20-combat-bugs` |
 | 21 | 은신처를 더 빠르게 그리기 (생김새는 그대로) | `World/HideoutRoom*.cs`, `World/HideoutProps*.cs` | `claude/task-21-hideout-speed` |
 | 22 | 소리: 지도마다의 바탕 소리와 재질별 발소리 다듬기 | 소리 만들기와 틀기 코드, 효과음 검사 | `claude/task-22-sound` |
+| 23 | 일곱 지도의 빈 곳에 이야기가 있는 작은 장소 더하기 | `Data/Maps/*Plan.cs`, `ETC/Docs/Design/how-to-play.md` | `claude/task-23-small-places` |
+| 24 | 적이 더 사람처럼 움직이게: 평소의 생활과 분대의 반응 | `Actors/EnemyAI*.cs`, `Rules/Enemies/**` | `claude/task-24-enemy-life` |
 
-상태: 17·18번은 합쳤다.
+상태: 14~20번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 

@@ -38,6 +38,24 @@ namespace Dollcov.Core.Progress
             for (int i = 0; i < PerDay; i++) { p.DailyProgress[i] = 0; p.DailyClaimed[i] = false; }
         }
 
+        /// <summary>의뢰가 무엇을 하라는 것인지 나타내는 이름표들 (저장에 함께 적는다). 만들 수 없으면 null.</summary>
+        public static string[] KeysOf(PlayerProfile p)
+        {
+            if (p.DailyDay < 0) return null;
+            try { return TasksOf(p).Select(t => t.Goal + "|" + t.MapId + "|" + t.ItemId).ToArray(); }
+            catch (ArgumentException) { return null; } // 모드가 지역이나 물건을 모두 지워 의뢰를 만들 수 없어도 저장은 되어야 한다
+        }
+
+        /// <summary>저장한 뒤 모드가 바뀌어 같은 날의 의뢰가 다른 것이 되었으면, 그 의뢰의 진행을 처음부터 센다 (받은 보상은 받은 채로).</summary>
+        public static void DropChanged(PlayerProfile p, string[] savedKeys)
+        {
+            if (savedKeys == null || savedKeys.Length != PerDay) return; // 이름표가 없던 예전 저장은 그대로 믿는다
+            var now = KeysOf(p);
+            if (now == null) return;
+            for (int i = 0; i < PerDay; i++)
+                if (savedKeys[i] != now[i]) p.DailyProgress[i] = 0;
+        }
+
         public static List<DailyTask> TasksOf(PlayerProfile p) => Generate(p.DailyDay, Math.Max(1, p.DailyLevel));
 
         public static List<DailyTask> Generate(int day, int level)

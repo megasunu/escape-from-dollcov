@@ -44,6 +44,7 @@ namespace Dollcov.Game
             public CompanionRoamer Roam;
             /// <summary>함께 옮겨 다니는 이름표와 말 걸기 자리의 번호.</summary>
             public int TagAt, SpotAt;
+            public CapsuleCollider Body;
             public float StepTimer;
             /// <summary>가구가 바뀌어 규칙의 자리가 옮겨졌을 때, 걸어서 메울 남은 거리.</summary>
             public Vector3 Slip;
@@ -70,6 +71,10 @@ namespace Dollcov.Game
         Transform m_Ring;
         Material m_RingMat;
         readonly System.Random m_Rng = new System.Random();
+        /// <summary>동료가 거닐러 나가는 이 층의 복도.</summary>
+        RoamArea m_Corridor;
+        /// <summary>앉으면 머리가 내려오는 만큼 (이름표와 말풍선).</summary>
+        const float SitDrop = 0.17f;
 
         PlayerProfile P => m_Flow.Profile;
 
@@ -122,6 +127,42 @@ namespace Dollcov.Game
             m_Cam.SnapTo(north ? 0f : 180f);
         }
 
+        /// <summary>개발용: 동료에게 몸짓을 시키고 보이는 자리에 선다. what 은 sit·work·out, index 는 몇 번째 자리나 동료.</summary>
+        public void TestLife(string what, int index)
+        {
+            GoTo(Floor.Ground, null);
+            var can = new List<Resident>();
+            foreach (var r in m_Residents)
+                if (r.Roam != null && (what == "sit" ? r.Room != null && r.Roam.Home.Seats.Count > 0 : what != "work" || r.Room == null)) can.Add(r);
+            if (can.Count == 0) return;
+            var who = can[index % can.Count];
+            float yaw;
+            Vector3 at;
+            if (what == "sit")
+            {
+                who.Roam.TestAct(RoamAct.Sit, index / can.Count);
+                at = new Vector3(who.Room.DoorX, 0.05f, who.Room.DoorZ + who.Room.Inward * 0.8f);
+                yaw = who.Room.North ? 0f : 180f;
+            }
+            else if (what == "work")
+            {
+                who.Roam.TestAct(RoamAct.Work, 0);
+                // 돌아보지 않을 만큼 떨어진 맞은편
+                float side = who.Roam.Z > 0f ? 1f : -1f;
+                at = new Vector3(Mathf.Min(who.Roam.X + 1.4f, m_Plan.HallX1 - 1f), 0.05f, who.Roam.Z - side * 4.1f);
+                yaw = side > 0f ? 0f : 180f;
+            }
+            else
+            {
+                who.Roam.TestOut();
+                float door = who.Room != null ? who.Room.DoorX : m_Plan.HallX0;
+                at = new Vector3(door > m_Plan.CorridorX0 + 6.5f ? door - 4.5f : door + 4.5f, 0.05f, 0f);
+                yaw = door > at.x ? 90f : 270f;
+            }
+            m_Walker.Teleport(at, yaw);
+            m_Cam.SnapTo(yaw);
+        }
+
         void OnDestroy()
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
@@ -155,6 +196,7 @@ namespace Dollcov.Game
             m_Tags.Clear();
             m_Residents.Clear();
             m_Roamers.Clear();
+            m_Corridor = null;
             m_Focus = -1;
             m_Fade = 1f;
             m_Floor = floor;
@@ -266,7 +308,7 @@ namespace Dollcov.Game
                 var b = c.bounds;
                 // 바닥판과 머리 위 상인방은 걸음을 막지 않는다
                 if (b.max.y < 0.03f || b.min.y > 1.75f) continue;
-                solids.Add(new RoamRect(b.min.x, b.min.z, b.max.x, b.max.z));
+                solids.Add(new RoamRect(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y));
             }
             return solids;
         }
@@ -277,6 +319,7 @@ namespace Dollcov.Game
             if (m_Residents.Count == 0) return;
             var solids = FloorSolids();
             RoamArea hall = null;
+            m_Corridor = RoamArea.ForCorridor(m_Plan, solids);
             foreach (var r in m_Residents)
             {
                 RoamArea area;
@@ -285,9 +328,10 @@ namespace Dollcov.Game
                     P.RoomItems.TryGetValue(r.Room.Room.Id, out var grid);
                     area = RoamArea.ForRoom(r.Room, grid, solids);
                 }
-                else area = hall ?? (hall = RoamArea.ForHall(m_Plan, solids));
+                else area = hall ?? (hall = RoamArea.ForHall(m_Plan, solids, t => HideoutLogic.LevelOf(P, t) > 0));
                 var at = r.T.position;
                 r.Roam = new CompanionRoamer(area, at.x, at.z, r.T.eulerAngles.y, r.Room != null ? (StationType?)null : r.Def.Station, m_Rng);
+                r.Roam.SetDoor(r.Room != null ? RoamDoor.ForRoom(r.Room, area, m_Corridor) : RoamDoor.ForHall(m_Plan, area, m_Corridor));
                 m_Roamers.Add(r.Roam);
                 Place(r);
             }
@@ -299,11 +343,13 @@ namespace Dollcov.Game
             var at = new Vector3(r.Roam.X, 0f, r.Roam.Z) + r.Slip;
             r.T.SetPositionAndRotation(at, Quaternion.Euler(0f, r.Roam.Yaw, 0f));
             var tag = m_Tags[r.TagAt];
-            tag.Pos = at + Vector3.up * 2.05f;
+            tag.Pos = at + Vector3.up * (2.05f - SitDrop * r.Roam.SitWeight);
             m_Tags[r.TagAt] = tag;
             var spot = m_Spots[r.SpotAt];
-            spot.Pos = at;
+            // 앉아 있으면 가구 앞 바닥에서 말을 건다
+            spot.Pos = at + r.T.forward * (r.Roam.SitWeight * (RoamArea.SeatInset + 0.3f));
             m_Spots[r.SpotAt] = spot;
+            if (r.Body != null) r.Body.center = new Vector3(0, 0.85f, 0.12f * r.Roam.SitWeight);
         }
 
         /// <summary>동료의 걸음과 한마디. 가까이 오면 멈춰 나를 보고, 멀어지면 다시 돌아다닌다.</summary>
@@ -313,6 +359,7 @@ namespace Dollcov.Game
             foreach (var r in m_Residents)
             {
                 if (r.T == null || r.Roam == null) continue;
+                float ox = r.Roam.X, oz = r.Roam.Z;
                 r.Roam.Tick(dt, me.x, me.z, m_Roamers);
                 float speed = r.Roam.Speed;
                 if (r.Slip != Vector3.zero)
@@ -321,7 +368,11 @@ namespace Dollcov.Game
                     speed = Mathf.Max(speed, CompanionRoamer.WalkSpeed);
                 }
                 Place(r);
-                r.Visual.SetMoveSpeed(speed);
+                // 앉고 일어서거나 시설에서 물러날 때는 뒷걸음·옆걸음이므로 간 쪽을 함께 알려 준다
+                if (r.Roam.Act != RoamAct.None && dt > 0f) r.Visual.SetMoveVelocity(new Vector3(r.Roam.X - ox, 0f, r.Roam.Z - oz).normalized * speed);
+                else r.Visual.SetMoveSpeed(speed);
+                r.Visual.SetSitting(r.Roam.SitWeight, r.Roam.ActHeight, r.Roam.ActReach, r.Roam.LookYaw);
+                r.Visual.SetWorking(r.Roam.WorkWeight, r.Roam.ActHeight, r.Roam.ActReach);
                 if (speed > 0.3f)
                 {
                     r.StepTimer -= dt;
@@ -339,6 +390,7 @@ namespace Dollcov.Game
                     var lines = r.Def.Lines;
                     r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
                     r.LineAt = Time.unscaledTime;
+                    r.Visual.Smile(4f);
                 }
                 else if (dist > 4.5f) r.Line = null;
             }
@@ -663,7 +715,7 @@ namespace Dollcov.Game
             var v = DollVisual.Build(go.transform, null, CompanionLogic.LookOf(c), DollVisual.PlayerPalette(c.Outfit, c.WearSet()), false);
             foreach (var hb in v.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             v.SetWeapon(null);
-            m_Residents.Add(new Resident { T = go.transform, Visual = v, Def = c, Room = room, TagAt = m_Tags.Count, SpotAt = m_Spots.Count });
+            m_Residents.Add(new Resident { T = go.transform, Visual = v, Body = col, Def = c, Room = room, TagAt = m_Tags.Count, SpotAt = m_Spots.Count });
             m_Tags.Add(new Tag { Pos = pos + Vector3.up * 2.05f, Text = $"{c.Name}  <color=#9cf>{c.Role}</color>", Range = 7f, Color = Color.white });
             string id = c.Id;
             m_Spots.Add(new Spot
@@ -784,7 +836,7 @@ namespace Dollcov.Game
             foreach (var r in m_Residents)
             {
                 if (r.T == null || string.IsNullOrEmpty(r.Line)) continue;
-                var sp = cam.WorldToScreenPoint(r.T.position + Vector3.up * 2.45f);
+                var sp = cam.WorldToScreenPoint(r.T.position + Vector3.up * (2.45f - (r.Roam != null ? SitDrop * r.Roam.SitWeight : 0f)));
                 if (sp.z <= 0) continue;
                 float a = Mathf.Clamp01((Time.unscaledTime - r.LineAt) * 4f);
                 var size = UiStyle.Small.CalcSize(new GUIContent(r.Line));

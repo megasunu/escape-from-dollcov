@@ -98,6 +98,8 @@ namespace Dollcov.Core.Profile
         public int dailyLevel = 1;
         public int[] dailyProgress = new int[3];
         public int dailyClaimed;
+        /// <summary>저장할 때의 의뢰 이름표 (모드가 바뀌어 다른 의뢰가 되었는지 알아본다).</summary>
+        public string[] dailyKeys;
         public long restockAt;
         public List<string> stockKeys = new List<string>();
         public List<int> stockCounts = new List<int>();
@@ -149,7 +151,7 @@ namespace Dollcov.Core.Profile
                 kills = p.Stats.Kills, earned = p.Stats.TotalEarned,
                 eliteKills = p.Stats.EliteKills, bossKills = p.Stats.BossKills, bestHaul = p.Stats.BestHaul, operatorEscapes = p.Stats.OperatorEscapes,
                 escapedMaps = new List<string>(p.Stats.EscapedMaps), achievements = new List<string>(p.Achievements),
-                dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(),
+                dailyDay = p.DailyDay, dailyLevel = p.DailyLevel, dailyProgress = (int[])p.DailyProgress.Clone(), dailyKeys = Dailies.KeysOf(p),
                 dailyClaimed = (p.DailyClaimed[0] ? 1 : 0) | (p.DailyClaimed[1] ? 2 : 0) | (p.DailyClaimed[2] ? 4 : 0),
                 restockAt = p.RestockAt, generatorSince = p.GeneratorSince, xp = p.Experience, operatorReady = p.OperatorReadyAt, worldHour = p.WorldHour,
                 stations = (int[])p.StationLevels.Clone(),
@@ -268,6 +270,7 @@ namespace Dollcov.Core.Profile
                 p.DailyProgress[i] = s.dailyProgress != null && i < s.dailyProgress.Length ? s.dailyProgress[i] : 0;
                 p.DailyClaimed[i] = (s.dailyClaimed & (1 << i)) != 0;
             }
+            Dailies.DropChanged(p, s.dailyKeys);
             p.Experience = s.xp;
             p.OperatorReadyAt = s.operatorReady;
             p.WorldHour = DayClock.Wrap(s.worldHour);

@@ -9,15 +9,17 @@ namespace Dollcov.Game
     /// 넓은 들판과 길가: 땅 빛깔의 얼룩과 눈밭의 결, 풀 무더기, 마른 대, 덤불, 그루터기, 쓰러진 가지, 흙더미, 길섶의 자갈과 도랑,
     /// 길 가장자리 금에 난 풀, 버려진 물건. 겉모습뿐이라 충돌도 길찾기도 바뀌지 않고, 자리마다 제 난수(<see cref="SeedBits"/>)를 쓴다.
     /// 엄폐물로 보이지 않게 속이 찬 것은 무릎 아래 높이로만 둔다.
-    /// 50m 칸마다 그물 한 장으로 합쳐 작은 살림과 함께 가까운 칸만 그린다.
+    /// 50m 칸마다 그물 한 장으로 합쳐, 작은 살림(RaidClutter)과 함께 주인공이 다가가는 칸부터 만들고 가까운 칸만 그린다.
+    /// 칸에 걸친 것은 이웃한 두 칸이 같은 셈으로 같은 꼭짓점을 얻으므로 이음매가 벌어지지 않는다.
     /// </summary>
     public partial class RaidWorld
     {
-        /// <summary>그물 한 칸 (m), 땅 빛깔 겹과 얼룩의 높이. 오솔길(0.039)보다 낮아야 길을 덮지 않는다.</summary>
-        const float FieldCell = 50f, ToneY = 0.016f, StainY = 0.022f;
+        /// <summary>땅 빛깔 겹과 얼룩의 높이. 오솔길(0.039)보다 낮아야 길을 덮지 않는다.</summary>
+        const float ToneY = 0.016f, StainY = 0.022f;
 
-        Dictionary<long, FieldMesh> m_Fields;
         FieldMesh m_F;
+        /// <summary>그리지 않고 난수만 뽑을 때 쓰는 빈 그물.</summary>
+        static readonly FieldMesh s_NoField = new FieldMesh { Off = true };
         /// <summary>땅 빛깔을 정하는 그물의 눈 크기 (m). 눈밭의 결은 넓어 성기게 짠다.</summary>
         float ToneStep => Snowy ? 2.5f : 1.25f;
 
@@ -27,25 +29,27 @@ namespace Dollcov.Game
         sealed class FieldMesh
         {
             static readonly bool s_Linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            public bool Off;
             readonly List<Vector3> m_V = new List<Vector3>(), m_N = new List<Vector3>();
             readonly List<Color> m_C = new List<Color>();
             readonly List<int> m_T = new List<int>();
 
             public int Vert(Vector3 p, Vector3 n, Color c, float tex)
             {
+                if (Off) return 0;
                 if (s_Linear) c = c.linear;
                 c.a = tex;
                 m_V.Add(p); m_N.Add(n); m_C.Add(c);
                 return m_V.Count - 1;
             }
 
-            public void Face(int a, int b, int c) { m_T.Add(a); m_T.Add(b); m_T.Add(c); }
+            public void Face(int a, int b, int c) { if (Off) return; m_T.Add(a); m_T.Add(b); m_T.Add(c); }
 
             /// <summary>
             /// 스며드는 얼룩이나 낮은 둔덕: 가운데에서 반까지는 inner, 가장자리는 outer 가 주는 땅빛. h 는 가운데 높이.
-            /// lean 은 가운데 법선의 기울기 (눈밭에서는 기운 면만 제 빛깔이 보인다).
+            /// lean 은 가운데 법선의 기울기 (눈밭에서는 기운 면만 제 빛깔이 보인다). rim 은 가장자리의 무늬 세기 (물과 얼음 위에서는 0).
             /// </summary>
-            public void Soft(Vector3 p, float rx, float rz, float yaw, int sides, float h, Color inner, System.Func<Vector3, Color> outer, float tex, System.Random rng, Vector3 lean = default)
+            public void Soft(Vector3 p, float rx, float rz, float yaw, int sides, float h, Color inner, System.Func<Vector3, Color> outer, float tex, System.Random rng, Vector3 lean = default, float rim = 1f)
             {
                 var r = Quaternion.Euler(0, yaw, 0);
                 int c = Vert(p + Vector3.up * h, (Vector3.up + lean).normalized, inner, tex);
@@ -55,7 +59,7 @@ namespace Dollcov.Game
                     var d = r * new Vector3(Mathf.Cos(a) * rx * k, 0, Mathf.Sin(a) * rz * k);
                     float run = Mathf.Max(0.05f, d.magnitude);
                     Vert(p + d * 0.55f + Vector3.up * h * 0.66f, (Vector3.up + lean + d / run * (h * 1.3f / run)).normalized, inner, tex);
-                    Vert(p + d, (Vector3.up + d / run * (h * 0.25f / run)).normalized, outer(p + d), 1f);
+                    Vert(p + d, (Vector3.up + d / run * (h * 0.25f / run)).normalized, outer(p + d), rim);
                 }
                 for (int i = 0; i < sides; i++)
                 {
@@ -65,11 +69,12 @@ namespace Dollcov.Game
                 }
             }
 
-            /// <summary>양면 풀잎 (꼭짓점 셋).</summary>
-            public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color c0, Color c1)
+            /// <summary>양면 풀잎 (꼭짓점 셋). 법선은 땅과 같은 빛을 받도록 위를 보고, 눈밭에서 제 빛깔을 보이려면 따로 준다.</summary>
+            public void Blade(Vector3 root, Vector3 tip, Vector3 side, Color c0, Color c1, Vector3? normal = null)
             {
-                int i = Vert(root - side, Vector3.up, c0, 0.3f);
-                Vert(root + side, Vector3.up, c0, 0.3f); Vert(tip, Vector3.up, c1, 0.3f);
+                var n = normal ?? Vector3.up;
+                int i = Vert(root - side, n, c0, 0.3f);
+                Vert(root + side, n, c0, 0.3f); Vert(tip, n, c1, 0.3f);
                 Face(i, i + 2, i + 1); Face(i, i + 1, i + 2);
             }
 
@@ -116,76 +121,66 @@ namespace Dollcov.Game
                 Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
             }
 
+            /// <summary>모은 것을 굽고 비운다 (자리는 다음 칸이 다시 쓴다).</summary>
             public Mesh Bake(string name)
             {
-                if (m_T.Count == 0) return null;
+                if (m_T.Count == 0) { m_V.Clear(); m_N.Clear(); m_C.Clear(); return null; }
                 var m = new Mesh { name = name };
                 if (m_V.Count > 65000) m.indexFormat = IndexFormat.UInt32;
                 m.SetVertices(m_V); m.SetNormals(m_N); m.SetColors(m_C);
                 m.SetTriangles(m_T, 0);
-                m.UploadMeshData(true);
+                m_V.Clear(); m_N.Clear(); m_C.Clear(); m_T.Clear();
                 return m;
             }
         }
 
-        FieldMesh FieldAt(float x, float z)
-        {
-            long key = BitKey(Mathf.FloorToInt((x + FieldCell * 0.5f) / FieldCell), Mathf.FloorToInt((z + FieldCell * 0.5f) / FieldCell));
-            if (!m_Fields.TryGetValue(key, out var f)) m_Fields[key] = f = new FieldMesh();
-            return f;
-        }
-
-        void FieldTo(Vector3 p) { m_F = FieldAt(p.x, p.z); m_Bits.At(p); }
+        /// <summary>이제부터 그릴 것이 놓일 자리 (<see cref="BitsAt"/> 과 같고 들판의 그물도 함께 고른다).</summary>
+        void FieldTo(Vector3 p) { BitsAt(p); m_F = m_Mute ? s_NoField : m_Clutter.Field; }
 
         // ── 짓기 ───────────────────────────────
 
-        /// <summary>작은 살림을 굽기 바로 앞에 부른다 (작은 살림의 그물과 빈자리 표를 함께 쓴다).</summary>
-        IEnumerable<float> DressFields(MapPlan plan)
+        /// <summary>길섶의 것이 길 가장자리에서 떨어지는 가장 먼 거리 (m). 이 안의 칸에서만 그 길을 살핀다.</summary>
+        const float VergeReach = 8f;
+
+        /// <summary>출격할 때 한 번: 칸마다 나눠 만들 때 물을 것들을 적어 둔다.</summary>
+        void SurveyFields(MapPlan plan, ClutterStore c)
         {
-            m_Fields = new Dictionary<long, FieldMesh>();
-            foreach (var q in m_Worn) Busy(q.x, q.z, q.y * 0.9f);
-            foreach (float k in PaintGround(plan)) yield return 0.35f * k;
-            // 땅 빛깔은 화면 구석에서 칸 모서리가 드러나지 않게 작은 것보다 멀리까지 그린다
-            var ground = new GameObject("땅 빛깔").transform;
-            ground.SetParent(transform, false);
-            foreach (float k in BakeFields(ground, "땅 빛깔")) yield return 0.35f + 0.05f * k;
-            ground.gameObject.AddComponent<GroundNear>().World = this;
-            for (float x = -HalfSize + 4f; x < HalfSize - 4f; x += 7f)
+            foreach (var q in m_Worn) Busy(q.x, q.z, q.y * 0.9f, c.Worn);
+            c.Shut = ShutGround(plan);
+            void Reach(PlanRoad q, int n)
             {
-                yield return Mathf.Lerp(0.4f, 0.75f, Mathf.InverseLerp(-HalfSize, HalfSize, x));
-                for (float z = -HalfSize + 4f; z < HalfSize - 4f; z += 7f) FieldSpot(plan, x, z);
+                int lo = PropKit.CellAt(new Vector3(q.X0 - VergeReach, 0f, q.Z0 - VergeReach)), hi = PropKit.CellAt(new Vector3(q.X1 + VergeReach, 0f, q.Z1 + VergeReach));
+                for (int cx = lo / PropKit.Cells; cx <= hi / PropKit.Cells; cx++)
+                    for (int cz = lo % PropKit.Cells; cz <= hi % PropKit.Cells; cz++) Enlist(c.Roads, cx * PropKit.Cells + cz, n);
             }
-            for (int i = 0; i < plan.Roads.Count; i++)
-            {
-                if (i % 16 == 0) yield return 0.75f + 0.15f * i / plan.Roads.Count;
-                Roadside(plan, plan.Roads[i], true);
-            }
-            foreach (var q in plan.Paved) Roadside(plan, q, false);
-            foreach (float k in BakeFields(m_Bits.Root, "들판")) yield return 0.9f + 0.1f * k;
-            m_Fields = null;
-            m_F = null;
+            for (int n = 0; n < plan.Roads.Count; n++) Reach(plan.Roads[n], n);
+            for (int n = 0; n < plan.Paved.Count; n++) Reach(plan.Paved[n], ~n);
         }
 
-        /// <summary>모은 칸들을 그물로 구워 parent 밑에 달고 비운다.</summary>
-        IEnumerable<float> BakeFields(Transform parent, string name)
+        /// <summary>한 칸의 들판과 길섶 (작은 살림의 그물과 빈자리 표를 함께 쓴다).</summary>
+        IEnumerable<float> DressFields(ClutterStore c, int cell)
         {
-            int done = 0;
-            foreach (var f in m_Fields.Values)
+            var box = PropKit.CellBounds(cell);
+            for (float x = -HalfSize + 4f; x < HalfSize - 4f; x += 7f)
             {
-                if (++done % 8 == 0) yield return done / (float)m_Fields.Count;
-                var mesh = f.Bake(name);
-                if (mesh == null) continue;
-                m_Meshes.Add(mesh);
-                var go = new GameObject(name);
-                go.transform.SetParent(parent, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(Surf.Grass);
-                mr.shadowCastingMode = ShadowCastingMode.Off;
-                mr.lightProbeUsage = LightProbeUsage.Off;
-                mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                if (x < box.min.x - 3f || x > box.max.x + 3f) continue;
+                for (float z = -HalfSize + 4f; z < HalfSize - 4f; z += 7f) if (z > box.min.z - 3f && z < box.max.z + 3f) FieldSpot(c.Plan, x, z);
+                yield return 0.3f;
             }
-            m_Fields.Clear();
+            if (c.Roads[cell] == null) yield break;
+            foreach (int n in c.Roads[cell])
+            {
+                Roadside(c.Plan, n >= 0 ? c.Plan.Roads[n] : c.Plan.Paved[~n], n, box);
+                yield return 0.8f;
+            }
+        }
+
+        void BakeField(FieldMesh f, Transform under, string name)
+        {
+            var mesh = f.Bake(name);
+            if (mesh == null) return;
+            m_Meshes.Add(mesh);
+            PropKit.Hang(mesh, under, Surf.Grass, false);
         }
 
         // ── 땅 빛깔 ─────────────────────────────
@@ -229,11 +224,13 @@ namespace Dollcov.Game
             return Mathf.PerlinNoise(a * 0.055f, b * 0.17f) * 1.1f + Mathf.PerlinNoise(a * 0.13f + 40f, b * 0.33f) * 0.5f;
         }
 
-        /// <summary>땅 위에 얇은 그물을 덮어 빛깔(눈밭은 법선)을 달리한다. 바탕과 거의 같은 눈은 비워 겹쳐 그리는 넓이를 줄인다.</summary>
-        IEnumerable<float> PaintGround(MapPlan plan)
+        int ToneCount => Mathf.CeilToInt(HalfSize * 2f / ToneStep);
+
+        /// <summary>땅 빛깔을 칠하지 않는 눈: 길, 포장, 물, 건물이 덮은 곳.</summary>
+        bool[] ShutGround(MapPlan plan)
         {
             float step = ToneStep;
-            int n = Mathf.CeilToInt(HalfSize * 2f / step);
+            int n = ToneCount;
             var shut = new bool[n * n];
             void Shut(float x0, float z0, float x1, float z1)
             {
@@ -245,19 +242,33 @@ namespace Dollcov.Game
             foreach (var q in plan.Bridges) Shut(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var q in plan.Marks) if (q.Look == MarkLook.Turf || q.Look == MarkLook.Sand) Shut(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var b in plan.Buildings) Shut(b.X0, b.Z0, b.X1, b.Z1);
-            bool Closed(int x, int z) => x < 0 || z < 0 || x >= n || z >= n || shut[x * n + z];
+            return shut;
+        }
 
-            int w = n + 1;
-            var tone = new Color[w * w];
-            var lean = new Vector3[w * w];
-            var far = new bool[w * w];
-            for (int x = 0; x < w; x++)
+        /// <summary>한 칸의 땅 위에 얇은 그물을 덮어 빛깔(눈밭은 법선)을 달리한다. 바탕과 거의 같은 눈은 비워 겹쳐 그리는 넓이를 줄인다.</summary>
+        IEnumerable<float> PaintGround(ClutterStore store, int cell)
+        {
+            float step = ToneStep;
+            int n = ToneCount, per = Mathf.RoundToInt(PropKit.Cell / step);
+            var shut = store.Shut;
+            var f = store.Field;
+            bool Closed(int x, int z) => x < 0 || z < 0 || x >= n || z >= n || shut[x * n + z];
+            var low = PropKit.CellBounds(cell).min;
+            int x0 = Mathf.RoundToInt((low.x + HalfSize) / step), z0 = Mathf.RoundToInt((low.z + HalfSize) / step);
+            int ax = Mathf.Max(0, x0), bx = Mathf.Min(n, x0 + per), az = Mathf.Max(0, z0), bz = Mathf.Min(n, z0 + per);
+            if (ax >= bx || az >= bz) yield break;
+            int w = bz - az + 1, all = (bx - ax + 1) * w;
+            var tone = new Color[all];
+            var lean = new Vector3[all];
+            var far = new bool[all];
+            var at = new int[all];
+            for (int x = ax; x <= bx; x++)
             {
-                if (x % 24 == 0) yield return 0.7f * x / w;
-                for (int z = 0; z < w; z++)
+                if (x % 4 == 0) yield return 0.7f * (x - ax) / per;
+                for (int z = az; z <= bz; z++)
                 {
-                    int i = x * w + z;
-                    tone[i] = m_Look.Grass; lean[i] = Vector3.up;
+                    int i = (x - ax) * w + z - az;
+                    tone[i] = m_Look.Grass; lean[i] = Vector3.up; at[i] = -1;
                     // 길과 물에 닿은 꼭짓점은 바탕 그대로 두어 가장자리가 스며들게 한다
                     if (Closed(x, z) || Closed(x - 1, z) || Closed(x, z - 1) || Closed(x - 1, z - 1)) continue;
                     float px = x * step - HalfSize, pz = z * step - HalfSize;
@@ -270,29 +281,19 @@ namespace Dollcov.Game
                     else far[i] = GroundTone(px, pz, out tone[i]) > 0.06f;
                 }
             }
-            var at = new int[w * w];
-            for (int cx = 0; cx * FieldCell < HalfSize * 2f + FieldCell; cx++)
-                for (int cz = 0; cz * FieldCell < HalfSize * 2f + FieldCell; cz++)
+            yield return 0.8f;
+            for (int x = ax; x < bx; x++)
+                for (int z = az; z < bz; z++)
                 {
-                    // 칸마다 꼭짓점을 새로 담는다 (이웃한 눈끼리는 나눠 쓴다)
-                    int per = Mathf.RoundToInt(FieldCell / step), x0 = (cx * 2 - 1) * per / 2, z0 = (cz * 2 - 1) * per / 2;
-                    FieldMesh f = null;
-                    int ax = Mathf.Max(0, x0), bx = Mathf.Min(n, x0 + per), az = Mathf.Max(0, z0), bz = Mathf.Min(n, z0 + per);
-                    for (int x = ax; x <= bx; x++) for (int z = az; z <= bz; z++) at[x * w + z] = -1;
-                    for (int x = ax; x < bx; x++)
-                        for (int z = az; z < bz; z++)
-                        {
-                            int a = x * w + z, b = a + 1, c = a + w + 1, d = a + w;
-                            if (shut[x * n + z] || !(far[a] || far[b] || far[c] || far[d])) continue;
-                            if (f == null) f = FieldAt((x + 0.5f) * step - HalfSize, (z + 0.5f) * step - HalfSize);
-                            int V(int i, int vx, int vz) => at[i] >= 0 ? at[i] : at[i] = f.Vert(new Vector3(vx * step - HalfSize, ToneY, vz * step - HalfSize), lean[i], tone[i], 1f);
-                            int va = V(a, x, z), vb = V(b, x, z + 1), vc = V(c, x + 1, z + 1), vd = V(d, x + 1, z);
-                            // 대각선 방향을 번갈아 두어 얼룩이 한쪽으로 쏠려 보이지 않게 한다
-                            if ((x + z) % 2 == 0) { f.Face(va, vb, vc); f.Face(va, vc, vd); }
-                            else { f.Face(va, vb, vd); f.Face(vb, vc, vd); }
-                        }
-                    yield return 0.7f + 0.3f * cx * FieldCell / (HalfSize * 2f + FieldCell);
+                    int a = (x - ax) * w + z - az, b = a + 1, c = a + w + 1, d = a + w;
+                    if (shut[x * n + z] || !(far[a] || far[b] || far[c] || far[d])) continue;
+                    int V(int i, int vx, int vz) => at[i] >= 0 ? at[i] : at[i] = f.Vert(new Vector3(vx * step - HalfSize, ToneY, vz * step - HalfSize), lean[i], tone[i], 1f);
+                    int va = V(a, x, z), vb = V(b, x, z + 1), vc = V(c, x + 1, z + 1), vd = V(d, x + 1, z);
+                    // 대각선 방향을 번갈아 두어 얼룩이 한쪽으로 쏠려 보이지 않게 한다
+                    if ((x + z) % 2 == 0) { f.Face(va, vb, vc); f.Face(va, vc, vd); }
+                    else { f.Face(va, vb, vd); f.Face(vb, vc, vd); }
                 }
+            yield return 0.9f;
         }
 
         // ── 조각 ───────────────────────────────
@@ -477,15 +478,15 @@ namespace Dollcov.Game
 
         // ── 들판 ───────────────────────────────
 
-        bool FieldFree(MapPlan plan, float x, float z, float r) => OpenGrass(plan, new Vector3(x, 0, z), r) && YardFree(plan, x, z, r) && !plan.OnPath(x, z, r * 0.5f);
+        bool FieldFree(MapPlan plan, float x, float z, float r) => OpenGrass(plan, new Vector3(x, 0, z), r) && YardFree(plan, x, z, r) && !IsBusy(x, z, r, m_Clutter.Worn) && !plan.OnPath(x, z, r * 0.5f);
 
         void FieldSpot(MapPlan plan, float x, float z)
         {
             SeedBits(x, z, 11);
             x += Bd(-2.9f, 2.9f); z += Bd(-2.9f, 2.9f);
-            if (!FieldFree(plan, x, z, 0.8f)) return;
             var p = new Vector3(x, 0.005f, z);
             FieldTo(p);
+            if (m_Mute || !FieldFree(plan, x, z, 0.8f)) return;
             var f = new Fr(p, Bd(0f, 360f));
             int roll = m_Bit.Next(100);
             if (Snowy) { SnowSpot(plan, f, roll); return; }
@@ -568,9 +569,10 @@ namespace Dollcov.Game
 
         // ── 길가 ───────────────────────────────
 
-        /// <summary>길이나 포장 한 칸의 네 변(길은 긴 두 변)을 따라 자갈과 잡초, 도랑, 가장자리 금을 놓는다.</summary>
-        void Roadside(MapPlan plan, PlanRoad r, bool road)
+        /// <summary>길이나 포장(번호가 0보다 작은 것) 한 칸의 네 변(길은 긴 두 변)을 따라, box 안에 드는 자갈과 잡초, 도랑, 가장자리 금을 놓는다.</summary>
+        void Roadside(MapPlan plan, PlanRoad r, int number, Bounds box)
         {
+            bool road = number >= 0;
             float w = r.X1 - r.X0, d = r.Z1 - r.Z0;
             for (int e = 0; e < 4; e++)
             {
@@ -578,14 +580,17 @@ namespace Dollcov.Game
                 if (road && alongX != w > d) continue;
                 float side = e % 2 == 0 ? -1f : 1f, edge = e == 0 ? r.Z0 : e == 1 ? r.Z1 : e == 2 ? r.X0 : r.X1;
                 float s0 = alongX ? r.X0 : r.Z0, s1 = alongX ? r.X1 : r.Z1;
+                float e0 = alongX ? box.min.z : box.min.x, e1 = alongX ? box.max.z : box.max.x, b0 = alongX ? box.min.x : box.min.z, b1 = alongX ? box.max.x : box.max.z;
+                if (edge < e0 - VergeReach || edge > e1 + VergeReach) continue;
                 bool main = road && MainRoad(r);
                 for (float s = s0 + 1f; s < s1 - 0.5f; s += 3.2f)
                 {
+                    if (s < b0 - 2f || s > b1 + 2f) continue;
                     SeedBits(alongX ? s : edge, alongX ? edge : s, 12 + e);
                     Verge(plan, alongX, s + Bd(-0.9f, 0.9f), edge, side, main);
                     if (!(road && r.Dirt) && BdC(0.3f)) EdgeCrack(plan, alongX, s + Bd(-1f, 1f), edge, side);
                 }
-                if (road && s1 - s0 > 24f && Mathf.Min(w, d) >= 3f) Ditch(plan, alongX, s0, s1, edge, side, main);
+                if (road && s1 - s0 > 24f && Mathf.Min(w, d) >= 3f) Ditch(plan, number * 4 + e, alongX, s0, s1, edge, side, main);
             }
         }
 
@@ -637,14 +642,10 @@ namespace Dollcov.Game
             }
         }
 
-        /// <summary>길을 따라 끊어졌다 이어지는 얕은 도랑. 바닥을 파지 않고 빛깔과 법선만으로 움푹해 보이게 한다.</summary>
-        void Ditch(MapPlan plan, bool alongX, float s0, float s1, float edge, float side, bool main)
+        /// <summary>도랑이 지나는 토막들의 자리와 깊이 (0 이면 끊긴 곳).</summary>
+        (Vector3[] line, float[] depth) DitchRun(MapPlan plan, bool alongX, float s0, float s1, float edge, float side, bool main)
         {
             float salt = Mathf.Repeat(edge * 0.37f + side * 3f + 500f, 211f);
-            var bank = Snowy ? s_Snow : Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.3f) * 0.9f;
-            var bed = Snowy ? s_PitTone : m_Look.Dirt * 0.66f;
-            FieldMesh last = null;
-            int prev = -1;
             // 먼저 어디까지 이어지는지 본 뒤, 끊기는 자리로 갈수록 얕아지게 한다
             const float Step = 1.1f;
             int n = Mathf.Max(0, Mathf.FloorToInt((s1 - s0 - 4f) / Step));
@@ -659,14 +660,28 @@ namespace Dollcov.Game
                 if (FieldFree(plan, line[i].x, line[i].z, 0.55f)) depth[i] = Mathf.Min(run, ((i > 0 ? depth[i - 1] : 0f) + 0.2f));
             }
             for (int i = n - 1; i >= 0; i--) depth[i] = Mathf.Min(depth[i], (i < n - 1 ? depth[i + 1] : 0f) + 0.2f);
-            for (int i = 0; i < n; i++)
+            return (line, depth);
+        }
+
+        /// <summary>길을 따라 끊어졌다 이어지는 얕은 도랑. 바닥을 파지 않고 빛깔과 법선만으로 움푹해 보이게 한다.</summary>
+        void Ditch(MapPlan plan, int key, bool alongX, float s0, float s1, float edge, float side, bool main)
+        {
+            // 어디까지 이어지고 얼마나 깊은지는 길 전체를 보아야 알므로 한 번 셈해 두고 칸마다 나눠 그린다
+            if (!m_Clutter.Ditches.TryGetValue(key, out var run)) m_Clutter.Ditches[key] = run = DitchRun(plan, alongX, s0, s1, edge, side, main);
+            var (line, depth) = run;
+            bool Here(int i) => i >= 0 && i < line.Length && depth[i] > 0f && PropKit.CellAt(line[i]) == m_BitCell;
+            var bank = Snowy ? s_Snow : Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.3f) * 0.9f;
+            var bed = Snowy ? s_PitTone : m_Look.Dirt * 0.66f;
+            var m = m_Clutter.Field;
+            int prev = -1;
+            for (int i = 0; i < line.Length; i++)
             {
+                // 앞 토막과 잇는 면은 뒤쪽 토막의 칸이 그린다. 그래서 다음 토막이 이 칸이면 이웃 칸의 토막도 꼭짓점만 담는다
+                bool here = Here(i);
+                if (!here && !Here(i + 1)) { prev = -1; continue; }
                 float deep = depth[i];
                 if (deep <= 0f) { prev = -1; continue; }
                 var c = line[i];
-                var m = FieldAt(c.x, c.z);
-                // 칸이 바뀌면 이음매가 벌어지지 않게 앞 칸의 그물에 이어 담는다
-                if (prev >= 0) m = last;
                 SeedBits(c.x, c.z, 17);
                 float wide = Bd(0.2f, 0.46f);
                 var tilt = On(alongX, 0, 1f, 0);
@@ -680,49 +695,21 @@ namespace Dollcov.Game
                     int v = m.Vert(c + On(alongX, 0, off, 0), up, col, 1f);
                     if (at < 0) at = v;
                 }
-                if (prev >= 0)
+                if (prev >= 0 && here)
                     for (int k = 0; k < 4; k++)
                     {
                         int a = prev + k, b = a + 1, a1 = at + k, b1 = a1 + 1;
                         if (alongX) { m.Face(a, b, b1); m.Face(a, b1, a1); }
                         else { m.Face(a, b1, b); m.Face(a, a1, b1); }
                     }
-                prev = at; last = m;
+                prev = at;
                 // 도랑 둑의 풀과 바닥의 돌
-                if (deep < 0.5f || !BdC(0.5f)) continue;
+                if (!here || deep < 0.5f || !BdC(0.5f)) continue;
                 FieldTo(c);
                 var g = c + On(alongX, 0, (BdC(0.5f) ? 1f : -1f) * Bd(0.4f, 0.75f), -0.019f);
                 if (Snowy) { if (BdC(0.5f)) Stalks(new Fr(g, 0), 4, 0.25f, 0.55f); }
                 else Tussock(g, m_Bit.Next(7, 11), Bd(0.35f, 0.7f), m_Look.Grass * 0.55f, Color.Lerp(m_Look.Grass * 1.4f, s_Hay, Bd(0f, 0.4f)));
                 if (BdC(0.5f)) Gravel(new Fr(c, 0), 3, 0.25f, 0.25f, 0.1f, s_Gravel * 0.8f);
-            }
-        }
-    }
-
-    /// <summary>땅 빛깔 겹을 주인공 둘레의 칸만 그린다. 화질과 상관없이 화면 구석까지 덮는 거리다.</summary>
-    public sealed class GroundNear : MonoBehaviour
-    {
-        const float Far = 70f;
-        public RaidWorld World;
-        MeshRenderer[] m_Cells;
-        Bounds[] m_Bounds;
-        float m_Next;
-
-        void LateUpdate()
-        {
-            if (World == null || World.Player == null || Time.unscaledTime < m_Next) return;
-            m_Next = Time.unscaledTime + 0.3f;
-            if (m_Cells == null)
-            {
-                m_Cells = GetComponentsInChildren<MeshRenderer>(true);
-                m_Bounds = new Bounds[m_Cells.Length];
-                for (int i = 0; i < m_Cells.Length; i++) m_Bounds[i] = m_Cells[i].bounds;
-            }
-            var at = World.Player.transform.position;
-            for (int i = 0; i < m_Cells.Length; i++)
-            {
-                bool near = m_Bounds[i].SqrDistance(at) < Far * Far;
-                if (m_Cells[i].enabled != near) m_Cells[i].enabled = near;
             }
         }
     }

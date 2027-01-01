@@ -16,7 +16,7 @@ namespace Dollcov.Game
             new Color(0.68f, 0.25f, 0.2f), new Color(0.2f, 0.42f, 0.4f), new Color(0.26f, 0.36f, 0.56f), new Color(0.74f, 0.52f, 0.2f), new Color(0.46f, 0.28f, 0.42f),
         };
         static readonly Color[] s_Shutter = { new Color(0.28f, 0.42f, 0.4f), new Color(0.5f, 0.25f, 0.2f), new Color(0.3f, 0.36f, 0.5f), new Color(0.42f, 0.34f, 0.22f) };
-        /// <summary>방금 만든 평지붕의 환기구 자리 (지붕 위 설비가 겹치지 않게).</summary>
+        /// <summary>방금 만든 지붕에 놓인 것들의 자리 (서로 겹치지 않게). 기와지붕의 굴뚝은 y 가 1 이다.</summary>
         readonly List<Vector3> m_RoofVents = new List<Vector3>();
 
         static bool Homely(PlanLook k) => k == PlanLook.CreamHouse || k == PlanLook.BlueHouse || k == PlanLook.GreenHouse || k == PlanLook.Villa || k == PlanLook.Cabin || k == PlanLook.Manor;
@@ -325,6 +325,7 @@ namespace Dollcov.Game
                 void Slab(float a, float f, float up, float wide, float deep, float high, float lift, Color c, float tex = 0.5f)
                 {
                     float o = -up * hs * (1f - f), y = top + rise * f + lift;
+                    m_RoofVents.Add(alongX ? new Vector3(a, 0, o) : new Vector3(o, 0, a));
                     if (alongX) m.B(a, y, o, wide, high, deep, c, Surf.Metal, up > 0 ? -ang : ang, 0, 0, tex); else m.B(o, y, a, deep, high, wide, c, Surf.Metal, 0, 0, up > 0 ? ang : -ang, tex);
                 }
                 float edge = Mathf.Max(0.6f, run - 0.8f);
@@ -336,6 +337,7 @@ namespace Dollcov.Game
                 {
                     float a = (float)(r.NextDouble() - 0.5) * edge, y = top + rise;
                     float x = alongX ? a : 0, z = alongX ? 0 : a;
+                    m_RoofVents.Add(new Vector3(x, 0, z));
                     m.C(x, y + 0.9f, z, 1.8f, 0.03f, 0.025f, s_DarkIron); m.B(x, y + 1.7f, z, 1.5f, 0.03f, 0.03f, s_PipeGray); for (int k = 0; k < 5; k++) m.B(x - 0.6f + k * 0.3f, y + 1.7f, z, 0.025f, 0.025f, 0.8f - k * 0.1f, s_PipeGray);
                 }
                 // 처마 물받이
@@ -346,7 +348,7 @@ namespace Dollcov.Game
 
             // 평지붕: 채광창(가운데 0.6) 양쪽 띠에 설비를 늘어놓는다
             float lane = d * 0.4f + 0.1f, room = d * 0.2f - 0.7f;
-            var used = new List<Vector3>(m_RoofVents);
+            var used = m_RoofVents;
             bool Spot(float need, out float x, out float z)
             {
                 x = z = 0;
