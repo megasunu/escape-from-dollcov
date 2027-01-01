@@ -107,6 +107,7 @@ namespace Dollcov.Game
             {
                 float z = -end + len * i / n;
                 int roll = r.Next(100);
+                TakeSlot(b, strip, z, roll);
                 if (b.Look == PlanLook.Stone || b.Look == PlanLook.Manor || b.Look == PlanLook.Chapel)
                 {
                     Box(z, h * 0.5f, 0.08f, 0.42f, h, 0.16f, st.Trim * 0.95f, Surf.Concrete);

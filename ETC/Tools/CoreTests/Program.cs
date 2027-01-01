@@ -1383,6 +1383,7 @@ static class Program
         LampWashTests.Run(Check);
         SmallPlaceTests.Run(Check);
         ImpactTests.Run(Check);
+        FacadeTests.Run(Check);
         // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다
         Parallel.ForEach(MapDatabase.All.ToList(), map =>
         {
