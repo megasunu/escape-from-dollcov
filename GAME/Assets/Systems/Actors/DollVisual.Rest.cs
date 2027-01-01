@@ -110,7 +110,7 @@ namespace Dollcov.Game
                 if (w <= 0f) return;
                 m_SkirtParts = new List<SkirtPart>();
                 foreach (Transform c in m_Hips)
-                    if (c.name == "치마" || c.name == "치맛단") m_SkirtParts.Add(new SkirtPart { T = c, Pos = c.localPosition, Rot = c.localRotation, Scale = c.localScale });
+                    if (IsSkirt(c)) m_SkirtParts.Add(new SkirtPart { T = c, Pos = c.localPosition, Rot = c.localRotation, Scale = c.localScale });
             }
             if (m_SkirtParts.Count == 0) return;
             // 허리선을 축으로 함께 돌려 단이 치마 끝에 그대로 붙어 있게 한다

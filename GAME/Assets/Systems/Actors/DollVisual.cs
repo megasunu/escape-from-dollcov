@@ -122,17 +122,18 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 인형을 만든다. detail 이 false 면 손가락·손톱·주근깨 같은 작은 부위를 생략한다 (멀리서만 보이는 적).
+        /// pieces 면 몸을 합치지 않고 조각마다 따로 그린다 (개발용 세부 조각 보기).
         /// </summary>
-        public static DollVisual Build(Transform parent, Actor owner, BodyPreset body, Palette costume, bool detail = true)
+        public static DollVisual Build(Transform parent, Actor owner, BodyPreset body, Palette costume, bool detail = true, bool pieces = false)
         {
             var root = new GameObject("인형 모델");
             root.transform.SetParent(parent, false);
             var v = root.AddComponent<DollVisual>();
-            v.Construct(owner, body ?? BodyPreset.PlayerDefault(), costume, detail);
+            v.Construct(owner, body ?? BodyPreset.PlayerDefault(), costume, detail, pieces);
             return v;
         }
 
-        void Construct(Actor owner, BodyPreset body, Palette p, bool detail)
+        void Construct(Actor owner, BodyPreset body, Palette p, bool detail, bool pieces)
         {
             Model = transform;
             m_Owner = owner;
@@ -182,9 +183,10 @@ namespace Dollcov.Game
 
             // 아래몸·윗몸으로 나누고 발목 관절을 만든다 (자세와 동작은 DollVisual.Pose.cs)
             BuildRig(sk);
-            if (m_Avatar != null) AttachAvatar();
-            SetWeapon(null);
             ToonPass(Model);
+            if (m_Avatar != null) AttachAvatar();
+            else if (!pieces) MergeBody(); // 조각들을 그물 하나로 (DollVisual.Merge.cs)
+            SetWeapon(null);
         }
 
         /// <summary>기본 재질로 만든 조각(장식·장비·총)을 만화풍 재질로 바꾼다.</summary>
@@ -284,7 +286,7 @@ namespace Dollcov.Game
         bool m_ShowAnatomy;
         readonly Dictionary<Renderer, Material[]> m_AnatomySaved = new Dictionary<Renderer, Material[]>();
 
-        /// <summary>개발용: 세부 조각(Anatomy)마다 다른 색으로 칠해 나뉜 모양을 확인한다.</summary>
+        /// <summary>개발용: 세부 조각(Anatomy)마다 다른 색으로 칠해 나뉜 모양을 확인한다 (Build 의 pieces 로 지은 인형만).</summary>
         public void ShowAnatomy(bool on)
         {
             if (on == m_ShowAnatomy) return;

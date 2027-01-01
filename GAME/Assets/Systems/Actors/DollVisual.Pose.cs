@@ -60,7 +60,7 @@ namespace Dollcov.Game
                 bool lower = c == m_LegL || c == m_LegR || s_LowerParts.Contains(c.name);
                 var hb = c.GetComponent<Hitbox>();
                 if (hb != null) lower = hb.Part == BodyPartType.Stomach;
-                c.SetParent(lower ? m_Hips : m_Spine, true);
+                Rehang(c, lower ? m_Hips : m_Spine);
             }
             m_AnkleL = MakeAnkle(m_KneeL, sk);
             m_AnkleR = MakeAnkle(m_KneeR, sk);
@@ -75,8 +75,18 @@ namespace Dollcov.Game
             var kids = new List<Transform>();
             foreach (Transform c in knee)
                 if (s_FootParts.Contains(c.name)) kids.Add(c);
-            foreach (var c in kids) c.SetParent(a, true);
+            foreach (var c in kids) Rehang(c, a);
             return a;
+        }
+
+        /// <summary>
+        /// 같은 어미에 달린, 돌아가지 않은 관절 밑으로 옮긴다 (자리는 그대로). 세계 좌표를 거치지 않으므로 지도 어디에 서 있어도
+        /// 값이 똑같다 (같은 차림의 인형이 합친 그물을 나눠 쓰려면 꼭 같아야 한다. DollVisual.Merge.cs).
+        /// </summary>
+        static void Rehang(Transform c, Transform joint)
+        {
+            c.SetParent(joint, false);
+            c.localPosition -= joint.localPosition;
         }
 
         /// <summary>한 프레임의 자세. dt 가 0 이면 지금 상태 그대로 다시 맞춘다.</summary>

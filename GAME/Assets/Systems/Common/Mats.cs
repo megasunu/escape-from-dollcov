@@ -43,6 +43,9 @@ namespace Dollcov.Game
 
         public static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 
+        /// <summary>만화풍 재질의 그늘 색 (본디 색에 곱한다): 옷·장식, 피부, 머리카락. Dollcov/Doll 도 같은 색을 쓴다.</summary>
+        public static readonly Color ShadeCloth = new Color(0.72f, 0.66f, 0.8f), ShadeSkin = new Color(0.97f, 0.8f, 0.78f), ShadeHair = new Color(0.7f, 0.62f, 0.78f);
+
         static Shader s_Toon;
         static bool s_ToonTried;
         static readonly Dictionary<string, Material> s_ToonCache = new Dictionary<string, Material>();
@@ -69,7 +72,7 @@ namespace Dollcov.Game
             if (s_ToonCache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(s_Toon);
             m.SetColor("_Color", c);
-            m.SetColor("_ShadeColor", skin ? new Color(0.97f, 0.8f, 0.78f) : hair ? new Color(0.7f, 0.62f, 0.78f) : new Color(0.72f, 0.66f, 0.8f));
+            m.SetColor("_ShadeColor", skin ? ShadeSkin : hair ? ShadeHair : ShadeCloth);
             var lc = line ?? Color.Lerp(c * 0.42f, new Color(0.22f, 0.12f, 0.14f), skin ? 0.55f : 0.35f);
             lc.a = 1f;
             m.SetColor("_OutlineColor", lc);
@@ -128,7 +131,7 @@ namespace Dollcov.Game
         static readonly Dictionary<PrimitiveType, Mesh> s_Meshes = new Dictionary<PrimitiveType, Mesh>();
 
         /// <summary>엔진의 기본 도형 그물 (한 번만 꺼내 돌려 쓴다).</summary>
-        static Mesh MeshOf(PrimitiveType type)
+        public static Mesh MeshOf(PrimitiveType type)
         {
             if (s_Meshes.TryGetValue(type, out var m) && m != null) return m;
             var go = GameObject.CreatePrimitive(type);

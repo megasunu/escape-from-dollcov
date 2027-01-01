@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Dollcov.Core.Appearance;
 using UnityEngine;
 
@@ -14,6 +15,8 @@ namespace Dollcov.Game
         /// <summary>화면에서 머리가 이보다 작으면(점) 표정을 바꾸지 않는다.</summary>
         const float FaceMinPixels = 14f;
         const float FaceCheckEvery = 0.25f;
+        /// <summary>머리가 이보다 작으면 두어 점밖에 안 되는 눈썹·입·홍조를 그리지 않는다 (다시 그리는 크기는 조금 더 크게 잡아 깜박이지 않게).</summary>
+        const float FaceHidePixels = 9f, FaceShowPixels = 10f;
 
         /// <summary>개발용 (화면 찍기 도구): 모든 인형이 이 표정을 짓는다. null 이면 원래대로.</summary>
         public static Mood? TestMood;
@@ -36,7 +39,9 @@ namespace Dollcov.Game
         string m_MouthShown;
         float m_FaceOpen = 1f, m_FaceTilt, m_FaceLift, m_FaceLid;
         float m_NextBlink, m_BlinkEnd, m_NextFaceCheck;
-        bool m_FaceNear = true, m_Weary;
+        bool m_FaceNear = true, m_Weary, m_FaceTiny;
+        /// <summary>멀면 감추는 얼굴 그림 (눈은 늘 그린다).</summary>
+        readonly List<Renderer> m_FaceSmall = new List<Renderer>();
         float m_PainUntil, m_EffortUntil, m_SmileUntil, m_JoyUntil;
 
         /// <summary>잠깐 웃는다 (은신처의 대화). joy 면 눈웃음까지 활짝 (선물).</summary>
@@ -66,13 +71,27 @@ namespace Dollcov.Game
         /// <summary>얼굴이 화면에서 알아볼 만큼 큰지 (확대한 조준경으로 보면 멀어도 크다).</summary>
         bool FaceInSight()
         {
+            float size = HeadPixels();
+            ShowSmallFace(size >= (m_FaceTiny ? FaceShowPixels : FaceHidePixels));
             var seen = m_AvatarSkin != null ? m_AvatarSkin : m_EyeR[0];
-            if (seen == null || !seen.isVisible) return false;
+            return seen != null && seen.isVisible && size >= FaceMinPixels;
+        }
+
+        /// <summary>화면에서 머리의 지름 (점).</summary>
+        float HeadPixels()
+        {
             var cam = Camera.main;
-            if (cam == null) return true;
+            if (cam == null) return float.MaxValue;
             float d = Vector3.Distance(cam.transform.position, m_Head.position);
             float half = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(0.1f, d);
-            return m_HeadR * Screen.height / half >= FaceMinPixels;
+            return m_HeadR * Screen.height / half;
+        }
+
+        void ShowSmallFace(bool on)
+        {
+            if (on != m_FaceTiny) return;
+            m_FaceTiny = !on;
+            foreach (var r in m_FaceSmall) if (r != null) r.enabled = on;
         }
 
         void UpdateFace(float dt)
