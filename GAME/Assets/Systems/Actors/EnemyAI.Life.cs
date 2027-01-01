@@ -113,6 +113,7 @@ namespace Dollcov.Game
                 m_WaitUntil = Time.time + Random.Range(4f, 9f);
                 return true;
             }
+            if (m_TestWish != LifeAct.None) return TestStart();
             // 한 프레임에 한 명만 고른다
             if (s_LifeFrame == Time.frameCount) { m_WaitUntil = Time.time + Random.Range(0.05f, 0.25f); return true; }
             s_LifeFrame = Time.frameCount;
@@ -298,6 +299,99 @@ namespace Dollcov.Game
             mate.m_LastAct = LifeAct.Talk;
             mate.m_ActUntil = m_ActUntil + 3f + m_ActFor;
             return true;
+        }
+
+        // ── 확인용 장면 ─────────────────────────────
+
+        LifeAct m_TestWish;
+        LifeSpot m_TestSpot;
+
+        bool TestStart()
+        {
+            m_ActFor = 180f;
+            bool ok = m_TestWish == LifeAct.Check ? PickCrate(transform.position, false) is LootContainer c && GoToCrate(c)
+                : m_TestWish == LifeAct.Talk ? PickMate() is EnemyAI mate && GoToMate(mate)
+                : m_TestSpot != null && GoTo(m_TestSpot);
+            if (ok) m_TestWish = LifeAct.None;
+            else m_WaitUntil = Time.time + 0.5f;
+            return true;
+        }
+
+        static EnemyAI TestSpawn(Vector3 at, EnemyAI leader = null)
+        {
+            var e = Spawn(RaidWorld.Current.transform, at, new System.Random(), EnemyKind.Soldier);
+            if (e == null) return null;
+            e.Leader = leader;
+            e.m_WaitUntil = 0f;
+            RaidWorld.Current.Enemies.Add(e);
+            return e;
+        }
+
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 적의 생활 장면을 만든다. 모든 적이 주인공을 못 알아보게 하고 머리 위에 하는 일을 적는다.
+        /// 앉기·불·책상·상자는 가장 가까운 그 자리로 주인공을 옮겨 병사를 보내고(돌려주는 값이 주인공이 설 곳), 이야기는 둘, 평소는 셋을
+        /// 곁에 세운다. 소리는 셋을 세워 발소리를 들려주고, 시체는 셋의 눈앞에서 넷째를 쓰러뜨린다.
+        /// </summary>
+        public static Vector3? TestScene(string what)
+        {
+            var player = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
+            if (player == null) return null;
+            TestCalm = ShowTacticLabels = player.TestInvulnerable = true;
+            var me = player.transform.position;
+            Vector3 stand = me;
+            var wish = what == "앉기" ? LifeAct.Sit : what == "불" ? LifeAct.Warm : what == "책상" ? LifeAct.Work : LifeAct.None;
+            if (wish != LifeAct.None)
+            {
+                // 가까운 자리부터, 걸어 나올 빈터(병사와 주인공이 설 곳)가 있는 것
+                var near = SpotsNow().FindAll(q => q.Act == wish && !q.Bad && !Taken(q));
+                near.Sort((a, b) => FlatDist(new Vector3(a.X, 0f, a.Z), me).CompareTo(FlatDist(new Vector3(b.X, 0f, b.Z), me)));
+                foreach (var q in near)
+                {
+                    var at = new Vector3(q.X, me.y, q.Z);
+                    if (!NavMesh.SamplePosition(at, out var on, 1f, NavMesh.AllAreas) || FlatDist(on.position, at) > 0.4f) continue;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        // 앉으면 앞에서, 나머지는 옆에서 본다
+                        var dir = Quaternion.Euler(0f, q.Yaw + (wish == LifeAct.Sit ? 0f : 90f) + k * 45f, 0f) * Vector3.forward;
+                        if (NavMesh.Raycast(on.position, on.position + dir * 3f, out _, NavMesh.AllAreas)) continue;
+                        var e = TestSpawn(on.position + dir * 1.8f);
+                        if (e == null) continue;
+                        e.m_TestWish = wish;
+                        e.m_TestSpot = q;
+                        return on.position + dir * 3f;
+                    }
+                }
+                return null;
+            }
+            if (what == "상자")
+            {
+                LootContainer best = null;
+                float d = float.MaxValue;
+                foreach (var c in LootContainer.All)
+                {
+                    if (c == null || c.RemoveWhenEmpty || c.Kind == ContainerKind.EnemyBody || Mathf.Abs(c.transform.position.y - me.y) > 1f) continue;
+                    float f = FlatDist(c.transform.position, me);
+                    if (f < d) { d = f; best = c; }
+                }
+                if (best == null) return null;
+                var e = TestSpawn(best.transform.position + best.transform.forward * 1.6f);
+                if (e != null) e.m_TestWish = LifeAct.Check;
+                return best.transform.position + best.transform.forward * 3f;
+            }
+            var fwd = Vector3.forward;
+            var first = TestSpawn(me + fwd * 3f);
+            if (first == null) return null;
+            var second = TestSpawn(me + fwd * 3f + Vector3.right * 3f, first);
+            if (what == "이야기") { first.m_TestWish = LifeAct.Talk; if (second != null) second.m_WaitUntil = Time.time + 8f; return stand; }
+            TestSpawn(me + fwd * 3f - Vector3.right * 3f, first);
+            if (what == "소리") Noise.Emit(me + fwd * 11f, 14f, player);
+            else if (what == "시체")
+            {
+                var body = TestSpawn(me + fwd * 7f);
+                if (body != null) body.TakeHit(Dollcov.Core.Health.BodyPartType.Head, 9999f, 1f, null, body.ChestPosition, fwd);
+                foreach (var a in All) if (a is EnemyAI e && !e.IsDead && FlatDist(e.transform.position, me) < 8f) e.transform.rotation = Quaternion.LookRotation(fwd);
+            }
+            return stand;
         }
 
         // ── 하기 ─────────────────────────────

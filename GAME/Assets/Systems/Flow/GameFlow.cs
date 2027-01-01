@@ -171,6 +171,15 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 적의 평소 생활 장면 (앉기·불·책상·상자·이야기·평소·소리·시체). 주인공을 그 곁으로 옮긴다.</summary>
+        public void TestEnemyLife(string what)
+        {
+            var at = EnemyAI.TestScene(what);
+            if (!at.HasValue) { Debug.LogError("돌코프 TestEnemyLife: 자리를 찾지 못함 " + what); return; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            TestTeleport(at.Value.x.ToString(inv) + "," + at.Value.z.ToString(inv));
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 까마귀 한 떼를 내려앉힌다.</summary>
         public void TestCrows(string at)
         {
