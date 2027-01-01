@@ -69,11 +69,12 @@ namespace Dollcov.Core.Items
             return old;
         }
 
-        /// <summary>장전된 탄을 한 묶음까지 빼서 돌려준다 (비었으면 null). 탄창이 한 묶음보다 크면 남은 탄은 총에 그대로 있다.</summary>
+        /// <summary>장전된 탄을 한 묶음까지 빼서 돌려준다 (비었거나 모드가 지운 탄이면 null, 지운 탄은 총에 그대로 둔다). 탄창이 한 묶음보다 크면 남은 탄은 총에 그대로 있다.</summary>
         public static ItemInstance Unload(ItemInstance gun)
         {
             if (gun.LoadedAmmo <= 0) return null;
             var ammo = ItemDatabase.Create(LoadedId(gun), gun.LoadedAmmo);
+            if (ammo == null) return null;
             gun.LoadedAmmo -= ammo.Count;
             return ammo;
         }
@@ -86,6 +87,7 @@ namespace Dollcov.Core.Items
             while (gun.LoadedAmmo > 0)
             {
                 var ammo = Unload(gun);
+                if (ammo == null) return false;
                 if (place(ammo)) continue;
                 gun.LoadedAmmo += ammo.Count; // 일부만 합쳐졌으면 Count 에는 남은 수만 있다
                 return false;

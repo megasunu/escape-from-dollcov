@@ -256,6 +256,7 @@ namespace Dollcov.Game
             {
                 // 한 묶음보다 많이 빠졌으면 나눠서 돌려준다
                 var ammo = ItemDatabase.Create(AmmoLogic.LoadedId(gun), gun.OverflowAmmo);
+                if (ammo == null) { gun.OverflowAmmo = 0; lost = true; break; } // 모드가 지운 탄
                 gun.OverflowAmmo -= ammo.Count;
                 if (place == null || !place(ammo)) lost = true;
             }

@@ -293,10 +293,11 @@ namespace Dollcov.Game
         {
             if (Player == null) return false;
             var pos = Player.transform.position + Player.transform.forward * 0.8f;
+            if (!Ballistics.ClearLine(Player.ChestPosition, pos + Vector3.up * 0.5f)) pos = Player.transform.position; // 벽 너머로 떨어뜨려 줍지 못하게 되지 않게
             // 근처에 떨어진 꾸러미가 있으면 합친다
             foreach (var c in LootContainer.All)
             {
-                if (c != null && c.RemoveWhenEmpty && Vector3.Distance(c.transform.position, pos) < 1.5f && c.Grid.TryAdd(it))
+                if (c != null && c.RemoveWhenEmpty && Vector3.Distance(c.transform.position, pos) < 1.5f && c.VisibleFrom(Player.ChestPosition) && c.Grid.TryAdd(it))
                     return true;
             }
             LootContainer.CreateDropped(pos, it);

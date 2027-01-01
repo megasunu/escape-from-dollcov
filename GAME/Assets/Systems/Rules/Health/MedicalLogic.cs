@@ -52,7 +52,7 @@ namespace Dollcov.Core.Health
             }
             if (m.FixesFracture) h.FixFracture();
             if (m.RestoresDestroyed) h.RestoreDestroyed();
-            if (m.PainkillerDuration > 0) h.PainkillerTime = m.PainkillerDuration;
+            if (m.PainkillerDuration > 0) h.PainkillerTime = System.Math.Max(h.PainkillerTime, m.PainkillerDuration); // 오래가는 약 뒤에 짧은 것을 써도 줄지 않는다
             if (m.Energy != 0) h.Energy = System.Math.Max(0f, System.Math.Min(HealthModel.MaxEnergy, h.Energy + m.Energy));
             if (m.Hydration != 0) h.Hydration = System.Math.Max(0f, System.Math.Min(HealthModel.MaxHydration, h.Hydration + m.Hydration));
 

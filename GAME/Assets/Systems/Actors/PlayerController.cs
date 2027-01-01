@@ -289,7 +289,11 @@ namespace Dollcov.Game
             // 우클릭 정조준: 총을 들고 있을 때만. 느리게 걷지만 덜 퍼지고 시야가 조준 방향으로 넓어진다
             IsAiming = !InputBlocked && GameInput.AimHeld && CurrentGun != null && !GrenadeInHand && UsingItem == null;
             bool wantSprint = !IsAiming && !InputBlocked && GameInput.Sprint && input.sqrMagnitude > 0.01f && Health.CanSprint && UsingItem == null && !Exhausted && !Overloaded;
-            if (wantSprint && IsCrouching) SetCrouch(false);
+            if (wantSprint && IsCrouching)
+            {
+                SetCrouch(false);
+                if (IsCrouching) wantSprint = false; // 머리 위가 막혀 일어서지 못하면 앉은 채로 달리지 않는다
+            }
             if (wantSprint)
             {
                 float heavy = 1f + Mathf.Max(0f, m_Weight - LightLimit) / 18f;
@@ -494,7 +498,6 @@ namespace Dollcov.Game
 
         void UpdateWeapon()
         {
-            var gun = CurrentGun;
             if (!InputBlocked)
             {
                 if (!m_ThrowHolding && GameInput.Slot1) { GrenadeInHand = false; SetActiveSlot(EquipSlot.Primary1); }
@@ -503,6 +506,8 @@ namespace Dollcov.Game
             }
             UpdateGrenadeHand();
             UpdateMelee();
+            Bloom *= Mathf.Exp(-Time.deltaTime * (GameInput.FireHeld && CurrentGun != null ? 2.5f : 5f)); // 근접 무기를 든 동안에도 가라앉는다
+            var gun = CurrentGun; // 무기를 바꾼 뒤에 읽는다 (바꾼 장면에 앞의 총이 한 발 더 나가지 않게)
             if (gun == null) return;
 
             if (!InputBlocked && GameInput.Underbarrel)
@@ -517,7 +522,6 @@ namespace Dollcov.Game
                     Notice.Show(UnderActive ? UnderGun.Item.Def.Name + "로 바꿈" : gun.Item.Def.ShortName + "로 되돌림");
                 }
             }
-            Bloom *= Mathf.Exp(-Time.deltaTime * (GameInput.FireHeld ? 2.5f : 5f));
             if (UnderActive && UnderGun != null) { UpdateUnder(UnderGun); return; }
 
             if (gun.Tick()) Sfx.ReloadDone(Visual, transform.position, true);
@@ -608,7 +612,7 @@ namespace Dollcov.Game
 
         bool TryReloadUnder(Gun ug)
         {
-            if (ug == null || UsingItem != null || ug.IsReloading || ug.Item.LoadedAmmo >= ug.Stats.MagazineSize) return false;
+            if (ug == null || UsingItem != null || GrenadeInHand || ug.IsReloading || ug.Item.LoadedAmmo >= ug.Stats.MagazineSize) return false;
             string ammo = ug.Stats.AmmoId;
             int available = Loadout.CountCarried(ammo);
             if (available <= 0) return false;
@@ -983,7 +987,7 @@ namespace Dollcov.Game
         {
             if (UnderActive && UnderGun != null) return TryReloadUnder(UnderGun);
             var gun = CurrentGun;
-            if (gun == null || UsingItem != null || gun.IsReloading) return false;
+            if (gun == null || UsingItem != null || GrenadeInHand || gun.IsReloading) return false;
             string ammo = AmmoLogic.ChooseReload(gun.Item, Loadout.CountCarried, prefer);
             if (ammo == null) return false;
             int available = Loadout.CountCarried(ammo);

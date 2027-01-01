@@ -91,6 +91,7 @@ static class Program
         WeatherTests();
         HideoutBackdropTests.Run(Check);
         BugHuntTests.Run(Check);
+        CombatBugTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }

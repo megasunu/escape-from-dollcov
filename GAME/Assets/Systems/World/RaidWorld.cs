@@ -178,6 +178,9 @@ namespace Dollcov.Game
             Debug.Log("[돌코프] 출격 준비 " + m_StepLog);
         }
 
+        /// <summary>출격 지원품을 받은 뒤 가지고 들어간 물건의 값을 다시 센다 (지원품이 번 돈으로 세이지 않게).</summary>
+        public void RecountGear() => m_ValueIn = m_Profile.Loadout.TotalValue();
+
         void OnDestroy()
         {
             ClearSnow();

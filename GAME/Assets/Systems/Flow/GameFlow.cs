@@ -623,9 +623,6 @@ namespace Dollcov.Game
             {
                 m_Held = null;
                 Rebuy.Remember(Profile);
-                HideoutLogic.GiveRaidSupplies(Profile);
-                var helpers = CompanionLogic.GiveSupport(Profile);
-                if (helpers.Count > 0) Notice.Show("동료 출격 지원: " + string.Join(", ", helpers), UiStyle.Good, 5f);
             }
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
@@ -665,7 +662,7 @@ namespace Dollcov.Game
                         m_World = world;
                         m_Cam.cullingMask = mask;
                         CloseLoading();
-                        if (m_Held != null) { OperatorRun.Finish(Profile, m_Held, false, Trader); m_Held = null; }
+                        if (m_Held != null) { OperatorRun.Cancel(Profile, m_Held); m_Held = null; SaveSystem.Save(Profile); }
                         EnterHideout(null);
                         Notice.Show("지역에 들어가지 못했습니다. 다시 출격해 주세요", UiStyle.Bad, 6f);
                         yield break;
@@ -693,6 +690,14 @@ namespace Dollcov.Game
             m_Hud = gameObject.AddComponent<RaidHud>();
             m_Hud.World = m_World;
             m_Hud.Profile = Profile;
+            if (!asOperator)
+            {
+                // 지원품은 지역에 들어간 다음에 준다 (짓다가 실패해 돌아가면 받은 것이 남아 다시 나갈 때 또 받았다)
+                HideoutLogic.GiveRaidSupplies(Profile);
+                var helpers = CompanionLogic.GiveSupport(Profile);
+                m_World.RecountGear();
+                if (helpers.Count > 0) Notice.Show("동료 출격 지원: " + string.Join(", ", helpers), UiStyle.Good, 5f);
+            }
             if (asOperator) Notice.Show("임시 대원 출격 — 죽어도 내 장비는 안전합니다", UiStyle.Good, 6f);
             Notice.Show(map.Name + " — 녹색 깃발 탈출 지점으로 살아서 돌아오세요", UiStyle.Accent, 5f);
         }
