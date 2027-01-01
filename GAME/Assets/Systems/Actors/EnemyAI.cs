@@ -474,6 +474,12 @@ namespace Dollcov.Game
             if (m_Gun != null && m_Gun.Tick()) Sfx.ReloadDone(Visual, transform.position, false);
             if (m_TargetVisible) m_SightTime += dt; else m_SightTime = 0f;
             DodgeGrenades();
+            if (m_DodgeUntil > 0f && Time.time >= m_DodgeUntil)
+            {
+                // 피하느라 달리던 빠르기를 되돌린다 (저격수처럼 스스로 빠르기를 다시 정하지 않는 적이 계속 달리지 않게)
+                m_DodgeUntil = 0f;
+                if (Current == State.Combat) m_Agent.speed = m_CombatSpeed;
+            }
 
             switch (Current)
             {
@@ -490,7 +496,7 @@ namespace Dollcov.Game
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
             Visual.SetMoveVelocity(m_Agent.velocity);
-            Visual.SetHealing(Current == State.Combat && m_Tactic == Tactic.Heal && m_HealUntil > 0f && m_Crouched); // 숨으러 가는 동안에는 총을 든다
+            Visual.SetHealing(Healing); // 숨으러 가는 동안에는 총을 든다
             Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
                 && (m_TargetVisible || m_Hunting || m_Peeking));
 
@@ -831,7 +837,7 @@ namespace Dollcov.Game
             {
                 if (m_BurstLeft <= 0) m_BurstLeft = Random.Range(3, 7);
                 m_BurstLeft--;
-                m_NextShot = Time.time + (m_BurstLeft > 0 ? s.FireInterval * 1.15f : Random.Range(0.45f, 1f));
+                m_NextShot = m_BurstLeft > 0 ? FireClock.Next(m_NextShot, Time.time, Time.deltaTime, s.FireInterval * 1.15f) : Time.time + Random.Range(0.45f, 1f);
             }
             else
             {
@@ -848,7 +854,7 @@ namespace Dollcov.Game
             m_LastKnown = attacker.transform.position;
             m_LastSeen = Time.time;
             m_LastHurt = Time.time;
-            if (Current == State.Combat) OnHurtInCombat();
+            if (Current == State.Combat && !r.Killed) OnHurtInCombat(); // 쓰러졌으면 하던 치료를 그대로 둔다 (잔해에서 뜯은 도구를 뺀다)
             if (Current != State.Combat)
             {
                 EnterCombat(EnemyTactics.ReactionTime(m_Skill, GameSettings.EnemyReactionMul, Random.value, true));
@@ -862,6 +868,7 @@ namespace Dollcov.Game
         protected override void OnDeath(Actor killer)
         {
             Noise.Emitted -= OnNoise;
+            bool healing = Healing;
             ReleaseCover();
             if (Kind == EnemyKind.Bomber && !m_Exploded) Detonate();
             if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
@@ -894,7 +901,7 @@ namespace Dollcov.Game
             if (m_Boots != null) loot.Grid.TryAdd(m_Boots);
             if (m_Grenades > 0) loot.Grid.TryAdd(ItemDatabase.Create("thr_frag", m_Grenades));
             // 쓰지 못한 응급 처치 도구 (치료하던 중이면 뜯은 하나는 빠진다)
-            int meds = EnemyTactics.CorpseMeds(m_Meds, m_HealUntil > 0f);
+            int meds = EnemyTactics.CorpseMeds(m_Meds, healing);
             for (int i = 0; i < meds; i++) loot.Grid.TryAdd(ItemDatabase.Create(EnemyTactics.MedItem));
             LootTable.Fill(loot.Grid, ContainerKind.EnemyBody, rng, richness);
         }

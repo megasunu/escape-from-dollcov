@@ -73,7 +73,7 @@ namespace Dollcov.Game
                 return false;
             }
             Item.LoadedAmmo--;
-            m_NextShot = Time.time + Stats.FireInterval;
+            m_NextShot = FireClock.Next(m_NextShot, Time.time, Time.deltaTime, Stats.FireInterval);
             if (!IsUnder) GunHeat.Shot(Item, Time.timeAsDouble); // 쏠수록 달아오른다
             return true;
         }
