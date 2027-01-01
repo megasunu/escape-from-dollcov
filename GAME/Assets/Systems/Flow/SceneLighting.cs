@@ -182,7 +182,7 @@ namespace Dollcov.Game
         static readonly Color s_MoonLight = new Color(0.6f, 0.7f, 1f), s_NightFog = new Color(0.05f, 0.065f, 0.1f);
         static readonly Color s_NightSky = new Color(0.2f, 0.22f, 0.32f), s_NightEquator = new Color(0.15f, 0.165f, 0.23f), s_NightGround = new Color(0.07f, 0.07f, 0.095f);
         // 눈밭의 밤: 눈에 되비친 빛이 벽과 처마 밑까지 올라온다 (없으면 눈은 환한데 벽만 새까맣다)
-        static readonly Color s_SnowNightEquator = new Color(0.23f, 0.25f, 0.33f), s_SnowNightGround = new Color(0.17f, 0.185f, 0.25f);
+        static readonly Color s_SnowNightEquator = new Color(0.32f, 0.345f, 0.44f), s_SnowNightGround = new Color(0.17f, 0.185f, 0.25f);
         static bool s_SnowField;
 
         /// <summary>

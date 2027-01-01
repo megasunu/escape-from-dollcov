@@ -333,7 +333,6 @@ namespace Dollcov.Game
             }
             m_Look = GroundLook.For(Map);
             LaySnow();
-            SowMeadow();
             m_Kit = new PropKit(t) { SmallCaster = 0.4f };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
@@ -377,6 +376,9 @@ namespace Dollcov.Game
             SealShell();
             // 소품 (겉모습 난수만 쓴다)
             foreach (float done in PlaceProps(m_Spawn)) yield return Mathf.Lerp(0.55f, 1f, done);
+            // 밟힌 흙(m_Worn)과 소품 자리(m_Props)를 보고 풀을 비우므로 다 지은 뒤에 심는다
+            Step("풀밭을 까는 중");
+            SowMeadow();
         }
 
         /// <summary>출발 자리 (짓는 동안 정해진다).</summary>
