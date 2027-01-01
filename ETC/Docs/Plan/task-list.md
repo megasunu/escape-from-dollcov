@@ -33,6 +33,19 @@
 
 고를 거리가 생기면 사용자에게 묻지 않고 모두 여기에 적어 세션을 나눠 진행한다(사용자의 지시).
 
+상태: 11~13번은 합쳐 게시했다.
+
+## 넷째 묶음 (2027-01-02)
+| 번호 | 작업 | 주로 고치는 곳 | 가지 |
+|---|---|---|---|
+| 15 | 걷는 은신처의 동료가 의자에 앉고 시설을 만지고 복도로 나가게 | `World/HideoutWalk*.cs`, `Rules/Progress/CompanionRoam.cs` | `claude/task-15-companion-life` |
+| 16 | 맞을 때·겨눌 때·쓰러질 때의 표정 | `Actors/DollVisual*.cs` 의 얼굴, 새 파일 | `claude/task-16-expressions` |
+| 17 | 밤 가로등과 등불이 벽도 밝히게 | `World/StreetLights.cs`, `Dollcov/Surface` 셰이더 | `claude/task-17-night-walls` |
+| 18 | 숨은 버그 찾기: 규칙, 저장, 화면 | `Rules/**`, `UI/**`, `Flow/SaveSystem.cs` | `claude/task-18-bug-hunt` |
+| 19 | 지붕 위와 물가를 더 자세하게 | 새 파일 `World/RaidRoofs.cs`, `World/RaidShores.cs` | `claude/task-19-roofs-shores` |
+
+사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
+
 경로는 `GAME/Assets/Systems/` 아래다 (8번과, `Data/Maps` 라고 적은 것은 `GAME/Assets/Data/Maps/`).
 
 ## 모든 세션이 지킬 것
