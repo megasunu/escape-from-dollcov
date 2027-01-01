@@ -67,8 +67,8 @@ Shader "Dollcov/Meadow"
             float CloudShade(float2 xz)
             {
                 float2 p = (xz - _CloudFlow.xy) * _CloudFlow.z;
-                float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r * 0.72 + tex2Dlod(_SkyNoise, float4(p * 2.6 + 0.37, 0, 0)).r * 0.28;
-                return 1.0 - _CloudFlow.w * smoothstep(0.42, 0.58, c);
+                float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r;
+                return 1.0 - _CloudFlow.w * smoothstep(0.4, 0.62, c);
             }
 
             struct v2f

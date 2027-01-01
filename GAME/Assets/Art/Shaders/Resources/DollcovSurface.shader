@@ -111,19 +111,20 @@ Shader "Dollcov/Surface"
         float CloudShade(float3 wp)
         {
             float2 p = (wp.xz - _CloudFlow.xy) * _CloudFlow.z;
-            float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r * 0.72 + tex2Dlod(_SkyNoise, float4(p * 2.6 + 0.37, 0, 0)).r * 0.28;
-            return 1.0 - _CloudFlow.w * smoothstep(0.42, 0.58, c);
+            float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r;
+            return 1.0 - _CloudFlow.w * smoothstep(0.4, 0.62, c);
         }
 
         // 바닥을 훑고 가는 안개: 옅은 곳과 짙은 곳이 바람을 따라 흐른다. 주인공 둘레는 옅게 둔다
         float Mist(float3 wp)
         {
+            // 바닥에 깔리므로 높은 곳은 읽지 않는다
+            if (wp.y >= _MistFlow.y) return 0.0;
             float2 w = _MistSize.zw;
             float2 p = float2(dot(wp.xz, w) - _MistFlow.x, dot(wp.xz, float2(-w.y, w.x)));
-            float m = tex2Dlod(_SkyNoise, float4(p * _MistSize.xy, 0, 0)).r * 0.6
-                + tex2Dlod(_SkyNoise, float4((p - float2(_MistFlow.x * 0.35, 0)) * _MistSize.xy * 2.3 + 0.61, 0, 0)).r * 0.4;
-            float far = smoothstep(12.0, 32.0, distance(_WorldSpaceCameraPos, wp));
-            return smoothstep(0.4, 0.66, m) * _MistFlow.z * lerp(0.6, 1.0, far) * (1.0 - smoothstep(0.0, _MistFlow.y, wp.y));
+            float m = tex2Dlod(_SkyNoise, float4(p * _MistSize.xy, 0, 0)).r;
+            float far = saturate((distance(_WorldSpaceCameraPos, wp) - 12.0) * 0.05);
+            return smoothstep(0.42, 0.72, m) * _MistFlow.z * lerp(0.6, 1.0, far) * (1.0 - wp.y / _MistFlow.y);
         }
 
         // 무늬 + 큰 얼룩을 입힌 바탕 색
