@@ -48,7 +48,7 @@ echo "규칙 검사 실행"
 # 지도만 고칠 때: ONLY=maps 로 지도 검사만 돌린다
 if [ -n "$ONLY" ]; then "$DOTNET" "$OUT/CoreTests.dll" "$ONLY"; game_result; exit; fi
 # 규칙 검사와 소리 검사는 서로 상관없으므로 함께 돌린다
-(set -o pipefail; bash "$REPO/ETC/Tools/sfx_check.sh" | tail -3) > "$OUT/sfx.log" 2>&1 &
+(set -o pipefail; CORE_DLL="$OUT/Dollcov.Core.dll" bash "$REPO/ETC/Tools/sfx_check.sh" | grep "^소리 \|^그 가운데\|^섞은\|^바탕\|실패\|^효과음 검사\|너무 오래\|error CS") > "$OUT/sfx.log" 2>&1 &
 SFX=$!
 RULES=0; "$DOTNET" "$OUT/CoreTests.dll" || RULES=$?
 game_result

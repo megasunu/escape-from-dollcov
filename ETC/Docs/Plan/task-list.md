@@ -49,7 +49,7 @@
 | 23 | 일곱 지도의 빈 곳에 이야기가 있는 작은 장소 더하기 | `Data/Maps/*Plan.cs`, `ETC/Docs/Design/how-to-play.md` | `claude/task-23-small-places` |
 | 24 | 적이 더 사람처럼 움직이게: 평소의 생활과 분대의 반응 | `Actors/EnemyAI*.cs`, `Rules/Enemies/**` | `claude/task-24-enemy-life` |
 
-상태: 14~20번은 합쳤다.
+상태: 14~20번과 22번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 
