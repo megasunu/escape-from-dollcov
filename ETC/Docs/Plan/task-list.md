@@ -43,6 +43,9 @@
 | 17 | 밤 가로등과 등불이 벽도 밝히게 | `World/StreetLights.cs`, `Dollcov/Surface` 셰이더 | `claude/task-17-night-walls` |
 | 18 | 숨은 버그 찾기: 규칙, 저장, 화면 | `Rules/**`, `UI/**`, `Flow/SaveSystem.cs` | `claude/task-18-bug-hunt` |
 | 19 | 지붕 위와 물가를 더 자세하게 | 새 파일 `World/RaidRoofs.cs`, `World/RaidShores.cs` | `claude/task-19-roofs-shores` |
+| 20 | 숨은 버그 찾기: 전투, 적, 출격의 흐름 | `Actors/**`(얼굴과 자세 빼고), `Flow/GameFlow.cs`, `World/RaidWorld.cs` | `claude/task-20-combat-bugs` |
+
+상태: 18번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 
