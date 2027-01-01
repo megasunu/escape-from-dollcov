@@ -768,17 +768,29 @@ namespace Dollcov.Game
             m_Vn = m_Tn = 0;
         }
 
+        /// <summary>모은 정점만 비우고 자리는 남긴다 (곧 다시 채울 때).</summary>
+        public void Empty() => m_Vn = m_Tn = 0;
+
         public Mesh Bake(string name)
         {
-            var m = new Mesh { name = name };
+            var m = new Mesh();
+            foreach (float _ in BakeInto(m, name)) { }
+            return m;
+        }
+
+        /// <summary><see cref="Bake"/> 를 몇 번에 나눠 한다 (진행 정도 0~1).</summary>
+        public IEnumerable<float> BakeInto(Mesh m, string name)
+        {
+            m.name = name;
             if (m_Vn > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m.SetVertices(m_V, 0, m_Vn);
             m.SetNormals(m_N, 0, m_Vn);
+            yield return 0.4f;
             m.SetColors(m_C, 0, m_Vn);
+            yield return 0.7f;
             // 둘레 크기는 아래에서 한 번만 잰다
             m.SetTriangles(m_T, 0, m_Tn, 0, false);
             m.RecalculateBounds();
-            return m;
         }
     }
 }

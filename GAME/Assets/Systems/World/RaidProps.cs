@@ -14,7 +14,7 @@ namespace Dollcov.Game
     {
         const float Cell = 50f;
         /// <summary>한 변의 칸 수 (홀수라야 가운데 칸이 원점을 감싸 작은 방이 한 칸에 들어간다). 15칸이면 750m.</summary>
-        const int Cells = 15;
+        public const int Cells = 15, CellCount = Cells * Cells;
 
         readonly Dictionary<int, SurfMesh> m_Parts = new Dictionary<int, SurfMesh>();
         readonly MeshBatch m_Fallback;
@@ -36,12 +36,19 @@ namespace Dollcov.Game
         }
 
         /// <summary>이제부터 그릴 소품이 놓일 자리 (어느 칸 그물에 담을지 정한다).</summary>
-        public void At(Vector3 p)
+        public void At(Vector3 p) => m_Cell = CellAt(p);
+
+        /// <summary>그 자리가 드는 칸.</summary>
+        public static int CellAt(Vector3 p)
         {
             int cx = Mathf.Clamp(Mathf.FloorToInt((p.x + Cell * Cells * 0.5f) / Cell), 0, Cells - 1);
             int cz = Mathf.Clamp(Mathf.FloorToInt((p.z + Cell * Cells * 0.5f) / Cell), 0, Cells - 1);
-            m_Cell = cx * Cells + cz;
+            return cx * Cells + cz;
         }
+
+        /// <summary>칸이 차지하는 네모 (높이는 0).</summary>
+        public static Bounds CellBounds(int cell)
+            => new Bounds(new Vector3((cell / Cells + 0.5f - Cells * 0.5f) * Cell, 0f, (cell % Cells + 0.5f - Cells * 0.5f) * Cell), new Vector3(Cell, 0f, Cell));
 
         /// <summary>
         /// 이보다 작은 조각(가장 긴 변, m)은 그림자를 드리우지 않는다. 잔해·병·벽돌·등 머리 같은 작은 조각의 그림자는
@@ -56,13 +63,15 @@ namespace Dollcov.Game
             int key = (m_Cell * 32 + (int)s) * 2 + (shadow ? 1 : 0);
             // 한 물건의 조각들은 대개 같은 그물에 잇달아 담긴다
             if (key == m_LastKey) return m_Last;
-            if (!m_Parts.TryGetValue(key, out var m)) m_Parts[key] = m = new SurfMesh();
+            if (!m_Parts.TryGetValue(key, out var m)) { m_Parts[key] = m = m_Spare ?? new SurfMesh(); m_Spare = null; }
             m_LastKey = key;
             return m_Last = m;
         }
 
         int m_LastKey = -1;
         SurfMesh m_Last;
+        /// <summary>다 구운 뒤 비워 둔 자리 (<see cref="BakeLater"/> 를 되풀이할 때 다시 쓴다).</summary>
+        SurfMesh m_Spare;
 
         public void Box(Vector3 c, Vector3 size, Quaternion r, Color col, Surf s, float tex = 1f)
         {
@@ -124,25 +133,54 @@ namespace Dollcov.Game
             {
                 yield return done++ / (float)m_Parts.Count;
                 if (kv.Value.VertexCount == 0) continue;
-                var surf = (Surf)((kv.Key / 2) % 32);
-                bool shadow = kv.Key % 2 == 1;
-                var go = new GameObject("소품 " + surf);
-                go.transform.SetParent(m_Root, false);
-                var mesh = kv.Value.Bake("소품 " + surf);
+                var mesh = kv.Value.Bake("소품 " + SurfOf(kv.Key));
                 kv.Value.Drop();
                 meshes.Add(mesh);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(surf);
-                mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                mr.lightProbeUsage = LightProbeUsage.Off;
-                mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                // 그래픽 장치에 지금 올려 둔다. 첫 장면에서 한꺼번에 올리면 그때 멈춘다 (다시 고칠 일이 없어 원본은 버린다)
-                mesh.UploadMeshData(true);
+                Hang(kv.Key, mesh);
             }
+            Forget();
+        }
+
+        /// <summary>
+        /// 놀이 중에 칸을 하나씩 더 만들 때: 그물을 굽는 일을 잘게 끊고, 정점을 모으던 자리는 다음 칸에서 다시 쓴다.
+        /// 질감 셰이더가 있을 때만 쓴다.
+        /// </summary>
+        public IEnumerable<float> BakeLater(List<Mesh> meshes)
+        {
+            foreach (var kv in m_Parts)
+            {
+                if (kv.Value.VertexCount == 0) continue;
+                var mesh = new Mesh();
+                meshes.Add(mesh);   // 굽는 도중에 판이 끝나도 지워지게 먼저 적는다
+                foreach (float k in kv.Value.BakeInto(mesh, "소품 " + SurfOf(kv.Key))) yield return k;
+                kv.Value.Empty();
+                m_Spare = kv.Value;
+                Hang(kv.Key, mesh);
+            }
+            Forget();
+        }
+
+        static Surf SurfOf(int key) => (Surf)((key / 2) % 32);
+
+        void Forget()
+        {
             m_Parts.Clear();
             m_LastKey = -1;
             m_Last = null;
+        }
+
+        void Hang(int key, Mesh mesh)
+        {
+            var go = new GameObject(mesh.name);
+            go.transform.SetParent(m_Root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Surfaces.Painted(SurfOf(key));
+            mr.shadowCastingMode = key % 2 == 1 ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            mr.lightProbeUsage = LightProbeUsage.Off;
+            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            // 그래픽 장치에 지금 올려 둔다. 첫 장면에서 한꺼번에 올리면 그때 멈춘다 (다시 고칠 일이 없어 원본은 버린다)
+            mesh.UploadMeshData(true);
         }
     }
 
