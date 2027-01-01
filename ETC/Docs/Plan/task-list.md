@@ -55,6 +55,8 @@
 | 29 | 큰 건물의 벽 장식과 불 켜진 창: 간판, 배관, 차양, 계단, 벽보, 밤의 실내 불빛 | 새 파일 `World/RaidFacades.cs`, 새 규칙 파일 | `claude/task-29-facades` |
 | 30 | 출격 중 지도 화면 다듬기: 땅 모양과 물과 길, 장소 이름, 가 본 곳, 표시 남기기 | `UI/RaidHud*.cs` 의 지도 부분, 새 파일 | `claude/task-30-map-screen` |
 | 31 | 장소의 이야기: 주워 읽는 쪽지와 기록장 | 새 파일 `Data/Notes`, `Rules/Progress` 의 새 규칙, 새 화면 파일 | `claude/task-31-notes` |
+| 32 | 24~29번으로 새로 들어온 것의 버그 찾기, 앞머리 끝의 검은 점 | `Actors/EnemyAI.Life.cs`, `World/RaidImpacts.cs`, `World/SkyFx.cs`, `World/RaidFacades.cs`, `Actors/Doll*.cs` | `claude/task-32-new-bugs` |
+| 33 | 나무와 덤불과 바위의 모양 늘리기: 지도마다 다른 나무, 쓰러진 나무, 바람에 흔들림 | 나무 만드는 코드, 새 파일 | `claude/task-33-trees` |
 
 상태: 14~29번은 합쳤다.
 
