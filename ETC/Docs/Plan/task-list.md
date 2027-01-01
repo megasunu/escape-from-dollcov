@@ -57,6 +57,8 @@
 | 31 | 장소의 이야기: 주워 읽는 쪽지와 기록장 | 새 파일 `Data/Notes`, `Rules/Progress` 의 새 규칙, 새 화면 파일 | `claude/task-31-notes` |
 | 32 | 24~29번으로 새로 들어온 것의 버그 찾기, 앞머리 끝의 검은 점 | `Actors/EnemyAI.Life.cs`, `World/RaidImpacts.cs`, `World/SkyFx.cs`, `World/RaidFacades.cs`, `Actors/Doll*.cs` | `claude/task-32-new-bugs` |
 | 33 | 나무와 덤불과 바위의 모양 늘리기: 지도마다 다른 나무, 쓰러진 나무, 바람에 흔들림 | 나무 만드는 코드, 새 파일 | `claude/task-33-trees` |
+| 34 | 탈것의 생김새: 승용차, 트럭, 버스, 구급차, 중장비, 배, 비행기 | `World/RaidPlan.Molds.cs`·`RaidWorld.cs` 의 탈것 부분, 새 파일 | `claude/task-34-vehicles` |
+| 35 | 방 안 가구의 생김새: 책상, 침대, 소파, 진열대, 부엌, 병실, 실험실 | `World/RaidPlan.cs`·`RaidProps.cs` 의 가구 부분, 새 파일 | `claude/task-35-furniture` |
 
 상태: 14~29번과 31·32번은 합쳤다.
 
