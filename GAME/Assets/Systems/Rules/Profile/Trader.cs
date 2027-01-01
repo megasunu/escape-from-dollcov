@@ -64,7 +64,8 @@ namespace Dollcov.Core.Profile
         /// <summary>재입고 시각이 지났으면 모든 상인의 재고를 채운다.</summary>
         public static void Restock(PlayerProfile p, long now)
         {
-            if (now < p.RestockAt) return;
+            // 간격보다 오래 남았으면 컴퓨터 시계가 뒤로 바로잡힌 것이다
+            if (now < p.RestockAt && p.RestockAt - now <= RestockSeconds) return;
             p.StockBought.Clear();
             p.RestockAt = now + RestockSeconds;
         }
@@ -138,6 +139,7 @@ namespace Dollcov.Core.Profile
         /// <summary>창고에 있는 물건을 판다. 배낭 내용물도 함께 팔린다.</summary>
         public int Sell(PlayerProfile profile, ItemInstance item)
         {
+            if (!ItemMoves.Exists(profile.Loadout, item)) return 0; // 그 사이 건네주거나 써 버린 물건
             int price = (int)(SellPriceOf(item) * HideoutLogic.SellMultiplier(profile));
             item.Owner?.Remove(item);
             var slot = profile.Loadout.SlotOf(item);

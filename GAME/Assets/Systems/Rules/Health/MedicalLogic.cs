@@ -29,6 +29,15 @@ namespace Dollcov.Core.Health
             return false;
         }
 
+        /// <summary>지혈 키를 눌렀을 때 쓸 의료품: 심한 출혈이 있으면 그것을 멎게 하는 것 먼저, 그다음 가벼운 출혈용 (구급상자는 아껴 둔다). 없으면 null.</summary>
+        public static ItemInstance PickForBleeding(HealthModel h, System.Func<System.Predicate<ItemInstance>, ItemInstance> find)
+        {
+            ItemInstance Find(System.Predicate<MedicalStats> match) => find(i => i.Def.Medical != null && match(i.Def.Medical));
+            var heavy = h.HasHeavyBleeding ? Find(m => m.StopsHeavyBleeding) : null;
+            if (heavy != null || (h.HasHeavyBleeding && !HasLightBleeding(h))) return heavy;
+            return Find(m => m.StopsLightBleeding && m.HealPool <= 0) ?? Find(m => m.StopsLightBleeding);
+        }
+
         /// <summary>
         /// 효과를 적용하고 의료품을 소모한다. 다 쓰면 true(가방에서 빼야 함).
         /// </summary>

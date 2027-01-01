@@ -116,6 +116,7 @@ namespace Dollcov.Core.Items
         /// </summary>
         public bool TryAdd(ItemInstance item)
         {
+            if (item == null) return false; // 모드가 지운 물건은 만들어지지 않는다
             if (item.Def.IsStackable)
             {
                 foreach (var other in m_Items)

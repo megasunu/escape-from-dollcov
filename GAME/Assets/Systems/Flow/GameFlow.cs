@@ -91,10 +91,8 @@ namespace Dollcov.Game
             if (!Application.isEditor && m_World != null && !m_World.HasEnded)
             {
                 Profile.WorldHour = DayClock.AfterRaid(m_World.Hour);
-                // 보험에 든 장비는 쓰러졌을 때와 똑같이 돌려받는다
-                if (m_Held == null) LoseGear();
-                Profile.Stats.Raids++;
-                Profile.Stats.Deaths++;
+                RaidLoss.Quit(Profile, m_Held, new System.Random(), Traders);
+                m_Held = null;
             }
             if (m_Held != null)
             {
@@ -750,7 +748,7 @@ namespace Dollcov.Game
                 s.Deaths++;
                 if (m_Held == null)
                 {
-                    (o.InsuranceTotal, o.InsuranceBack) = LoseGear();
+                    (o.InsuranceTotal, o.InsuranceBack) = RaidLoss.LoseGear(Profile, new System.Random(), Traders);
                 }
             }
             if (m_Held != null)
@@ -765,15 +763,6 @@ namespace Dollcov.Game
             SaveSystem.Save(Profile);
             EnterHideout(o);
             if (relief) Notice.Show("보급상이 구호 물자를 창고에 넣어 주었습니다", UiStyle.Good, 6f);
-        }
-
-        /// <summary>가져간 장비를 잃고, 보험에 든 것을 돌려받는다 (보험 물건 수, 돌려받은 수).</summary>
-        (int total, int back) LoseGear()
-        {
-            var insured = Insurance.InsuredCarried(Profile.Loadout);
-            Profile.Loadout.LoseOnDeath();
-            var back = Insurance.ResolveDeath(Profile, insured, new System.Random(), it => BestBuyer(it).SellPriceOf(it));
-            return (insured.Count, back.Count);
         }
 
         public void SaveNow() => SaveSystem.Save(Profile);

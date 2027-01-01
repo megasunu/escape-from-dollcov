@@ -129,6 +129,9 @@ namespace Dollcov.Core.Profile
             {
                 var e = l.Entry;
                 int bought = 0;
+                // 계획을 세운 뒤 상인에게서 먼저 샀으면 남은 재고까지만
+                int times = Math.Min(l.Times, l.Trader.StockLeft(p, l.Offer));
+                if (times <= 0) { plan.Missing.Add((ItemDatabase.Get(e.Id)?.Name ?? e.Id) + " (품절)"); continue; }
                 if (e.Slot >= 0 && e.Slot < Loadout.SlotCount)
                 {
                     var it = ItemDatabase.Create(e.Id);
@@ -139,7 +142,7 @@ namespace Dollcov.Core.Profile
                 else if (e.AttachTo >= 0)
                 {
                     var att = ItemDatabase.Create(e.Id);
-                    var gun = lo.Slots[e.AttachTo];
+                    var gun = e.AttachTo < lo.Slots.Length ? lo.Slots[e.AttachTo] : null;
                     // 부착물과 총검(근접 무기)을 같은 자리 규칙으로 붙인다 (기억한 자리 먼저, 안 되면 빈 알맞은 자리)
                     AttachmentSlot? slot = null;
                     if (gun != null && e.AttachSlot >= 0 && e.AttachSlot < AttachmentSlots.Count && gun.GetAttachment((AttachmentSlot)e.AttachSlot) == null
@@ -155,7 +158,7 @@ namespace Dollcov.Core.Profile
                 else
                 {
                     // 상품 묶음 하나씩, 통째로 들어갈 곳이 있을 때만 산다
-                    while (bought < l.Times)
+                    while (bought < times)
                     {
                         var it = ItemDatabase.Create(e.Id, l.Offer.Count);
                         bool fits = lo.Pockets.CanFit(it) || (lo.BackpackGrid != null && lo.BackpackGrid.CanFit(it)) || p.Stash.CanFit(it);
@@ -164,7 +167,7 @@ namespace Dollcov.Core.Profile
                         bought++;
                     }
                 }
-                if (bought < l.Times) plan.Missing.Add((ItemDatabase.Get(e.Id)?.Name ?? e.Id) + " (둘 자리 없음)");
+                if (bought < times) plan.Missing.Add((ItemDatabase.Get(e.Id)?.Name ?? e.Id) + " (둘 자리 없음)");
                 if (bought == 0) continue;
                 any = true;
                 long cost = (long)l.Offer.Price * bought;
