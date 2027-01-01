@@ -1159,7 +1159,7 @@ namespace Dollcov.Game
             Step("모양을 다듬는 중");
             foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 0.92f, k);
             foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
-            StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires());
+            StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires()).Wash(Map.Plan, HalfSize * 2f + 20f, Snowy, Darkness);
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>
