@@ -682,17 +682,6 @@ namespace Dollcov.Game
             if (earP != null) BuildAccessory(earP.Style, WearColor(earP, hair), hair);
         }
 
-        readonly Renderer[] m_EyeR = new Renderer[2];
-        readonly Material[] m_EyeOpen = new Material[2], m_EyeClosed = new Material[2];
-
-        /// <summary>눈을 감았다 뜬다 (깜빡임).</summary>
-        void SetEyesClosed(bool closed)
-        {
-            if (m_AvatarSkin != null) m_AvatarSkin.SetBlendShapeWeight(0, closed ? 100f : 0f);
-            for (int i = 0; i < 2; i++)
-                if (m_EyeR[i] != null) m_EyeR[i].sharedMaterial = closed ? m_EyeClosed[i] : m_EyeOpen[i];
-        }
-
         void BuildEyes(BodyPreset b)
         {
             string shape = b.Shape(R.Eyes);
@@ -715,24 +704,26 @@ namespace Dollcov.Game
                     Lashes = b.Shape(R.Lashes), Sleepy = expr == "expr_sleepy",
                 };
                 float yaw = s * 22f;
-                var closed = spec;
-                closed.Closed = true;
-                var open = FacePaint.Eye(spec);
-                m_EyeOpen[side] = FacePaint.Material(open);
-                m_EyeClosed[side] = FacePaint.Material(FacePaint.Eye(closed));
-                m_EyeR[side] = Decal(open, m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.088f * wk, 0.084f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈").GetComponent<Renderer>();
+                m_EyeSpec[side] = spec;
+                EyeMat(EyeArt.Open, side);
+                EyeMat(EyeArt.Closed, side);
+                var eye = Decal(FacePaint.Eye(spec), m_Head, new Vector3(x, y, FaceZ(x, y) + 0.004f), new Vector2(0.088f * wk, 0.084f) * size, yaw, -s * tilt, side == 1, side == 0 ? "왼눈" : "오른눈");
+                m_EyeR[side] = eye.GetComponent<Renderer>();
+                m_EyeAt[side] = Mark(eye, yaw, -s * tilt);
 
                 // 빛나는 눈은 은은한 빛 점을 덧붙인다
                 if (iris.Pattern == "glow" || iris.Pattern == "mech")
                 {
                     var g = Prim.Make(PrimitiveType.Sphere, m_Head, new Vector3(x, y - 0.004f, FaceZ(x, y) + 0.002f), new Vector3(0.016f, 0.016f, 0.004f) * size, C(iris.Color), false, "눈빛");
                     g.GetComponent<Renderer>().sharedMaterial = Glow(Color.Lerp(C(iris.Color), Color.white, 0.3f));
+                    m_EyeGlow[side] = g;
                 }
 
                 // 눈썹
                 float by = y + 0.052f * size + b.Param("brows.height");
                 float bx = x * 1.02f + (brow == "brow_short" ? -s * 0.006f : 0f);
-                Decal(browTex, m_Head, new Vector3(bx, by, FaceZ(bx, by) + 0.003f), new Vector2(0.06f, 0.03f), yaw, -s * b.Param("brows.tilt"), side == 1, "눈썹");
+                var browGo = Decal(browTex, m_Head, new Vector3(bx, by, FaceZ(bx, by) + 0.003f), new Vector2(0.06f, 0.03f), yaw, -s * b.Param("brows.tilt"), side == 1, "눈썹");
+                m_BrowAt[side] = Mark(browGo, yaw, -s * b.Param("brows.tilt"));
             }
         }
 
@@ -756,7 +747,10 @@ namespace Dollcov.Game
             float ms = b.Param("mouth.size");
             float my = -0.085f * m_Jaw + b.Param("mouth.height");
             var lips = C(b.Color(BodyColors.Lips, 0xD9727F));
-            Decal(FacePaint.Mouth(b.Shape(R.Mouth), b.Shape(R.Expression), lips), m_Head, new Vector3(0, my, FaceZ(0, my) + 0.003f), new Vector2(0.06f, 0.04f) * ms, 0f, 0f, false, "입");
+            m_MouthShape = b.Shape(R.Mouth);
+            m_Lips = lips;
+            m_MouthR = Decal(FacePaint.Mouth(m_MouthShape, b.Shape(R.Expression), lips), m_Head, new Vector3(0, my, FaceZ(0, my) + 0.003f), new Vector2(0.06f, 0.04f) * ms, 0f, 0f, false, "입").GetComponent<Renderer>();
+            m_MouthBase = m_MouthR.sharedMaterial;
         }
 
         void BuildEars(BodyPreset b)

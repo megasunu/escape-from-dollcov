@@ -86,7 +86,8 @@ namespace Dollcov.Core.Progress
             {
                 var st = StateOf(p, q.Id);
                 if (st.Status != QuestStatus.Locked) continue;
-                bool prereq = q.RequiresQuest == null || StateOf(p, q.RequiresQuest).Status == QuestStatus.Done;
+                // 앞 임무를 비웠거나(모드는 빈 글자로 비운다) 모드가 지웠으면 막지 않는다
+                bool prereq = QuestDatabase.Get(q.RequiresQuest) == null || StateOf(p, q.RequiresQuest).Status == QuestStatus.Done;
                 if (prereq && p.Level >= q.RequiredLevel) st.Status = QuestStatus.Active;
             }
         }
@@ -104,7 +105,7 @@ namespace Dollcov.Core.Progress
         {
             foreach (var q in QuestDatabase.All)
             {
-                if (q.MapId != null && q.MapId != mapId) continue;
+                if (!string.IsNullOrEmpty(q.MapId) && q.MapId != mapId) continue;
                 switch (q.Goal)
                 {
                     case QuestGoal.Kill: Add(p, q, kills); break;
@@ -132,7 +133,7 @@ namespace Dollcov.Core.Progress
             var st = StateOf(p, q.Id);
             if (st.Status != QuestStatus.ReadyToClaim) return false;
             var items = new List<ItemInstance>();
-            foreach (var kv in q.RewardItems) items.Add(ItemDatabase.Create(kv.Key, kv.Value));
+            foreach (var kv in q.RewardItems) items.AddRange(ItemDatabase.CreateStacks(kv.Key, kv.Value));
             if (!p.Stash.TryAddAll(items)) return false;
             p.Money += q.RewardMoney;
             p.AddXp(q.RewardXp);

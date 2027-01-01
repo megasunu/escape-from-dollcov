@@ -277,6 +277,7 @@ namespace Dollcov.Game
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
                 m_Preview.SetMelee(null);
+                if (mate != null) m_Preview.Smile(3f); // 마주 서면 웃으며 맞는다
             }
             // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
@@ -335,6 +336,10 @@ namespace Dollcov.Game
                 m_PreviewYaw = Mathf.LerpAngle(m_PreviewYaw, sway, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 1.5f));
             }
             m_PreviewHolder.localRotation = Quaternion.Euler(0, m_PreviewYaw, 0);
+
+            // 가운데를 판이 덮는 탭에서는 인형을 감춘다 (판이 조금 비쳐 글 뒤로 인형이 보였다). 화면 표시를 모두 숨겼을 때(제목 화면, 사진)는 보인다
+            bool covered = !HideUi && m_Tab != Tab.Stash && !looks && mate == null;
+            if (m_PreviewHolder.gameObject.activeSelf == covered) m_PreviewHolder.gameObject.SetActive(!covered);
         }
 
         // ── 옮기기 규칙 ─────────────────────────
@@ -742,7 +747,7 @@ namespace Dollcov.Game
                 UiStyle.Fill(row, new Color(1, 1, 1, st.Status == QuestStatus.Done ? 0.02f : 0.06f));
                 var col = st.Status == QuestStatus.ReadyToClaim ? UiStyle.Good : st.Status == QuestStatus.Done ? UiStyle.Muted : UiStyle.Accent;
                 UiStyle.Fill(new Rect(row.x, row.y, 4, row.height), col);
-                string mapText = q.MapId != null ? " <color=#aaa>[" + MapDatabase.Get(q.MapId).Name + "]</color>" : "";
+                string mapText = !string.IsNullOrEmpty(q.MapId) ? " <color=#aaa>[" + MapDatabase.Get(q.MapId).Name + "]</color>" : "";
                 GUI.Label(new Rect(row.x + 14, row.y + 6, row.width - 200, 28), "<b>" + q.Title + "</b>" + mapText, UiStyle.Label);
                 GUI.Label(new Rect(row.x + 14, row.y + 34, row.width - 200, 24), q.Description, UiStyle.Small);
                 string progress = st.Status == QuestStatus.Done ? "<color=#888>완료</color>" : $"진행 {st.Progress} / {q.Count}";
@@ -864,7 +869,7 @@ namespace Dollcov.Game
             if (st.Type == StationType.Generator && lv > 0)
             {
                 long now = GameFlow.NowUnix;
-                if (P.GeneratorSince <= 0) { P.GeneratorSince = now; Flow.SaveNow(); }
+                if (HideoutLogic.StartGenerator(P, now)) Flow.SaveNow();
                 long pending = HideoutLogic.GeneratorPending(P, now);
                 GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#e8c860>쌓인 돈 {pending:N0}</color>", UiStyle.RightLabel);
                 if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
@@ -879,7 +884,7 @@ namespace Dollcov.Game
             {
                 if (P.GardenSince < 0) { HideoutLogic.StartGarden(P); Flow.SaveNow(); }
                 int pending = HideoutLogic.GardenPending(P);
-                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCap(lv)}</color>", UiStyle.RightLabel);
+                GUI.Label(new Rect(cb.x - 10, row.y + 6, 170, 26), $"<color=#9e9>수확 {pending} / {HideoutLogic.GardenCapOf(P)}</color>", UiStyle.RightLabel);
                 if (Sfx.Button(cb, "거두기", UiStyle.Button) && pending > 0)
                 {
                     int got = HideoutLogic.CollectGarden(P);
@@ -1307,10 +1312,21 @@ namespace Dollcov.Game
 
         void TalkTo(CompanionDefinition c)
         {
+            int before = CompanionLogic.StateOf(P, c.Id).Trust;
             var res = CompanionLogic.Talk(P, c, out var line);
-            if (line != null) m_CompanionLine[c.Id] = line;
-            if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
+            if (line != null)
+            {
+                m_CompanionLine[c.Id] = line;
+                SmileIfShown(c, 4f, false);
+            }
+            if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.StateOf(P, c.Id).Trust - before}", UiStyle.Good); Flow.SaveNow(); }
             Sfx.Play2D(Sfx.UiClick);
+        }
+
+        /// <summary>그 동료가 가운데에 서 있으면 웃는다 (창고에서 건넸을 때처럼 보이지 않으면 아무 일도 없다).</summary>
+        void SmileIfShown(CompanionDefinition c, float seconds, bool joy)
+        {
+            if (m_Preview != null && m_ViewCompanion == c.Id) m_Preview.Smile(seconds, joy);
         }
 
         void GiftTo(CompanionDefinition c, ItemInstance gift)
@@ -1321,6 +1337,7 @@ namespace Dollcov.Game
             {
                 Notice.Show($"{c.Name}에게 {gift.Def.Name}을(를) 주었습니다 — 신뢰도 +{gained}", UiStyle.Good);
                 Sfx.Play2D(Sfx.Pickup);
+                SmileIfShown(c, 4f, true);
                 Flow.SaveNow();
             }
             else Notice.Show(CompanionResultText(res), UiStyle.Warn);

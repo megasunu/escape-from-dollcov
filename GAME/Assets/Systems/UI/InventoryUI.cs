@@ -45,6 +45,7 @@ namespace Dollcov.Game
         bool m_DropHandled;
         ItemInstance m_Hover;
         List<MenuEntry> m_Menu;
+        ItemInstance m_MenuItem;
         Vector2 m_MenuPos;
 
         public bool IsDragging => m_Drag != null;
@@ -61,7 +62,9 @@ namespace Dollcov.Game
             m_Hover = null;
             m_DropHandled = false;
             // 끄는 사이에 다 써서 사라진 물건(재장전에 쓴 탄, 다 쓴 의료품)이면 놓을 수 없게 끌기를 그만둔다
-            if (m_Drag != null && m_Drag.Owner == null && Loadout?.SlotOf(m_Drag) == null) m_Drag = null;
+            if (m_Drag != null && !ItemMoves.Exists(Loadout, m_Drag)) m_Drag = null;
+            // 메뉴를 열어 둔 사이에 없어진 물건(건네준 선물, 재장전에 쓴 탄)이면 메뉴를 닫는다: 없는 물건을 팔거나 버릴 수 있었다
+            if (m_Menu != null && !ItemMoves.Exists(Loadout, m_MenuItem)) m_Menu = null;
         }
 
         // ── 격자 ────────────────────────────────
@@ -219,28 +222,12 @@ namespace Dollcov.Game
         bool AttachDragged(ItemInstance gun)
         {
             var att = m_Drag;
-            if (gun == null || att == null || !gun.CanAttach(att)) return false;
-            var fromGrid = att.Owner;
-            var fromSlot = Loadout?.SlotOf(att);
-            int fx = att.X, fy = att.Y;
-            bool frot = att.Rotated;
-            if (fromSlot.HasValue) Loadout.Unequip(fromSlot.Value);
-            var old = gun.Attach(att);
-            if (old != null)
+            var res = ItemMoves.Attach(Loadout, gun, att, PlaceAnywhere);
+            if (res == ItemMoves.AttachResult.CannotAttach) return false;
+            if (res == ItemMoves.AttachResult.NoRoom)
             {
-                bool placed = fromSlot.HasValue && Loadout.Accepts(fromSlot.Value, old.Def) && Loadout.Get(fromSlot.Value) == null;
-                if (placed) Loadout.Equip(fromSlot.Value, old);
-                if (!placed) placed = fromGrid != null && (fromGrid.TryPlace(old, fx, fy, frot) || fromGrid.TryAdd(old));
-                if (!placed && PlaceAnywhere != null) placed = PlaceAnywhere(old);
-                if (!placed)
-                {
-                    gun.Attach(old);
-                    gun.RestoreOverflow();
-                    if (fromSlot.HasValue) Loadout.Equip(fromSlot.Value, att);
-                    else if (fromGrid != null && !fromGrid.TryPlace(att, fx, fy, frot)) fromGrid.TryAdd(att);
-                    Notice.Show("원래 부착물을 둘 자리가 없습니다", UiStyle.Warn);
-                    return true;
-                }
+                Notice.Show("원래 부착물을 둘 자리가 없습니다", UiStyle.Warn);
+                return true;
             }
             ReturnOverflowAmmo(gun, PlaceAnywhere);
             var at = gun.SlotOfAttachment(att);
@@ -269,6 +256,7 @@ namespace Dollcov.Game
             {
                 // 한 묶음보다 많이 빠졌으면 나눠서 돌려준다
                 var ammo = ItemDatabase.Create(AmmoLogic.LoadedId(gun), gun.OverflowAmmo);
+                if (ammo == null) { gun.OverflowAmmo = 0; lost = true; break; } // 모드가 지운 탄
                 gun.OverflowAmmo -= ammo.Count;
                 if (place == null || !place(ammo)) lost = true;
             }
@@ -487,6 +475,7 @@ namespace Dollcov.Game
             var list = ContextMenu?.Invoke(it);
             if (list == null || list.Count == 0) return;
             m_Menu = list;
+            m_MenuItem = it;
             m_MenuPos = mouse + new Vector2(4, 4);
         }
 

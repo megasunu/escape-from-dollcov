@@ -138,6 +138,7 @@ namespace Dollcov.Game
             m_Near = null;
             m_FitKey = default;
             BuildFurniture(m_CarryFrom);
+            RouseFrom(m_CarryFrom, m_Carry);
 
             // 원점에 문 쪽을 보게 지어 두고, 통째로 옮기고 돌린다
             m_Ghost = new GameObject("들고 있는 가구");
@@ -154,6 +155,19 @@ namespace Dollcov.Game
             m_GhostRed = false;
             m_Ghost.SetActive(false);
             Sfx.Play2D(Sfx.Pickup);
+        }
+
+        /// <summary>집어 든 가구에 앉아 있거나 앉으러 가던 동료를 일으켜 비켜 세운다.</summary>
+        void RouseFrom(RoomPlot room, ItemInstance item)
+        {
+            var own = FurnitureMove.Footprint(room, item);
+            var me = m_Walker.transform.position;
+            foreach (var r in m_Residents)
+            {
+                if (r.Room != room || r.Roam == null) continue;
+                r.Roam.Home.Lift(own);
+                r.Roam.LiftSeat(own, me.x, me.z);
+            }
         }
 
         /// <summary>내 앞의 놓일 자리를 정하고 미리 보여 준다.</summary>
@@ -210,7 +224,13 @@ namespace Dollcov.Game
         {
             if (FurnitureMove.Touches(room, m_Carry.Def, m_DropX, m_DropY, m_CarryRot, me.x, me.z)) return true;
             foreach (var r in m_Residents)
-                if (r.Roam != null && FurnitureMove.Touches(room, m_Carry.Def, m_DropX, m_DropY, m_CarryRot, r.Roam.X, r.Roam.Z)) return true;
+            {
+                if (r.Roam == null) continue;
+                if (FurnitureMove.Touches(room, m_Carry.Def, m_DropX, m_DropY, m_CarryRot, r.Roam.X, r.Roam.Z)) return true;
+                // 앉은 동료의 다리가 나온 자리도 비워 둔다
+                var feet = m_Spots[r.SpotAt].Pos;
+                if (r.Roam.SitWeight > 0f && FurnitureMove.Touches(room, m_Carry.Def, m_DropX, m_DropY, m_CarryRot, feet.x, feet.z)) return true;
+            }
             return false;
         }
 
@@ -258,10 +278,12 @@ namespace Dollcov.Game
             RerouteResidents(room);
         }
 
-        /// <summary>이 방의 동료가 새 가구 자리를 따라 걷게 한다. 서 있던 곳에서 이어 간다.</summary>
+        /// <summary>이 방의 동료가 새 가구 자리를 따라 걷게 한다. 서 있던 곳에서 이어 가고, 앉은 가구가 그대로면 계속 앉아 있는다.</summary>
         void RerouteResidents(RoomPlot room)
         {
             RoamArea area = null;
+            RoamDoor door = null;
+            var me = m_Walker.transform.position;
             foreach (var r in m_Residents)
             {
                 if (r.Room != room || r.Roam == null) continue;
@@ -269,11 +291,10 @@ namespace Dollcov.Game
                 {
                     P.RoomItems.TryGetValue(room.Room.Id, out var grid);
                     area = RoamArea.ForRoom(room, grid, FloorSolids());
+                    door = RoamDoor.ForRoom(room, area, m_Corridor);
                 }
                 var was = r.T.position;
-                int i = m_Roamers.IndexOf(r.Roam);
-                r.Roam = new CompanionRoamer(area, was.x, was.z, r.T.eulerAngles.y, null, m_Rng);
-                if (i >= 0) m_Roamers[i] = r.Roam;
+                r.Roam.Refit(area, door, me.x, me.z);
                 // 새 구역의 칸에 맞추느라 자리가 바뀌면 걸어서 옮겨 간다
                 r.Slip = new Vector3(was.x - r.Roam.X, 0, was.z - r.Roam.Z);
             }

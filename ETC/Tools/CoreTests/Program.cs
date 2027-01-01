@@ -35,6 +35,7 @@ static class Program
             return s_Fail > 0 ? 1 : 0;
         }
         SoundSpaceTests.Run(Check);
+        ExpressionTests.Run(Check);
         GridTests();
         StackTests();
         HealthTests();
@@ -90,6 +91,8 @@ static class Program
         DayClockTests();
         WeatherTests();
         HideoutBackdropTests.Run(Check);
+        BugHuntTests.Run(Check);
+        CombatBugTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1375,6 +1378,7 @@ static class Program
     static void PlanTests()
     {
         BigInteriorTests.Run(Check);
+        LampWashTests.Run(Check);
         // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다
         Parallel.ForEach(MapDatabase.All.ToList(), map =>
         {

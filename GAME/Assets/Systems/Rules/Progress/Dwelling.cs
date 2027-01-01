@@ -325,7 +325,11 @@ namespace Dollcov.Core.Progress
         public static RoomDefinition RoomOfCompanion(PlayerProfile p, string companionId)
         {
             foreach (var kv in p.RoomOwner)
-                if (kv.Value == companionId) return DwellingDatabase.GetRoom(kv.Key);
+                if (kv.Value == companionId)
+                {
+                    var r = DwellingDatabase.GetRoom(kv.Key);
+                    if (r != null) return r; // 모드가 지운 방은 건너뛴다
+                }
             return null;
         }
 

@@ -6,9 +6,10 @@ namespace Dollcov.Game
     /// <summary>
     /// 어두워지면 켜지는 가로등과 건물 안 전등. 모든 가로등 밑에 빛 웅덩이(바닥에 깐 둥근 빛)와 등 둘레 빛무리를
     /// 그물 하나로 합쳐 한 번에 그리고, 진짜 점 조명은 주인공 가까운 몇 개에만 켠다
-    /// (점 조명은 닿는 물체를 다시 그려야 해서 브라우저판에서 비싸다). 낮에는 아무것도 그리지 않는다.
+    /// (점 조명은 닿는 물체를 다시 그려야 해서 브라우저판에서 비싸다). 벽과 물건은 빛 지도(StreetLights.Wash.cs)로 밝힌다.
+    /// 낮에는 아무것도 그리지 않는다.
     /// </summary>
-    public class StreetLights : MonoBehaviour
+    public partial class StreetLights : MonoBehaviour
     {
         static readonly Color Warm = new Color(1f, 0.8f, 0.52f);
         static readonly Color Fire = new Color(1f, 0.56f, 0.24f);
@@ -150,6 +151,7 @@ namespace Dollcov.Game
         {
             if (Mathf.Abs(level - m_Level) < 0.004f && (level > 0f || m_Level == 0f)) return;
             m_Level = level;
+            ShowWash();
             if (m_Renderer != null) m_Renderer.enabled = level > 0f;
             if (m_PoolMat != null)
             {
@@ -165,6 +167,7 @@ namespace Dollcov.Game
 
         void Update()
         {
+            if (m_WashSteps != null) PaintWash(WashBudget);
             // 모닥불은 일렁인다
             if (m_Flicker && m_FireLight != null) m_FireLight.intensity = HeadLight * m_Level * (0.8f + 0.35f * Mathf.PerlinNoise(Time.time * 5f, 0.3f));
             if (m_Lights == null || Time.time < m_NextCheck) return;
@@ -174,6 +177,7 @@ namespace Dollcov.Game
             if (player == null) return;
             // 하늘이 꽤 어두워진 뒤에 켜지기 시작한다
             SetLevel(Mathf.Clamp01((world.Darkness - 0.25f) / 0.6f));
+            if (m_Wash == null && world.Darkness > 0.02f) StartWash();
             if (m_Level <= 0f)
             {
                 foreach (var l in m_Lights) l.enabled = false;
@@ -262,6 +266,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
+            DropWash();
             if (m_Mesh != null) Destroy(m_Mesh);
             if (m_PoolMat != null) Destroy(m_PoolMat);
             if (m_HaloMat != null) Destroy(m_HaloMat);

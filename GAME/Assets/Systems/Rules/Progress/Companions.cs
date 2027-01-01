@@ -445,6 +445,8 @@ namespace Dollcov.Core.Progress
         {
             if (p.SupportPicks.Remove(c.Id)) return false;
             if (!CanSupport(p, c)) return false;
+            // 모드가 지운 동료처럼 이제 지원할 수 없는 이름은 자리를 차지하지 않게 뺀다
+            p.SupportPicks.RemoveAll(id => { var x = CompanionDatabase.Get(id); return x == null || !CanSupport(p, x); });
             p.SupportPicks.Add(c.Id);
             while (p.SupportPicks.Count > SupporterLimit(p)) p.SupportPicks.RemoveAt(0);
             return true;

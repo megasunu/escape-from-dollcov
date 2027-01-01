@@ -21,7 +21,12 @@ namespace Dollcov.Core.Progress
             public readonly List<ItemInstance> Secure = new List<ItemInstance>();
         }
 
-        public static long SecondsLeft(PlayerProfile p, long nowUnix) => Math.Max(0, p.OperatorReadyAt - nowUnix);
+        /// <summary>남은 대기 시간. 대기 시간보다 길게 남았으면 컴퓨터 시계가 뒤로 바로잡힌 것이므로 기다리지 않는다.</summary>
+        public static long SecondsLeft(PlayerProfile p, long nowUnix)
+        {
+            long left = p.OperatorReadyAt - nowUnix;
+            return left > CooldownSeconds ? 0 : Math.Max(0, left);
+        }
 
         public static bool IsReady(PlayerProfile p, long nowUnix) => SecondsLeft(p, nowUnix) == 0;
 
@@ -55,14 +60,16 @@ namespace Dollcov.Core.Progress
             var lo = p.Loadout;
             int lv = p.Level;
             string[] guns = lv >= 4 ? new[] { "wpn_hg_t1", "wpn_smg_t2", "wpn_sg_t2", "wpn_ar_t2" } : new[] { "wpn_hg_t1", "wpn_smg_t2", "wpn_sg_t2" };
-            var gun = ItemDatabase.Create(guns[rng.Next(guns.Length)]);
-            var w = gun.Def.Weapon;
-            gun.LoadedAmmo = w.MagazineSize;
+            // 모드가 지운 총은 빼고 고른다. 하나도 없으면 등록된 첫 총
+            guns = Array.FindAll(guns, id => ItemDatabase.Get(id)?.Weapon != null);
+            if (guns.Length == 0)
+                foreach (var d in ItemDatabase.All) if (d.Weapon != null) { guns = new[] { d.Id }; break; }
+            var gun = guns.Length > 0 ? ItemDatabase.Create(guns[rng.Next(guns.Length)]) : null;
+            var w = gun?.Def.Weapon;
             lo.Equip(EquipSlot.Primary1, gun);
-            if (w.Class != WeaponClass.HG && rng.NextDouble() < 0.35)
+            if (w != null && w.Class != WeaponClass.HG && rng.NextDouble() < 0.35)
             {
                 var side = ItemDatabase.Create("wpn_hg_t1");
-                side.LoadedAmmo = side.Def.Weapon.MagazineSize;
                 lo.Equip(EquipSlot.Primary2, side);
             }
             if (rng.NextDouble() < 0.4) lo.Equip(EquipSlot.Armor, Worn(ItemDatabase.Create("arm_body_t1"), rng));
@@ -70,7 +77,7 @@ namespace Dollcov.Core.Progress
             if (rng.NextDouble() < 0.3) lo.Equip(EquipSlot.Boots, ItemDatabase.Create("arm_feet_t1"));
             if (rng.NextDouble() < 0.55) lo.Equip(EquipSlot.Backpack, ItemDatabase.Create("bag_small"));
 
-            lo.TryAddCarried(ItemDatabase.Create(w.AmmoId, Math.Max(w.MagazineSize, w.MagazineSize * (1 + rng.Next(2)))));
+            if (w != null) lo.TryAddCarried(ItemDatabase.Create(w.AmmoId, Math.Max(w.MagazineSize, w.MagazineSize * (1 + rng.Next(2)))));
             lo.TryAddCarried(ItemDatabase.Create("med_bandage"));
             if (rng.NextDouble() < 0.5) lo.TryAddCarried(ItemDatabase.Create(rng.NextDouble() < 0.5 ? "med_kit" : "med_tourniquet"));
             if (rng.NextDouble() < 0.2) lo.TryAddCarried(ItemDatabase.Create("thr_frag"));
@@ -81,8 +88,15 @@ namespace Dollcov.Core.Progress
 
         static ItemInstance Worn(ItemInstance it, Random rng)
         {
-            if (it.Def.Armor != null) it.Durability = it.Def.Armor.MaxDurability * (0.35f + 0.4f * (float)rng.NextDouble());
+            if (it?.Def.Armor != null) it.Durability = it.Def.Armor.MaxDurability * (0.35f + 0.4f * (float)rng.NextDouble());
             return it;
+        }
+
+        /// <summary>지역에 들어가지도 못했을 때: 원래 장비를 돌려주고, 나가지 않았으므로 대기 시간도 물린다.</summary>
+        public static void Cancel(PlayerProfile p, Held held)
+        {
+            Finish(p, held, false, null);
+            p.OperatorReadyAt = 0;
         }
 
         /// <summary>
