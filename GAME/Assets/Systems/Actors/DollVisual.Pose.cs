@@ -110,6 +110,8 @@ namespace Dollcov.Game
             if (m_ShowHands || nade || blade) HideBandage();
             else PoseHeal(dt);
             PoseRest(); // 앉기와 시설 만지기 (DollVisual.Rest.cs)
+            PoseRestGun(); // 쉬는 적의 총과 이야기 (DollVisual.Idle.cs)
+            PoseTalk();
         }
 
         // ── 다리 ─────────────────────────────
@@ -431,7 +433,8 @@ namespace Dollcov.Game
                 }
             }
             Model.localRotation = Quaternion.AngleAxis(ang, m_DeathAxis) * Quaternion.Euler(0f, m_DeathTwist * u, 0f);
-            Model.localPosition = new Vector3(0, 0.16f * Smooth01(u), 0);
+            // 앉은 채 쓰러지면 의자에서 앞으로 미끄러져 내린다
+            Model.localPosition = new Vector3(0, 0.16f * Smooth01(u), 0) + m_RestShift * (1f - Smooth01(t / 0.5f));
 
             m_Crouch = 0.7f * buckle;
             float drop = PoseLegs(dt, 0f, 0f, 0f);

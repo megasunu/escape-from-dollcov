@@ -117,8 +117,9 @@ namespace Dollcov.Game
             {
                 switch (Current)
                 {
-                    case State.Patrol: return "순찰";
-                    case State.Investigate: return Time.time < m_MoveAfter ? "귀 기울임" : "살피러 감";
+                    case State.Patrol: return LifeLabel;
+                    case State.Guard: return "지키기";
+                    case State.Investigate: return Time.time < m_KneelUntil ? "동료를 살핌" : Time.time < m_MoveAfter ? "귀 기울임" : "살피러 감";
                     case State.Search: return "수색";
                 }
                 if (Kind == EnemyKind.Rusher || Kind == EnemyKind.Bomber) return "돌진";

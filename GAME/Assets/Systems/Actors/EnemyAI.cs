@@ -9,7 +9,7 @@ using UnityEngine.AI;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 폭주한 인형. 순찰 → 소리 조사 → 교전 → 수색 순서로 행동한다.
+    /// 폭주한 인형. 순찰 → 소리 조사 → 교전 → 수색 순서로 행동한다. 순찰 중의 생활과 동료를 잃었을 때의 반응은 EnemyAI.Life.cs 에 있다.
     /// 교전 중 무엇을 할지(엄폐·재장전·후퇴·치료·옆돌기)는 규칙 쪽 <see cref="EnemyTactics"/> 가 고르고,
     /// 엄폐 자리 찾기와 그 행동은 EnemyAI.Tactics.cs 에 있다.
     /// </summary>
@@ -22,6 +22,8 @@ namespace Dollcov.Game
             Investigate,
             Combat,
             Search,
+            /// <summary>동료가 보러 간 동안 자리를 지키며 그쪽을 겨눈다.</summary>
+            Guard,
         }
 
         public EnemyKind Kind { get; private set; }
@@ -253,7 +255,7 @@ namespace Dollcov.Game
                 }
                 return;
             }
-            Hear(guess, radius);
+            if (!GuardInstead(pos, guess, radius)) Hear(guess, radius);
         }
 
         /// <summary>소리를 들었다: 처음이면 멈춰 그쪽을 바라보며 귀 기울이다가 살피러 간다.</summary>
@@ -263,6 +265,7 @@ namespace Dollcov.Game
             if (Current == State.Investigate && Time.time >= m_MoveAfter)
             {
                 // 이미 살피러 가는 중이면 목적지만 고친다 (발소리마다 멈추지 않게)
+                StopBodyCheck();
                 m_LookAt = guess;
                 m_LastKnown = guess;
                 if (loud) m_Agent.speed = Mathf.Max(m_Agent.speed, HurrySpeed);
@@ -270,12 +273,13 @@ namespace Dollcov.Game
                 m_StateUntil = Mathf.Max(m_StateUntil, Time.time + 12f);
                 return;
             }
-            if (Current == State.Investigate) { m_LookAt = guess; m_LastKnown = guess; return; }
+            if (Current == State.Investigate) { StopBodyCheck(); m_LookAt = guess; m_LastKnown = guess; return; }
             Investigate(guess, EnemyTactics.ListenPause(radius, Random.value), loud);
         }
 
         Actor FindTarget()
         {
+            if (TestCalm) return null;
             Actor best = null;
             float bestD = float.MaxValue;
             foreach (var a in All)
@@ -361,6 +365,7 @@ namespace Dollcov.Game
             m_Agent.speed = melee ? 3.4f : hurried ? HurrySpeed : 1.9f;
             m_Agent.updateRotation = true;
             m_WantCrouch = false;
+            StopBodyCheck();
             m_LookAt = pos;
             m_LastKnown = pos;
             m_MoveAfter = Time.time + pause;
@@ -469,6 +474,7 @@ namespace Dollcov.Game
                 m_NextThink = Time.time + 0.15f;
                 Think();
             }
+            LookForBodies();
             if (Kind == EnemyKind.Bomber) { UpdateBombFuse(); if (IsDead) return; }
 
             if (m_Gun != null && m_Gun.Tick()) Sfx.ReloadDone(Visual, transform.position, false);
@@ -481,12 +487,16 @@ namespace Dollcov.Game
                 if (Current == State.Combat) m_Agent.speed = m_CombatSpeed;
             }
 
+            // 순찰이 아니게 되면 하던 일을 그 자리에서 놓는다
+            if (Current != State.Patrol && m_Act != LifeAct.None) DropLife();
+            m_Slide = Vector3.zero;
             switch (Current)
             {
-                case State.Patrol: UpdatePatrol(); break;
+                case State.Patrol: UpdatePatrol(dt); break;
                 case State.Investigate: UpdateInvestigate(dt); break;
                 case State.Combat: UpdateCombat(dt); break;
                 case State.Search: UpdateSearch(dt); break;
+                case State.Guard: UpdateGuard(dt); break;
             }
 
             float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
@@ -495,10 +505,12 @@ namespace Dollcov.Game
 
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
-            Visual.SetMoveVelocity(m_Agent.velocity);
+            UpdateRestPose(dt);
+            Visual.SetMoveVelocity(m_Agent.velocity + m_Slide);
             Visual.SetHealing(Healing); // 숨으러 가는 동안에는 총을 든다
             Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
-                && (m_TargetVisible || m_Hunting || m_Peeking));
+                && (m_TargetVisible || m_Hunting || m_Peeking)
+                || (Current == State.Guard || (Current == State.Patrol && m_Act == LifeAct.Look && Wary)) && m_Gun != null && !m_Gun.IsReloading); // 지키거나 경계하며 둘러볼 때
 
             // 발소리 (빠를수록 크고 잦다)
             if (speed > 0.5f)
@@ -551,6 +563,7 @@ namespace Dollcov.Game
                     if (Random.value < 0.25f * m_Skill + 0.2f) return; // 늦게 알아챔
                     if (d.sqrMagnitude < 0.01f) d = transform.right;
                     m_WantCrouch = false;
+                    DropLife();
                     ReleaseCover();
                     m_DodgeUntil = Time.time + 1.6f;
                     if (Current == State.Combat) m_Agent.speed = Mathf.Max(m_Agent.speed, RunSpeed);
@@ -560,8 +573,9 @@ namespace Dollcov.Game
             }
         }
 
-        void UpdatePatrol()
+        void UpdatePatrol(float dt)
         {
+            if (UpdateLife(dt)) return;
             if (Time.time < m_WaitUntil) return;
             if (Leader != null && !Leader.IsDead)
             {
@@ -574,6 +588,14 @@ namespace Dollcov.Game
             }
             if (Roamer && Arrived)
             {
+                // 가끔은 멈춘 곳에서 잠깐 쉬었다 간다
+                if (!m_RoamRested && Random.value < 0.45f)
+                {
+                    m_RoamRested = true;
+                    m_Home = transform.position;
+                    if (StartLife()) return;
+                }
+                m_RoamRested = false;
                 // 분대장: 잠깐 멈췄다가 지도 다른 곳으로 이동
                 m_WaitUntil = Time.time + Random.Range(2f, 7f);
                 // (큰 지도에서는 지금 자리에서 걸어갈 만한 곳. 끝없이 멀어지지 않게 담장 안으로)
@@ -585,6 +607,7 @@ namespace Dollcov.Game
             }
             if (Arrived)
             {
+                if (StartLife()) return;
                 if (Random.value < 0.5f || Kind == EnemyKind.Sniper) { m_WaitUntil = Time.time + Random.Range(1.5f, 6f); }
                 else SetDestination(m_Home + Random.insideUnitSphere * m_PatrolRadius);
                 if (Kind == EnemyKind.Sniper && Arrived) transform.rotation *= Quaternion.Euler(0, Random.Range(-90f, 90f), 0);
@@ -599,13 +622,14 @@ namespace Dollcov.Game
                 FaceToward(m_LookAt, dt, 300f);
                 return;
             }
+            if (CheckBody(dt)) return;
             if (!m_HasDest) MoveTo(m_LookAt);
             if ((Arrived && !m_Agent.pathPending) || Time.time > m_StateUntil) EnterSearch();
         }
 
         void UpdateSearch(float dt)
         {
-            if (Time.time > m_StateUntil) { EnterPatrol(); SetDestination(m_Home); return; }
+            if (Time.time > m_StateUntil) { CalmDown(); return; }
             if (Time.time < m_WaitUntil)
             {
                 // 멈춘 동안 둘레를 둘러본다
@@ -869,6 +893,8 @@ namespace Dollcov.Game
         {
             Noise.Emitted -= OnNoise;
             bool healing = Healing;
+            DropLife();
+            TellMatesOfDeath();
             ReleaseCover();
             if (Kind == EnemyKind.Bomber && !m_Exploded) Detonate();
             if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;
