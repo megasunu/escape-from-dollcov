@@ -48,6 +48,9 @@
 | 22 | 소리: 지도마다의 바탕 소리와 재질별 발소리 다듬기 | 소리 만들기와 틀기 코드, 효과음 검사 | `claude/task-22-sound` |
 | 23 | 일곱 지도의 빈 곳에 이야기가 있는 작은 장소 더하기 | `Data/Maps/*Plan.cs`, `ETC/Docs/Design/how-to-play.md` | `claude/task-23-small-places` |
 | 24 | 적이 더 사람처럼 움직이게: 평소의 생활과 분대의 반응 | `Actors/EnemyAI*.cs`, `Rules/Enemies/**` | `claude/task-24-enemy-life` |
+| 25 | 총에 맞은 물건의 반응: 재질별 파편, 깨지는 유리, 흔들리는 물건 | `Common/Fx.cs`, 새 파일 `World/RaidImpacts.cs` | `claude/task-25-impacts` |
+| 26 | 처음 하는 사람을 위한 짧은 길잡이 | 새 파일 `UI/FirstSteps.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-26-first-steps` |
+| 27 | 하늘과 날씨: 새벽·노을빛, 비 웅덩이와 튀는 물, 안개 | `Flow/SceneLighting.cs`, 날씨 그리기 코드, `Dollcov/Surface` 셰이더 | `claude/task-27-sky-weather` |
 
 상태: 14~20번과 22·23번은 합쳤다.
 
