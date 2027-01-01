@@ -162,6 +162,7 @@ namespace Dollcov.Game
             // 발소리 바닥: 지하·옥상은 콘크리트, 나머지 층은 나무 마루
             Sfx.DefaultGround = floor == Floor.Basement || floor == Floor.Roof ? Surf.Concrete : Surf.Wood;
             m_FloorRoot = new GameObject(FloorName(floor));
+            SfxAmbience.AttachHideout(m_FloorRoot, floor, P.WorldHour); // 층을 떠나면 물체와 함께 사라진다
             m_FloorRoot.transform.SetParent(transform, false);
             BuildFloor();
             HideoutLayout.Arrival(m_Plan, from, out float x, out float z);

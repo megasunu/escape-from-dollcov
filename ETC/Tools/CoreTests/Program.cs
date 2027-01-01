@@ -35,6 +35,7 @@ static class Program
             return s_Fail > 0 ? 1 : 0;
         }
         SoundSpaceTests.Run(Check);
+        AmbienceTests.Run(Check);
         GridTests();
         StackTests();
         HealthTests();

@@ -73,8 +73,9 @@ static class Program
             if (!w.Loop && w.Seconds > 4.5f) why.Add("너무 김");
             if (w.Loop && seam > 6) why.Add("이음매 튐");
             if (!w.Loop && Math.Abs(d[d.Length - 1]) > 0.01f) why.Add("끝이 끊김");
+            CheckEdges(w, why);
             CheckSpace(w, byName, centroid, why);
-            if (why.Count > 0) bad++;
+            if (why.Count > 0) { bad++; Console.WriteLine($"검사 실패: {w.Name} {string.Join(", ", why)}"); }
             Console.WriteLine($"{w.Name,-26} {w.Seconds,6:0.00} {w.Rate,7} {peak,6:0.000} {rmsDb,7:0.0} {clip,4} {dc,7:0.0000} {centroid,7:0} {(w.Loop ? seam.ToString("0.0") : "-"),6} {string.Join(",", why)}");
             if (outDir != null) WriteWav(Path.Combine(outDir, w.Name + ".wav"), w);
         }
@@ -86,9 +87,59 @@ static class Program
         Console.WriteLine($"\n소리 {all.Count}개, 시작 때 합성 {coreMs:0} ms, 환경음 전부 {ambMs:0} ms, 메모리 효과음 {coreMb:0.0} MB · 환경음 포함 {mb:0.0} MB (32비트 실수)");
         Console.WriteLine($"그 가운데 뒤 소리 {backSamples * 4 / 1048576.0:0.0} MB, 실내 울림 {roomSamples * 4 / 1048576.0:0.0} MB");
         if (coreMb > MaxCoreMb) { Console.WriteLine($"효과음 메모리가 {MaxCoreMb} MB 를 넘음: 검사 실패"); bad++; }
+        bad += MixCheck.Run(byName);
+        // 처음 켤 때는 소리를 나눠 만들므로, 한 번에 이어 만드는 조각이 길면 화면이 멈칫한다
+        double slice = 0; string slow = "";
+        foreach (var n in SfxSynth.BedNames)
+        {
+            // 청소기가 끼어든 한 번의 튐은 빼려고 세 번 가운데 가장 짧은 값을 쓴다
+            double best = double.MaxValue;
+            for (int k = 0; k < 3; k++)
+            {
+                double most = 0;
+                sw.Restart();
+                foreach (var _ in SfxSynth.BedSteps(n)) { most = Math.Max(most, sw.Elapsed.TotalMilliseconds); sw.Restart(); }
+                best = Math.Min(best, most);
+            }
+            if (best > slice) { slice = best; slow = n; }
+        }
+        Console.WriteLine($"바탕 소리를 나눠 만드는 가장 긴 조각 {slice:0.0} ms ({slow})");
+        if (slice > 40) { Console.WriteLine("바탕 소리 한 조각이 너무 김: 검사 실패"); bad++; }
         if (coreMs > 1500) { Console.WriteLine("시작 합성이 너무 오래 걸림"); bad++; }
         Console.WriteLine(bad == 0 ? "효과음 검사 통과" : $"효과음 검사 실패 {bad}개");
         return bad == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 시작과 끝의 튐. 발소리와 환경음은 0 가까이에서 시작해야 하고(총소리의 첫 충격파는 본디 날카롭다), 모든 짧은 소리는 잦아들며 끝나야 한다.
+    /// 반복 소리는 이어 붙인 자리 앞뒤의 크기가 비슷하고, 그 자리의 꺾임이 다른 자리보다 두드러지지 않아야 한다.
+    /// </summary>
+    static void CheckEdges(Wave w, List<string> why)
+    {
+        var d = w.Data;
+        int n = d.Length;
+        if (!w.Loop)
+        {
+            if ((w.Name.StartsWith("amb.") || w.Name.StartsWith("step.")) && Math.Abs(d[0]) > 0.06f) why.Add($"시작이 튐 {Math.Abs(d[0]):0.000}");
+            float tail = 0f;
+            for (int i = Math.Max(0, n - w.Rate / 500); i < n; i++) tail = Math.Max(tail, Math.Abs(d[i]));
+            if (tail > 0.02f) why.Add($"끝이 튐 {tail:0.000}");
+            return;
+        }
+        // 이은 자리의 꺾임 (두 번 뺀 값) 을 소리 전체에서 천에 하나꼴로 나오는 값과 견준다
+        var bend = new float[n];
+        for (int i = 0; i < n; i++) bend[i] = Math.Abs(d[(i + 1) % n] - 2 * d[i] + d[(i + n - 1) % n]);
+        float seam = Math.Max(bend[0], bend[n - 1]);
+        Array.Sort(bend);
+        if (seam > bend[(int)(n * 0.999)] * 1.5f) why.Add("이은 자리가 꺾임");
+        double Level(int from, int len) { double e = 0; for (int i = 0; i < len; i++) e += d[(from + i + n) % n] * d[(from + i + n) % n]; return Math.Sqrt(e / len); }
+        int win = w.Rate / 10;
+        double before = Level(-win, win), after = Level(0, win), jump = Math.Abs(20 * Math.Log10(Math.Max(1e-6, after) / Math.Max(1e-6, before)));
+        // 본디 출렁이는 소리이므로 이웃한 토막끼리 흔히 나는 차이까지는 봐준다
+        var steps = new List<double>();
+        for (int i = win; i + win <= n; i += win) steps.Add(Math.Abs(20 * Math.Log10(Math.Max(1e-6, Level(i, win)) / Math.Max(1e-6, Level(i - win, win)))));
+        steps.Sort();
+        if (jump > Math.Max(3, steps[(int)(steps.Count * 0.95)])) why.Add($"이은 자리에서 크기가 {jump:0.0}dB 바뀜");
     }
 
     /// <summary>효과음(환경음 제외)이 쓸 수 있는 메모리.</summary>

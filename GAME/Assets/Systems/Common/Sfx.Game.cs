@@ -1,3 +1,4 @@
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -266,6 +267,28 @@ namespace Dollcov.Game
 
         static Snd[] s_Steps;
 
+        const int MetalStep = 6, WaterStep = 7;
+
+        /// <summary>발밑에 맞는 발소리. 물건 위 → 설계도의 다리·레일·물·얼음 → 깔린 바닥 차례로 본다.</summary>
+        static Snd StepAt(Vector3 feet)
+        {
+            var w = RaidWorld.Current;
+            if (w != null)
+            {
+                // 바닥보다 높은 데를 디뎠으면 (상자, 차 지붕, 계단) 밟은 물건의 겉면으로 고른다
+                if (feet.y > 0.25f && Physics.Raycast(feet + Vector3.up * 0.2f, Vector3.down, out var hit, 0.6f, Layers.ShotMask, QueryTriggerInteraction.Ignore)
+                    && SurfaceOf(hit.collider, out var on)) return StepSnd(on);
+                switch (StepRules.At(w.Map?.Plan, feet.x, feet.z, w.Map != null ? w.Map.Layout : MapLayout.Factory, w.Weather))
+                {
+                    case StepOn.Wood: return StepSnd(Surf.Wood);
+                    case StepOn.Metal: return StepSnd(Surf.Metal);
+                    case StepOn.Stone: return StepSnd(Surf.Concrete);
+                    case StepOn.Water: StepSnd(Surf.Concrete); return s_Steps[WaterStep];
+                }
+            }
+            return StepSnd(GroundAt(feet + Vector3.up * 0.1f));
+        }
+
         static Snd StepSnd(Surf s)
         {
             if (s_Steps == null)
@@ -277,7 +300,7 @@ namespace Dollcov.Game
                     for (int v = 0; v < keys.Length; v++) keys[v] = "step." + SfxSynth.StepNames[i] + "." + v;
                     s_Steps[i] = new Snd(keys) { Pitch = 0.06f, VolJitter = 0.12f, Ref = 2f, Max = 32f, Limit = 6, Priority = 0.5f };
                     // 단단한 바닥은 울림을 함께 쓴다 (풀·흙·눈은 울리지 않는다)
-                    if (SfxSynth.StepNames[i] == "asphalt") s_Steps[i].Room = "step.concrete.0";
+                    if (SfxSynth.StepNames[i] == "asphalt" || SfxSynth.StepNames[i] == "metal") s_Steps[i].Room = "step.concrete.0";
                 }
             }
             int k;
@@ -286,7 +309,8 @@ namespace Dollcov.Game
                 case Surf.Grass: case Surf.Leaf: k = SnowGround ? 5 : 0; break;
                 case Surf.Asphalt: k = 1; break;
                 case Surf.Dirt: k = 3; break;
-                case Surf.Wood: k = 4; break;
+                case Surf.Wood: case Surf.Bark: k = 4; break;
+                case Surf.Metal: k = MetalStep; break;
                 default: k = 2; break;
             }
             return s_Steps[k];
@@ -294,11 +318,11 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 발소리. loud 는 걸음 세기 (웅크리기 0.15, 조용히 걷기 0.25, 걷기 0.5, 달리기 0.9).
-        /// 바닥 종류(풀·아스팔트·콘크리트·흙·나무 바닥)에 맞는 소리를 낸다. own 이면 주인공 자신.
+        /// 바닥 종류(풀·아스팔트·콘크리트·흙·나무·쇠·눈·얕은 물)에 맞는 소리를 낸다. own 이면 주인공 자신.
         /// </summary>
         public static void Footstep(Vector3 feet, float loud, bool own)
         {
-            var s = StepSnd(GroundAt(feet + Vector3.up * 0.1f));
+            var s = StepAt(feet);
             float pitch = PitchOf(s, -1f) * (1f + (loud - 0.5f) * 0.08f);
             float vol = Mathf.Lerp(0.18f, 1f, Mathf.Clamp01(loud));
             if (own) { Emit(s, s.Pick(), feet, vol * 0.75f, pitch, 0.15f); return; }
