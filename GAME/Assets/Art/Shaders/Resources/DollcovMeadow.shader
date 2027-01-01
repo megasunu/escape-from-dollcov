@@ -61,10 +61,20 @@ Shader "Dollcov/Meadow"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
 
+            // 구름 그림자 (DollcovSurface.shader 의 CloudShade 와 같은 무늬)
+            sampler2D _SkyNoise;
+            float4 _CloudFlow;
+            float CloudShade(float2 xz)
+            {
+                float2 p = (xz - _CloudFlow.xy) * _CloudFlow.z;
+                float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r * 0.72 + tex2Dlod(_SkyNoise, float4(p * 2.6 + 0.37, 0, 0)).r * 0.28;
+                return 1.0 - _CloudFlow.w * smoothstep(0.42, 0.58, c);
+            }
+
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                fixed3 col : TEXCOORD0;
+                fixed4 col : TEXCOORD0;   // a: 구름 사이로 드는 해
                 SHADOW_COORDS(1)
                 UNITY_FOG_COORDS(2)
             };
@@ -77,7 +87,8 @@ Shader "Dollcov/Meadow"
                 float3 wp = Blade(v, keep, col);
                 v.vertex = float4(wp, 1);
                 o.pos = keep > 0.5 ? mul(UNITY_MATRIX_VP, float4(wp, 1)) : float4(2, 2, 2, 1);
-                o.col = col;
+                o.col = fixed4(col, 1);
+                if (_CloudFlow.w > 0.001) o.col.a = CloudShade(wp.xz);
                 TRANSFER_SHADOW(o);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -87,7 +98,7 @@ Shader "Dollcov/Meadow"
             {
                 float sh = SHADOW_ATTENUATION(i);
                 float ndl = saturate(_WorldSpaceLightPos0.y);
-                fixed4 c = fixed4(i.col * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(0, 1, 0, 1))), 1);
+                fixed4 c = fixed4(i.col.rgb * (_LightColor0.rgb * ndl * sh * i.col.a + ShadeSH9(float4(0, 1, 0, 1))), 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
             }

@@ -37,6 +37,7 @@ static class Program
         SoundSpaceTests.Run(Check);
         ExpressionTests.Run(Check);
         AmbienceTests.Run(Check);
+        SkyTests.Run(Check);
         GridTests();
         StackTests();
         HealthTests();

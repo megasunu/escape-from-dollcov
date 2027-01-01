@@ -68,7 +68,8 @@ Shader "Dollcov/Surface"
             float drift = k.b + (m2 - 0.5) * 0.16;
             float paved = step(0.3, k.g), brim = lerp(0.63, 0.56, paved);
             float pool = smoothstep(brim, brim + 0.05, drift) * flat * lerp(0.4, 1.0, paved);
-            col = lerp(col, col * 0.4 + unity_FogColor.rgb * 0.22, pool * 0.8);
+            // 고인 물은 하늘을 비춰 젖은 바닥보다 밝다 (빛을 받기 전의 색이라 밤에는 함께 어두워진다)
+            col = lerp(col, col * 0.4 + float3(0.25, 0.28, 0.32), pool * 0.8);
             // 칸마다 때를 달리해 번지는 동그라미
             float2 cell = floor(wp.xz * 1.6), q = frac(wp.xz * 1.6) - 0.5;
             float h = frac(sin(dot(cell, float2(12.99, 78.23))) * 4375.85);
@@ -97,6 +98,32 @@ Shader "Dollcov/Surface"
             // 낮게 깔린 불은 모닥불뿐이라 높이로 불빛 색을 가른다
             float3 tint = lerp(float3(1.0, 0.56, 0.24), float3(1.0, 0.8, 0.52), smoothstep(0.5, 1.0, h));
             return tint * (lerp(side, top, up) * fade * _LampArea.y);
+        }
+
+        // 하늘의 흐름 (World/SkyFx.cs 가 건다): 세기가 0 이면 아무것도 읽지 않는다
+        sampler2D _SkyNoise;
+        float4 _CloudFlow; // xy: 구름이 흘러간 거리(m), z: 1 / 구름 무늬 크기, w: 그림자 짙기
+        float4 _MistFlow;  // x: 바람 쪽으로 흘러간 거리(m), y: 높이(m), z: 짙기
+        float4 _MistSize;  // xy: 1 / 바람 쪽·옆쪽 무늬 크기, zw: 바람 쪽
+        float4 _FarBolt;   // xyz: 먼 번개가 비추는 쪽, w: 세기
+
+        // 구름 그림자: 해가 닿는 몫만 줄인다
+        float CloudShade(float3 wp)
+        {
+            float2 p = (wp.xz - _CloudFlow.xy) * _CloudFlow.z;
+            float c = tex2Dlod(_SkyNoise, float4(p, 0, 0)).r * 0.72 + tex2Dlod(_SkyNoise, float4(p * 2.6 + 0.37, 0, 0)).r * 0.28;
+            return 1.0 - _CloudFlow.w * smoothstep(0.42, 0.58, c);
+        }
+
+        // 바닥을 훑고 가는 안개: 옅은 곳과 짙은 곳이 바람을 따라 흐른다. 주인공 둘레는 옅게 둔다
+        float Mist(float3 wp)
+        {
+            float2 w = _MistSize.zw;
+            float2 p = float2(dot(wp.xz, w) - _MistFlow.x, dot(wp.xz, float2(-w.y, w.x)));
+            float m = tex2Dlod(_SkyNoise, float4(p * _MistSize.xy, 0, 0)).r * 0.6
+                + tex2Dlod(_SkyNoise, float4((p - float2(_MistFlow.x * 0.35, 0)) * _MistSize.xy * 2.3 + 0.61, 0, 0)).r * 0.4;
+            float far = smoothstep(12.0, 32.0, distance(_WorldSpaceCameraPos, wp));
+            return smoothstep(0.4, 0.66, m) * _MistFlow.z * lerp(0.6, 1.0, far) * (1.0 - smoothstep(0.0, _MistFlow.y, wp.y));
         }
 
         // 무늬 + 큰 얼룩을 입힌 바탕 색
@@ -165,9 +192,13 @@ Shader "Dollcov/Surface"
                 float3 base = SurfBase(i.wp, n, i.vc);
                 float sh = SHADOW_ATTENUATION(i);
                 float ndl = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)));
+                if (_CloudFlow.w > 0.001) sh *= CloudShade(i.wp);
                 float3 col = base * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(n, 1)));
                 // 이미 밝은 면에는 덜 더해 하얗게 뜨지 않게 한다
                 if (_LampArea.y > 0.001) col += base * LampWash(i.wp, n) * (1.0 - saturate(col));
+                // 먼 번개: 그쪽을 바라보는 면만 푸르스름하게 드러난다
+                if (_FarBolt.w > 0.001) col += base * float3(0.66, 0.78, 1.0) * (_FarBolt.w * (0.2 + saturate(dot(n, _FarBolt.xyz)))) * (1.0 - saturate(col));
+                if (_MistFlow.z > 0.001) col = lerp(col, unity_FogColor.rgb, Mist(i.wp));
                 fixed4 c = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;

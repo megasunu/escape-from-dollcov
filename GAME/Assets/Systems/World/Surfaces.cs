@@ -151,7 +151,8 @@ namespace Dollcov.Game
             };
         }
 
-        static Texture2D Noise
+        /// <summary>되풀이되는 큰 얼룩 잡음 (구름 그림자와 안개의 흐름에도 쓴다).</summary>
+        internal static Texture2D Noise
         {
             get
             {
