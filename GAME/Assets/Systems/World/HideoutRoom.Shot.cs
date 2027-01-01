@@ -38,11 +38,12 @@ namespace Dollcov.Game
                 && Sky == o.Sky && Side == o.Side && Ground == o.Ground;
         }
 
-        /// <summary>방의 질감 그물과 원래 재질.</summary>
-        readonly List<(Renderer r, Material mat)> m_Walls = new List<(Renderer, Material)>();
+        /// <summary>방의 질감 그물과 원래 재질 (카메라가 움직이거나 화질 높음일 때를 위해 깊이를 먼저 그린다).</summary>
+        readonly List<(Renderer r, Material[] mats)> m_Walls = new List<(Renderer, Material[])>();
         Camera m_Main, m_ShotCam;
         RenderTexture m_Shot;
         Material m_ShotMat;
+        Material[] m_ShotMats;
         bool m_NoShot, m_Painted;
         View m_View;
         int m_Still;
@@ -58,7 +59,9 @@ namespace Dollcov.Game
                 var m = mr.sharedMaterial;
                 if (m == null || m.renderQueue >= (int)RenderQueue.Transparent - 100) continue; // 빛나는 부분과 빛무리
                 mr.gameObject.layer = RoomLayer;
-                m_Walls.Add((mr, m));
+                var mats = DepthFirst.With(m);
+                mr.sharedMaterials = mats;
+                m_Walls.Add((mr, mats));
             }
         }
 
@@ -99,6 +102,7 @@ namespace Dollcov.Game
                 var sh = Shader.Find("Dollcov/RoomShot");
                 if (sh == null || !sh.isSupported) { m_NoShot = true; return false; }
                 m_ShotMat = new Material(sh) { name = "그려 둔 방" };
+                m_ShotMats = new[] { m_ShotMat };
                 var go = new GameObject("방 찍는 카메라");
                 go.transform.SetParent(transform, false);
                 m_ShotCam = go.AddComponent<Camera>();
@@ -128,7 +132,7 @@ namespace Dollcov.Game
         {
             if (m_Painted == shot) return;
             m_Painted = shot;
-            foreach (var (r, mat) in m_Walls) if (r != null) r.sharedMaterial = shot ? m_ShotMat : mat;
+            foreach (var (r, mats) in m_Walls) if (r != null) r.sharedMaterials = shot ? m_ShotMats : mats;
         }
 
         void DropShot()
