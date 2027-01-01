@@ -138,6 +138,7 @@ namespace Dollcov.Game
                 yield return 0.8f;
                 for (float z = -HalfSize + 5f; z < HalfSize - 5f; z += 8.5f) Wildling(plan, x, z);
             }
+            foreach (float k in DressFields(plan)) yield return Mathf.Lerp(0.8f, 0.85f, k);
             yield return 0.85f;
             var meshes = new List<Mesh>();
             foreach (float k in m_Bits.BakeSteps(meshes)) yield return 0.85f + 0.15f * k;
