@@ -52,7 +52,7 @@
 | 26 | 처음 하는 사람을 위한 짧은 길잡이 | 새 파일 `UI/FirstSteps.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-26-first-steps` |
 | 27 | 하늘과 날씨: 새벽·노을빛, 비 웅덩이와 튀는 물, 안개 | `Flow/SceneLighting.cs`, 날씨 그리기 코드, `Dollcov/Surface` 셰이더 | `claude/task-27-sky-weather` |
 
-상태: 14~24번은 합쳤다.
+상태: 14~25번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 
