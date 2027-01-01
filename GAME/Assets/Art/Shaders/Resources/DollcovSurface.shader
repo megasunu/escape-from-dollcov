@@ -78,6 +78,27 @@ Shader "Dollcov/Surface"
             return col + ring * (1.0 - t) * flat * (0.05 + 0.14 * pool) * unity_FogColor.rgb;
         }
 
+        // 밤 등불이 벽과 물건을 밝히는 빛 지도 (Rules/Progress/LampWash.cs): r·g 는 등이 있는 쪽(0.5 가 0), b 는 세기, a 는 등 높이(8m 를 1로)
+        sampler2D _LampMap;
+        float4 _LampArea; // x: 1 / 지도 너비(m), y: 세기 (0 이면 낮이라 읽지 않는다)
+
+        float3 LampWash(float3 wp, float3 n)
+        {
+            // 면에서 반 미터 물러나 읽는다: 벽의 바깥 면은 마당의 빛을, 안쪽 면은 실내의 어둠을 읽는다
+            float4 k = tex2Dlod(_LampMap, float4((wp.xz + n.xz * 0.5) * _LampArea.x + 0.5, 0, 0));
+            float2 dir = (k.rg * 255.0 - 128.0) / 127.0;
+            float h = k.a * 8.0, up = smoothstep(0.3, 0.7, n.y);
+            float side = max(0.0, dot(n.xz, dir) + 0.2 * k.b);
+            // 윗면: 땅은 빛 웅덩이가 이미 밝히므로 차나 상자 위만, 지붕은 빼고
+            float top = 0.6 * k.b * smoothstep(0.3, 0.5, wp.y) * (1.0 - smoothstep(2.2, 2.8, wp.y)) * step(wp.y, h);
+            // 등보다 높은 곳은 금방 어두워지고, 아래로는 천천히 옅어진다
+            float over = wp.y - h, below = min(over, 0.0) / 7.0;
+            float fade = (1.0 - smoothstep(0.0, lerp(2.6, 1.2, saturate(h / 6.0)), over)) / (1.0 + below * below);
+            // 낮게 깔린 불은 모닥불뿐이라 높이로 불빛 색을 가른다
+            float3 tint = lerp(float3(1.0, 0.56, 0.24), float3(1.0, 0.8, 0.52), smoothstep(0.5, 1.0, h));
+            return tint * (lerp(side, top, up) * fade * _LampArea.y);
+        }
+
         // 무늬 + 큰 얼룩을 입힌 바탕 색
         float3 SurfBase(float3 wp, float3 n, fixed4 vc)
         {
@@ -145,6 +166,8 @@ Shader "Dollcov/Surface"
                 float sh = SHADOW_ATTENUATION(i);
                 float ndl = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)));
                 float3 col = base * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(n, 1)));
+                // 이미 밝은 면에는 덜 더해 하얗게 뜨지 않게 한다
+                if (_LampArea.y > 0.001) col += base * LampWash(i.wp, n) * (1.0 - saturate(col));
                 fixed4 c = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
