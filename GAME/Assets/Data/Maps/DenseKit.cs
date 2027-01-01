@@ -213,7 +213,7 @@ namespace Dollcov.Data
             float da = front, db = -hd - 1f;
             for (int i = 0; i < turns; i++) (da, db) = (db, -da);
             var door = new PlanPoint(x + da, z + db);
-            if (m.Lamps.Exists(p => p.To(door) < 9f) || m.Items.Exists(i => (i.Kind == K.StoneLantern || i.Kind == K.Campfire) && !Unlit((int)Math.Round(i.X * 5f), (int)Math.Round(i.Z * 5f)) && new PlanPoint(i.X, i.Z).To(door) < 6f)) return;
+            if (m.Lamps.Exists(p => p.To(door) < 9f && Stands(m, p)) || m.Items.Exists(i => (i.Kind == K.StoneLantern || i.Kind == K.Campfire) && !Unlit((int)Math.Round(i.X * 5f), (int)Math.Round(i.Z * 5f)) && new PlanPoint(i.X, i.Z).To(door) < 6f)) return;
             foreach (float ahead in new[] { 2.8f, 3.6f })
                 foreach (float side in new[] { 2.4f, -2.4f, 3.4f, -3.4f })
                 {
@@ -223,10 +223,49 @@ namespace Dollcov.Data
                     int gx = (int)Math.Round((x + a) * 5f), gz = (int)Math.Round((z + b) * 5f);
                     if (Unlit(gx, gz)) gx++;
                     float px = gx * 0.2f, pz = gz * 0.2f;
-                    if (!Free(m, px, pz, 0.4f)) continue;
+                    if (!Free(m, px, pz, 0.4f) || !s.Lantern && !Stands(m, new PlanPoint(px, pz))) continue;
                     if (s.Lantern) Put(m, K.StoneLantern, 0, px, pz); else m.Lamps.Add(new PlanPoint(px, pz));
                     return;
                 }
+            // 길이나 물건이 바싹 붙어 앞에 자리가 없으면 벽에 붙여 세운다 (사람이 지나갈 틈은 등 앞으로 남는다)
+            foreach (float side in new[] { 2.3f, -2.3f, 2.8f, -2.8f, 3.4f, -3.4f, 3.9f, -3.9f, 4.6f, -4.6f })
+            {
+                float a = front + side, b = -hd - 0.75f;
+                for (int i = 0; i < turns; i++) (a, b) = (b, -a);
+                int gx = (int)Math.Round((x + a) * 5f), gz = (int)Math.Round((z + b) * 5f);
+                // 꺼진 자리면 벽을 따라 한 눈금 옮긴다
+                if (Unlit(gx, gz)) { if (turns % 2 == 0) gx++; else gz++; }
+                float px = gx * 0.2f, pz = gz * 0.2f;
+                if (!AgainstWall(m, px, pz, s.Lantern ? 0.4f : 0.15f) || !s.Lantern && !Stands(m, new PlanPoint(px, pz))) continue;
+                if (s.Lantern) Put(m, K.StoneLantern, 0, px, pz); else m.Lamps.Add(new PlanPoint(px, pz));
+                return;
+            }
+        }
+
+        /// <summary>게임이 그 자리에 가로등을 세우는지. 문·상자·적의 자리에 가까우면 설계도에 있어도 세우지 않는다 (RaidWorld.ClearNow 와 같은 셈에 5cm 여유).</summary>
+        static bool Stands(MapPlan m, PlanPoint p)
+        {
+            bool Near(List<PlanPoint> l, float d) => l.Exists(q => q.To(p) < d);
+            if (m.Indoors(p.X, p.Z, 0.6f) || Near(m.EnemySpots, 1.65f) || Near(m.EliteSpots, 1.65f) || m.Crates.Exists(c => new PlanPoint(c.X, c.Z).To(p) < 1.85f)) return false;
+            foreach (var b in m.Buildings)
+                foreach (var w in b.Walls)
+                    foreach (var d in w.Doors) if ((w.AlongX ? new PlanPoint(d.At, w.Line) : new PlanPoint(w.Line, d.At)).To(p) < 3.25f) return false;
+            return true;
+        }
+
+        /// <summary>벽에 붙인 등의 자리가 되는지: 길·물·비울 자리가 아니고, 어느 문도 가리지 않으며, 다른 물건과는 지나갈 틈이 남는다.</summary>
+        static bool AgainstWall(MapPlan m, float x, float z, float r)
+        {
+            if (Math.Abs(x) > m.Half - 5f || Math.Abs(z) > m.Half - 5f || m.Indoors(x, z, 0.6f) || m.InWater(x, z, 1f) || m.HitsItem(x, z, r + 0.95f) || m.OnPath(x, z, r)) return false;
+            if (m.Roads.Exists(q => q.Contains(x, z, r)) || m.Rails.Exists(q => q.Contains(x, z, r + 0.5f)) || m.Ice.Exists(q => q.Contains(x, z, r)) || m.Keep.Exists(q => q.Contains(x, z, r))) return false;
+            var p = new PlanPoint(x, z);
+            bool Near(List<PlanPoint> l, float d) => l.Exists(q => q.To(p) < d + r);
+            if (Near(m.EnemySpots, 1f) || Near(m.EliteSpots, 1f) || Near(m.CacheSpots, 2f) || Near(m.RescueSpots, 2f) || Near(m.Lamps, 1f)) return false;
+            if (m.Crates.Exists(c => new PlanPoint(c.X, c.Z).To(p) < 1.45f + 0.4f) || m.Exits.Exists(e => e.At.To(p) < 5f + r) || m.Spawns.Exists(q => q.At.To(p) < 5f + r)) return false;
+            foreach (var b in m.Buildings)
+                foreach (var w in b.Walls)
+                    if (w.Outer) foreach (var d in w.Doors) if ((w.AlongX ? new PlanPoint(d.At, w.Line) : new PlanPoint(w.Line, d.At)).To(p) < 2.1f) return false;
+            return true;
         }
 
         static readonly K[] s_CabinKit = { K.Shelf, K.Wardrobe, K.Table, K.Boxes, K.Bookshelf, K.Desk, K.GrandClock, K.Sofa, K.Workbench, K.Fridge, K.Television, K.Locker };

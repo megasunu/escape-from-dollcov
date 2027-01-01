@@ -806,6 +806,8 @@ namespace Dollcov.Game
         float BuildTires(Vector3 p, float yaw)
         {
             m_Kit.At(p);
+            // 바깥에 오래 놓여 먼지가 앉은 고무: 새까만 색이면 밤에 땅에 뚫린 구멍처럼 보인다
+            Color rubber = new Color(0.19f, 0.19f, 0.2f), tread = new Color(0.25f, 0.25f, 0.26f);
             var f = new Fr(p, yaw);
             int stacks = DI(1, 4);
             for (int s = 0; s < stacks; s++)
@@ -815,8 +817,8 @@ namespace Dollcov.Game
                 for (int i = 0; i < n; i++)
                 {
                     var c = b + new Vector3(D(-0.04f, 0.04f), 0.125f + i * 0.24f, D(-0.04f, 0.04f));
-                    m_Kit.Cyl(c, Quaternion.Euler(D(-2, 2), 0, D(-2, 2)), 0.24f, 0.37f, 0.37f, 12, Rubber, Surf.Metal, 0.25f, new Color(0.13f, 0.13f, 0.14f));
-                    m_Kit.Cyl(c + Vector3.up * 0.005f, Quaternion.identity, 0.24f, 0.2f, 0.2f, 10, new Color(0.03f, 0.03f, 0.03f), Surf.Metal, 0f);
+                    m_Kit.Cyl(c, Quaternion.Euler(D(-2, 2), 0, D(-2, 2)), 0.24f, 0.37f, 0.37f, 12, rubber, Surf.Metal, 0.25f, tread);
+                    m_Kit.Cyl(c + Vector3.up * 0.005f, Quaternion.identity, 0.24f, 0.2f, 0.2f, 10, new Color(0.08f, 0.08f, 0.085f), Surf.Metal, 0f);
                 }
                 if (n * 0.24f > 0.4f) m_Kit.Solid(b + Vector3.up * n * 0.12f, new Vector3(0.74f, n * 0.24f, 0.74f), f.R);
             }
@@ -824,7 +826,7 @@ namespace Dollcov.Game
             {
                 // 기대어 선 타이어
                 var lean = f.R * Quaternion.Euler(70, D(-20, 20), 90);
-                m_Kit.Cyl(f.W(D(-0.5f, 0.5f), 0.36f, 0.85f), lean, 0.24f, 0.37f, 0.37f, 12, Rubber, Surf.Metal, 0.25f, new Color(0.13f, 0.13f, 0.14f), true);
+                m_Kit.Cyl(f.W(D(-0.5f, 0.5f), 0.36f, 0.85f), lean, 0.24f, 0.37f, 0.37f, 12, rubber, Surf.Metal, 0.25f, tread, true);
             }
             return 0.5f + stacks * 0.4f;
         }
@@ -942,8 +944,31 @@ namespace Dollcov.Game
             return 0.7f + n * 0.65f;
         }
 
+        /// <summary>문에서 1.6m 안의 자리인지 (디딤돌과 문틈). 문을 4m 칸에 한 번 나눠 담아 본다.</summary>
+        bool OnDoorstep(Vector3 p)
+        {
+            if (m_StepCells == null)
+            {
+                m_StepCells = new Dictionary<long, List<Vector3>>();
+                foreach (var d in m_Doors)
+                    for (int cx = BitCell(d.x - 1.6f); cx <= BitCell(d.x + 1.6f); cx++)
+                        for (int cz = BitCell(d.z - 1.6f); cz <= BitCell(d.z + 1.6f); cz++)
+                        {
+                            if (!m_StepCells.TryGetValue(BitKey(cx, cz), out var l)) m_StepCells[BitKey(cx, cz)] = l = new List<Vector3>();
+                            l.Add(d);
+                        }
+            }
+            if (m_StepCells.TryGetValue(BitKey(BitCell(p.x), BitCell(p.z)), out var near))
+                foreach (var d in near) if ((d.x - p.x) * (d.x - p.x) + (d.z - p.z) * (d.z - p.z) < 1.6f * 1.6f) return true;
+            return false;
+        }
+
+        Dictionary<long, List<Vector3>> m_StepCells;
+
         void BuildTuft(Vector3 p, Color baseCol, bool flowers)
         {
+            // 문 앞 디딤돌 위에는 그리지 않는다. 난수는 그대로 뽑아 뒤의 것이 밀리지 않게 한다
+            bool hide = OnDoorstep(p);
             m_Kit.At(p);
             m_Kit.Shadow = false;
             int n = DI(5, 9);
@@ -956,13 +981,17 @@ namespace Dollcov.Game
                 var root = p + dir * D(0f, 0.12f);
                 var tp = root + dir * D(0.06f, 0.2f) + Vector3.up * hMax * D(0.6f, 1f);
                 var side = new Vector3(-dir.z, 0, dir.x) * 0.05f;
-                m_Kit.Blade(root, tp, side, baseCol * 0.7f, tip, Surf.Grass, 0.3f);
+                if (!hide) m_Kit.Blade(root, tp, side, baseCol * 0.7f, tip, Surf.Grass, 0.3f);
             }
             if (flowers && DC(0.35f))
             {
                 var fc = PickD(new[] { new Color(0.95f, 0.93f, 0.85f), new Color(0.95f, 0.82f, 0.25f), new Color(0.85f, 0.5f, 0.6f) });
                 for (int i = DI(1, 4); i > 0; i--)
-                    m_Kit.Box(p + new Vector3(D(-0.15f, 0.15f), hMax * D(0.7f, 1f), D(-0.15f, 0.15f)), new Vector3(0.07f, 0.04f, 0.07f), Quaternion.Euler(0, D(0, 90), 0), fc, Surf.Plaster, 0f);
+                {
+                    var at = p + new Vector3(D(-0.15f, 0.15f), hMax * D(0.7f, 1f), D(-0.15f, 0.15f));
+                    var turn = Quaternion.Euler(0, D(0, 90), 0);
+                    if (!hide) m_Kit.Box(at, new Vector3(0.07f, 0.04f, 0.07f), turn, fc, Surf.Plaster, 0f);
+                }
             }
             m_Kit.Shadow = true;
         }
