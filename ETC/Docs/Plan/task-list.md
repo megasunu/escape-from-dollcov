@@ -53,6 +53,8 @@
 | 27 | 하늘과 날씨: 새벽·노을빛, 비 웅덩이와 튀는 물, 안개 | `Flow/SceneLighting.cs`, 날씨 그리기 코드, `Dollcov/Surface` 셰이더 | `claude/task-27-sky-weather` |
 | 28 | 인형 그리기 가볍게: 한 인형의 조각들을 합쳐 그리는 횟수 줄이기 | `Actors/DollVisual*.cs`, `Actors/` 의 인형 만드는 코드 | `claude/task-28-doll-draws` |
 | 29 | 큰 건물의 벽 장식과 불 켜진 창: 간판, 배관, 차양, 계단, 벽보, 밤의 실내 불빛 | 새 파일 `World/RaidFacades.cs`, 새 규칙 파일 | `claude/task-29-facades` |
+| 30 | 출격 중 지도 화면 다듬기: 땅 모양과 물과 길, 장소 이름, 가 본 곳, 표시 남기기 | `UI/RaidHud*.cs` 의 지도 부분, 새 파일 | `claude/task-30-map-screen` |
+| 31 | 장소의 이야기: 주워 읽는 쪽지와 기록장 | 새 파일 `Data/Notes`, `Rules/Progress` 의 새 규칙, 새 화면 파일 | `claude/task-31-notes` |
 
 상태: 14~27번은 합쳤다.
 
