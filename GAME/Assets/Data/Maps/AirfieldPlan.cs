@@ -121,6 +121,7 @@ namespace Dollcov.Data
             DenseKit.Thicken(m, 7613, DenseKit.Cold, 34, 9, 46, 100, -340, -340, 340, 22); DenseKit.Thicken(m, 7614, DenseKit.Cold, 20, 6, 28, 60, -340, 92, 340, 340);   // 활주로와 유도로 사이는 트여 있어야 한다
             DenseKit.FurnishGaps(m, 8601);
             HallKit.DressHalls(m, 8701);
+            QuietPlaces.Dress(m, "airfield");
             Landmarks(m, "비행기 무덤", "기상대", "눈 축제 마당", "안테나 밭", "항공 기념 마당");
             return m;
         }

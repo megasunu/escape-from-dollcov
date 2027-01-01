@@ -24,7 +24,8 @@ UNITY_DATA=<유니티 편집기 Data 폴더> OUT_DIR=<임시 폴더> bash ETC/To
 ```
 UNITY_DATA=<편집기 Data 폴더> bash ETC/Tools/sfx_check.sh [WAV 저장 폴더]
 ```
-- 엔진 없이 `Systems/Common/SfxSynth*.cs` 의 모든 소리를 만들어 크기·깨짐·직류·반복 이음매·길이를 숫자로 검사한다 (코드 검사 6단계와 같음).
+- 엔진 없이 `Systems/Common/SfxSynth*.cs` 의 모든 소리를 만들어 크기·깨짐·직류·반복 이음매·길이를 숫자로 검사한다 (코드 검사 6단계와 같음). 시작과 끝의 튐, 이어 붙인 자리의 꺾임과 크기 차이도 본다.
+- 모든 지도·낮밤·날씨·실내의 환경음 묶음(`Rules/Progress/AmbienceRules.cs`)을 그대로 섞어, 10m 밖 적의 발소리와 120m 밖 총소리가 바탕에 묻히지 않는지 잰다. 바탕을 키우거나 새로 더하면 여기서 걸린다.
 - 폴더를 주면 모든 소리를 WAV 로 내보내므로 귀로 들어 볼 수 있다.
 
 ## `.meta` 파일 만들기 `gen_meta.py`

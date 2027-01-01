@@ -604,6 +604,7 @@ namespace Dollcov.Game
             m_HideoutRoot = new GameObject("은신처");
             // 가구·조명·소품이 있는 방 (그리기 호출은 겉면 종류 수만큼)
             HideoutRoom.Build(m_HideoutRoot.transform, () => Profile);
+            SfxAmbience.AttachHideout(m_HideoutRoot, Dollcov.Core.Progress.Floor.Ground, Profile.WorldHour);
         }
 
         // ── 걸어 다니는 은신처 ──────────────────────

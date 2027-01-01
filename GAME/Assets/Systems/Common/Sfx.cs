@@ -178,16 +178,149 @@ namespace Dollcov.Game
         {
             if (s_Clips.TryGetValue(name, out var c) && c != null) return c;
             if (!s_Built) EnsureBuilt();
+            if (name.StartsWith("amb.")) s_AmbUsed[name] = Time.unscaledTime;
             Wave w;
             if (s_Recipes.TryGetValue(name, out var rc)) w = rc.Make();
             else if (name.StartsWith("amb.")) w = AmbienceWave(name);
             else { Debug.LogWarning("없는 소리: " + name); return null; }
             if (w == null) return null;
-            c = AudioClip.Create(name, w.Data.Length, 1, w.Rate, false);
+            return Keep(name, w);
+        }
+
+        static AudioClip Keep(string name, Wave w)
+        {
+            if (name.StartsWith("amb.")) MakeRoom(w.Data.Length);
+            var c = AudioClip.Create(name, w.Data.Length, 1, w.Rate, false);
             c.SetData(w.Data, 0);
             s_Clips[name] = c;
             s_Info[c] = Measure(w);
             return c;
+        }
+
+        // ── 환경음 자료 ───────────────────────
+        // 지도마다 쓰는 것이 달라 필요할 때 조금씩 만들고, 모인 것이 한도를 넘으면 오래 안 쓴 것부터 버린다.
+
+        /// <summary>환경음 자료를 모아 두는 한도 (표본 수. 32비트 실수로 8MB). 지금 울리는 것은 넘어도 버리지 않는다.</summary>
+        const int AmbienceSamples = 2 * 1024 * 1024;
+
+        static readonly Dictionary<string, float> s_AmbUsed = new Dictionary<string, float>();
+        static readonly List<string> s_AmbWanted = new List<string>();
+        static string s_AmbName;
+        static IEnumerator<Wave> s_AmbSteps;
+
+        /// <summary>환경음이 준비됐는지. 아직이면 틈틈이 만들도록 부탁해 두고 거짓을 돌려준다.</summary>
+        internal static bool Ready(string name)
+        {
+            s_AmbUsed[name] = Time.unscaledTime;
+            if (s_Clips.TryGetValue(name, out var c) && c != null) return true;
+            EnsureBuilt();
+            if (!s_AmbWanted.Contains(name)) s_AmbWanted.Add(name);
+            return false;
+        }
+
+        /// <summary>부탁받은 환경음을 한 조각 만든다. 바탕 소리는 여러 장면에 나눠 만든다.</summary>
+        static void BuildAmbience()
+        {
+            if (s_AmbSteps == null)
+            {
+                string next = s_AmbWanted[0];
+                if (next.Split('.').Length != 2) { s_AmbWanted.RemoveAt(0); Clip(next); return; }
+                s_AmbName = next;
+                s_AmbSteps = SfxSynth.BedSteps(next.Substring(4)).GetEnumerator();
+            }
+            Wave done = s_AmbSteps.MoveNext() ? s_AmbSteps.Current : null;
+            if (done == null) return;
+            s_AmbSteps.Dispose();
+            s_AmbSteps = null;
+            s_AmbWanted.Remove(s_AmbName);
+            if (!s_Clips.TryGetValue(s_AmbName, out var c) || c == null) Keep(s_AmbName, done);
+        }
+
+        static void MakeRoom(int coming)
+        {
+            while (true)
+            {
+                long total = coming;
+                string oldest = null;
+                foreach (var kv in s_Clips)
+                {
+                    if (kv.Value == null || !kv.Key.StartsWith("amb.")) continue;
+                    total += kv.Value.samples;
+                    if (Sounding(kv.Value)) continue;
+                    if (oldest == null || UsedAt(kv.Key) < UsedAt(oldest)) oldest = kv.Key;
+                }
+                if (total <= AmbienceSamples || oldest == null) return;
+                var c = s_Clips[oldest];
+                s_Clips.Remove(oldest);
+                s_Info.Remove(c);
+                Object.Destroy(c);
+            }
+        }
+
+        static float UsedAt(string name) => s_AmbUsed.TryGetValue(name, out float t) ? t : 0f;
+
+        static bool Sounding(AudioClip c)
+        {
+            foreach (var b in s_Loops) if (b != null && b.clip == c) return true;
+            foreach (var l in s_Leaving) if (l.Src != null && l.Src.clip == c) return true;
+            foreach (var v in s_Voices) if (v.Src != null && v.Src.clip == c && v.Src.isPlaying) return true;
+            return false;
+        }
+
+        // ── 되풀이하는 소리 ───────────────────
+
+        struct Fading { public AudioSource Src; public float From, Rate, Left; }
+
+        static readonly List<AudioSource> s_Loops = new List<AudioSource>();
+        static readonly List<Fading> s_Leaving = new List<Fading>();
+
+        /// <summary>되풀이하는 소리를 소리 없이 틀기 시작한다. 크기는 부른 쪽이 정하고, 끝낼 때는 <see cref="LetGo"/>.</summary>
+        internal static AudioSource Loop(string name)
+        {
+            EnsureBuilt();
+            var go = new GameObject("바탕 소리");
+            go.transform.SetParent(s_Runner.transform, false);
+            var src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.dopplerLevel = 0f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = 500f;
+            src.maxDistance = 1000f;
+            src.spatialBlend = 0f;
+            src.clip = Clip(name);
+            src.loop = true;
+            src.volume = 0f;
+            src.priority = 32;
+            // 처음 자리를 흩어 둬서 여러 바탕이 늘 같은 박자로 겹치지 않게
+            if (src.clip != null) { src.time = Random.Range(0f, src.clip.length * 0.9f); src.Play(); }
+            s_Loops.Add(src);
+            return src;
+        }
+
+        /// <summary>되풀이하는 소리를 seconds 초에 걸쳐 줄인 뒤 없앤다 (뚝 끊겨 튀지 않게).</summary>
+        internal static void LetGo(AudioSource src, float seconds)
+        {
+            s_Loops.Remove(src);
+            if (src != null) s_Leaving.Add(new Fading { Src = src, From = src.volume, Rate = 1f / Mathf.Max(0.05f, seconds), Left = 1f });
+        }
+
+        static void FadeLeaving()
+        {
+            // 지도를 짓느라 한 장면이 길어져도 한 번에 꺼지지 않게 시간을 자른다
+            float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+            for (int i = s_Leaving.Count - 1; i >= 0; i--)
+            {
+                var l = s_Leaving[i];
+                l.Left -= dt * l.Rate;
+                if (l.Src == null || l.Left <= 0f)
+                {
+                    if (l.Src != null) Object.Destroy(l.Src.gameObject);
+                    s_Leaving.RemoveAt(i);
+                    continue;
+                }
+                l.Src.volume = l.From * l.Left;
+                s_Leaving[i] = l;
+            }
         }
 
         /// <summary>소리 하나의 가장 큰 값과 소리가 대부분 끝나는 시간 (겹침 크기 어림용).</summary>
@@ -206,6 +339,8 @@ namespace Dollcov.Game
             return new ClipInfo { Peak = peak, Tau = Mathf.Max(0.03f, (float)k / w.Rate) };
         }
 
+        internal static float PeakOf(AudioClip c) => c != null && s_Info.TryGetValue(c, out var i) ? i.Peak : 0f;
+
         static Wave AmbienceWave(string name)
         {
             // amb.<이름> (반복 바탕) 또는 amb.<이름>.<갈래> (끼어드는 소리)
@@ -216,10 +351,13 @@ namespace Dollcov.Game
 
         static void BuildSome()
         {
-            if (s_ToBuild.Count == 0) return;
+            if (s_ToBuild.Count == 0 && s_AmbWanted.Count == 0) return;
             float start = Time.realtimeSinceStartup;
-            while (s_ToBuild.Count > 0 && (Time.realtimeSinceStartup - start) * 1000f < BuildBudgetMs)
-                Clip(s_ToBuild.Dequeue());
+            while ((s_ToBuild.Count > 0 || s_AmbWanted.Count > 0) && (Time.realtimeSinceStartup - start) * 1000f < BuildBudgetMs)
+            {
+                if (s_ToBuild.Count > 0) Clip(s_ToBuild.Dequeue());
+                else BuildAmbience();
+            }
         }
 
         // ── 목소리 ────────────────────────────
@@ -249,8 +387,11 @@ namespace Dollcov.Game
             }
             if (extra != null) sum += extra.Amp;
             // 환경음 몫
-            return sum + 0.2f * GameSettings.AmbienceVolume;
+            return sum + LoopLevel;
         }
+
+        /// <summary>지금 울리는 바탕 소리들이 차지하는 크기의 어림 (<see cref="SfxAmbience"/> 가 적는다).</summary>
+        internal static float LoopLevel;
 
         static float TargetGain(Voice extra)
         {
@@ -426,23 +567,27 @@ namespace Dollcov.Game
             src.volume = Mathf.Min(1f, v.Base * s_Gain);
             src.pitch = pitch;
             src.loop = false;
-            var l = Listener;
-            if (world.HasValue && l != null)
-            {
-                // 위에서 내려다보는 카메라라 실제 거리 대신 화면 기준 좌우·앞뒤 방향으로 가까이 놓아 위치감만 준다
-                var lt = l.transform;
-                var b = Bearing(lt, world.Value);
-                float x = b.x, z = b.y;
-                float h = Mathf.Sqrt(x * x + z * z);
-                Vector3 dir = h > 0.01f ? (lt.right * (x / h) + lt.forward * (z / h)) : lt.forward;
-                src.transform.position = lt.position + dir * 3f;
-                src.spatialBlend = pan * Mathf.SmoothStep(0f, 1f, h / 6f);
-            }
+            if (world.HasValue) Aim(src, world.Value, pan);
             else src.spatialBlend = 0f;
             src.Play();
             v.Snd = snd;
             v.Prio = vol * snd.Priority;
             return true;
+        }
+
+        /// <summary>소리가 세계의 한 자리 쪽에서 들리게 놓는다.</summary>
+        internal static void Aim(AudioSource src, Vector3 world, float pan)
+        {
+            var l = Listener;
+            if (l == null) { src.spatialBlend = 0f; return; }
+            // 위에서 내려다보는 카메라라 실제 거리 대신 화면 기준 좌우·앞뒤 방향으로 가까이 놓아 위치감만 준다
+            var lt = l.transform;
+            var b = Bearing(lt, world);
+            float x = b.x, z = b.y;
+            float h = Mathf.Sqrt(x * x + z * z);
+            Vector3 dir = h > 0.01f ? (lt.right * (x / h) + lt.forward * (z / h)) : lt.forward;
+            src.transform.position = lt.position + dir * 3f;
+            src.spatialBlend = pan * Mathf.SmoothStep(0f, 1f, h / 6f);
         }
 
         static float PitchOf(Snd s, float pitchJitter) => 1f + Random.Range(-1f, 1f) * (pitchJitter >= 0f ? pitchJitter : s.Pitch);
@@ -494,6 +639,7 @@ namespace Dollcov.Game
         internal static void Tick()
         {
             BuildSome();
+            FadeLeaving();
             {
                 float tg = TargetGain(null);
                 float g = tg < s_Gain ? tg : Mathf.MoveTowards(s_Gain, tg, Time.unscaledDeltaTime * 1.5f);
