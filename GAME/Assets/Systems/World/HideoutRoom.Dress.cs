@@ -72,6 +72,7 @@ namespace Dollcov.Game
             m_Now?.Dispose();
             m_Now = m_Next;
             m_Next = null;
+            CollectWalls();
             Apply();
             m_Now.Root.SetActive(true);
         }
@@ -106,6 +107,7 @@ namespace Dollcov.Game
             m_Steps?.Dispose();
             m_Now?.Dispose();
             m_Next?.Dispose();
+            if (m_ShotMat != null) Destroy(m_ShotMat);
         }
 
         /// <summary>방 하나를 조금씩 짓는다. 부분마다 난수를 새로 뿌려, 한 가구를 바꿔도 나머지 모양은 그대로다.</summary>
@@ -118,6 +120,7 @@ namespace Dollcov.Game
             m_Glow = new SurfMesh();
             m_Halo = new GlowMesh();
             m_Pool = new GlowMesh();
+            m_NoCols = new MeshBatch();
 
             // 놓은 가구가 차지한 자리에는 원래 있던 것을 두지 않는다
             int seed = 20240611;
@@ -142,6 +145,7 @@ namespace Dollcov.Game
             foreach (float f in k.BakeSteps(m_Next.Meshes)) yield return f;
             BakeGlow();
             MakeLights();
+            m_NoCols = null;
         }
 
         // ── 놓은 가구 ──────────────────────────
@@ -185,8 +189,8 @@ namespace Dollcov.Game
                 Origin = at, Rot = Quaternion.LookRotation(-face, Vector3.up), Width = w + 0.12f, Depth = d + 0.12f,
             });
 
-        /// <summary>충돌체를 받아 두기만 하고 굽지 않는 통.</summary>
-        readonly MeshBatch m_NoCols = new MeshBatch();
+        /// <summary>충돌체를 받아 두기만 하고 굽지 않는 통. 지을 때마다 새로 쓴다 (한 통을 이어 쓰면 다시 꾸밀 때마다 쌓인다).</summary>
+        MeshBatch m_NoCols;
 
         // ── 빛 ────────────────────────────────
 
