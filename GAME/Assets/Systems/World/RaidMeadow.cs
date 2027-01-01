@@ -41,6 +41,21 @@ namespace Dollcov.Game
             foreach (var q in plan.Bridges) Bare(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var q in plan.Marks) if (q.X1 - q.X0 > 1f && q.Z1 - q.Z0 > 1f) Bare(q.X0, q.Z0, q.X1, q.Z1);
             foreach (var b in plan.Buildings) Bare(b.X0 - 0.4f, b.Z0 - 0.4f, b.X1 + 0.4f, b.Z1 + 0.4f);
+            // 바깥문 앞의 디딤돌 (RaidFacade.DressDoor 와 같은 크기에 풀잎이 눕는 만큼 더한다)
+            foreach (var b in plan.Buildings)
+                foreach (var w in b.Walls)
+                {
+                    if (!w.Outer) continue;
+                    bool high = w.Line > (w.AlongX ? b.Z0 + b.Z1 : b.X0 + b.X1) * 0.5f;
+                    float near = w.Line + (high ? 0f : -1.5f), far = w.Line + (high ? 1.5f : 0f);
+                    foreach (var d in w.Doors)
+                    {
+                        float r = d.Width * 0.5f + 0.5f;
+                        if (w.AlongX) Bare(d.At - r, near, d.At + r, far); else Bare(near, d.At - r, far, d.At + r);
+                    }
+                }
+            // 쓰레기봉투와 상자 더미 같은 작은 소품도 풀잎이 뚫고 나오지 않게
+            foreach (var q in m_Props) { float r = Mathf.Min(q.z, 1.1f) * 0.75f; Bare(q.x - r, q.y - r, q.x + r, q.y + r); }
             foreach (var q in m_Worn) { float r = q.y * 0.75f; Bare(q.x - r, q.z - r, q.x + r, q.z + r); }
             // 물건을 뚫고 나오지 않게: 긴 것은 길이를 따라 작은 네모 여러 개로 비운다
             foreach (var i in plan.Items)
