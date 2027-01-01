@@ -221,11 +221,27 @@ namespace Dollcov.Game
             pl.SetActiveSlot(Dollcov.Core.Profile.EquipSlot.Primary1);
         }
 
-        /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용).</summary>
-        public void TestHurt(string _)
+        /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용). "적", "적쓰러짐" 은 가까운 적에게.</summary>
+        public void TestHurt(string who)
         {
             var pl = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
             if (pl == null) return;
+            if (who == "적" || who == "적쓰러짐")
+            {
+                // 주인공 대신 가장 가까운 적을 한 대 맞히거나 쓰러뜨린다 (표정 확인용)
+                Actor near = null;
+                float best = float.MaxValue;
+                foreach (var a in Actor.All)
+                {
+                    if (a == null || a.Team != Team.Enemy || a.IsDead) continue;
+                    float d = (a.transform.position - pl.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; near = a; }
+                }
+                if (near == null) return;
+                bool kill = who == "적쓰러짐";
+                near.TakeHit(kill ? Dollcov.Core.Health.BodyPartType.Head : Dollcov.Core.Health.BodyPartType.LeftArm, kill ? 999f : 15f, 99f, pl, near.ChestPosition, (near.transform.position - pl.transform.position).normalized);
+                return;
+            }
             var parts = pl.Health.Parts;
             parts[(int)Dollcov.Core.Health.BodyPartType.Head].Current *= 0.8f;
             var chest = parts[(int)Dollcov.Core.Health.BodyPartType.Chest];
@@ -250,6 +266,12 @@ namespace Dollcov.Game
         public void TestGraphics(string level)
         {
             if (int.TryParse(level, out int g)) GameSettings.SetGraphics(g, GameSettings.VSync);
+        }
+
+        /// <summary>개발용 (화면 찍기 도구): 모든 인형이 "Pain" 같은 이름의 표정(Mood)을 짓게 한다. 빈 값이면 원래대로.</summary>
+        public void TestFace(string mood)
+        {
+            DollVisual.TestMood = System.Enum.TryParse(mood, out Dollcov.Core.Appearance.Mood m) ? m : (Dollcov.Core.Appearance.Mood?)null;
         }
 
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
@@ -353,9 +375,9 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 개발용 (화면 찍기 도구): 모든 동료를 합류시키고 신뢰도를 끝까지 올려 전용 의뢰가 열린 상태로 한다
-        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다).
+        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다). "moa" 처럼 이름표를 주면 그 동료를 마주 세우고 좋아하는 선물을 창고에 넣는다.
         /// </summary>
-        public void TestCompanions(string _)
+        public void TestCompanions(string id)
         {
             if (Profile == null) return;
             int max = Dollcov.Core.Progress.CompanionLogic.TrustSteps[Dollcov.Core.Progress.CompanionLogic.MaxTrustLevel];
@@ -365,6 +387,11 @@ namespace Dollcov.Game
                 st.Joined = true;
                 st.Trust = max;
             }
+            var mate = string.IsNullOrEmpty(id) ? null : Dollcov.Core.Progress.CompanionDatabase.Get(id);
+            if (mate == null || m_Hideout == null) return;
+            var gift = mate.LikedGifts.Count > 0 ? Dollcov.Core.Items.ItemDatabase.Create(mate.LikedGifts[0]) : null;
+            if (gift != null) Profile.Stash.TryAdd(gift);
+            m_Hideout.OpenCompanion(mate.Id);
         }
 
         /// <summary>

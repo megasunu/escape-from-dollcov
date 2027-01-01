@@ -38,6 +38,11 @@ namespace Dollcov.Game
         /// <summary>적에게 보이는 정도 (웅크리기·어둠). 1이 기본.</summary>
         public virtual float Visibility => 1f;
 
+        /// <summary>탄을 갈아 넣는 중 (표정이 읽는다).</summary>
+        public virtual bool IsReloadingGun => false;
+        /// <summary>치료 도구를 쓰는 중 (표정이 읽는다). 인형이 치료 동작을 하면 이 값이 없어도 안다.</summary>
+        public virtual bool IsTreating => false;
+
         public event Action<Actor, DamageResult> OnHurt;
         public event Action<Actor> OnKilled;
 

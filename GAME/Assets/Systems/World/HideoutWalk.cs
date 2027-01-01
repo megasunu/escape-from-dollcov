@@ -390,6 +390,7 @@ namespace Dollcov.Game
                     var lines = r.Def.Lines;
                     r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
                     r.LineAt = Time.unscaledTime;
+                    r.Visual.Smile(4f);
                 }
                 else if (dist > 4.5f) r.Line = null;
             }

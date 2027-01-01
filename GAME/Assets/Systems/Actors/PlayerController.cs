@@ -94,6 +94,9 @@ namespace Dollcov.Game
 
         float BodyScale => IsCrouching ? 0.68f : 1f;
         public float CurrentGunHeight => GunHeight * BodyScale;
+        public override bool IsReloadingGun => ActiveGun != null && ActiveGun.IsReloading;
+        /// <summary>먹고 마시는 것은 치료로 보지 않는다.</summary>
+        public override bool IsTreating => UsingItem?.Def.Medical != null && UsingItem.Def.Medical.Energy <= 0f && UsingItem.Def.Medical.Hydration <= 0f;
         public override Vector3 EyePosition => transform.position + Vector3.up * 1.47f * BodyScale;
         public override Vector3 ChestPosition => transform.position + Vector3.up * 1.1f * BodyScale;
 

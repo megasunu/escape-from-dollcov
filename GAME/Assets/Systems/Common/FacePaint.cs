@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Appearance;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -70,11 +71,12 @@ namespace Dollcov.Game
             public Color Iris, Iris2, Sclera, Lash;
             public string Lashes;     // lash_short, lash_none, lash_long, lash_lower
             public bool Sleepy;
-            /// <summary>감은 눈 (깜빡임).</summary>
-            public bool Closed;
+            /// <summary>뜬 눈, 감은 눈, 질끈 감은 눈, 눈웃음.</summary>
+            public EyeArt Art;
 
-            public string Key => Shape + Pattern + ColorUtility.ToHtmlStringRGB(Iris) + ColorUtility.ToHtmlStringRGB(Iris2)
-                + ColorUtility.ToHtmlStringRGB(Sclera) + ColorUtility.ToHtmlStringRGB(Lash) + Lashes + Sleepy + Closed;
+            /// <summary>뜨지 않은 눈은 눈동자가 보이지 않으므로 눈매와 속눈썹 색만 같으면 그림을 나눠 쓴다.</summary>
+            public string Key => Art != EyeArt.Open ? Art + Shape + ColorUtility.ToHtmlStringRGB(Lash) : Shape + Pattern + ColorUtility.ToHtmlStringRGB(Iris) + ColorUtility.ToHtmlStringRGB(Iris2)
+                + ColorUtility.ToHtmlStringRGB(Sclera) + ColorUtility.ToHtmlStringRGB(Lash) + Lashes + Sleepy;
         }
 
         public static Texture2D Eye(EyeSpec s)
@@ -95,7 +97,25 @@ namespace Dollcov.Game
             }
             float x = u / ax;
             if (Mathf.Abs(x) > 1.25f) return Color.clear;
-            if (s.Closed)
+            if (s.Art == EyeArt.Wince)
+            {
+                // 질끈 감은 눈: 눈꼬리 쪽에서 벌어져 안쪽으로 모이는 두 선
+                float k = (0.62f - u) / 1.24f; // 눈꼬리 0, 안쪽 1
+                if (k < -0.06f || k > 1.06f) return Color.clear;
+                float mid = -0.06f + tilt * u * 0.4f;
+                float half = 0.34f * (1f - k), line = 0.075f * Mathf.Lerp(0.7f, 1.1f, Mathf.Clamp01(k));
+                float near = Mathf.Min(Mathf.Abs(v - (mid + half)), Mathf.Abs(v - (mid - half * 0.8f)));
+                return Over(Color.clear, s.Lash, Cover(near - line * 0.75f, 0.04f) * Cover(Mathf.Abs(k - 0.5f) - 0.53f, 0.05f));
+            }
+            if (s.Art == EyeArt.Happy)
+            {
+                // 눈웃음: 위로 둥근 선, 양 끝으로 갈수록 가늘다
+                if (Mathf.Abs(x) >= 1f) return Color.clear;
+                float hy = -0.2f + tilt * u * 0.5f + 0.34f * Mathf.Sqrt(1f - x * x);
+                float ht = Mathf.Lerp(0.055f, 0.03f, x * x);
+                return Over(Color.clear, s.Lash, Cover(Mathf.Abs(v - hy) - ht, 0.03f));
+            }
+            if (s.Art == EyeArt.Closed)
             {
                 // 감은 눈: 아래로 둥근 속눈썹 선 하나 + 눈꼬리
                 float cy = -0.05f + tilt * u * 0.6f - 0.2f * Mathf.Sqrt(Mathf.Max(0f, 1f - x * x));
@@ -295,6 +315,26 @@ namespace Dollcov.Game
                         col = Over(col, line, Cover(Mathf.Abs(v - yTop) - 0.04f, 0.04f));
                     }
                 }
+                else if (expr == "face_grit")
+                {
+                    // 악문 이: 둥근 네모 안의 흰 이와 가운데 맞물린 선
+                    float gx = Mathf.Abs(u) / (w * 1.05f), gy = Mathf.Abs(v + 0.05f) / 0.3f;
+                    float gr = Mathf.Pow(gx * gx * gx * gx + gy * gy * gy * gy, 0.25f);
+                    col = Over(col, line, Cover(gr - 1f, 0.08f));
+                    float teeth = Cover(gr - 0.78f, 0.08f);
+                    col = Over(col, new Color(0.97f, 0.95f, 0.93f, 1f), teeth);
+                    float cell = Mathf.Abs(Mathf.Repeat(u / (w * 0.42f) + 0.5f, 1f) - 0.5f) * w * 0.42f;
+                    col = Over(col, line * new Color(1, 1, 1, 0.75f), Mathf.Max(Cover(Mathf.Abs(v + 0.05f) - 0.02f, 0.04f), Cover(cell - 0.008f, 0.03f)) * teeth);
+                }
+                else if (expr == "face_pant" || expr == "face_slack")
+                {
+                    // 가쁜 숨: 작게 벌린 입. 힘 빠진 입: 살짝만 벌어진 입
+                    bool pant = expr == "face_pant";
+                    float ow = w * (pant ? 0.62f : 0.5f), oh = pant ? 0.24f : 0.1f;
+                    float or = Mathf.Sqrt(Mathf.Pow(u / ow, 2f) + Mathf.Pow((v + 0.06f) / oh, 2f));
+                    col = Over(col, line, Cover(or - 1f, 0.12f));
+                    col = Over(col, Color.Lerp(lips, new Color(0.45f, 0.12f, 0.17f), 0.6f), Cover(or - 0.72f, 0.12f));
+                }
                 else
                 {
                     float y = expr == "expr_sleepy" ? -0.05f * x * x : 0.04f * x * x - 0.02f;
@@ -304,7 +344,7 @@ namespace Dollcov.Game
                     float lx = u / (w * 0.45f), ly = (v + 0.13f) / 0.06f;
                     col = Over(col, lips * new Color(1, 1, 1, 0.6f), Cover(Mathf.Sqrt(lx * lx + ly * ly) - 1f, 0.3f));
                 }
-                if (shape == "mouth_fang")
+                if (shape == "mouth_fang" && expr != "face_grit")
                 {
                     float fx = Mathf.Abs(u - w * 0.45f) / 0.08f;
                     float fy = expr == "expr_smile" ? 0.1f : -0.02f;
