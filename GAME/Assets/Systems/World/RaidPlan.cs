@@ -553,7 +553,7 @@ namespace Dollcov.Game
                 {
                     var bark = Vary(Bark, 0.12f);
                     m_Kit.Cyl(f.W(0, 0.42f, 0), f.R * Quaternion.Euler(0, 0, 90), 6f, 0.44f, 0.34f, 9, bark, Surf.Bark, 1f, EndGrain, true);
-                    m_Kit.Box(f.W(0.4f, 0.82f, 0), new Vector3(2.6f, 0.06f, 0.4f), f.R, new Color(0.3f, 0.4f, 0.2f), Surf.Leaf);
+                    FallenTrim(f, bark);
                     foreach (float x in new[] { -1.7f, 1.2f, 2.3f })
                         m_Kit.Cyl(f.W(x, 0.95f, 0), f.R * Quaternion.Euler(D(-35, 35), 0, D(-30, 30)), 0.7f, 0.08f, 0.04f, 6, bark, Surf.Bark);
                     break;
