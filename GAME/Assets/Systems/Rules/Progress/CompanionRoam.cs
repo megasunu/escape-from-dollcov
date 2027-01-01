@@ -8,8 +8,10 @@ namespace Dollcov.Core.Progress
     public struct RoamRect
     {
         public float X0, Z0, X1, Z1;
+        /// <summary>윗면의 높이 (모르면 0). 손을 얹을 높이를 정할 때만 쓴다.</summary>
+        public float Top;
 
-        public RoamRect(float x0, float z0, float x1, float z1) { X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; }
+        public RoamRect(float x0, float z0, float x1, float z1, float top = 0f) { X0 = x0; Z0 = z0; X1 = x1; Z1 = z1; Top = top; }
 
         /// <summary>점에서 네모까지의 거리 제곱 (안이면 0).</summary>
         public float Dist2(float x, float z)
@@ -28,13 +30,21 @@ namespace Dollcov.Core.Progress
         public float Weight;
         /// <summary>작업 마당의 시설 앞이면 그 시설.</summary>
         public StationType? Station;
+        /// <summary>여기 이르러 앉거나 만지면 그 몸짓 (CompanionRoam.Life.cs). 아래 값은 몸짓이 있을 때만 쓴다.</summary>
+        public RoamAct Act;
+        /// <summary>몸짓을 하는 동안의 자리와 바라보는 방향. 몸은 (X, Z) 에서 이 자리로 옮겨 간다.</summary>
+        public float AtX, AtZ, AtYaw;
+        /// <summary>앉는 면 또는 손을 얹을 면의 높이, 몸 가운데에서 만질 면까지의 거리.</summary>
+        public float Height, Reach;
+        /// <summary>앉는 가구가 차지한 네모.</summary>
+        public RoamRect Own;
     }
 
     /// <summary>
     /// 동료가 돌아다닐 수 있는 한 구역(개인 방 하나 또는 작업 마당). 0.1미터 칸으로 나눠
     /// 벽·가구에 닿지 않고, 문 앞을 비우며, 그 자리에 서 있어도 플레이어의 길이 끊기지 않는 칸만 남긴다.
     /// </summary>
-    public sealed class RoamArea
+    public sealed partial class RoamArea
     {
         public const float Cell = 0.1f;
         /// <summary>동료와 플레이어의 몸 반지름 (충돌체와 같다).</summary>
@@ -259,11 +269,11 @@ namespace Dollcov.Core.Progress
             if (others == null) return false;
             foreach (var o in others)
             {
-                if (o == self || o.Area != self.Area) continue;
-                float d2 = Sq(x - o.X, z - o.Z);
+                if (!self.Shares(o)) continue;
+                float d2 = o.ClaimDist2(x, z);
                 // 걸을 때보다 조금 넉넉히 비켜 가고, 이미 가까이 있던 상대에게서는 멀어지는 쪽만 허락한다
                 const float room = Separation + 0.05f;
-                if (d2 < room * room && d2 < Sq(fromX - o.X, fromZ - o.Z)) return true;
+                if (d2 < room * room && d2 < o.ClaimDist2(fromX, fromZ)) return true;
             }
             return false;
         }
@@ -379,11 +389,13 @@ namespace Dollcov.Core.Progress
                 float x = r.X + r.W * i / 3f;
                 a.AddStop(x, back - r.Inward * 0.6f, x, back, 1f);
             }
+            if (grid != null) a.AddSeats(r, grid);
             return a;
         }
 
         /// <summary>1층 작업 마당. 시설 앞 양옆이 멈출 자리다 (가운데는 플레이어가 시설을 쓰게 비운다).</summary>
-        public static RoamArea ForHall(FloorPlan p, IEnumerable<RoamRect> solids)
+        /// <remarks>built 가 거짓인 시설(아직 없음)은 만지지 않는다. null 이면 모두 지은 것으로 본다.</remarks>
+        public static RoamArea ForHall(FloorPlan p, IEnumerable<RoamRect> solids, Func<StationType, bool> built = null)
         {
             float hz = HideoutLayout.HallDepth * 0.5f, half = HideoutLayout.CorridorWidth * 0.5f;
             var things = new List<RoamRect>();
@@ -397,6 +409,7 @@ namespace Dollcov.Core.Progress
                 float z = s.Z + (s.North ? -1.1f : 1.1f);
                 a.AddStop(s.X + 1f, z, s.X, s.Z, 1f, s.Type);
                 a.AddStop(s.X - 1f, z, s.X, s.Z, 1f, s.Type);
+                if (built == null || built(s.Type)) a.AddWorks(s);
             }
             return a;
         }
@@ -406,7 +419,7 @@ namespace Dollcov.Core.Progress
     /// 돌아다니는 동료 하나. 자리를 골라 천천히 걸어가 멈춰 서 있다가 다시 움직인다.
     /// 플레이어가 다가오면 그 자리에 멈춰 돌아본다. 다른 동료와는 늘 <see cref="RoamArea.Separation"/> 넘게 떨어진다.
     /// </summary>
-    public sealed class CompanionRoamer
+    public sealed partial class CompanionRoamer
     {
         public const float WalkSpeed = 0.9f;
         /// <summary>플레이어가 이 안에 들면 멈춰 돌아보고, 놓아주는 거리를 넘으면 다시 움직인다.</summary>
@@ -414,7 +427,8 @@ namespace Dollcov.Core.Progress
         /// <summary>맡은 시설에서 이보다 먼 시설까지는 가지 않는다.</summary>
         const float KeeperRange = 7f;
 
-        public readonly RoamArea Area;
+        /// <summary>지금 있는 구역 (제 구역이거나, 나가 있으면 복도).</summary>
+        public RoamArea Area { get; private set; }
         public float X { get; private set; }
         public float Z { get; private set; }
         /// <summary>바라보는 방향 (도, 0 = +z, 90 = +x).</summary>
@@ -427,7 +441,7 @@ namespace Dollcov.Core.Progress
         readonly Random m_Rng;
         readonly StationType? m_Station;
         readonly float m_HomeX, m_HomeZ;
-        readonly bool m_CanWalk;
+        bool m_CanWalk;
         readonly List<RoamStop> m_Path = new List<RoamStop>();
         int m_Next;
         float m_RestYaw, m_Wait, m_StopWait, m_Blocked;
@@ -435,7 +449,7 @@ namespace Dollcov.Core.Progress
         /// <summary>station 은 맡은 시설 (개인 방이면 null). 구역에 설 곳이 없으면 처음 자리에 그대로 서 있는다.</summary>
         public CompanionRoamer(RoamArea area, float x, float z, float yaw, StationType? station, Random rng)
         {
-            Area = area;
+            Area = m_Home = area;
             m_Rng = rng;
             m_Station = station;
             m_CanWalk = area.Snap(ref x, ref z, 0.6f) || area.Snap(ref x, ref z, 100f);
@@ -444,6 +458,7 @@ namespace Dollcov.Core.Progress
             Yaw = m_RestYaw = yaw;
             // 다 함께 움직이기 시작하지 않게
             m_Wait = 1f + 6f * (float)rng.NextDouble();
+            m_OutWait = 10f + 50f * (float)rng.NextDouble();
         }
 
         bool Walking => m_Next < m_Path.Count;
@@ -453,6 +468,11 @@ namespace Dollcov.Core.Progress
         {
             if (dt <= 0f) return;
             if (dt > 0.1f) dt = 0.1f;
+            m_OutWait -= dt;
+            m_ActWait -= dt;
+            if (Crossing) { Cross(dt, playerX, playerZ); return; }
+            if (m_Phase != Phase.None && Perform(dt, playerX, playerZ, others)) return;
+            LookYaw = 0f;
             float px = playerX - X, pz = playerZ - Z, pd = (float)Math.Sqrt(px * px + pz * pz);
             if (pd < (Watching ? WatchRelease : WatchRange))
             {
@@ -473,7 +493,9 @@ namespace Dollcov.Core.Progress
                 if (!Walking) Turn(m_RestYaw, dt, 4f);
                 return;
             }
+            if (!Walking && m_Goal == Goal.Door) { KnockDoor(dt, playerX, playerZ, others); return; }
             if (!Walking && !Choose(others)) { Speed = 0f; m_Wait = 2f + 2f * (float)m_Rng.NextDouble(); return; }
+            if (!Walking) { Speed = 0f; return; } // 이미 그 자리에 있다
             Step(dt, others);
         }
 
@@ -494,7 +516,7 @@ namespace Dollcov.Core.Progress
                     // 앞이 막혔으면 잠깐 기다렸다가 다른 데로 간다
                     Speed = 0f;
                     m_Blocked += dt;
-                    if (m_Blocked > 0.8f) { m_Blocked = 0f; m_Path.Clear(); m_Next = 0; m_RestYaw = Yaw; m_Wait = 0.3f + (float)m_Rng.NextDouble(); }
+                    if (m_Blocked > 0.8f) { DropPath(); m_RestYaw = Yaw; m_Wait = 0.3f + (float)m_Rng.NextDouble(); }
                     return;
                 }
                 m_Blocked = 0f;
@@ -503,10 +525,18 @@ namespace Dollcov.Core.Progress
                 if (go < d - 0.001f) return;
             }
             if (++m_Next < m_Path.Count) return;
+            Arrive();
+        }
+
+        /// <summary>길 끝에 이르렀다: 잠깐 서 있거나, 앉거나 만지기 시작하거나, 문을 지난다.</summary>
+        void Arrive()
+        {
             m_Path.Clear();
             m_Next = 0;
             Speed = 0f;
-            m_Wait = m_StopWait;
+            if (m_Goal == Goal.Act) { m_Goal = Goal.None; m_Phase = Phase.Turn; m_Patience = 4f; }
+            else if (m_Goal == Goal.Door) m_Patience = 4f;
+            else m_Wait = m_StopWait;
         }
 
         bool TooClose(float x, float z, IReadOnlyList<CompanionRoamer> others)
@@ -515,9 +545,9 @@ namespace Dollcov.Core.Progress
             const float S2 = RoamArea.Separation * RoamArea.Separation;
             foreach (var o in others)
             {
-                if (o == this || o.Area != Area) continue;
-                float d2 = Sq(x - o.X, z - o.Z);
-                if (d2 < S2 && d2 < Sq(X - o.X, Z - o.Z)) return true;
+                if (!Shares(o)) continue;
+                float d2 = o.ClaimDist2(x, z);
+                if (d2 < S2 && d2 < o.ClaimDist2(X, Z)) return true;
             }
             return false;
         }
@@ -526,12 +556,14 @@ namespace Dollcov.Core.Progress
         bool Choose(IReadOnlyList<CompanionRoamer> others)
         {
             if (!m_CanWalk) return false;
+            if (ChooseLife(others)) return true;
             for (int t = 0; t < 12; t++)
             {
                 RoamStop s;
-                bool look = PickStop(out s) && m_Rng.NextDouble() < 0.75;
+                bool look = PickStop(out s) && (Area.StopsOnly || m_Rng.NextDouble() < 0.75);
                 if (!look)
                 {
+                    if (Area.StopsOnly) return false;
                     s = new RoamStop { Yaw = (float)m_Rng.NextDouble() * 360f - 180f };
                     if (!Area.RandomPoint(m_Rng, out s.X, out s.Z) || TooFar(s)) continue;
                 }
@@ -546,7 +578,7 @@ namespace Dollcov.Core.Progress
             return false;
         }
 
-        bool TooFar(RoamStop s) => m_Station != null && Sq(s.X - m_HomeX, s.Z - m_HomeZ) > KeeperRange * KeeperRange;
+        bool TooFar(RoamStop s) => Area != m_Home ? FarFromDoor(s) : m_Station != null && Sq(s.X - m_HomeX, s.Z - m_HomeZ) > KeeperRange * KeeperRange;
 
         float WeightOf(RoamStop s) => TooFar(s) ? 0f : m_Station != null && s.Station == m_Station ? s.Weight * 3f : s.Weight;
 
@@ -573,9 +605,10 @@ namespace Dollcov.Core.Progress
             const float S2 = RoamArea.Separation * RoamArea.Separation;
             foreach (var o in others)
             {
-                if (o == this || o.Area != Area) continue;
-                if (Sq(s.X - o.X, s.Z - o.Z) < S2) return true;
+                if (!Shares(o)) continue;
+                if (o.ClaimDist2(s.X, s.Z) < S2) return true;
                 if (!o.Walking) continue;
+                if (o.m_Goal == Goal.Act && Sq(s.X - o.m_Act.AtX, s.Z - o.m_Act.AtZ) < S2) return true;
                 var g = o.m_Path[o.m_Path.Count - 1];
                 if (Sq(s.X - g.X, s.Z - g.Z) < S2) return true;
             }

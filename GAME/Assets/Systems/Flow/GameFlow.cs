@@ -369,6 +369,34 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): "몸짓,번호". 걷는 은신처 1층에서 동료가 앉거나(sit) 시설을 만지거나(work) 복도로 나서게(out) 한다.
+        /// 모든 동료를 합류시키고 시설을 3단계로 올리며, 1층 거실 둘에 소파와 침대, 소파와 의자를 놓아 동료에게 준다 (저장 파일도 바뀐다).
+        /// </summary>
+        public void TestLife(string spec)
+        {
+            if (Profile == null || m_Walk == null) return;
+            var parts = (spec ?? "").Split(',');
+            int index = 0;
+            if (parts.Length > 1) int.TryParse(parts[1], out index);
+            TestCompanions("");
+            for (int i = 0; i < Profile.StationLevels.Length; i++) Profile.StationLevels[i] = Mathf.Max(Profile.StationLevels[i], 3);
+            Profile.ApplyStashSize();
+            var all = Dollcov.Core.Progress.CompanionDatabase.All;
+            int n = 0;
+            foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms)
+            {
+                if (r.Floor != Dollcov.Core.Progress.Floor.Ground || r.Kind != Dollcov.Core.Progress.RoomKind.Living || n >= all.Count) continue;
+                Profile.RestoredRooms.Add(r.Id);
+                Profile.RoomOwner[r.Id] = all[n++].Id;
+                var g = Dollcov.Core.Progress.DwellingLogic.GridOf(Profile, r);
+                g.Clear();
+                foreach (var (id, x, y, rot) in new[] { ("deco_home_sofa", 0, 0, false), n == 1 ? ("deco_bar_cot", r.Width - 1, 1, true) : ("deco_lib_chair", 3, 0, false) })
+                    g.TryPlace(new Dollcov.Core.Items.ItemInstance(Dollcov.Core.Items.ItemDatabase.Get(id)), x, y, rot);
+            }
+            m_Walk.TestLife(parts[0], index);
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 거처가 그 등급이 되도록 방·시설·동료를 채운다 (배경 방 확인용, 저장 파일도 바뀐다. 오르기만 한다).</summary>
         public void TestDwelling(string grade)
         {
