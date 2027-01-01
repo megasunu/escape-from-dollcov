@@ -158,6 +158,7 @@ namespace Dollcov.Data
             DenseKit.Thicken(m, 7202, DenseKit.Town, 50, 14, 60, 150);
             DenseKit.FurnishGaps(m, 8607);
             HallKit.DressHalls(m, 8707);
+            QuietPlaces.Dress(m, "residential");
             Landmarks(m, "버스 종점", "운동장", "자동차 극장", "인형극 마당", "인형들의 잔치", "허수아비 밭");
             return m;
         }

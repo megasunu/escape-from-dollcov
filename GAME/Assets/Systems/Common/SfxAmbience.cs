@@ -5,16 +5,18 @@ using UnityEngine;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 지도별 환경음. 길이가 서로 다른 반복 바탕 소리 두어 개를 천천히 크기를 흔들며 겹쳐 틀고,
-    /// 새·갈매기·쇳소리 같은 짧은 소리를 들쭉날쭉한 간격으로 주인공 둘레 먼 곳에서 낸다.
-    /// 그래서 같은 무늬가 되풀이되는 것이 잘 들키지 않는다.
+    /// 자리에 맞는 환경음 (무엇을 얼마나 크게 틀지는 <see cref="AmbienceRules"/> 가 정한다).
+    /// 길이가 서로 다른 반복 바탕 소리를 천천히 크기를 흔들며 겹쳐 틀고, 새·갈매기·쇳소리 같은 짧은 소리를
+    /// 들쭉날쭉한 간격으로 주인공 둘레 먼 곳에서 내며, 물가와 모닥불에 다가가면 그쪽에서 소리가 난다.
+    /// 소리 자료는 틈틈이 만들어지므로 준비된 것부터 천천히 커지며 들어온다.
     /// </summary>
     public sealed class SfxAmbience : MonoBehaviour
     {
-        struct Bed
+        sealed class Bed
         {
+            public string Name;
             public AudioSource Src;
-            public float Volume, Seed;
+            public float Open, Covered, Seed, Level, Peak;
         }
 
         sealed class Ev
@@ -23,192 +25,191 @@ namespace Dollcov.Game
             public float MinGap, MaxGap, Next;
         }
 
+        /// <summary>가까이 가면 들리는 자리의 소리.</summary>
+        sealed class Near
+        {
+            public string Name;
+            public AudioSource Src;
+            public float Volume, Want;
+            public Vector3 At;
+            public float Peak;
+        }
+
+        const float FadeIn = 2.5f;
+
+        static readonly List<SfxAmbience> s_All = new List<SfxAmbience>();
+
         readonly List<Bed> m_Beds = new List<Bed>();
         readonly List<Ev> m_Events = new List<Ev>();
+        AmbienceMix m_Mix;
 
-        /// <summary>지도에 맞는 환경음을 붙인다.</summary>
+        /// <summary>출격한 지도의 환경음을 붙인다.</summary>
         public static SfxAmbience Attach(GameObject host, MapLayout layout, bool night, Weather weather = Weather.Clear)
         {
             var a = host.AddComponent<SfxAmbience>();
-            a.m_Rain = weather == Weather.Rain;
-            a.Setup(layout, night);
-            if (a.m_Rain)
+            a.Setup(AmbienceRules.Raid(layout, night, weather));
+            var w = RaidWorld.Current;
+            if (w != null && w.Map?.Plan != null)
             {
-                a.AddBed("rain", 0.8f);
-            }
-            else if (weather == Weather.Blizzard)
-            {
-                a.AddBed("wind", 0.75f);
-                a.AddBed("breeze", 0.6f);
+                a.m_Spots = SpotsOf(w.Map.Plan);
+                if (a.m_Spots.HasWater) a.m_Water = new Near { Name = a.m_Spots.Sea ? "amb.waves" : "amb.lap" };
+                if (a.m_Spots.Fires.Count > 0) a.m_Fire = new Near { Name = "amb.fire" };
             }
             return a;
         }
 
-        bool m_Rain;
+        /// <summary>은신처의 환경음을 붙인다 (층마다 다르다).</summary>
+        public static SfxAmbience AttachHideout(GameObject host, Floor floor, float hour)
+        {
+            var a = host.AddComponent<SfxAmbience>();
+            a.Setup(AmbienceRules.Hideout(floor, DayClock.IsNight(hour)));
+            return a;
+        }
+
+        static MapPlan s_SpotPlan;
+        static SoundSpots s_Spots;
+
+        static SoundSpots SpotsOf(MapPlan plan)
+        {
+            if (s_SpotPlan != plan) { s_SpotPlan = plan; s_Spots = new SoundSpots(plan); }
+            return s_Spots;
+        }
+
         /// <summary>지붕 아래에 있으면 바깥 소리가 작아진다.</summary>
         public bool Sheltered;
-        float m_Shelter = 1f;
+        float m_Cover;
+        bool m_Started;
 
-        void Setup(MapLayout layout, bool night)
+        SoundSpots m_Spots;
+        Near m_Water, m_Fire;
+        float m_NextLook;
+
+        void Setup(AmbienceMix mix)
         {
-            switch (layout)
+            m_Mix = mix;
+            foreach (var b in mix.Beds) m_Beds.Add(new Bed { Name = "amb." + b.Name, Open = b.Open, Covered = b.Covered, Seed = Random.Range(0f, 100f) });
+            foreach (var e in mix.Events)
             {
-                case MapLayout.Port:
-                    AddBed("waves", night ? 0.5f : 0.62f);
-                    AddBed("wind", night ? 0.3f : 0.42f);
-                    if (!night) AddEvent("gull", 2, 5f, 14f, 0.55f);
-                    AddEvent("bell", 1, 20f, 45f, 0.4f);
-                    AddEvent("clank", 2, 14f, 32f, 0.35f);
-                    AddEvent("foghorn", 1, 45f, 95f, 0.45f);
-                    break;
-                case MapLayout.Woods:
-                    AddBed("forest", night ? 0.42f : 0.62f);
-                    if (!night)
-                    {
-                        AddEvent("bird", 3, 3.5f, 10f, 0.5f);
-                        AddEvent("woodpecker", 1, 18f, 42f, 0.4f);
-                        AddEvent("crow", 2, 14f, 36f, 0.38f);
-                    }
-                    AddEvent("twig", 2, 8f, 20f, 0.35f);
-                    AddEvent("leaves", 1, 10f, 24f, 0.4f);
-                    break;
-                case MapLayout.Residential:
-                    AddBed("breeze", night ? 0.38f : 0.55f);
-                    if (!night)
-                    {
-                        AddEvent("bird", 3, 3f, 9f, 0.45f);
-                        AddEvent("crow", 2, 18f, 42f, 0.35f);
-                    }
-                    AddEvent("dog", 1, 25f, 60f, 0.32f);
-                    AddEvent("leaves", 1, 14f, 30f, 0.32f);
-                    break;
-                case MapLayout.Resort:
-                    AddBed("wind", night ? 0.32f : 0.4f);
-                    AddBed("forest", night ? 0.2f : 0.3f);
-                    if (!night) AddEvent("bird", 3, 6f, 15f, 0.42f);
-                    AddEvent("bell", 1, 35f, 80f, 0.25f);
-                    AddEvent("leaves", 1, 10f, 24f, 0.35f);
-                    break;
-                case MapLayout.Downtown:
-                    AddBed("wind", night ? 0.45f : 0.55f);
-                    if (!night) AddEvent("crow", 2, 14f, 34f, 0.38f);
-                    AddEvent("clank", 2, 14f, 34f, 0.32f);
-                    AddEvent("bell", 1, 40f, 90f, 0.25f);
-                    AddEvent("leaves", 1, 16f, 34f, 0.3f);
-                    break;
-                case MapLayout.Marsh:
-                    // 늪지: 풀벌레와 개구리, 물새, 멀리서 우는 성당 종
-                    AddBed("breeze", night ? 0.3f : 0.4f);
-                    if (!night) AddBed("crickets", 0.22f);
-                    AddEvent("frog", 3, 3f, 9f, night ? 0.5f : 0.36f);
-                    if (!night) AddEvent("crow", 2, 18f, 44f, 0.34f);
-                    AddEvent("twig", 2, 12f, 28f, 0.32f);
-                    AddEvent("bell", 1, 45f, 100f, 0.28f);
-                    break;
-                case MapLayout.Snow:
-                    // 눈보라 치는 고원: 거센 바람, 삐걱대는 쇠, 멀리서 우는 까마귀
-                    AddBed("wind", night ? 0.6f : 0.68f);
-                    if (!night) AddEvent("crow", 2, 26f, 60f, 0.28f);
-                    AddEvent("clank", 2, 16f, 38f, 0.34f);
-                    AddEvent("bell", 1, 50f, 110f, 0.2f);
-                    break;
-                case MapLayout.Hospital:
-                    // 버려진 병원: 바람 소리 사이로 까마귀와 멀리서 우는 종, 이따금 삐걱대는 쇠
-                    AddBed("wind", night ? 0.35f : 0.42f);
-                    AddBed("breeze", night ? 0.25f : 0.35f);
-                    if (!night) AddEvent("crow", 2, 10f, 26f, 0.4f);
-                    AddEvent("bell", 1, 40f, 90f, 0.3f);
-                    AddEvent("clank", 2, 22f, 48f, 0.28f);
-                    AddEvent("leaves", 1, 12f, 28f, 0.35f);
-                    break;
-                default: // 공장
-                    AddBed("wind", night ? 0.35f : 0.48f);
-                    AddBed("machine", night ? 0.35f : 0.55f);
-                    AddEvent("clank", 2, 8f, 18f, 0.48f);
-                    AddEvent("hammer", 1, 20f, 42f, 0.42f);
-                    if (!night)
-                    {
-                        AddEvent("bird", 3, 10f, 24f, 0.32f);
-                        AddEvent("crow", 2, 25f, 50f, 0.32f);
-                    }
-                    break;
-            }
-            if (night && layout != MapLayout.Snow)
-            {
-                AddBed("crickets", 0.55f);
-                AddEvent("owl", 1, 14f, 36f, 0.4f);
+                var keys = new string[e.Variants];
+                for (int i = 0; i < keys.Length; i++) keys[i] = "amb." + e.Name + "." + i;
+                var snd = new Snd(keys) { Bus = SfxBus.Ambience, Volume = e.Volume, Pitch = 0.08f, VolJitter = 0.25f, Ref = 60f, Max = 200f, Limit = 2, Priority = 0.2f };
+                m_Events.Add(new Ev { Snd = snd, MinGap = e.MinGap, MaxGap = e.MaxGap, Next = Time.time + Random.Range(e.MinGap * 0.3f, e.MaxGap) });
             }
         }
 
-        void AddBed(string name, float volume)
-        {
-            if (m_Rain && name == "crickets") return;
-            var src = gameObject.AddComponent<AudioSource>();
-            src.clip = Sfx.Clip("amb." + name);
-            src.loop = true;
-            src.spatialBlend = 0f;
-            src.playOnAwake = false;
-            src.volume = 0f;
-            src.priority = 32;
-            if (src.clip != null)
-            {
-                // 처음 자리를 흩어 둬서 여러 바탕이 늘 같은 박자로 겹치지 않게
-                src.time = Random.Range(0f, src.clip.length * 0.9f);
-                src.Play();
-            }
-            m_Beds.Add(new Bed { Src = src, Volume = volume, Seed = Random.Range(0f, 100f) });
-        }
-
-        void AddEvent(string name, int variants, float minGap, float maxGap, float volume)
-        {
-            // 비가 오면 새들은 숨는다
-            if (m_Rain && (name == "bird" || name == "crow" || name == "gull" || name == "woodpecker" || name == "owl")) return;
-            var keys = new string[variants];
-            for (int i = 0; i < variants; i++)
-            {
-                keys[i] = "amb." + name + "." + i;
-                Sfx.Clip(keys[i]); // 지도에 들어갈 때 미리 만든다
-            }
-            var snd = new Snd(keys) { Bus = SfxBus.Ambience, Volume = volume, Pitch = 0.08f, VolJitter = 0.25f, Ref = 60f, Max = 200f, Limit = 2, Priority = 0.2f };
-            m_Events.Add(new Ev { Snd = snd, MinGap = minGap, MaxGap = maxGap, Next = Time.time + Random.Range(minGap * 0.3f, maxGap) });
-        }
-
-        float m_Level = 0f;
-        bool m_Leaving;
+        float m_Leave = 0.5f;
 
         /// <summary>다른 구역으로 넘어갈 때: 천천히 줄어들다 사라진다.</summary>
-        public void FadeOut() => m_Leaving = true;
-
-        void OnDestroy()
+        public void FadeOut()
         {
-            foreach (var b in m_Beds) if (b.Src != null) Destroy(b.Src);
+            m_Leave = FadeIn;
+            Destroy(this);
+        }
+
+        void OnEnable() => s_All.Add(this);
+
+        // 꺼지거나 사라질 때 바탕 소리를 뚝 끊지 않고 줄여 보낸다. 다시 켜지면 Update 가 새로 튼다
+        void OnDisable()
+        {
+            s_All.Remove(this);
+            foreach (var b in m_Beds) { Release(ref b.Src); b.Level = 0f; }
+            if (m_Water != null) Release(ref m_Water.Src);
+            if (m_Fire != null) Release(ref m_Fire.Src);
+            if (s_All.Count == 0) Sfx.LoopLevel = 0f;
+        }
+
+        void Release(ref AudioSource src)
+        {
+            if (src != null) Sfx.LetGo(src, m_Leave);
+            src = null;
         }
 
         void Update()
         {
-            m_Level = Mathf.MoveTowards(m_Level, m_Leaving ? 0f : 1f, Time.unscaledDeltaTime / 2.5f);
-            if (m_Leaving && m_Level <= 0f) { Destroy(this); return; }
-            m_Shelter = Mathf.MoveTowards(m_Shelter, Sheltered ? 0.5f : 1f, Time.unscaledDeltaTime);
-            float bus = GameSettings.AmbienceVolume * m_Level * m_Shelter;
-            float t = Time.unscaledTime;
+            // 처음에는 지금 자리의 크기로 바로 시작하고, 드나들 때만 천천히 옮겨 간다
+            float cover = Sheltered ? 1f : 0f, dt = Time.unscaledDeltaTime;
+            if (!m_Started) { m_Started = true; m_Cover = cover; }
+            m_Cover = Mathf.MoveTowards(m_Cover, cover, dt * 1.5f);
+            float bus = GameSettings.AmbienceVolume, t = Time.unscaledTime, sum = 0f;
             foreach (var b in m_Beds)
             {
-                if (b.Src == null) continue;
+                float want = Mathf.Lerp(b.Open, b.Covered, m_Cover);
+                if (b.Src == null)
+                {
+                    // 지금 들리지 않을 소리(밖에서의 지붕 빗소리)는 필요해질 때 만든다
+                    if (want <= 0f || !Sfx.Ready(b.Name)) continue;
+                    b.Src = Sfx.Loop(b.Name);
+                    b.Peak = Sfx.PeakOf(b.Src.clip);
+                }
+                b.Level = Mathf.MoveTowards(b.Level, 1f, dt / FadeIn);
                 // 천천히 오르내리는 크기 (부드러운 잡음)
                 float wobble = 0.72f + 0.28f * Mathf.PerlinNoise(t * 0.045f, b.Seed);
-                b.Src.volume = b.Volume * wobble * bus;
+                b.Src.volume = want * wobble * bus * b.Level;
+                sum += b.Src.volume * b.Peak;
             }
-            if (Time.timeScale <= 0f || m_Leaving) return;
+            if (m_Spots != null)
+            {
+                if (t >= m_NextLook) { m_NextLook = t + 0.2f; LookAround(); }
+                sum += Hear(m_Water, bus, dt) + Hear(m_Fire, bus, dt);
+            }
+            // 여러 바탕의 가장 큰 값이 한꺼번에 겹치는 일은 드물다
+            Sfx.LoopLevel = sum * 0.6f;
+            if (Time.timeScale <= 0f) return;
             Vector3 ear = Sfx.EarPos;
             foreach (var e in m_Events)
             {
                 if (Time.time < e.Next) continue;
+                bool ready = true;
+                foreach (var k in e.Snd.Keys) ready &= Sfx.Ready(k);
+                if (!ready) { e.Next = Time.time + 1f; continue; }
                 e.Next = Time.time + Random.Range(e.MinGap, e.MaxGap);
                 // 주인공 둘레 먼 곳 아무 데서나 (거리에 따라 작아진다)
                 Vector2 dir = Random.insideUnitCircle.normalized;
                 float dist = Random.Range(25f, 90f);
-                Sfx.Play(e.Snd, ear + new Vector3(dir.x, 0f, dir.y) * dist, 1f);
+                Sfx.Play(e.Snd, ear + new Vector3(dir.x, 0f, dir.y) * dist, Mathf.Lerp(1f, m_Mix.CoveredEvents, m_Cover));
             }
+        }
+
+        void LookAround()
+        {
+            var w = RaidWorld.Current;
+            if (w == null) return;
+            Vector3 ear = Sfx.EarPos;
+            float cover = Sheltered ? AmbienceRules.Covered : 1f;
+            if (m_Water != null)
+            {
+                m_Water.Want = m_Spots.Water(ear.x, ear.z, out var at) * AmbienceRules.WaterNear * cover;
+                m_Water.At = new Vector3(at.X, 0f, at.Z);
+            }
+            if (m_Fire != null)
+            {
+                // 모닥불은 지붕 아래에도 있으므로 줄이지 않는다 (가까이에서만 들린다)
+                m_Fire.Want = m_Spots.Fire(ear.x, ear.z, out var at) * AmbienceRules.FireNear * SoundSpots.FireLevel(w.Darkness, w.Weather);
+                m_Fire.At = new Vector3(at.X, 0f, at.Z);
+            }
+        }
+
+        /// <summary>자리의 소리를 그쪽에서 들리게 하고 크기를 부드럽게 옮긴다. 돌려주는 값은 지금 크기.</summary>
+        static float Hear(Near n, float bus, float dt)
+        {
+            if (n == null) return 0f;
+            if (n.Src == null)
+            {
+                if (n.Want <= 0.004f || !Sfx.Ready(n.Name)) return 0f;
+                n.Src = Sfx.Loop(n.Name);
+                n.Peak = Sfx.PeakOf(n.Src.clip);
+                n.Volume = 0f;
+            }
+            n.Volume = Mathf.MoveTowards(n.Volume, n.Want, dt * 0.35f);
+            if (n.Volume <= 0f && n.Want <= 0.004f)
+            {
+                Sfx.LetGo(n.Src, 0.1f);
+                n.Src = null;
+                return 0f;
+            }
+            n.Src.volume = n.Volume * bus;
+            Sfx.Aim(n.Src, n.At, 0.6f);
+            return n.Src.volume * n.Peak;
         }
     }
 }

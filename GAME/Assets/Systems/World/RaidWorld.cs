@@ -380,6 +380,7 @@ namespace Dollcov.Game
             // 소품 (겉모습 난수만 쓴다)
             foreach (float done in PlaceProps(m_Spawn)) yield return Mathf.Lerp(0.55f, 1f, done);
             // 밟힌 흙(m_Worn)과 소품 자리(m_Props)를 보고 풀을 비우므로 다 지은 뒤에 심는다
+            Step("풀밭을 까는 중");
             SowMeadow();
         }
 
@@ -1317,6 +1318,7 @@ namespace Dollcov.Game
                 {
                     float cx = ((float)r.NextDouble() - 0.5f) * w * 0.4f, cz = ((float)r.NextDouble() - 0.5f) * d * 0.3f;
                     var brick = new Color(0.55f, 0.36f, 0.3f);
+                    m_RoofVents.Add(new Vector3(cx, 1f, cz));
                     sm.Box(new Vector3(cx, yb + rise * 0.5f + 0.3f, cz), new Vector3(0.6f, rise + 0.6f, 0.6f), brick, 0.6f);
                     sm.Box(new Vector3(cx, yb + rise + 0.62f, cz), new Vector3(0.75f, 0.08f, 0.75f), new Color(0.4f, 0.4f, 0.4f), 0.5f);
                 }

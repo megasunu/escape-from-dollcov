@@ -293,6 +293,7 @@ namespace Dollcov.Game
 
             var roof = MakeRoof(root, center + Vector3.up * (h + 0.15f), new Vector3(w + 0.6f, 0.3f, d + 0.6f), look.Roof, new Color(0.34f, 0.36f, 0.38f));
             DressRoof(roof, b, look, w + 0.6f, d + 0.6f, face);
+            WeatherRoof(roof, b, look, w + 0.6f, d + 0.6f);
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
             SealShell();
