@@ -698,7 +698,10 @@ PERF_CARDS.forEach(([c], i) => {
     else if (st[0] === 'cclick') { await page.keyboard.down('Control'); await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.keyboard.up('Control'); }
     else if (st[0] === 'zoom')   // 휠 이벤트를 화면에 직접 보낸다 (playwright 의 휠은 게임에 닿지 않음). 양수: 가까이
       await page.evaluate((n) => { const c = document.querySelector('#unity-canvas'); const r = c.getBoundingClientRect(); for (let i = 0; i < Math.abs(n); i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: n > 0 ? -100 : 100, bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); }, st[1]);
-    else if (st[0] === 'view') await page.setViewportSize({ width: st[1], height: st[2] });   // 창 크기 바꾸기
+    else if (st[0] === 'view') {   // 창 크기 바꾸기 (게임이 전체 화면을 켜 두므로 먼저 끄고 그림판 크기를 바꾼다)
+      await page.evaluate(async ([w, h]) => { if (document.fullscreenElement) await document.exitFullscreen(); const c = document.querySelector('#unity-canvas'); c.style.width = w + 'px'; c.style.height = h + 'px'; }, [st[1], st[2]]);
+      await page.waitForTimeout(500);
+    }
     else if (st[0] === 'kdown') await page.keyboard.down(st[1]);
     else if (st[0] === 'kup') await page.keyboard.up(st[1]);
     else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);

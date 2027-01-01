@@ -109,6 +109,7 @@ namespace Dollcov.Game
         /// <summary>프레임마다: 밑그림을 조금 그리고, 걸은 자리를 적는다.</summary>
         public void Tick()
         {
+            if (!GameInput.MapShown) m_Pressing = false;   // 누른 채 지도를 접으면 없던 일로
             if (m_Prep != null)
             {
                 // 한 프레임에 천분의 2초, 이미 펴 놓고 기다리는 중이면 천분의 8초까지
@@ -144,6 +145,7 @@ namespace Dollcov.Game
 
         // ── 자리와 마우스 ──
 
+        /// <summary>지금 화면 크기에 맞는 자리.</summary>
         void Arrange(float W, float H)
         {
             var p = MapSpread.Fit(W, H, m_World.Extractions.Count);
@@ -180,7 +182,7 @@ namespace Dollcov.Game
                 if ((mouse - m_PressAt).sqrMagnitude > 49f) m_Dragged = true;
                 if (m_Dragged && mouse != m_LastAt)
                 {
-                    m_Follow = false;
+                    if (m_Win.Zoom > 1f) m_Follow = false;
                     m_Win.Look(m_Win.X - (mouse.x - m_LastAt.x) / m_Win.Unit, m_Win.Z + (mouse.y - m_LastAt.y) / m_Win.Unit);
                     m_LastAt = mouse;
                 }
@@ -208,7 +210,7 @@ namespace Dollcov.Game
         {
             m_Win.ToMap(at.x, at.y, out float x, out float z);
             if (onlyErase && m_Marks.Near(x, z, Reach) < 0) return;
-            if (!m_Marks.Press(x, z, m_Kind, Reach)) { Notice.Show("표시는 " + MapMarks.Max + "개까지 남길 수 있습니다", UiStyle.Warn); return; }
+            if (!m_Marks.Press(x, z, m_Kind, Reach)) { Sfx.Play2D(Sfx.Empty, 0.5f); return; }   // 꽉 찼다는 것은 풀이 판의 개수 빛깔로 보인다
             MarksChanged();
         }
 
@@ -502,10 +504,10 @@ namespace Dollcov.Game
                 Text(new Rect(q.x, q.yMax - 21f, q.width, 18f), MapMarks.NameOf(k), k == m_Kind ? Color.white : soft, 14, TextAnchor.MiddleCenter);
             }
             int count = m_Marks.All.Count;
-            Text(new Rect(p.x + 14f, ClearRect.y, 150f, 30f), m_MarkText.Same(count) ? m_MarkText.Text : m_MarkText.Set("남긴 표시 " + count + " / " + MapMarks.Max), soft);
+            Text(new Rect(p.x + 14f, ClearRect.y, 150f, 30f), m_MarkText.Same(count) ? m_MarkText.Text : m_MarkText.Set("남긴 표시 " + count + " / " + MapMarks.Max), count < MapMarks.Max ? soft : UiStyle.Warn);
             Key(ClearRect, false, count > 0, mouse);
             Text(ClearRect, "모두 지우기", count > 0 ? soft : new Color(0.5f, 0.5f, 0.53f), 14, TextAnchor.MiddleCenter);
-            Key(MinusRect, false, true, mouse); Text(MinusRect, "−", soft, 20, TextAnchor.MiddleCenter);
+            Key(MinusRect, false, true, mouse); Text(MinusRect, "-", soft, 20, TextAnchor.MiddleCenter);
             Key(PlusRect, false, true, mouse); Text(PlusRect, "+", soft, 20, TextAnchor.MiddleCenter);
             int z10 = Mathf.RoundToInt(m_Win.Zoom * 10f);
             Text(new Rect(MinusRect.xMax, MinusRect.y, PlusRect.x - MinusRect.xMax, 34f), m_ZoomText.Same(z10) ? m_ZoomText.Text : m_ZoomText.Set((z10 / 10f).ToString("0.0") + "배"), soft, 15, TextAnchor.MiddleCenter);
