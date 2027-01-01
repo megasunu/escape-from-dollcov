@@ -380,6 +380,7 @@ namespace Dollcov.Game
             // 소품 (겉모습 난수만 쓴다)
             foreach (float done in PlaceProps(m_Spawn)) yield return Mathf.Lerp(0.55f, 1f, done);
             // 밟힌 흙(m_Worn)과 소품 자리(m_Props)를 보고 풀을 비우므로 다 지은 뒤에 심는다
+            Step("풀밭을 까는 중");
             SowMeadow();
         }
 
