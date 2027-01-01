@@ -2,7 +2,7 @@
 // 준비:
 //   git fetch origin gh-pages && mkdir -p /tmp/web && git archive FETCH_HEAD | tar -x -C /tmp/web
 //   (cd /tmp/web && python3 -m http.server 8765 --bind 127.0.0.1) &   ← 따로 띄워 둔다
-// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, impacts: 재질별 맞은 자리·깨지는 유리·흔들리는 물건, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, dress: 거처 등급·가구에 따른 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, load: 출격할 때 멈추는 시간, industry·factory·hospital·port·residential·woods·resort·downtown: 지도별 장소, day: 시각별 하늘과 불빛, perfh: 은신처 항목별 비용, faces: 상황별 표정, guide: 처음 하는 사람의 길잡이, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구, stations: 걷는 은신처 시설과 유물)
+// 실행: node ETC/Tools/web_screenshot.js <저장 폴더> [looks|skin|hair|pose|walk|fight|ui]   (looks: 외형 꾸미기 화면만, skin: 피부 층 확대, hair: 무작위 머리 12번, pose: 캐릭터 자세, walk: 걸어 다니는 은신처, fight: 사격·교전, ui: 인터페이스 여러 화면, boom: 느린 화면의 폭발, impacts: 재질별 맞은 자리·깨지는 유리·흔들리는 물건, scopes: 조준경별 1인칭 정조준, aim: 긴 총 겨누는 팔, sound: 소리 점검, room: 은신처 방 배경, dress: 거처 등급·가구에 따른 배경, tactics: 적 엄폐·옆돌기·후퇴, perf: 지도·화질별 프레임 점검, perfx: 그리기 항목별 비용, load: 출격할 때 멈추는 시간, industry·factory·hospital·port·residential·woods·resort·downtown: 지도별 장소, day: 시각별 하늘과 불빛, perfh: 은신처 항목별 비용, faces: 상황별 표정, guide: 처음 하는 사람의 길잡이, mapscreen: 출격 지도 화면, final: 시작 화면·은신처 탭·지도 다섯 곳 출격과 교전, furnish: 걷는 은신처 가구, stations: 걷는 은신처 시설과 유물)
 // 좌표는 찍힌 사진(가로 1600) 기준이다. 사진을 보고 단추 위치를 골라 STEPS 를 고치면 된다.
 const { chromium } = require('playwright');
 const out = (process.argv[2] || '/tmp/shots').replace(/\/?$/, '/');
@@ -475,6 +475,35 @@ const spotSteps = (name, map, spots) => [...PREP, ['click', 241, 376], ['wait', 
     // AIM=1: 같은 자리에서 우클릭 정조준 화면도 찍는다 (먼 곳의 안개 보기)
     ...(process.env.AIM ? [['move', 800, 300], ['rdown'], ['wait', 1500], ['shot', name + '_' + n + '_aim'], ['rup'], ['wait', 600]] : [])])];
 
+// 출격 지도 화면 (mapscreen): MAPSCREEN=0..6 (지도 번호, 쉼표로 여럿, 기본 0), VIEW=가로x세로 로 출격한 뒤 창 크기를 바꿔 본다 (예: VIEW=800x600, VIEW=900x1400).
+// 처음 펼 때의 멈춤도 잰다. HOUR=22 이면 밤 지도. 자리는 MapTable.cs 의 MapSpread.Fit 과 같은 셈이다 (EXITS: 그 지도의 탈출구 수).
+const VIEW = (process.env.VIEW || '1600x1200').split('x').map(Number);
+const MAP_EXITS = [11, 8, 8, 8, 8, 11, 8];
+const mapSpread = (exits) => {
+  const s = Math.min(VIEW[0] / 1920, VIEW[1] / 1080), w = VIEW[0] / s, h = VIEW[1] / s, top = 68 + exits * 30;
+  const between = Math.min(h - 200, w - 1030), below = Math.min(w - 386, h - top - 428), tall = below > between * 1.05, side = tall ? below : between;
+  const x = tall ? (w - side - 346) / 2 + 336 : (w - side) / 2, y = tall ? top + 68 : (h - side) / 2 + 10;
+  const px = x - 336, py = tall ? top : Math.max(102, Math.min(y - 68, h - 894)), k = 1600 / w;
+  return { at: (u, v) => [(x + side * u) * k, (y + side * v) * k], panel: (a, b) => [(px + a) * k, (py + b) * k], drag: (v) => side * v * k };
+};
+const mapScreenSteps = () => {
+  const list = [...PREP];
+  (process.env.MAPSCREEN || '0').split(',').map(Number).forEach((m, i) => {
+    const s = mapSpread(MAP_EXITS[m]), n = 'mapscreen_' + m + '_';
+    list.push(...(i ? [...(process.env.VIEW ? [['view', 1600, 1200]] : []), ['reload']] : []), ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(m)], ['wait', 1500], ['click', 694, 658], ['wait', 22000],
+      ['tp', 'stay'], ...(process.env.VIEW ? [['view', ...VIEW], ['wait', 2000]] : []), ...(process.env.HOUR ? [['hour', process.env.HOUR], ['wait', 1500]] : []),
+      ['gap0'], ['press', 'm'], ['wait', 2500], ['gap1'], ['shot', n + '1_whole'],                                           // 처음 펴기
+      ['click', ...s.panel(252, 318)], ['click', ...s.at(0.3, 0.3)], ['wait', 300], ['click', ...s.panel(46, 318)], ['click', ...s.at(0.62, 0.55)], ['wait', 300],
+      ['click', ...s.panel(114, 318)], ['click', ...s.at(0.45, 0.72)], ['wait', 300], ['click', ...s.panel(183, 318)], ['click', ...s.at(0.72, 0.28)], ['wait', 600], ['shot', n + '2_marks'],   // 표시 네 가지
+      ['click', ...s.at(0.3, 0.3)], ['move', ...s.at(0.62, 0.55)], ['wait', 800], ['shot', n + '3_erase_hover'],             // 하나 지우고 다른 하나에 마우스 대기
+      ['zoom', 4], ['wait', 1000], ['shot', n + '4_near'],                                                                // 내 둘레
+      ['drag', ...s.at(0.5, 0.75), -s.drag(0.5)], ['wait', 800], ['shot', n + '5_moved'],                                  // 끌어 옮기기
+      ['click', ...s.panel(228, 425)], ['wait', 800], ['zoom', -9], ['wait', 500], ['press', 'm'],
+      ['tp', '60,40'], ['wait', 1500], ['tp', '100,40'], ['wait', 1500], ['tp', '140,60'], ['wait', 1500], ['press', 'm'], ['wait', 1000], ['shot', n + '6_seen'], ['press', 'm'], ['wait', 300]);   // 가 본 곳
+  });
+  return list;
+};
+
 // 까마귀와 번개 (nature): 주거 구역 풀밭에서 까마귀 떼를 앉히고 날리고, 비 오는 날 번개가 번쩍인 순간을 찍는다.
 const NATURE_STEPS = [...PREP, ['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(1)], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
   ['tp', '275,92'], ['weather', 'Clear'], ['zoom', 2], ['wait', 2500], ['crows', 0.62, 0.12], ['crows', 0.34, 0.12], ['wait', 600], ['shot', 'nature_01_crows'], ['blast', 0.9, 0.3], ['wait', 900], ['shot', 'nature_02_flush'],
@@ -609,7 +638,7 @@ PERF_CARDS.forEach(([c], i) => {
   }
   await page.waitForTimeout(6000);
   const box = async () => { await page.evaluate(() => window.scrollTo(0, 0)); return page.locator('#unity-canvas').boundingBox(); };
-  for (const st of (process.argv[3] === 'notes' ? notesSteps() : process.argv[3] === 'guide' ? GUIDE_STEPS : process.argv[3] === 'impacts' ? impactSteps() : process.argv[3] === 'enemylife' ? [...PREP, ...ENEMYLIFE_STEPS] : process.argv[3] === 'roam' ? ROAM_STEPS : process.argv[3] === 'life' ? LIFE_STEPS : process.argv[3] === 'dropfurn' ? DROPFURN_STEPS : process.argv[3] === 'movefurn' ? MOVEFURN_STEPS : process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'nature' ? NATURE_STEPS : process.argv[3] === 'marsh' ? spotSteps('marsh', 6, MARSH_SPOTS) : process.argv[3] === 'airfield' ? spotSteps('airfield', 5, AIRFIELD_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'dress' ? DRESS_STEPS : process.argv[3] === 'rush' ? RUSH_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : process.argv[3] === 'faces' ? FACES_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
+  for (const st of (process.argv[3] === 'mapscreen' ? mapScreenSteps() : process.argv[3] === 'notes' ? notesSteps() : process.argv[3] === 'guide' ? GUIDE_STEPS : process.argv[3] === 'impacts' ? impactSteps() : process.argv[3] === 'enemylife' ? [...PREP, ...ENEMYLIFE_STEPS] : process.argv[3] === 'roam' ? ROAM_STEPS : process.argv[3] === 'life' ? LIFE_STEPS : process.argv[3] === 'dropfurn' ? DROPFURN_STEPS : process.argv[3] === 'movefurn' ? MOVEFURN_STEPS : process.argv[3] === 'hospital' ? spotSteps('hospital', 0, HOSPITAL_SPOTS) : process.argv[3] === 'factory' ? spotSteps('factory', 0, FACTORY_SPOTS) : process.argv[3] === 'port' ? spotSteps('port', 0, PORT_SPOTS) : process.argv[3] === 'industry' ? spotSteps('industry', 0, INDUSTRY_SPOTS) : process.argv[3] === 'residential' ? spotSteps('residential', 1, [...TOWN_SPOTS, ...SUBURB_SPOTS]) : process.argv[3] === 'woods' ? spotSteps('woods', 2, WOODS_SPOTS) : process.argv[3] === 'resort' ? spotSteps('resort', 3, RESORT_SPOTS) : process.argv[3] === 'downtown' ? spotSteps('downtown', 4, CITY_SPOTS) : process.argv[3] === 'nature' ? NATURE_STEPS : process.argv[3] === 'marsh' ? spotSteps('marsh', 6, MARSH_SPOTS) : process.argv[3] === 'airfield' ? spotSteps('airfield', 5, AIRFIELD_SPOTS) : process.argv[3] === 'scopes' ? SCOPES_STEPS : process.argv[3] === 'avatars' ? AVATAR_STEPS : process.argv[3] === 'looks' ? LOOKS_STEPS : process.argv[3] === 'skin' ? SKIN_STEPS : process.argv[3] === 'hair' ? HAIR_STEPS : process.argv[3] === 'scroll' ? SCROLL_STEPS : process.argv[3] === 'hairs' ? HAIRS_STEPS : process.argv[3] === 'pose' ? POSE_STEPS : process.argv[3] === 'walk' ? WALK_STEPS : process.argv[3] === 'fight' ? FIGHT_STEPS : process.argv[3] === 'ui' ? UI_STEPS : process.argv[3] === 'boom' ? BOOM_STEPS : process.argv[3] === 'aim' ? AIM_STEPS : process.argv[3] === 'sound' ? SOUND_STEPS : process.argv[3] === 'room' ? ROOM_STEPS : process.argv[3] === 'dress' ? DRESS_STEPS : process.argv[3] === 'rush' ? RUSH_STEPS : process.argv[3] === 'tactics' ? TACTICS_STEPS : process.argv[3] === 'perf' ? PERF_STEPS : process.argv[3] === 'load' ? LOAD_STEPS : process.argv[3] === 'perfx' ? PERFX_STEPS : process.argv[3] === 'day' ? DAY_STEPS : process.argv[3] === 'perfh' ? PERFH_STEPS : process.argv[3] === 'final' ? FINAL_STEPS : process.argv[3] === 'stations' ? STATION_STEPS : process.argv[3] === 'furnish' ? FURNISH_STEPS : process.argv[3] === 'perfs' ? PERFS_STEPS : process.argv[3] === 'mates' ? MATES_STEPS : process.argv[3] === 'heal' ? HEAL_STEPS : process.argv[3] === 'faces' ? FACES_STEPS : STEPS).slice(0, Number(process.argv[4]) || 9999)) {   // 넷째 값: 앞에서 몇 단계만
     const b = await box();
     const k = b.width / 1600;
     if (st[0] === 'gap0') { await page.evaluate(() => { let l = performance.now(); window.__g = []; const f = () => { const n = performance.now(); window.__g.push(Math.round(n - l)); l = n; requestAnimationFrame(f); }; requestAnimationFrame(f); }); continue; }
@@ -678,6 +707,10 @@ PERF_CARDS.forEach(([c], i) => {
     else if (st[0] === 'cclick') { await page.keyboard.down('Control'); await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.keyboard.up('Control'); }
     else if (st[0] === 'zoom')   // 휠 이벤트를 화면에 직접 보낸다 (playwright 의 휠은 게임에 닿지 않음). 양수: 가까이
       await page.evaluate((n) => { const c = document.querySelector('#unity-canvas'); const r = c.getBoundingClientRect(); for (let i = 0; i < Math.abs(n); i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: n > 0 ? -100 : 100, bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); }, st[1]);
+    else if (st[0] === 'view') {   // 창 크기 바꾸기 (게임이 전체 화면을 켜 두므로 먼저 끄고 그림판 크기를 바꾼다)
+      await page.evaluate(async ([w, h]) => { if (document.fullscreenElement) await document.exitFullscreen(); const c = document.querySelector('#unity-canvas'); c.style.width = w + 'px'; c.style.height = h + 'px'; }, [st[1], st[2]]);
+      await page.waitForTimeout(500);
+    }
     else if (st[0] === 'kdown') await page.keyboard.down(st[1]);
     else if (st[0] === 'kup') await page.keyboard.up(st[1]);
     else if (st[0] === 'move') await page.mouse.move(b.x + st[1] * k, b.y + st[2] * k);

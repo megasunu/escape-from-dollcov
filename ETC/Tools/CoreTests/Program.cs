@@ -38,6 +38,7 @@ static class Program
         ExpressionTests.Run(Check);
         FirstStepsTests.Run(Check);
         NoteTests.Run(Check);
+        MapScreenTests.Run(Check);
         AmbienceTests.Run(Check);
         SkyTests.Run(Check);
         GridTests();

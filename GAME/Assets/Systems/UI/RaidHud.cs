@@ -20,6 +20,7 @@ namespace Dollcov.Game
         bool m_InventoryOpen;
         bool m_Paused;
         bool m_MapOpen;
+        RaidMapScreen m_Map;
         bool m_SettingsOpen;
         bool m_ShowHelp = true;
         float m_HelpUntil;
@@ -92,7 +93,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
-            if (m_Sheet != null) Destroy(m_Sheet);
+            m_Map?.Close();
             Cursor.visible = true;
             GameInput.MapShown = false;
             Time.timeScale = 1f;
@@ -101,6 +102,7 @@ namespace Dollcov.Game
         void Update()
         {
             if (Player == null || World.HasEnded) return;
+            (m_Map ??= new RaidMapScreen(World)).Tick();
 
             // 열어 둔 상자 뒤지기: 물건이 하나씩 드러난다
             if (m_InventoryOpen && m_Looting != null && m_Looting.Unrevealed.Count > 0)
@@ -127,8 +129,7 @@ namespace Dollcov.Game
             if (GameInput.Help) { m_ShowHelp = !(m_ShowHelp && Time.unscaledTime < m_HelpUntil); m_HelpUntil = Time.unscaledTime + 30f; }
             if (GameInput.Map) m_MapOpen = !m_MapOpen;
             GameInput.MapShown = m_MapOpen && !m_InventoryOpen;
-            if (GameInput.MapShown && !GameInput.ThrowHeld && Mathf.Abs(GameInput.Scroll) > 0.01f)
-                m_MapZoom = Mathf.Clamp(m_MapZoom * (GameInput.Scroll > 0f ? 1.25f : 0.8f), 1f, 6f);
+            if (GameInput.MapShown) m_Map.TickShown();
             if (!Player.IsDead && GameInput.ToggleInventory)
             {
                 if (m_InventoryOpen) CloseInventory();
@@ -147,7 +148,7 @@ namespace Dollcov.Game
 
             Player.InputBlocked = m_InventoryOpen || m_Paused;
             if (World.Player.Cam != null) World.Player.Cam.InputEnabled = !m_InventoryOpen && !m_Paused;
-            Cursor.visible = m_InventoryOpen || m_Paused;
+            Cursor.visible = m_InventoryOpen || m_Paused || GameInput.MouseOnMap;
             m_HurtFlash = Mathf.MoveTowards(m_HurtFlash, 0f, Time.deltaTime * 0.8f);
             UpdateNotes();
             UpdateGuide();
@@ -326,9 +327,9 @@ namespace Dollcov.Game
             }
             Notice.Draw(W, H * 0.7f);
 
-            if (m_MapOpen && !m_InventoryOpen) DrawMap(W, H);
+            if (m_MapOpen && !m_InventoryOpen) m_Map?.Draw(W, H);
             if (m_InventoryOpen) DrawInventory(W, H);
-            else if (!m_Paused && !Player.IsDead) DrawCrosshair();
+            else if (!m_Paused && !Player.IsDead && !GameInput.MouseOnMap) DrawCrosshair();
 
             if (m_ShowHelp && Time.unscaledTime < m_HelpUntil && !m_InventoryOpen) DrawHelp(W);
             if (m_Paused && !m_SettingsOpen) DrawPause(W, H);
@@ -875,120 +876,6 @@ namespace Dollcov.Game
                 var sr = new Rect(W / 2 - 110, H - 46, 220, 8);
                 UiStyle.Bar(sr, Player.Stamina / PlayerController.MaxStamina,
                     Player.Exhausted ? UiStyle.Bad : new Color(0.85f, 0.85f, 0.6f), new Color(0, 0, 0, 0.55f));
-            }
-        }
-
-        /// <summary>지도 배율. 1 은 전체, 휠을 올리면 주인공 둘레를 크게 본다.</summary>
-        float m_MapZoom = 1f;
-
-        Texture2D m_Sheet;
-        MapPlan m_SheetOf;
-
-        /// <summary>지도의 밑그림. 처음 펼칠 때 한 번 그리고, 설계도가 없는 지도면 없다.</summary>
-        Texture2D Sheet()
-        {
-            var plan = World.Map.Plan;
-            if (plan == null) return null;
-            if (m_Sheet != null && m_SheetOf == plan) return m_Sheet;
-            if (m_Sheet != null) Destroy(m_Sheet);
-            const int n = 1400;   // 700m 지도에서 1m 가 두 화소
-            m_Sheet = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "지도 밑그림", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
-            m_Sheet.LoadRawTextureData(MapSheet.Paint(plan, n, World.Map.Layout == MapLayout.Snow));
-            m_Sheet.Apply(false, true);
-            m_SheetOf = plan;
-            return m_Sheet;
-        }
-
-        void DrawMap(float W, float H)
-        {
-            float size = Mathf.Min(W, H) - 200;
-            var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
-            UiStyle.Fill(new Rect(r.x - 10, r.y - 44, r.width + 20, r.height + 54), new Color(0.05f, 0.06f, 0.07f, 0.92f));
-            GUI.Label(new Rect(r.x, r.y - 40, r.width, 30), World.MapName + " 지도  <color=#aaa>(M 닫기 · 휠로 확대)</color>", UiStyle.Label);
-            UiStyle.Fill(r, World.Map.Layout == Core.Progress.MapLayout.Snow ? (World.IsNight ? new Color(0.2f, 0.23f, 0.29f) : new Color(0.46f, 0.5f, 0.56f)) : World.IsNight ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.25f, 0.3f, 0.22f));
-            // 주인공을 가운데 두되 지도 밖은 비추지 않는다
-            float half = RaidWorld.HalfSize, view = half / m_MapZoom;
-            var me = Player.transform.position;
-            float cx = Mathf.Clamp(me.x, view - half, half - view), cz = Mathf.Clamp(me.z, view - half, half - view);
-            var frame = r;
-            GUI.BeginGroup(frame);
-            r = new Rect(0, 0, frame.width, frame.height);
-            Vector2 ToMap(Vector3 p) => new Vector2((p.x - cx + view) / (view * 2) * r.width, (view - p.z + cz) / (view * 2) * r.height);
-            bool detail = half < 100f || m_MapZoom > 1.9f;
-            void Box(Vector2 a, Vector2 c, Color col, bool edge = false)
-            {
-                var q = Rect.MinMaxRect(Mathf.Max(a.x, 0f), Mathf.Max(a.y, 0f), Mathf.Min(c.x, r.width), Mathf.Min(c.y, r.height));
-                if (q.width <= 0f || q.height <= 0f) return;
-                UiStyle.Fill(q, col);
-                if (edge) UiStyle.Frame(q, new Color(0, 0, 0, 0.5f));
-            }
-            // 이름표: 표시 아래에 적되, 지도 가장자리에서 잘리지 않게 안으로 민다
-            void Tag(Vector2 at, float below, string text)
-            {
-                if (at.x < 0f || at.y < 0f || at.x > r.width || at.y > r.height) return;
-                float w = UiStyle.Center.CalcSize(new GUIContent(text)).x + 8f;
-                float y = at.y + below + 24f > r.height ? at.y - below - 24f : at.y + below;
-                GUI.Label(new Rect(Mathf.Clamp(at.x - w / 2, 2f, Mathf.Max(2f, r.width - w - 2f)), y, w, 24), text, UiStyle.Center);
-            }
-            if (Event.current.type == EventType.Repaint) DrawMapMarks();
-            GUI.EndGroup();
-            GUI.Label(new Rect(frame.x + 8, frame.y + 4, 40, 24), "북", UiStyle.Label);
-            return;
-
-            void DrawMapMarks()
-            {
-            var sheet = Sheet();
-            if (sheet != null)
-            {
-                // 밤에는 같은 그림을 어둡고 푸르게 본다
-                var was = GUI.color;
-                if (World.IsNight) GUI.color = new Color(0.55f, 0.6f, 0.74f, was.a);
-                GUI.DrawTextureWithTexCoords(r, sheet, new Rect((cx - view + half) / (half * 2f), (cz - view + half) / (half * 2f), view / half, view / half), false);
-                GUI.color = was;
-            }
-            else
-            {
-                foreach (var b in World.MapRoads) Box(ToMap(new Vector3(b.xMin, 0, b.yMax)), ToMap(new Vector3(b.xMax, 0, b.yMin)), new Color(0.19f, 0.2f, 0.2f));
-                foreach (var b in World.MapRects) Box(ToMap(new Vector3(b.xMin, 0, b.yMax)), ToMap(new Vector3(b.xMax, 0, b.yMin)), new Color(0.5f, 0.48f, 0.44f), true);
-            }
-            if (World.Map.Plan != null)
-                foreach (var l in World.Map.Plan.Labels)
-                {
-                    if (!detail && !l.Major) continue;   // 전체로 볼 때는 구역 이름만
-                    var p = ToMap(new Vector3(l.At.X, 0, l.At.Z));
-                    UiStyle.ShadowLabel(new Rect(p.x - 80, p.y - 12, 160, 24), l.Text, UiStyle.Center, Color.white);
-                }
-            foreach (var e in World.Extractions)
-            {
-                var p = ToMap(e.transform.position);
-                UiStyle.Fill(new Rect(p.x - 8, p.y - 8, 16, 16), !e.Active ? UiStyle.Bad : e.Conditional ? new Color(1f, 0.8f, 0.35f) : UiStyle.Good);
-                Tag(p, 8f, e.DisplayName + (!e.Active ? " (폐쇄)" : e.Conditional ? $" ({e.ConditionText})" : ""));
-            }
-            if (World.Drop != null)
-            {
-                var dp = ToMap(World.Drop.transform.position);
-                UiStyle.Fill(new Rect(dp.x - 7, dp.y - 7, 14, 14), new Color(1f, 0.45f, 0.25f));
-                Tag(dp, 7f, World.Drop.Landed ? "보급품" : "보급품 (낙하 중)");
-            }
-            foreach (var rc in World.Rescues)
-            {
-                if (rc == null) continue;
-                var rp = ToMap(rc.transform.position);
-                bool done = rc.Grid.Items.Count == 0;
-                UiStyle.Fill(new Rect(rp.x - 6, rp.y - 6, 12, 12), done ? new Color(0.5f, 0.6f, 0.7f) : new Color(0.4f, 0.9f, 1f));
-                Tag(rp, 6f, done ? "구조 신호 (회수함)" : "구조 신호: " + rc.DisplayName);
-            }
-            if (World.Cache != null)
-            {
-                var cp = ToMap(World.Cache.transform.position);
-                UiStyle.Fill(new Rect(cp.x - 6, cp.y - 6, 12, 12), new Color(1f, 0.85f, 0.3f));
-                Tag(cp, 6f, World.Cache.Locked ? "보급고 (잠김)" : "보급고");
-            }
-            var pp = ToMap(Player.transform.position);
-            UiStyle.Fill(new Rect(pp.x - 6, pp.y - 6, 12, 12), UiStyle.Accent);
-            var f = Player.transform.forward;
-            for (int i = 1; i <= 4; i++)
-                UiStyle.Fill(new Rect(pp.x + f.x * i * 5 - 2, pp.y - f.z * i * 5 - 2, 4, 4), UiStyle.Accent);
             }
         }
 

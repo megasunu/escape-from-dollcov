@@ -84,13 +84,39 @@ namespace Dollcov.Game
             }
         }
 
-        public static bool FireHeld => Input.GetMouseButton(0);
-        public static bool FirePressed => Input.GetMouseButtonDown(0);
-        public static bool RotateDragHeld => Input.GetMouseButton(2);
+        public static bool FireHeld => Input.GetMouseButton(0) && !MouseOnMap;
+        public static bool FirePressed => Input.GetMouseButtonDown(0) && !MouseOnMap;
+        public static bool RotateDragHeld => Input.GetMouseButton(2) && !MouseOnMap;
         /// <summary>우클릭을 누르고 있음 (투척 조준).</summary>
-        public static bool AimHeld => Input.GetMouseButton(1);
+        public static bool AimHeld => Input.GetMouseButton(1) && !MouseOnMap;
         /// <summary>출격 지도를 펼쳐 놓았는지 (휠이 카메라 대신 지도를 확대한다).</summary>
         public static bool MapShown;
+
+        /// <summary>마우스가 펼친 지도 위에 있는지 묻는 함수 (지도 화면이 넣는다).</summary>
+        public static System.Func<bool> MapHit;
+        static bool s_OnMap;
+        static int s_OnMapFrame = -1;
+
+        /// <summary>
+        /// 지금 마우스 단추가 지도의 것인지. 지도 위에서 누르면 뗄 때까지 총·정조준·카메라로 가지 않고,
+        /// 지도 밖에서 누른 채 들어오거나 정조준으로 마우스가 묶여 있으면 지도가 가로채지 않는다.
+        /// </summary>
+        public static bool MouseOnMap
+        {
+            get
+            {
+                if (s_OnMapFrame == Time.frameCount) return s_OnMap;
+                s_OnMapFrame = Time.frameCount;
+                int held = 0, pressed = 0;
+                for (int b = 0; b < 3; b++) { if (Input.GetMouseButton(b)) held++; if (Input.GetMouseButtonDown(b)) pressed++; }
+                if (held == pressed) s_OnMap = MapShown && !s_Locked && MapHit != null && MapHit();
+                return s_OnMap;
+            }
+        }
+
+        /// <summary>지도 화면이 쓰는 마우스 단추 (0 왼쪽, 1 오른쪽).</summary>
+        public static bool MapPressed(int button) => MouseOnMap && Input.GetMouseButtonDown(button);
+        public static bool MapHeld(int button) => MouseOnMap && Input.GetMouseButton(button);
         /// <summary>카메라 확대. 투척 키를 누르고 있거나 지도를 펼친 동안은 0.</summary>
         public static float Zoom => ThrowHeld || MapShown ? 0f : Input.mouseScrollDelta.y;
         public static float Scroll => Input.mouseScrollDelta.y;
