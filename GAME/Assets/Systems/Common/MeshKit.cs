@@ -172,13 +172,11 @@ namespace Dollcov.Game
             var c = new List<Vector3>();
             var r = new List<Vector2>();
             var col = new List<Color>();
-            for (int i = 0; i <= segs; i++)
+            foreach (var ring in Core.Appearance.StrandShape.Rings(width, thick, segs, tipTaper))
             {
-                float t = i / (float)segs;
-                c.Add(Bezier(p0, p1, p2, p3, t));
-                // 뿌리 조금 부풀고 끝은 뾰족
-                float prof = Mathf.Lerp(1f, tipTaper, Mathf.Pow(t, 1.4f)) * (1f + 0.15f * Mathf.Sin(t * Mathf.PI * 0.8f));
-                r.Add(new Vector2(width * 0.5f * prof, thick * 0.5f * Mathf.Lerp(1f, 0.5f, t)));
+                float t = ring.T;
+                c.Add(Bezier(p0, p1, p2, p3, t) + (ring.Beyond > 0f ? (c[c.Count - 1] - c[c.Count - 2]).normalized * ring.Beyond : Vector3.zero));
+                r.Add(new Vector2(ring.HalfWide, ring.HalfThick));
                 // 뿌리(짙음) → 가운데(본색) → 끝(끝색)
                 var cc = Color.Lerp(root, md, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.4f, t)));
                 var tc = Color.Lerp(cc, tip, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t)));

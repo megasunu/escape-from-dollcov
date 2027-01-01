@@ -404,8 +404,13 @@ namespace Dollcov.Game
             if (m_Act == LifeAct.None) return false;
             if (Leader != null && !Leader.IsDead && (Leader.Current == State.Combat || FlatDist(Leader.transform.position, transform.position) > Leash))
             {
+                bool follow = Leader.Current != State.Combat;
                 DropLife();
-                return false;
+                if (!follow || m_RestW <= 0f) return false;
+                // 앉은 자세 그대로 미끄러지지 않게, 일어선 다음에 따라간다
+                StopMoving();
+                m_WaitUntil = Time.time + m_RestW / StandRate;
+                return true;
             }
             if (m_Act == LifeAct.Talk && (m_TalkWith == null || m_TalkWith.IsDead || m_TalkWith.m_Act != LifeAct.Talk || m_TalkWith.m_TalkWith != this)) { EndLife(); return true; }
             switch (m_Step)
@@ -440,6 +445,7 @@ namespace Dollcov.Game
                     m_Step = LifeStep.Do;
                     m_ActUntil = Time.time + m_ActFor;
                     m_NextGaze = Time.time + Random.Range(1f, 3f);
+                    m_LookAt = transform.position + transform.forward * 5f; // 첫 눈길이 예전에 보던 자리로 돌아가지 않게
                     if (m_Act == LifeAct.Talk) m_TalkWith.m_ActUntil = m_ActUntil;
                     if (m_Act == LifeAct.Sit || m_Act == LifeAct.Warm || m_Act == LifeAct.Work || m_Act == LifeAct.Check) StartRest(m_Act == LifeAct.Sit, m_ActHeight, m_ActReach, m_ActShift);
                     return true;
@@ -498,7 +504,10 @@ namespace Dollcov.Game
             SitsOn = n > 0 ? s_Cols[0] : null;
         }
 
-        /// <summary>앉고 일어서고 손을 대는 자세를 서서히 잇는다. 싸움이 나면 0.2초 만에 일어선다.</summary>
+        /// <summary>평소에 일어서는 빠르기 (1초에 줄어드는 몫).</summary>
+        const float StandRate = 1.9f;
+
+        /// <summary>앉고 일어서고 손을 대는 자세를 서서히 잇는다. 싸움이 나거나 수류탄을 피할 때는 0.2초 만에 일어선다.</summary>
         void UpdateRestPose(float dt)
         {
             bool doing = Current == State.Patrol && m_Step == LifeStep.Do;
@@ -506,7 +515,7 @@ namespace Dollcov.Game
                 || (Current == State.Investigate && Time.time < m_KneelUntil);
             if (on || m_RestW > 0f)
             {
-                m_RestW = Mathf.MoveTowards(m_RestW, on ? 1f : 0f, dt * (on ? 1.5f : Current == State.Patrol ? 1.9f : 5f));
+                m_RestW = Mathf.MoveTowards(m_RestW, on ? 1f : 0f, dt * (on ? 1.5f : Current == State.Patrol && m_DodgeUntil <= 0f ? StandRate : 5f));
                 if (m_RestSit)
                 {
                     Visual.SetSitting(m_RestW, m_RestHeight, m_RestReach, Mathf.Sin(Time.time * 0.23f + m_RestHeight * 40f + m_Home.x) * 40f);
@@ -632,7 +641,8 @@ namespace Dollcov.Game
                 to.y = 0f;
                 float d = to.magnitude;
                 if (d > range || (d > 2.5f && Vector3.Angle(transform.forward, to) > 65f)) continue;
-                if (!Ballistics.ClearLine(EyePosition, b.transform.position + Vector3.up * 0.45f)) continue;
+                var chest = b.transform.position + Vector3.up * 0.45f;
+                if (SmokeCloud.Blocks(EyePosition, chest) || !Ballistics.ClearLine(EyePosition, chest)) continue; // 연막 너머도 보이지 않는다
                 FindBody(b, d > 0.1f ? to / d : transform.forward);
                 return;
             }

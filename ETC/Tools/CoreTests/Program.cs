@@ -98,6 +98,7 @@ static class Program
         BugHuntTests.Run(Check);
         CombatBugTests.Run(Check);
         EnemyLifeTests.Run(Check);
+        NewBugTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }

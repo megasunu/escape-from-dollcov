@@ -190,7 +190,8 @@ namespace Dollcov.Game
         /// <summary>비 오는 밤: 하늘가가 희미하게 여러 번 깜박이고, 한참 뒤에 낮게 우르릉거린다.</summary>
         void FarStorm()
         {
-            bool on = World.Weather == Weather.Rain && World.IsNight && World.Ready && Time.timeScale > 0f;
+            if (Time.timeScale <= 0f) return; // 멈춘 동안에는 오던 천둥을 잊지 않고 그대로 둔다
+            bool on = World.Weather == Weather.Rain && World.IsNight && World.Ready;
             float now = Time.time, k = 0f;
             if (!on) m_NextFar = m_Roll = -1f;
             else

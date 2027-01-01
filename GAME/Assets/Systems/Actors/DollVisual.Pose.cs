@@ -460,6 +460,15 @@ namespace Dollcov.Game
             m_WristR.localRotation = Quaternion.Euler(0, 0, 15f * u);
             m_Head.localPosition = m_HeadBase;
             m_Head.localRotation = Quaternion.Euler(22f * buckle - 30f * u, 0f, 18f * u);
+            if (m_SkirtParts != null)
+            {
+                // 앉은 채 쓰러졌으면 앉은 자세에서 서서히 풀린다 (첫 장면에 벌떡 서지 않고, 눕힌 치마도 도로 내려온다)
+                float twist = m_Twist;
+                m_Lean = 28f * buckle - 12f * u;
+                m_Twist = twist * (1f - u);
+                PoseSitting(Core.Appearance.Poses.SitLeft(Smooth01(m_SitW), t));
+                m_Twist = twist;
+            }
             SetCurl(0.35f, 0.35f);
         }
 
