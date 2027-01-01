@@ -44,8 +44,10 @@
 | 18 | 숨은 버그 찾기: 규칙, 저장, 화면 | `Rules/**`, `UI/**`, `Flow/SaveSystem.cs` | `claude/task-18-bug-hunt` |
 | 19 | 지붕 위와 물가를 더 자세하게 | 새 파일 `World/RaidRoofs.cs`, `World/RaidShores.cs` | `claude/task-19-roofs-shores` |
 | 20 | 숨은 버그 찾기: 전투, 적, 출격의 흐름 | `Actors/**`(얼굴과 자세 빼고), `Flow/GameFlow.cs`, `World/RaidWorld.cs` | `claude/task-20-combat-bugs` |
+| 21 | 은신처를 더 빠르게 그리기 (생김새는 그대로) | `World/HideoutRoom*.cs`, `World/HideoutProps*.cs` | `claude/task-21-hideout-speed` |
+| 22 | 소리: 지도마다의 바탕 소리와 재질별 발소리 다듬기 | 소리 만들기와 틀기 코드, 효과음 검사 | `claude/task-22-sound` |
 
-상태: 18번은 합쳤다.
+상태: 17·18번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 
