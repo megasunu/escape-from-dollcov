@@ -46,6 +46,7 @@
 | 20 | 숨은 버그 찾기: 전투, 적, 출격의 흐름 | `Actors/**`(얼굴과 자세 빼고), `Flow/GameFlow.cs`, `World/RaidWorld.cs` | `claude/task-20-combat-bugs` |
 | 21 | 은신처를 더 빠르게 그리기 (생김새는 그대로) | `World/HideoutRoom*.cs`, `World/HideoutProps*.cs` | `claude/task-21-hideout-speed` |
 | 22 | 소리: 지도마다의 바탕 소리와 재질별 발소리 다듬기 | 소리 만들기와 틀기 코드, 효과음 검사 | `claude/task-22-sound` |
+| 23 | 일곱 지도의 빈 곳에 이야기가 있는 작은 장소 더하기 | `Data/Maps/*Plan.cs`, `ETC/Docs/Design/how-to-play.md` | `claude/task-23-small-places` |
 
 상태: 15·17·18·20번은 합쳤다.
 
