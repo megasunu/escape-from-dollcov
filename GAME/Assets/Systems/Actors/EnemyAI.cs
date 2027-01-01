@@ -564,6 +564,7 @@ namespace Dollcov.Game
                     if (d.sqrMagnitude < 0.01f) d = transform.right;
                     m_WantCrouch = false;
                     DropLife();
+                    StopBodyCheck(); // 쪼그려 살피던 자세 그대로 미끄러지지 않게
                     ReleaseCover();
                     m_DodgeUntil = Time.time + 1.6f;
                     if (Current == State.Combat) m_Agent.speed = Mathf.Max(m_Agent.speed, RunSpeed);

@@ -82,7 +82,8 @@ namespace Dollcov.Game
         static readonly Color[] s_Tones = { new Color(1f, 0.72f, 0.4f), new Color(1f, 0.8f, 0.55f), new Color(1f, 0.6f, 0.3f), new Color(0.86f, 0.88f, 0.72f) };
         readonly List<MeshRenderer> m_Panes = new List<MeshRenderer>();
         Material m_Mat;
-        float m_Level = -1f, m_Next;
+        readonly WindowDimmer m_Dim = new WindowDimmer();
+        float m_Next;
 
         internal static void Add(Transform world, Transform wall, List<FacadeGlow> lit, RaidWorld.FacadePen pen, List<Mesh> meshes)
         {
@@ -136,7 +137,8 @@ namespace Dollcov.Game
             mr.receiveShadows = false;
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            mr.enabled = false;
+            // 지도는 여러 장면에 나눠 짓는다: 밤에 시작하면 첫 창들이 켜진 뒤에도 창이 더 생긴다
+            mr.enabled = me.m_Dim.On;
             me.m_Panes.Add(mr);
         }
 
@@ -146,13 +148,10 @@ namespace Dollcov.Game
             m_Next = Time.time + 0.5f;
             var world = RaidWorld.Current;
             if (world == null || world.transform != transform) return;
-            // 가로등보다 조금 늦게 켜진다
-            float level = Mathf.Clamp01((world.Darkness - 0.35f) / 0.55f);
-            if (Mathf.Abs(level - m_Level) < 0.01f && (level > 0f || m_Level == 0f)) return;
-            bool on = level > 0f, was = m_Level > 0f;
-            m_Level = level;
-            m_Mat.SetFloat("_Add", level);
-            if (on != was) foreach (var r in m_Panes) if (r != null) r.enabled = on;
+            bool was = m_Dim.On;
+            if (!m_Dim.Follow(world.Darkness)) return;
+            m_Mat.SetFloat("_Add", m_Dim.Level);
+            if (m_Dim.On != was) foreach (var r in m_Panes) if (r != null) r.enabled = m_Dim.On;
         }
 
         void OnDestroy() { if (m_Mat != null) Destroy(m_Mat); }

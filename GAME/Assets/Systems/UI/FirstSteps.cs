@@ -120,7 +120,8 @@ namespace Dollcov.Game
             if (Player.TreatmentsDone != m_GuideTreats) { m_GuideTreats = Player.TreatmentsDone; Done(FirstStep.Heal); }
 
             // 둘레 살피기는 가끔만
-            if (Time.time >= m_GuideLook)
+            bool look = Time.time >= m_GuideLook;
+            if (look)
             {
                 m_GuideLook = Time.time + 0.3f;
                 m_GuideView.EnemySeen = !FirstSteps.Has(Profile.FirstStepsDone, FirstStep.Shoot) && SeesEnemy();
@@ -137,7 +138,8 @@ namespace Dollcov.Game
 
             var was = m_GuideStep;
             m_GuideStep = m_Guide.Tick(Profile.FirstStepsDone, m_GuideView, Time.deltaTime);
-            if (m_GuideStep.HasValue) m_GuideText = FirstStepsLine.Text(m_GuideStep.Value, m_GuideHeal);
+            // 글은 단계가 바뀌거나 둘레를 살필 때만 새로 짓는다 (장면마다 지으면 버리는 글이 쌓인다)
+            if (m_GuideStep.HasValue) { if (look || m_GuideStep != was || m_GuideText == null) m_GuideText = FirstStepsLine.Text(m_GuideStep.Value, m_GuideHeal); }
             else if (was.HasValue && FirstSteps.Has(Profile.FirstStepsDone, was.Value)) m_GuideDoneAt = Time.time;
         }
 

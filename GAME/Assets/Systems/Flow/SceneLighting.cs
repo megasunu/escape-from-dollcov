@@ -252,12 +252,13 @@ namespace Dollcov.Game
         /// <summary>번개: 0 이면 평소, 1 이면 하늘이 가장 하얗게 번쩍인 때.</summary>
         public static void Flash(float k)
         {
+            // 전장은 은신처로 바꾼 장면이 끝날 때 치워지므로, 그 사이의 마지막 번개가 은신처의 빛을 전장 것으로 덮지 않게 한다
+            if (s_Cam == null) { s_FlashNow = 0f; return; }
             s_FlashNow = k;
             var white = new Color(0.8f, 0.86f, 1f);
             RenderSettings.ambientSkyColor = Color.Lerp(s_SkyNow, white, Mathf.Max(k, s_FarNow * 0.12f));
             RenderSettings.ambientEquatorColor = Color.Lerp(s_SideNow, white * 0.8f, k);
             if (s_Sun != null) s_Sun.intensity = s_SunNow + k * 1.3f;
-            if (s_Cam == null) return;
             // 비안개도 번개를 받아 희끗해진다
             var fog = Color.Lerp(s_FogNow, white * 0.7f, Mathf.Max(k * 0.35f, s_FarNow * 0.3f));
             fog.a = 1f;
