@@ -31,6 +31,16 @@ namespace Dollcov.Game
         public static float AimLookAhead { get; private set; } = 1f;
         public static bool Fullscreen { get; private set; } = true;
         public static bool ShowDamageNumbers { get; private set; } = true;
+        /// <summary>처음 하는 사람을 위한 한 줄 길잡이를 보일지.</summary>
+        public static bool ShowGuide { get; private set; } = true;
+
+        public static void SetShowGuide(bool on)
+        {
+            ShowGuide = on;
+            PlayerPrefs.SetInt("guide", on ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>0 쉬움, 1 보통, 2 어려움</summary>
         public static int Difficulty { get; private set; } = 1;
         /// <summary>화면 품질 0 낮음, 1 보통, 2 높음.</summary>
@@ -87,6 +97,7 @@ namespace Dollcov.Game
             AimSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("aimsens", 1f), 0.2f, 3f);
             Fullscreen = PlayerPrefs.GetInt("full", 1) == 1;
             ShowDamageNumbers = PlayerPrefs.GetInt("dmgnum", 1) == 1;
+            ShowGuide = PlayerPrefs.GetInt("guide", 1) == 1;
             Difficulty = Mathf.Clamp(PlayerPrefs.GetInt("diff", 1), 0, 2);
             Graphics = Mathf.Clamp(PlayerPrefs.GetInt("gfx", 1), 0, 2);
             VSync = PlayerPrefs.GetInt("vsync", 1) == 1;
@@ -244,6 +255,11 @@ namespace Dollcov.Game
                 GameSettings.SetGraphics(GameSettings.Graphics, !GameSettings.VSync);
             if (Sfx.Button(new Rect(r.x + 300, y, 260, 40), "조작키 바꾸기", UiStyle.Button)) s_KeysOpen = true;
             y += 54;
+            if (Sfx.Button(new Rect(r.x + 30, y, 260, 40), GameSettings.ShowGuide ? "길잡이: 켬" : "길잡이: 끔", UiStyle.Button)) GameSettings.SetShowGuide(!GameSettings.ShowGuide);
+            var flow = GameFlow.Instance;
+            bool fresh = GameSettings.ShowGuide && flow != null && flow.Profile != null && flow.Profile.FirstStepsDone == 0;
+            if (Sfx.Button(new Rect(r.x + 300, y, 260, 40), fresh ? "길잡이: 처음부터 나옵니다" : "길잡이 처음부터 다시", UiStyle.Button) && flow != null) flow.RestartGuide();
+            y += 48;
             GUI.Label(new Rect(r.x + 30, y, r.width - 60, 40), "<color=#aaa>난이도는 다음 출격부터 적용됩니다. 조작키는 '조작키 바꾸기'에서 바꿀 수 있습니다.</color>", UiStyle.Small);
             if (vol != GameSettings.MasterVolume || cam != GameSettings.CameraRotateSpeed || shake != GameSettings.ScreenShake
                 || full != GameSettings.Fullscreen || dmg != GameSettings.ShowDamageNumbers)

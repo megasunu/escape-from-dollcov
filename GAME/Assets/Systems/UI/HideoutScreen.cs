@@ -525,6 +525,7 @@ namespace Dollcov.Game
             // 외형 탭에서는 창고 대신 외형 창을 오른쪽에 두어 캐릭터가 가려지지 않게 한다
             if (m_Tab != Tab.Looks) DrawStash(W, H);
             HandlePreviewDrag(W, H);
+            if (!overlay) DrawGuide(W, H);
             Notice.Draw(W, H - 140);
             m_Inv.EndFrame();
             DrawOverlays(W, H);
@@ -536,6 +537,32 @@ namespace Dollcov.Game
             if (m_ChoosingMap) DrawMapChoice(W, H);
             if (m_ConfirmNoWeapon) DrawConfirmNoWeapon(W, H);
             if (m_ConfirmReset) DrawConfirmReset(W, H);
+            else if (m_ChoosingMap) DrawGuide(W, H);
+        }
+
+        /// <summary>
+        /// 길잡이 한 줄. 창고 탭에서는 이름 띠 아래, 지역 고르기에서는 창 위의 빈 곳에 둔다.
+        /// 다른 탭은 가운데를 판이 채우므로 글 대신 출격 단추의 테두리만 보인다.
+        /// </summary>
+        void DrawGuide(float W, float H)
+        {
+            if (Event.current.type != EventType.Repaint || !GameSettings.ShowGuide) return;
+            if (!FirstSteps.Has(P.FirstStepsDone, FirstStep.Gear) && !m_Inv.IsDragging && FirstSteps.GearReady(P))
+            {
+                FirstSteps.Finish(P, FirstStep.Gear);
+                Flow.SaveNow();
+            }
+            var step = FirstSteps.InHideout(P);
+            if (!step.HasValue) return;
+            if (m_ChoosingMap)
+                FirstStepsLine.Draw(W / 2, H / 2 - 320f - 54f, W - 80f, FirstStepsLine.PickMap(MapDatabase.All[0].Name));
+            else
+            {
+                if (step == FirstStep.Deploy) FirstStepsLine.Ring(new Rect(W - 204, 10, 184, 50));
+                if (m_Tab != Tab.Stash) return;
+                var area = PreviewArea(W, H);
+                FirstStepsLine.Draw(area.center.x, area.y + 90f, area.width - 20f, FirstStepsLine.Text(step.Value));
+            }
         }
 
         static readonly string[] s_TabNames = { "창고", "상인", "임무", "시설", "동료", "거처", "외형", "기록" };
@@ -603,6 +630,7 @@ namespace Dollcov.Game
 
         void Launch()
         {
+            FirstSteps.Finish(P, FirstStep.Deploy);
             Flow.SaveNow();
             Flow.StartRaid(m_SelectedMap ?? MapDatabase.All[0], m_AsOperator);
         }

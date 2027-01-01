@@ -107,6 +107,8 @@ namespace Dollcov.Core.Profile
         public long operatorReady;
         /// <summary>출격 지역의 시각 (0~24).</summary>
         public float worldHour = DayClock.FirstHour;
+        /// <summary>길잡이에서 마친 단계 (비트). 이 칸이 없는 예전 저장은 -1 로 읽힌다.</summary>
+        public int firstSteps = -1;
         public int[] skills = new int[4];
         public List<KitSave> kit = new List<KitSave>();
         public List<string> traderIds = new List<string>();
@@ -159,6 +161,7 @@ namespace Dollcov.Core.Profile
                 body = p.Body.ToText(),
                 bodySlots = new List<string>(p.BodySlots),
             };
+            s.firstSteps = p.FirstStepsDone;
             s.gardenSince = p.GardenSince;
             s.rooms = new List<string>(p.RestoredRooms);
             foreach (var kv in p.RoomOwner) { s.roomOwnerRooms.Add(kv.Key); s.roomOwnerIds.Add(kv.Value); }
@@ -249,6 +252,7 @@ namespace Dollcov.Core.Profile
                 : Dollcov.Core.Appearance.BodyPreset.Parse(s.body);
             if (s.bodySlots != null)
                 for (int i = 0; i < s.bodySlots.Count && i < p.BodySlots.Length; i++) p.BodySlots[i] = string.IsNullOrEmpty(s.bodySlots[i]) ? null : s.bodySlots[i];
+            p.FirstStepsDone = FirstSteps.FromSave(s.firstSteps, s.raids);
             p.Stats.Raids = s.raids; p.Stats.Survived = s.survived; p.Stats.Deaths = s.deaths;
             p.Stats.Kills = s.kills; p.Stats.TotalEarned = s.earned;
             p.Stats.EliteKills = s.eliteKills; p.Stats.BossKills = s.bossKills; p.Stats.BestHaul = s.bestHaul; p.Stats.OperatorEscapes = s.operatorEscapes;

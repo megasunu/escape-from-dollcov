@@ -36,6 +36,7 @@ static class Program
         }
         SoundSpaceTests.Run(Check);
         ExpressionTests.Run(Check);
+        FirstStepsTests.Run(Check);
         AmbienceTests.Run(Check);
         GridTests();
         StackTests();

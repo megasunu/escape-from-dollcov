@@ -55,6 +55,8 @@ namespace Dollcov.Game
         void Start()
         {
             m_HelpUntil = Time.unscaledTime + 12f;
+            // 길잡이가 한 줄씩 알려 주는 첫 출격에는 긴 조작법 창을 저절로 띄우지 않는다 (F1 로는 언제나 볼 수 있다)
+            if (GuideOn && !FirstSteps.Has(Profile.FirstStepsDone, FirstStep.Move)) m_ShowHelp = false;
             m_Inv.Loadout = Profile.Loadout;
             m_Inv.QuickMove = QuickMove;
             m_Inv.ContextMenu = BuildMenu;
@@ -96,31 +98,8 @@ namespace Dollcov.Game
             Time.timeScale = 1f;
         }
 
-        // 첫 출격 안내
-        int m_TutStep;
-        float m_TutStart = -1f;
-        static readonly float[] TutTimes = { 3f, 13f, 25f, 38f, 52f, 68f };
-        static readonly string[] TutTexts =
-        {
-            "첫 출격입니다! 오른쪽 위 목록의 녹색 탈출 지점으로 가면 살아서 돌아갑니다",
-            "상자 가까이에서 상호작용 키를 누르면 뒤질 수 있습니다. 좋은 물건을 챙기세요",
-            "가방 키로 소지품을 엽니다. 물건을 끌어서 옮기고, 우클릭하면 메뉴가 나옵니다",
-            "총소리는 적을 부릅니다. 앉거나 천천히 걸으면 덜 들킵니다",
-            "다치면 피가 납니다. 숫자 키로 지혈하고 치료하세요",
-            "노란 깃발은 조건부 탈출구입니다. 지도(M)에서 위치를 확인하세요",
-        };
-
         void Update()
         {
-            if (Profile != null && Profile.Stats.Raids == 0 && Player != null && !Player.IsDead && m_TutStep < TutTimes.Length)
-            {
-                if (m_TutStart < 0f) m_TutStart = Time.time;
-                if (Time.time - m_TutStart >= TutTimes[m_TutStep])
-                {
-                    Notice.Show(TutTexts[m_TutStep], new Color(0.7f, 0.9f, 1f), 6f);
-                    m_TutStep++;
-                }
-            }
             if (Player == null || World.HasEnded) return;
 
             // 열어 둔 상자 뒤지기: 물건이 하나씩 드러난다
@@ -144,7 +123,7 @@ namespace Dollcov.Game
             }
             if (m_Paused) return;
 
-            if (GameInput.Help) { m_ShowHelp = !m_ShowHelp; m_HelpUntil = Time.unscaledTime + 30f; }
+            if (GameInput.Help) { m_ShowHelp = !(m_ShowHelp && Time.unscaledTime < m_HelpUntil); m_HelpUntil = Time.unscaledTime + 30f; }
             if (GameInput.Map) m_MapOpen = !m_MapOpen;
             GameInput.MapShown = m_MapOpen && !m_InventoryOpen;
             if (GameInput.MapShown && !GameInput.ThrowHeld && Mathf.Abs(GameInput.Scroll) > 0.01f)
@@ -169,6 +148,7 @@ namespace Dollcov.Game
             if (World.Player.Cam != null) World.Player.Cam.InputEnabled = !m_InventoryOpen && !m_Paused;
             Cursor.visible = m_InventoryOpen || m_Paused;
             m_HurtFlash = Mathf.MoveTowards(m_HurtFlash, 0f, Time.deltaTime * 0.8f);
+            UpdateGuide();
         }
 
         void SetPaused(bool p)
@@ -204,6 +184,7 @@ namespace Dollcov.Game
         {
             m_InventoryOpen = true;
             m_Looting = c;
+            if (c != null) FirstSteps.Finish(Profile, FirstStep.Loot);
             m_Inv.Cancel();
             Sfx.Play2D(Sfx.PickUp, 0.8f);
         }
@@ -338,6 +319,7 @@ namespace Dollcov.Game
                 DrawWeapon(W, H);
                 DrawThrowSelect(W, H);
                 DrawCenter(W, H);
+                DrawGuide(W, H);
             }
             Notice.Draw(W, H * 0.7f);
 
