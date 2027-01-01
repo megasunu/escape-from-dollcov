@@ -157,10 +157,11 @@ namespace Dollcov.Game
         static void ApplyFog()
         {
             if (s_Cam == null) return;
-            RenderSettings.fogStartDistance = s_FogStart * s_FogClear;
-            RenderSettings.fogEndDistance = s_FogEnd * s_FogClear;
+            float breath = SkyRules.Breath(s_Weather, Time.time);
+            RenderSettings.fogStartDistance = s_FogStart * s_FogClear * breath;
+            RenderSettings.fogEndDistance = s_FogEnd * s_FogClear * breath;
             // 안개가 다 덮는 거리 너머는 그리지 않는다 (큰 지도에서 보이지 않는 물체를 거른다)
-            s_Cam.farClipPlane = s_FogEnd * s_FogClear + 40f;
+            s_Cam.farClipPlane = s_FogEnd * s_FogClear * breath + 40f;
         }
 
         /// <summary>출격 지역 조명을 그 시각으로 맞춘다. 흐르는 시간은 <see cref="SetHour"/> 가 이어 간다.</summary>
@@ -170,7 +171,8 @@ namespace Dollcov.Game
             s_SnowField = map.Layout == MapLayout.Snow;
             s_Cam = cam;
             s_FogClear = 1f;
-            s_FlashNow = 0f;
+            s_FlashNow = s_FarNow = 0f;
+            s_Weather = Weather.Clear;   // 전장이 지어지기 시작하면 SetWeather 가 정한다
             Apply(s_Day, sun, cam);
             s_Night = DayClock.IsNight(hour);
             // 위에서 내려다보는 카메라가 보는 범위만 그림자를 그리면 같은 지도 크기로 훨씬 또렷하다
@@ -183,7 +185,16 @@ namespace Dollcov.Game
         static readonly Color s_NightSky = new Color(0.2f, 0.22f, 0.32f), s_NightEquator = new Color(0.15f, 0.165f, 0.23f), s_NightGround = new Color(0.07f, 0.07f, 0.095f);
         // 눈밭의 밤: 눈에 되비친 빛이 벽과 처마 밑까지 올라온다 (없으면 눈은 환한데 벽만 새까맣다)
         static readonly Color s_SnowNightEquator = new Color(0.32f, 0.345f, 0.44f), s_SnowNightGround = new Color(0.17f, 0.185f, 0.25f);
+        // 새벽: 서리 낀 듯한 푸른빛에 옅은 복숭앗빛 해. 해 질 녘: 낮게 깔리는 붉은 해와 보랏빛 그늘
+        static readonly Color s_DawnSun = new Color(1f, 0.76f, 0.62f), s_DuskSun = new Color(1f, 0.52f, 0.27f);
+        static readonly Color s_DawnSky = new Color(0.43f, 0.5f, 0.7f), s_DuskSky = new Color(0.68f, 0.47f, 0.58f);
+        static readonly Color s_DawnSide = new Color(0.43f, 0.45f, 0.54f), s_DuskSide = new Color(0.62f, 0.42f, 0.35f);
+        static readonly Color s_DawnGround = new Color(0.2f, 0.2f, 0.24f), s_DuskGround = new Color(0.24f, 0.17f, 0.15f);
+        static readonly Color s_DawnFog = new Color(0.6f, 0.64f, 0.74f), s_DuskFog = new Color(0.8f, 0.52f, 0.4f);
+        /// <summary>푸른 어스름에 하늘과 옆에 더하는 빛, 그때의 안개 빛깔.</summary>
+        static readonly Color s_BlueLift = new Color(0.035f, 0.065f, 0.13f), s_BlueFog = new Color(0.22f, 0.3f, 0.45f);
         static bool s_SnowField;
+        static Weather s_Weather;
 
         /// <summary>
         /// 시각에 따라 해·달의 자리와 빛, 하늘빛, 안개를 바꾼다. 한낮은 지도마다 정한 모습 그대로이고,
@@ -200,60 +211,81 @@ namespace Dollcov.Game
                 s_Night = night;
                 SetShadowRange(s_ShadowRange, night ? 2 : 0);
             }
-            float high = Mathf.Sin(path * Mathf.PI), yaw = Mathf.Lerp(-100f, 100f, path);
+            float high = Mathf.Sin(path * Mathf.PI), yaw = Mathf.Lerp(-100f, 100f, path), blue = SkyRules.BlueHour(hour);
+            bool dawn = hour < 12f;
+            glow *= SkyRules.GlowThrough(s_Weather);
             if (night)
             {
                 s_Sun.transform.rotation = Quaternion.Euler(32f + 26f * high, yaw, 0f);
                 s_Sun.color = s_MoonLight;
                 s_Sun.intensity = 0.42f * (dark * 2f - 1f);
-                s_Sun.shadowStrength = 0.6f;
+                // 구름 낀 밤은 달그림자가 옅다 (달빛은 줄이지 않아 맑은 밤보다 어두워지지 않는다)
+                s_Sun.shadowStrength = s_Weather == Weather.Clear ? 0.6f : 0.35f;
             }
             else
             {
-                s_Sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(21f, Mathf.Max(58f, s_Day.SunAngle.x), high), yaw, 0f);
-                s_Sun.color = Color.Lerp(s_Day.Sun, new Color(1f, 0.6f, 0.34f), glow * 0.85f);
-                s_Sun.intensity = s_Day.SunIntensity * (1f - dark * 2f);
-                s_Sun.shadowStrength = s_Day.ShadowStrength;
+                float height = SkyRules.SunHeight(high, Mathf.Max(58f, s_Day.SunAngle.x));
+                s_Sun.transform.rotation = Quaternion.Euler(height, yaw, 0f);
+                s_Sun.color = Color.Lerp(s_Day.Sun, dawn ? s_DawnSun : s_DuskSun, glow * 0.9f);
+                s_Sun.intensity = s_Day.SunIntensity * (1f - dark * 2f) * SkyRules.LowSunGain(height);
+                s_Sun.shadowStrength = Mathf.Lerp(s_Day.ShadowStrength, 0.9f, glow * 0.6f);
             }
-            Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.6f), deep, dark);
-            s_SkyNow = Mix(s_Day.Sky, new Color(0.46f, 0.4f, 0.52f), s_NightSky);
-            s_SideNow = Mix(s_Day.Equator, new Color(0.5f, 0.38f, 0.33f), s_SnowField ? s_SnowNightEquator : s_NightEquator);
+            Color Mix(Color day, Color dusk, Color deep) => Color.Lerp(Color.Lerp(day, dusk, glow * 0.75f), deep, dark);
+            // 안개와 구름이 낀 밤: 달빛이 번져 하늘과 안개가 조금 밝고 잿빛이다
+            float haze = s_Weather == Weather.Blizzard ? 1.8f : s_Weather == Weather.Fog ? 1f : s_Weather == Weather.Clear ? 0f : 0.45f;
+            var nightSky = s_NightSky + new Color(0.03f, 0.028f, 0.015f) * haze;
+            var nightFog = s_NightFog + new Color(0.06f, 0.062f, 0.055f) * haze;
+            s_SkyNow = Mix(s_Day.Sky, dawn ? s_DawnSky : s_DuskSky, nightSky) + s_BlueLift * blue;
+            s_SideNow = Mix(s_Day.Equator, dawn ? s_DawnSide : s_DuskSide, s_SnowField ? s_SnowNightEquator : s_NightEquator) + s_BlueLift * (blue * 0.7f);
             s_SunNow = s_Sun.intensity;
+            RenderSettings.ambientGroundColor = Mix(s_Day.Ground, dawn ? s_DawnGround : s_DuskGround, s_SnowField ? s_SnowNightGround : s_NightGround);
+            s_FogNow = Color.Lerp(Mix(s_Day.FogColor, dawn ? s_DawnFog : s_DuskFog, nightFog), s_BlueFog, blue * 0.5f);
             Flash(s_FlashNow);
-            RenderSettings.ambientGroundColor = Mix(s_Day.Ground, new Color(0.22f, 0.17f, 0.15f), s_SnowField ? s_SnowNightGround : s_NightGround);
-            var fog = Mix(s_Day.FogColor, new Color(0.76f, 0.55f, 0.44f), s_NightFog);
-            RenderSettings.fogColor = fog;
-            s_Cam.backgroundColor = fog;
             s_FogStart = s_Day.FogStart;
             s_FogEnd = Mathf.Lerp(s_Day.FogEnd, Mathf.Min(s_Day.FogEnd, 90f), dark);
             ApplyFog();
         }
 
-        static Color s_SkyNow, s_SideNow;
-        static float s_FlashNow, s_SunNow;
+        static Color s_SkyNow, s_SideNow, s_FogNow;
+        static float s_FlashNow, s_FarNow, s_SunNow;
 
         /// <summary>번개: 0 이면 평소, 1 이면 하늘이 가장 하얗게 번쩍인 때.</summary>
         public static void Flash(float k)
         {
             s_FlashNow = k;
             var white = new Color(0.8f, 0.86f, 1f);
-            RenderSettings.ambientSkyColor = Color.Lerp(s_SkyNow, white, k);
+            RenderSettings.ambientSkyColor = Color.Lerp(s_SkyNow, white, Mathf.Max(k, s_FarNow * 0.12f));
             RenderSettings.ambientEquatorColor = Color.Lerp(s_SideNow, white * 0.8f, k);
             if (s_Sun != null) s_Sun.intensity = s_SunNow + k * 1.3f;
+            if (s_Cam == null) return;
+            // 비안개도 번개를 받아 희끗해진다
+            var fog = Color.Lerp(s_FogNow, white * 0.7f, Mathf.Max(k * 0.35f, s_FarNow * 0.3f));
+            fog.a = 1f;
+            RenderSettings.fogColor = fog;
+            s_Cam.backgroundColor = fog;
+        }
+
+        /// <summary>먼 번개: 하늘가와 안개만 희미하게 밝아진다 (0~1). 벽에 비치는 빛은 <see cref="SkyFx"/> 가 셰이더에 건다.</summary>
+        public static void FarFlash(float k)
+        {
+            if (s_Cam == null || (k <= 0f && s_FarNow <= 0f)) return;
+            s_FarNow = Mathf.Max(0f, k);
+            Flash(s_FlashNow);
         }
 
         /// <summary>번쩍이던 중에 비가 그치거나 판이 끝나면 되돌린다 (이미 다른 장면의 빛으로 바뀌었으면 건드리지 않는다).</summary>
         public static void EndFlash() { if (s_FlashNow > 0f) Flash(0f); }
 
-        /// <summary>날씨에 맞춰 한낮의 모습을 바꾼다: 구름은 해와 그림자를 옅게, 안개·비·눈보라는 먼 곳을 가린다.</summary>
+        /// <summary>날씨에 맞춰 한낮의 모습을 바꾼다: 구름은 해와 그림자를 옅게 (지나가는 구름 그림자가 나머지를 가린다), 안개·비·눈보라는 먼 곳을 가린다.</summary>
         public static void SetWeather(MapDefinition map, Weather w, float hour)
         {
+            s_Weather = w;
             var k = DayLook(map);
             float sun = 1f, shade = 1f, far = 1f, near = 1f, grey = 0f;
             var tone = Color.white;
             switch (w)
             {
-                case Weather.Cloudy: sun = 0.68f; shade = 0.6f; grey = 0.45f; tone = new Color(0.97f, 0.98f, 1f); break;
+                case Weather.Cloudy: sun = 0.88f; shade = 0.72f; grey = 0.5f; tone = new Color(0.97f, 0.98f, 1f); break;
                 case Weather.Fog: sun = 0.62f; shade = 0.45f; far = 0.56f; near = 0.4f; grey = 0.5f; tone = new Color(1.02f, 1.03f, 1.05f); break;
                 case Weather.Rain: sun = 0.64f; shade = 0.45f; far = 0.78f; near = 0.75f; grey = 0.55f; tone = new Color(0.92f, 0.96f, 1.02f); break;
                 case Weather.Blizzard: sun = 0.62f; shade = 0.4f; far = 0.6f; near = 0.4f; grey = 0.4f; tone = new Color(1f, 1.01f, 1.03f); break;
@@ -388,6 +420,7 @@ namespace Dollcov.Game
         {
             s_Cam = null;   // 출격 시각을 더 따르지 않는다
             s_FogClear = 1f;
+            s_FarNow = 0f;
             cam.farClipPlane = 400f;
             Apply(new Look
             {

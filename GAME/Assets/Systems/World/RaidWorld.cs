@@ -173,6 +173,7 @@ namespace Dollcov.Game
             m_DropAt = m_Rng.NextDouble() < 0.75 ? Duration * R(0.3f, 0.6f) : -1f;
             Player.enabled = true;
             gameObject.AddComponent<CrowFlocks>().World = this;
+            gameObject.AddComponent<SkyFx>().World = this;
             Ready = true;
             Step("");
             Debug.Log("[돌코프] 출격 준비 " + m_StepLog);
