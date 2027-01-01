@@ -5,7 +5,7 @@ using Dollcov.Core.Items;
 using Dollcov.Core.Progress;
 
 // 은신처를 돌아다니는 동료: 벽·가구·문 앞·다른 동료를 피하는지, 플레이어의 길을 남기는지, 다가가면 멈추는지.
-static class CompanionRoamTests
+static partial class CompanionRoamTests
 {
     const float Far = 1000f, Dt = 0.05f;
     const float Body = RoamArea.Body;
@@ -17,6 +17,7 @@ static class CompanionRoamTests
         Watch(check);
         DeadEnd(check);
         Full(check);
+        Life(check);
     }
 
     static GridInventory Furnish(RoomDefinition r, Random rng, int pieces)
@@ -70,11 +71,13 @@ static class CompanionRoamTests
                         jump = Math.Max(jump, d);
                         float in0 = RoamArea.RoomWall + Body - 0.01f;
                         wall &= c.X >= r.X + in0 && c.X <= r.X + r.W - in0 && c.Z >= r.Z + in0 && c.Z <= r.Z + r.D - in0;
-                        foreach (var b in boxes) thing &= b.Dist2(c.X, c.Z) >= (Body - 0.01f) * (Body - 0.01f);
+                        // 앉아 있는 동안에는 그 가구 위에 있다 (다른 가구에는 여전히 닿지 않는다)
+                        bool sits = c.Act == RoamAct.Sit;
+                        foreach (var b in boxes) if (!sits || !SameBox(b, c.ActStop.Own)) thing &= b.Dist2(c.X, c.Z) >= (Body - 0.01f) * (Body - 0.01f);
                         door &= Math.Abs(c.X - r.DoorX) > HideoutLayout.DoorWidth * 0.5f + Body - 0.02f || Math.Abs(c.Z - r.DoorZ) > 1.05f;
                         // 칸 모서리를 스치는 만큼(몇 센티미터)은 봐준다
                         float ax = c.X, az = c.Z;
-                        allowed &= area.Allowed(c.X, c.Z) || area.Snap(ref ax, ref az, 0.11f);
+                        allowed &= sits || area.Allowed(c.X, c.Z) || area.Snap(ref ax, ref az, 0.11f);
                     }
                     string n = $"{r.Room.Id} 가구 {g.Items.Count}";
                     check(wall, "동료가 벽을 뚫지 않음 " + n);
