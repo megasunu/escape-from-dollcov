@@ -155,7 +155,9 @@ namespace Dollcov.Game
                 float yaw = Mathf.Atan2(-dir.z, dir.x) * Mathf.Rad2Deg;
                 if (!OpenGrass(plan, p, 0.3f)) continue;
                 m_Kit.At(p);
-                m_Kit.Patch(p + Vector3.up * (0.041f + i % 3 * 0.0008f), 1.35f, Rd(1.05f, 1.25f), yaw, 10, 0.12f, packed * Rd(0.98f, 1.02f), Surf.Plaster, 0.4f, m_Road.Next(99999));
+                // 가장자리는 셰이더가 눈으로 덮으므로 바탕 눈과 같은 무늬여야 이음매가 없다. 포장에 닿는 끝은 짧게 줄여 덮지 않는다
+                float fit = OpenGrass(plan, p, 1.2f) ? 1f : 0.55f;
+                m_Kit.Patch(p + Vector3.up * (0.041f + i % 3 * 0.0008f), 1.35f * fit, Rd(1.05f, 1.25f) * fit, yaw, 10, 0.12f, packed * Rd(0.98f, 1.02f), Surf.Grass, 0.4f, m_Road.Next(99999));
                 for (int k = 0; k < 2; k++)
                     m_Kit.Patch(p + dir * (k * 0.6f + Rd(-0.08f, 0.08f)) + side * ((k == 0 ? 0.2f : -0.2f) + Rd(-0.07f, 0.07f)) + Vector3.up * 0.0445f, 0.17f, 0.075f, yaw + Rd(-12f, 12f), 8, 0.06f, packed * 0.72f, Surf.Plaster, 0.2f, m_Road.Next(99999));
             }
