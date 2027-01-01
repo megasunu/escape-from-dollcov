@@ -51,6 +51,8 @@
 | 25 | 총에 맞은 물건의 반응: 재질별 파편, 깨지는 유리, 흔들리는 물건 | `Common/Fx.cs`, 새 파일 `World/RaidImpacts.cs` | `claude/task-25-impacts` |
 | 26 | 처음 하는 사람을 위한 짧은 길잡이 | 새 파일 `UI/FirstSteps.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-26-first-steps` |
 | 27 | 하늘과 날씨: 새벽·노을빛, 비 웅덩이와 튀는 물, 안개 | `Flow/SceneLighting.cs`, 날씨 그리기 코드, `Dollcov/Surface` 셰이더 | `claude/task-27-sky-weather` |
+| 28 | 인형 그리기 가볍게: 한 인형의 조각들을 합쳐 그리는 횟수 줄이기 | `Actors/DollVisual*.cs`, `Actors/` 의 인형 만드는 코드 | `claude/task-28-doll-draws` |
+| 29 | 큰 건물의 벽 장식과 불 켜진 창: 간판, 배관, 차양, 계단, 벽보, 밤의 실내 불빛 | 새 파일 `World/RaidFacades.cs`, 새 규칙 파일 | `claude/task-29-facades` |
 
 상태: 14~25번은 합쳤다.
 
