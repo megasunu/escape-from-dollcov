@@ -302,6 +302,31 @@ namespace Dollcov.Game
             GameSettings.SetShowGuide(true);
         }
 
+        /// <summary>
+        /// 개발용 (화면 찍기 도구): 출격 중에는 "번호" 로 그 지도의 번호째(0부터) 쪽지 앞에 선다.
+        /// 은신처에서는 지도마다 "수" 만큼 읽은 것으로 하고 기록장을 편다 (저장 파일도 바뀐다).
+        /// </summary>
+        public void TestNote(string spec)
+        {
+            if (!int.TryParse(spec, out int n) || Profile == null) return;
+            var world = RaidWorld.Current;
+            if (world == null)
+            {
+                foreach (var m in MapDatabase.All)
+                {
+                    var notes = NoteDatabase.OfMap(m.Id);
+                    for (int i = 0; i < n && i < notes.Count; i++) NoteLogic.Read(Profile, notes[i].Id);
+                }
+                SaveNow();
+                if (m_Hideout != null) m_Hideout.OpenJournal();
+                return;
+            }
+            if (n < 0 || n >= world.Notes.Count) return;
+            // 쪽지에 닿으면서 상자에서는 떨어진, 비어 있는 자리
+            var stand = NoteLogic.StandFor(world.Map.Plan, NoteLogic.SpotOf(world.Map.Plan, world.Notes[n].Note));
+            if (stand.HasValue) TestTeleport(System.FormattableString.Invariant($"{stand.Value.X},{stand.Value.Z}"));
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
         public void TestHour(string hour)
         {

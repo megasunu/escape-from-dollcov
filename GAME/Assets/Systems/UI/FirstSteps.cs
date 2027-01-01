@@ -133,7 +133,7 @@ namespace Dollcov.Game
             m_GuideView.HasGun = Player.CurrentGun != null;
             m_GuideView.TimeShort = World.TimeLeft < TimeShortSeconds;
             // 가방·지도를 펴거나 탈출을 세는 동안, 치료하는 동안에는 물러난다
-            m_GuideView.Hidden = m_InventoryOpen || m_MapOpen || Player.IsDead || World.ExtractingAt != null || Player.UsingItem != null;
+            m_GuideView.Hidden = m_InventoryOpen || m_MapOpen || m_Reading != null || Player.IsDead || World.ExtractingAt != null || Player.UsingItem != null;
 
             var was = m_GuideStep;
             m_GuideStep = m_Guide.Tick(Profile.FirstStepsDone, m_GuideView, Time.deltaTime);

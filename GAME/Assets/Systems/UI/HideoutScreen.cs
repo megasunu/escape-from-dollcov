@@ -27,6 +27,9 @@ namespace Dollcov.Game
 
         public GameFlow Flow;
         public Transform PreviewRoot;
+        /// <summary>개발용: 기록 탭의 쪽지 기록장을 편다.</summary>
+        public void OpenJournal() { m_Tab = Tab.Records; m_Journal.Open = true; }
+
         /// <summary>제목 화면이 떠 있는 동안 화면 표시를 숨긴다.</summary>
         public bool HideUi;
 
@@ -39,6 +42,7 @@ namespace Dollcov.Game
         bool m_ConfirmNoWeapon;
         bool m_ChoosingMap;
         Vector2 m_QuestScroll;
+        readonly NoteJournal m_Journal = new NoteJournal();
         Vector2 m_StationScroll;
         Vector2 m_CompanionScroll;
         Vector2 m_RoomScroll;
@@ -1523,10 +1527,11 @@ namespace Dollcov.Game
             GUI.Label(new Rect(r.x, r.y + 36, r.width, 20), "<color=#8a8c99><size=14>끌어서 돌려 보기 · 능력치와 업적은 [기록] 탭</size></color>", UiStyle.Center);
         }
 
-        /// <summary>기록 탭: 능력치, 업적, 전적.</summary>
+        /// <summary>기록 탭: 능력치, 업적, 전적, 쪽지 기록장.</summary>
         void DrawRecords(float W, float H)
         {
             var area = PreviewArea(W, H);
+            if (m_Journal.Open) { m_Journal.Draw(area, P); return; }
             var s = P.Stats;
             UiStyle.Fill(new Rect(area.x + 10, area.y + 10, area.width - 20, area.height - 20), new Color(0.04f, 0.04f, 0.05f, 0.75f));
             // 능력치
@@ -1568,6 +1573,7 @@ namespace Dollcov.Game
                 $"출격 {s.Raids}회 · 생존 {s.Survived}회 ({rate:0}%) · 사망 {s.Deaths}회 · 처치 {s.Kills}\n" +
                 $"누적 수익 {UiStyle.Money(s.TotalEarned)}",
                 UiStyle.Small);
+            if (Sfx.Button(new Rect(r.xMax - 216, r.yMax - 52, 200, 40), NoteJournal.ButtonText(P), UiStyle.Button)) { m_Journal.Open = true; Sfx.Play2D(Sfx.UiClick); }
         }
 
         void DrawTrader(float W, float H)

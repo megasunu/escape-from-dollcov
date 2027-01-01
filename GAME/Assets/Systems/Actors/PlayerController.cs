@@ -18,7 +18,7 @@ namespace Dollcov.Game
         const float WalkSpeed = 3.6f;
         const float SprintSpeed = 5.9f;
         const float SlowSpeed = 1.7f;
-        const float InteractRange = 2.4f;
+        const float InteractRange = Dollcov.Core.Progress.NoteLogic.CrateReach;
 
         public Loadout Loadout { get; private set; }
         public TopDownCamera Cam;

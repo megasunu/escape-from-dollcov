@@ -125,6 +125,8 @@ namespace Dollcov.Core.Profile
         public List<int> pairRaid = new List<int>();
         public List<int> pairCount = new List<int>();
         public List<string> relics = new List<string>();
+        /// <summary>읽은 쪽지. 이 칸이 없는 예전 저장은 빈 목록으로 읽힌다.</summary>
+        public List<string> notes = new List<string>();
         public long generatorSince;
         public List<QuestSave> quests = new List<QuestSave>();
         public List<ItemSave> items = new List<ItemSave>();
@@ -175,6 +177,7 @@ namespace Dollcov.Core.Profile
                 s.pairRaid.Add(p.PairRaid.TryGetValue(kv.Key, out var pr) ? pr : -1);
             }
             s.relics = new List<string>(p.ReadRelics);
+            s.notes = new List<string>(p.ReadNotes);
             foreach (var c in p.Companions)
                 s.companions.Add(new CompanionSave
                 {
@@ -309,6 +312,7 @@ namespace Dollcov.Core.Profile
                     p.PairRaid[s.pairIds[i]] = s.pairRaid[i];
                 }
             if (s.relics != null) foreach (var r in s.relics) if (r != null) p.ReadRelics.Add(r);
+            if (s.notes != null) foreach (var n in s.notes) if (!string.IsNullOrEmpty(n)) p.ReadNotes.Add(n);
             if (s.companions != null)
                 foreach (var c in s.companions)
                     if (c != null && !string.IsNullOrEmpty(c.id))

@@ -119,6 +119,7 @@ namespace Dollcov.Game
                 // 설정 창이 떠 있으면 그 창부터 한 겹씩 닫는다
                 if (m_SettingsOpen) m_SettingsOpen = SettingsWindow.Back();
                 else if (m_InventoryOpen) CloseInventory();
+                else if (m_Reading != null) CloseNote();
                 else SetPaused(!m_Paused);
             }
             if (m_Paused) return;
@@ -148,6 +149,7 @@ namespace Dollcov.Game
             if (World.Player.Cam != null) World.Player.Cam.InputEnabled = !m_InventoryOpen && !m_Paused;
             Cursor.visible = m_InventoryOpen || m_Paused;
             m_HurtFlash = Mathf.MoveTowards(m_HurtFlash, 0f, Time.deltaTime * 0.8f);
+            UpdateNotes();
             UpdateGuide();
         }
 
@@ -319,6 +321,7 @@ namespace Dollcov.Game
                 DrawWeapon(W, H);
                 DrawThrowSelect(W, H);
                 DrawCenter(W, H);
+                DrawNote(W, H);
                 DrawGuide(W, H);
             }
             Notice.Draw(W, H * 0.7f);
