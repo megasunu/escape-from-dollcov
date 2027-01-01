@@ -223,11 +223,27 @@ namespace Dollcov.Game
             pl.SetActiveSlot(Dollcov.Core.Profile.EquipSlot.Primary1);
         }
 
-        /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용).</summary>
-        public void TestHurt(string _)
+        /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용). "적", "적쓰러짐" 은 가까운 적에게.</summary>
+        public void TestHurt(string who)
         {
             var pl = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
             if (pl == null) return;
+            if (who == "적" || who == "적쓰러짐")
+            {
+                // 주인공 대신 가장 가까운 적을 한 대 맞히거나 쓰러뜨린다 (표정 확인용)
+                Actor near = null;
+                float best = float.MaxValue;
+                foreach (var a in Actor.All)
+                {
+                    if (a == null || a.Team != Team.Enemy || a.IsDead) continue;
+                    float d = (a.transform.position - pl.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; near = a; }
+                }
+                if (near == null) return;
+                bool kill = who == "적쓰러짐";
+                near.TakeHit(kill ? Dollcov.Core.Health.BodyPartType.Head : Dollcov.Core.Health.BodyPartType.LeftArm, kill ? 999f : 15f, 99f, pl, near.ChestPosition, (near.transform.position - pl.transform.position).normalized);
+                return;
+            }
             var parts = pl.Health.Parts;
             parts[(int)Dollcov.Core.Health.BodyPartType.Head].Current *= 0.8f;
             var chest = parts[(int)Dollcov.Core.Health.BodyPartType.Chest];

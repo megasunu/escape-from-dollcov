@@ -184,7 +184,7 @@ const HEAL_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 1475, 29], ['
   ['wait', 400], ['shot', 'heal_4'], ['wait', 400], ['shot', 'heal_5']];
 
 // 표정 (faces): 얼굴 가까이에서 상황 표정을 하나씩 지어 보고(개발용 TestFace), 완성형 외형도 보고, 동료의 대화·선물 웃음,
-// 출격해서 겨눔·사격·재장전·힘겨움·맞은 적·쓰러진 적을 실제 상황으로 찍는다 (SCALE=2 권장).
+// 출격해서 사격·재장전·힘겨움·맞은 적·쓰러진 적을 실제 상황으로 찍는다 (SCALE=2 권장).
 const MOODS = ['None', 'Weary', 'Smile', 'Joy', 'Focus', 'Reload', 'Treat', 'Pain', 'Down'];
 const FACES_STEPS = [['click', 241, 376], ['wait', 4000], ['click', 883, 29], ['wait', 1500], ['click', 737, 1114], ['wait', 2500]];
 MOODS.forEach((m, i) => FACES_STEPS.push(['face', m], ['wait', 900], ['shot', 'faces_1_own_' + i + m]));
@@ -195,9 +195,9 @@ FACES_STEPS.push(['face', ''], ['click', 152, 237], ['wait', 2500],
   ['click', 782, 1138], ['wait', 1200], ['shot', 'faces_3_mate_talk'], ['click', 923, 1138], ['wait', 1200], ['shot', 'faces_3_mate_gift'], ['wait', 5500], ['shot', 'faces_3_mate_back'],
   ['click', 393, 29], ['wait', 1000], ['cclick', 1230, 160], ['wait', 2000], ['click', 1475, 29], ['wait', 2000], ['click', ...mapAt(0)], ['wait', 1500], ['click', 694, 658], ['wait', 20000],
   ['tp', 'stay'], ['zoom', 10], ['move', 800, 1050], ['wait', 2000], ['shot', 'faces_4_raid_idle'],   // 화면 아래를 보게 해 얼굴이 보인다
-  ['rdown'], ['wait', 1000], ['shot', 'faces_4_raid_aim'], ['burst', 2, 120, 'faces_4_raid_fire'], ['rup'], ['press', 'r'], ['wait', 900], ['shot', 'faces_4_raid_reload'],
+  ['slow', 0.12], ['burst', 2, 300, 'faces_4_raid_fire'], ['press', 'r'], ['wait', 2500], ['shot', 'faces_4_raid_reload'], ['slow', 1],   // 우클릭 조준은 1인칭이라 얼굴이 없어, 그냥 쏘는 모습으로 본다
   ['wait', 5000], ['hurt'], ['wait', 1500], ['shot', 'faces_4_raid_weary'],
-  ['spawn', 0.56, 0.42, '치료'], ['wait', 2000], ['shot', 'faces_5_enemy_treat'], ['slow', 0.12], ['move', 896, 470], ['burst', 6, 40, 'faces_5_enemy_hit'], ['slow', 1], ['wait', 3000], ['shot', 'faces_5_enemy_down']);
+  ['spawn', 0.56, 0.42, '치료'], ['wait', 2000], ['shot', 'faces_5_enemy_treat'], ['slow', 0.12], ['hurt', '적'], ['wait', 800], ['shot', 'faces_5_enemy_hit'], ['slow', 1], ['wait', 1000], ['hurt', '적쓰러짐'], ['wait', 3000], ['shot', 'faces_5_enemy_down']);
 
 // 사격과 교전 (fight): 기관단총을 들고 출격해 화면 자리에 적 병사를 세워(개발용 TestSpawnEnemy) 맞히고 쓰러뜨리고,\n// 시험 벽(개발용 TestWall)을 세워 쏘고, 화면 위쪽 땅에 폭발을 일으키고(개발용 TestBlast), 가까이서 쏜다. 찍는 동안에도 게임 시간이 흐른다.
 // 'burst' 는 왼쪽 단추를 누른 채 정한 간격으로 여러 장을 찍는다 (총구 불꽃·탄피·맞은 자리).
@@ -624,7 +624,7 @@ PERF_CARDS.forEach(([c], i) => {
     else if (st[0] === 'mates') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestCompanions', a), st[1] || '');   // 모든 동료 합류 (이름표를 주면 그 동료를 마주 세운다)
     else if (st[0] === 'face') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestFace', a), st[1]);   // 모든 인형의 표정 (빈 값: 원래대로)
     else if (st[0] === 'equip') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestEquip', a), st[1]);   // 1번 칸에 "총,부착물…"
-    else if (st[0] === 'hurt') await page.evaluate(() => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHurt', ''));
+    else if (st[0] === 'hurt') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHurt', a), st[1] || '');   // 주인공을 다치게 (적: 가까운 적을 한 대, 적쓰러짐: 쓰러뜨림)
     else if (st[0] === 'tp') await page.evaluate((a) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestTeleport', a), st[1]);   // 주인공을 "x,z" 로
     else if (st[0] === 'hour') await page.evaluate((h) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestHour', String(h)), st[1]);   // 출격 지역의 시각 (0~24)
     else if (st[0] === 'weather') await page.evaluate((w) => window.__unity && window.__unity.SendMessage('돌코프 게임', 'TestWeather', w), st[1]);   // 날씨 (Clear·Cloudy·Fog·Rain·Blizzard)
