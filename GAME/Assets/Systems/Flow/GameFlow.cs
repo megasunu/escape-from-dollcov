@@ -293,6 +293,15 @@ namespace Dollcov.Game
             DollVisual.TestMood = System.Enum.TryParse(mood, out Dollcov.Core.Appearance.Mood m) ? m : (Dollcov.Core.Appearance.Mood?)null;
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 길잡이를 "Loot" 같은 단계부터 보인다 (앞선 단계는 마친 것으로).</summary>
+        public void TestGuide(string step)
+        {
+            if (!System.Enum.TryParse(step, out FirstStep s)) return;
+            FirstSteps.Restart(Profile);
+            for (int i = 0; i < (int)s; i++) FirstSteps.Finish(Profile, (FirstStep)i);
+            GameSettings.SetShowGuide(true);
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
         public void TestHour(string hour)
         {
@@ -817,6 +826,7 @@ namespace Dollcov.Game
             s.BossKills += o.BossKills;
             if (o.Survived)
             {
+                FirstSteps.Finish(Profile, FirstStep.Extract);
                 s.Survived++;
                 long haul = System.Math.Max(0, o.ValueOut - o.ValueIn);
                 s.TotalEarned += haul;
@@ -847,6 +857,14 @@ namespace Dollcov.Game
         }
 
         public void SaveNow() => SaveSystem.Save(Profile);
+
+        /// <summary>설정의 '길잡이 처음부터 다시'. 출격 중에는 판이 끝날 때 함께 저장된다 (도중에 저장하면 그때의 장비가 적힌다).</summary>
+        public void RestartGuide()
+        {
+            FirstSteps.Restart(Profile);
+            GameSettings.SetShowGuide(true);
+            if (m_World == null && m_Loading == null) SaveNow();
+        }
 
         public void EnterHideoutFromTitle()
         {

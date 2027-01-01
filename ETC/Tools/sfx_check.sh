@@ -9,7 +9,7 @@ CSC="$D/DotNetSdkRoslyn/csc.dll"
 OUT="${OUT_DIR:-/tmp/dollcov-build}"
 mkdir -p "$OUT"
 REFS=""
-for f in "$(dirname "$DOTNET")"/shared/Microsoft.NETCore.App/*/{System.Runtime,System.Console,System.Collections,System.Runtime.Extensions,System.Private.CoreLib,System.IO,System.Diagnostics.Process,System.Memory,System.Linq,System.Text.Encoding.Extensions,netstandard}.dll; do
+for f in "$(dirname "$DOTNET")"/shared/Microsoft.NETCore.App/*/{System.Runtime,System.Console,System.Collections,System.Runtime.Extensions,System.Private.CoreLib,System.IO,System.Diagnostics.Process,System.ComponentModel.Primitives,System.Memory,System.Linq,System.Text.Encoding.Extensions,netstandard}.dll; do
     [ -f "$f" ] && REFS="$REFS -r:$f"
 done
 # 환경음을 고르는 규칙(Systems/Rules)도 함께 본다. 코드 검사가 방금 만든 것이 있으면 그것을 쓴다

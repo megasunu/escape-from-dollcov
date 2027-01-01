@@ -62,6 +62,9 @@ namespace Dollcov.Game
         public int KillXp;
 
         public ItemInstance UsingItem { get; private set; }
+        /// <summary>이번 출격에서 총을 쏜 수와 치료를 마친 수 (길잡이가 본다).</summary>
+        public int ShotsFired { get; private set; }
+        public int TreatmentsDone { get; private set; }
         public float UseProgress => UsingItem == null ? 0f : Mathf.Clamp01(1f - (m_UseEnd - Time.time) / Mathf.Max(0.05f, m_UseDuration));
         float m_UseDuration;
 
@@ -560,6 +563,7 @@ namespace Dollcov.Game
             }
             if (fired)
             {
+                ShotsFired++;
                 var s = gun.Stats;
                 Ballistics.Fire(this, FireOrigin, AimPoint, s, CurrentSpreadMul, 1f, new Color(1f, 0.92f, 0.6f, 0.9f), OnShotHit, ShotShownFrom);
                 var muzzle = Visual.Muzzle.position;
@@ -1075,7 +1079,7 @@ namespace Dollcov.Game
         void FinishUsing()
         {
             var it = UsingItem;
-            if (it != null && it.Def.Category == ItemCategory.Medical) SkillGain[(int)SkillType.Medic] += 15f;
+            if (it != null && it.Def.Category == ItemCategory.Medical) { SkillGain[(int)SkillType.Medic] += 15f; TreatmentsDone++; }
             UsingItem = null;
             bool usedUp = MedicalLogic.Apply(Health, it);
             if (usedUp) it.Owner?.Remove(it);

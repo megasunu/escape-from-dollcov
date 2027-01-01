@@ -15,7 +15,7 @@ static class Program
     {
         string outDir = args.Length > 0 ? args[0] : null;
         if (outDir != null) Directory.CreateDirectory(outDir);
-        var sw = Stopwatch.StartNew();
+        var sw = CpuWatch.StartNew();
         var all = new List<Wave>();
         foreach (var rc in SfxSynth.Recipes())
         {
@@ -254,4 +254,15 @@ static class Program
         f.Write(System.Text.Encoding.ASCII.GetBytes("data")); f.Write(n * 2);
         foreach (var x in w.Data) f.Write((short)Math.Clamp((int)Math.Round(x * 32767), -32768, 32767));
     }
+}
+
+/// <summary>이 프로그램이 실제로 쓴 계산 시간. 다른 일(화면 찍기)이 함께 돌아 벽시계가 늘어도 검사가 흔들리지 않는다.</summary>
+sealed class CpuWatch
+{
+    System.TimeSpan m_From;
+    static System.TimeSpan Now { get { using var p = System.Diagnostics.Process.GetCurrentProcess(); return p.TotalProcessorTime; } }
+    public static CpuWatch StartNew() { var w = new CpuWatch(); w.Restart(); return w; }
+    public void Restart() => m_From = Now;
+    public System.TimeSpan Elapsed => Now - m_From;
+    public long ElapsedMilliseconds => (long)Elapsed.TotalMilliseconds;
 }

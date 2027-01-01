@@ -329,6 +329,8 @@ namespace Dollcov.Core.Profile
         public int DailyLevel = 1;
         public readonly int[] DailyProgress = new int[Dailies.PerDay];
         public readonly bool[] DailyClaimed = new bool[Dailies.PerDay];
+        /// <summary>길잡이에서 마친 단계 (FirstStep 번호마다 한 비트). 새 프로필은 0 부터.</summary>
+        public int FirstStepsDone;
         /// <summary>상인 재고: 이번 재입고 동안 산 수, 다음 재입고 시각.</summary>
         public readonly Dictionary<string, int> StockBought = new Dictionary<string, int>();
         public long RestockAt;
