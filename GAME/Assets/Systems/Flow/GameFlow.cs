@@ -620,6 +620,7 @@ namespace Dollcov.Game
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
             m_Walk = new GameObject("걸어 다니는 은신처").AddComponent<HideoutWalk>();
             m_Walk.Begin(this, m_TopDown);
+            m_Walk.gameObject.AddComponent<DepthFirst>();
         }
 
         /// <summary>걷기를 마치고 은신처 화면으로 돌아간다. then 으로 화면의 탭을 고를 수 있다.</summary>
