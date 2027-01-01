@@ -23,7 +23,17 @@
 
 상태: 9번과 10번도 합쳤다.
 
-경로는 `GAME/Assets/Systems/` 아래다 (8번만 `GAME/Assets/Data/Maps/`).
+## 셋째 묶음: 지도를 더 자세하게 (2027-01-01)
+| 번호 | 작업 | 주로 고치는 곳 | 가지 |
+|---|---|---|---|
+| 11 | 단조로운 들판과 길가 꾸미기 | 새 파일 `World/RaidFields.cs`, `World/RaidMeadow.cs`, `World/RaidPlan.Streets.cs` | `claude/task-11-fields` |
+| 12 | 큰 건물(130제곱미터 넘는 것) 안 꾸미기 | `Data/Maps/BuildingKit*.cs`, `Data/Maps/*Plan.cs` | `claude/task-12-big-interiors` |
+| 13 | 새 꾸밈의 밤과 날씨 확인, 어두운 집터와 빠진 문등 | `Common/SceneLighting` 둘레, `World/SmallFires` 둘레 | `claude/task-13-night-detail` |
+| 14 | 나머지 다섯 지도의 속도 재기, 살림 늘어놓는 시간 줄이기 | `World/RaidClutter.cs`, `Common/MeshBatch.cs` | `claude/task-14-clutter-speed` |
+
+고를 거리가 생기면 사용자에게 묻지 않고 모두 여기에 적어 세션을 나눠 진행한다(사용자의 지시).
+
+경로는 `GAME/Assets/Systems/` 아래다 (8번과, `Data/Maps` 라고 적은 것은 `GAME/Assets/Data/Maps/`).
 
 ## 모든 세션이 지킬 것
 - 자기 가지에만 올린다. **모든 커밋 제목 끝에 `[skip ci]`** 를 붙이고 빌드를 손으로 걸지도 않는다. 어느 가지에서든 빌드가 돌면 공개된 브라우저판(`gh-pages`)을 덮어쓰기 때문이다.
