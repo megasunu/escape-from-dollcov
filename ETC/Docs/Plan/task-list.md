@@ -59,6 +59,8 @@
 | 33 | 나무와 덤불과 바위의 모양 늘리기: 지도마다 다른 나무, 쓰러진 나무, 바람에 흔들림 | 나무 만드는 코드, 새 파일 | `claude/task-33-trees` |
 | 34 | 탈것의 생김새: 승용차, 트럭, 버스, 구급차, 중장비, 배, 비행기 | `World/RaidPlan.Molds.cs`·`RaidWorld.cs` 의 탈것 부분, 새 파일 | `claude/task-34-vehicles` |
 | 35 | 방 안 가구의 생김새: 책상, 침대, 소파, 진열대, 부엌, 병실, 실험실 | `World/RaidPlan.cs`·`RaidProps.cs` 의 가구 부분, 새 파일 | `claude/task-35-furniture` |
+| 36 | 길과 바닥: 갈라진 찻길, 차선, 맨홀, 배수구, 보도블록, 바퀴 자국, 건물 안 바닥 | `World/RaidPlan.Streets.cs`, 바닥 만드는 코드, 새 파일 | `claude/task-36-roads` |
+| 37 | 길가 물건과 뒤질 상자의 생김새: 가로등, 표지판, 벤치, 울타리, 드럼통, 상자 | `World/RaidProps.cs`·`RaidPlan*.cs` 의 그 부분, `World/LootContainer.cs`, 새 파일 | `claude/task-37-street-props` |
 
 상태: 14~33번은 합쳤다.
 
