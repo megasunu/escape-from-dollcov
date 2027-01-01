@@ -163,7 +163,7 @@ namespace Dollcov.Game
                             Point = h.point, Damage = r.Dealt, Armored = r.ArmorAbsorbed > 0f });
                         break;
                     }
-                    if (h.collider.isTrigger) continue;
+                    if (h.collider.isTrigger || SeatOfNext(i, n)) continue;
                     end = h.point;
                     Fx.ImpactSurface(h.point, h.normal, dir, SurfaceColor(h.collider), true, h.collider);
                     Sfx.Impact(h.point, h.normal, h.collider);
@@ -173,6 +173,18 @@ namespace Dollcov.Game
                 else Fx.Shot(showFrom ?? origin, end, tracer);
                 if (p == 0) Sfx.NearMiss(shooter, origin, end);
             }
+        }
+
+        /// <summary>i 번째로 닿은 것이, 바로 뒤에 맞을 이가 앉아 있는 의자인지.</summary>
+        static bool SeatOfNext(int i, int n)
+        {
+            for (int k = i + 1; k < n && s_Hits[k].distance < s_Hits[i].distance + 1f; k++)
+            {
+                var hb = s_Hits[k].collider.GetComponent<Hitbox>();
+                if (hb != null && hb.Owner != null && !hb.Owner.IsDead && hb.Owner.SitsOn == s_Hits[i].collider) return true;
+                if (hb == null && !s_Hits[k].collider.isTrigger) return false;
+            }
+            return false;
         }
 
         /// <summary>맞은 면의 색 (먼지·파편 색). 그물이 따로 있는 합친 지형은 기본 흙빛.</summary>
