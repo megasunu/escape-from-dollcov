@@ -155,8 +155,8 @@ namespace Dollcov.Game
             if (m_Renderer != null) m_Renderer.enabled = level > 0f;
             if (m_PoolMat != null)
             {
-                m_PoolMat.SetFloat("_Mul", PoolMul * level);
-                m_PoolMat.SetFloat("_Add", PoolAdd * level);
+                m_PoolMat.SetFloat("_Mul", PoolMul * level * m_PoolSoft);
+                m_PoolMat.SetFloat("_Add", PoolAdd * level * m_PoolSoft);
                 m_HaloMat.SetFloat("_Add", HaloAdd * level);
             }
             foreach (var l in m_Lights) l.intensity = HeadLight * level;

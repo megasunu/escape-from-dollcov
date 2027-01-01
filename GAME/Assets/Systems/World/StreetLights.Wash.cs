@@ -20,6 +20,8 @@ namespace Dollcov.Game
 
         MapPlan m_Plan;
         float m_Area, m_WashPower;
+        /// <summary>바닥 빛 웅덩이의 세기. 눈밭은 본디 밝아 그대로 비추면 하얗게 뜬다.</summary>
+        float m_PoolSoft = 1f;
         LampWash m_Wash;
         IEnumerator<bool> m_WashSteps;
         Texture2D m_WashTex;
@@ -32,6 +34,7 @@ namespace Dollcov.Game
             m_Plan = plan;
             m_Area = area;
             m_WashPower = snowy ? WashLevelSnow : WashLevel;
+            m_PoolSoft = snowy ? 0.55f : 1f;
             if (darkness <= 0.02f) return;
             StartWash();
             if (m_WashSteps != null) PaintWash(float.MaxValue);
