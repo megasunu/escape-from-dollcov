@@ -64,10 +64,10 @@ namespace Dollcov.Game
             public long Body;
             public int Outfit, BodyVer, LookVer, WearRev, WearVer;
             public object Wear;
-            public bool Bare, NoGloves;
+            public bool Bare, NoGloves, Pieces;
             public string Mate;
             public bool Equals(PreviewKey o) => Body == o.Body && Outfit == o.Outfit && ReferenceEquals(Wear, o.Wear) && WearRev == o.WearRev && WearVer == o.WearVer
-                && NoGloves == o.NoGloves && Bare == o.Bare && Mate == o.Mate && BodyVer == o.BodyVer && LookVer == o.LookVer;
+                && NoGloves == o.NoGloves && Pieces == o.Pieces && Bare == o.Bare && Mate == o.Mate && BodyVer == o.BodyVer && LookVer == o.LookVer;
         }
         int m_ShownLook = -1;
         BodyEditor m_BodyEd;
@@ -257,7 +257,7 @@ namespace Dollcov.Game
             var key = new PreviewKey
             {
                 Body = body.Fingerprint(), Outfit = outfit, Bare = bare, Mate = mate?.Id,
-                Wear = wear, WearRev = wear?.Revision ?? 0, WearVer = Dollcov.Core.Appearance.OutfitDatabase.Version, NoGloves = noGloves,
+                Wear = wear, WearRev = wear?.Revision ?? 0, WearVer = Dollcov.Core.Appearance.OutfitDatabase.Version, NoGloves = noGloves, Pieces = looks && m_BodyEd.Anatomy,
                 BodyVer = BodyDatabase.Version, LookVer = LookDatabase.Version,
             };
             if (m_Preview == null || !m_PreviewKey.Equals(key))
@@ -270,7 +270,7 @@ namespace Dollcov.Game
                 if (noGloves) { shown = wear.Clone(); shown.Set(Dollcov.Core.Appearance.OutfitSlot.Hands, null); }
                 var costume = DollVisual.PlayerPalette(outfit, shown);
                 costume.Bare = bare;
-                m_Preview = DollVisual.Build(m_PreviewHolder, null, body, costume);
+                m_Preview = DollVisual.Build(m_PreviewHolder, null, body, costume, true, key.Pieces);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
                 m_PreviewKey = key;
                 m_ShownWeapon = m_ShownBag = null;

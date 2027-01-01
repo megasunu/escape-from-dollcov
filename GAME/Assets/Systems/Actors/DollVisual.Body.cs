@@ -63,9 +63,6 @@ namespace Dollcov.Game
         bool m_Detail;
         Color m_SkinColor;
         float m_SkinSmooth;
-        readonly List<GameObject> m_Tufts = new List<GameObject>();
-        Transform m_Bangs;
-        Vector3 m_BangsScale;
 
         static readonly Dictionary<int, Material> s_Glow = new Dictionary<int, Material>();
 
@@ -723,6 +720,7 @@ namespace Dollcov.Game
                 float by = y + 0.052f * size + b.Param("brows.height");
                 float bx = x * 1.02f + (brow == "brow_short" ? -s * 0.006f : 0f);
                 var browGo = Decal(browTex, m_Head, new Vector3(bx, by, FaceZ(bx, by) + 0.003f), new Vector2(0.06f, 0.03f), yaw, -s * b.Param("brows.tilt"), side == 1, "눈썹");
+                m_FaceSmall.Add(browGo.GetComponent<Renderer>());
                 m_BrowAt[side] = Mark(browGo, yaw, -s * b.Param("brows.tilt"));
             }
         }
@@ -751,6 +749,7 @@ namespace Dollcov.Game
             m_Lips = lips;
             m_MouthR = Decal(FacePaint.Mouth(m_MouthShape, b.Shape(R.Expression), lips), m_Head, new Vector3(0, my, FaceZ(0, my) + 0.003f), new Vector2(0.06f, 0.04f) * ms, 0f, 0f, false, "입").GetComponent<Renderer>();
             m_MouthBase = m_MouthR.sharedMaterial;
+            m_FaceSmall.Add(m_MouthR);
         }
 
         void BuildEars(BodyPreset b)
@@ -788,13 +787,15 @@ namespace Dollcov.Game
             {
                 var bc = Color.Lerp(m_SkinColor, new Color(1f, 0.35f, 0.45f), 0.65f);
                 var tex = FacePaint.Blush(bc);
+                void SmallDecal(Texture2D t, Vector3 pos, Vector2 size, float yaw, float roll, bool flip, string name)
+                    => m_FaceSmall.Add(Decal(t, m_Head, pos, size, yaw, roll, flip, name).GetComponent<Renderer>());
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float x = s * 0.074f, y = -0.05f;
-                    Decal(tex, m_Head, new Vector3(x, y, FaceZ(x, y) + 0.002f), new Vector2(0.05f, 0.032f), s * 32f, 0f, s > 0, "홍조");
+                    SmallDecal(tex, new Vector3(x, y, FaceZ(x, y) + 0.002f), new Vector2(0.05f, 0.032f), s * 32f, 0f, s > 0, "홍조");
                 }
                 if (blush == "blush_nose")
-                    Decal(tex, m_Head, new Vector3(0, -0.047f, FaceZ(0, -0.047f) + 0.003f), new Vector2(0.026f, 0.016f), 0f, 0f, false, "코끝 홍조");
+                    SmallDecal(tex, new Vector3(0, -0.047f, FaceZ(0, -0.047f) + 0.003f), new Vector2(0.026f, 0.016f), 0f, 0f, false, "코끝 홍조");
             }
             string fr = b.Shape(R.Freckles);
             var brown = Color.Lerp(m_SkinColor, new Color(0.45f, 0.28f, 0.2f), 0.6f);
@@ -900,7 +901,6 @@ namespace Dollcov.Game
             float fl = b.Param("hair_front.length");
             var bangs = new GameObject("앞머리").transform;
             bangs.SetParent(head, false);
-            m_Bangs = bangs;
             string front = LegacyFront(b.Shape(R.HairFront));
             if (front != "front_none")
             {
@@ -938,7 +938,6 @@ namespace Dollcov.Game
                     }
                 }
             }
-            m_BangsScale = bangs.localScale;
 
             // ── 얼굴 옆 잔머리 (귀 앞으로 내려와 얼굴선을 감쌈) ──
             float sl = b.Param("hair_side.length");
@@ -1029,7 +1028,6 @@ namespace Dollcov.Game
             }
 
             // ── 바보털 ──
-            m_Tufts.Clear();
             string tuft = b.Shape(R.HairTuft);
             if (tuft != "tuft_none")
             {
@@ -1040,7 +1038,6 @@ namespace Dollcov.Game
                     var p0 = OnScalp(new Vector3(o, 1f, 0.25f), 0.01f);
                     var g = SwayPivot(head, p0, 1.6f, 0, "바보털");
                     Strand(g, Vector3.zero, new Vector3(0.01f, 0.05f, 0.015f), new Vector3(0.045f - k * 0.07f, 0.075f, 0.04f), new Vector3(0.065f - k * 0.1f, 0.045f, 0.06f), 0.024f, 0.01f, Vector3.right, "바보털", false);
-                    m_Tufts.Add(g.gameObject);
                 }
             }
         }
@@ -1060,13 +1057,6 @@ namespace Dollcov.Game
             }
             // 묶은 자리에서 위로 삐친 짧은 가닥
             Strand(pivot, Vector3.zero, new Vector3(s * 0.03f, 0.03f, -0.01f), new Vector3(s * 0.05f, 0.04f, -0.02f), new Vector3(s * 0.07f, 0.02f, -0.03f), 0.03f, 0.012f, side, "묶은 머리 끝", false);
-        }
-
-        /// <summary>모자를 쓰면 바보털을 숨기고 앞머리를 눌린 모양(납작하게)으로 바꾼다. (지금은 모자 의상이 없어 쓰지 않는다. 방어구는 겉모습을 바꾸지 않는다)</summary>
-        void ApplyHatHiding(bool hat)
-        {
-            foreach (var t in m_Tufts) if (t != null) t.SetActive(!hat);
-            if (m_Bangs != null) m_Bangs.localScale = hat ? new Vector3(m_BangsScale.x * 1.02f, m_BangsScale.y * 0.85f, m_BangsScale.z) : m_BangsScale;
         }
 
         /// <summary>머리·귀 의상 조각을 생김새 이름표(OutfitPiece.Style)로 만든다. col 은 조각 색, hair 는 머리카락 색.</summary>
@@ -1113,7 +1103,10 @@ namespace Dollcov.Game
 
         // ── 전투 중 손상 표시 ─────────────────────────────
 
-        readonly GameObject[][] m_Wounds = new GameObject[7][];
+        /// <summary>부위마다 금이 간 자국 하나. 금이 늘면 그물만 더 많은 것으로 바꾼다 (모든 인형이 나눠 쓰는 작은 그물).</summary>
+        readonly MeshFilter[] m_Wounds = new MeshFilter[7];
+        readonly int[] m_WoundShown = new int[7];
+        static readonly Dictionary<int, Mesh> s_WoundMesh = new Dictionary<int, Mesh>();
         float m_NextWoundCheck;
 
         /// <summary>부위 체력이 낮을수록 그 부위에 금이 늘어난다. 치료하면 사라진다.</summary>
@@ -1126,17 +1119,34 @@ namespace Dollcov.Game
             {
                 float frac = parts[i].Max > 0 ? parts[i].Current / parts[i].Max : 1f;
                 int want = frac >= 0.75f ? 0 : frac >= 0.5f ? 1 : frac >= 0.25f ? 2 : 3;
-                if (want > 0 && m_Wounds[i] == null) m_Wounds[i] = MakeWounds((BodyPartType)i);
-                if (m_Wounds[i] == null) continue;
-                for (int k = 0; k < m_Wounds[i].Length; k++) m_Wounds[i][k].SetActive(k < want);
+                if (want != m_WoundShown[i]) ShowWounds((BodyPartType)i, want);
             }
         }
 
-        GameObject[] MakeWounds(BodyPartType part)
+        void ShowWounds(BodyPartType part, int count)
         {
-            Transform parent;
-            Vector3 at;
-            float r;
+            int i = (int)part;
+            m_WoundShown[i] = count;
+            if (count == 0)
+            {
+                if (m_Wounds[i] != null) m_Wounds[i].gameObject.SetActive(false);
+                return;
+            }
+            WoundPlace(part, out var parent, out var at, out float r);
+            if (m_Wounds[i] == null)
+            {
+                var go = MeshKit.Make(null, parent, at, Quaternion.identity, Mats.Toon(new Color(0.12f, 0.1f, 0.12f), 0f), "손상");
+                // 살갗에 붙은 몇 밀리미터짜리 금이라 그림자는 보이지 않는다
+                go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                m_Wounds[i] = go.GetComponent<MeshFilter>();
+                if (m_BodyHidden) go.GetComponent<Renderer>().forceRenderingOff = true;
+            }
+            m_Wounds[i].sharedMesh = WoundMesh(r, count);
+            m_Wounds[i].gameObject.SetActive(true);
+        }
+
+        void WoundPlace(BodyPartType part, out Transform parent, out Vector3 at, out float r)
+        {
             switch (part)
             {
                 case BodyPartType.Head: parent = m_Head; at = new Vector3(0.05f, 0.04f, 0.13f); r = 0.03f; break;
@@ -1150,19 +1160,36 @@ namespace Dollcov.Game
             if (m_Avatar != null)
                 at.z = part == BodyPartType.Head ? m_Avatar.FrontHead : part == BodyPartType.Chest ? m_Avatar.FrontChest : part == BodyPartType.Stomach ? m_Avatar.FrontStomach
                     : part == BodyPartType.LeftArm || part == BodyPartType.RightArm ? m_Avatar.FrontArm - m_Avatar.ShoulderZ : m_Avatar.FrontLeg;
-            var dark = new Color(0.12f, 0.1f, 0.12f);
-            var list = new GameObject[3];
-            for (int k = 0; k < 3; k++)
+        }
+
+        /// <summary>금 count 군데 (한 군데는 어긋난 짧은 선 둘). r 은 퍼진 폭.</summary>
+        static Mesh WoundMesh(float r, int count)
+        {
+            int key = Mathf.RoundToInt(r * 10000f) * 4 + count;
+            if (s_WoundMesh.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            var box = DollShapes.Box;
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var t = new List<int>();
+            void Line(Vector3 at, Vector3 size, float turn)
             {
-                var g = new GameObject("손상 " + k);
-                g.transform.SetParent(parent, false);
-                g.transform.localPosition = at + new Vector3((k - 1) * r * 0.7f, (k % 2) * r * 0.6f - r * 0.3f, 0.002f * k);
-                Piece(PrimitiveType.Cube, g.transform, new Vector3(-0.004f, 0.004f, 0), new Vector3(0.014f, 0.0025f, 0.003f), dark, 0.1f, "금", -50f + k * 20f);
-                Piece(PrimitiveType.Cube, g.transform, new Vector3(0.004f, -0.003f, 0), new Vector3(0.012f, 0.0025f, 0.003f), dark, 0.1f, "금", 25f - k * 10f);
-                g.SetActive(false);
-                list[k] = g;
+                var q = Quaternion.Euler(0, 0, turn);
+                foreach (int i in box.T) t.Add(v.Count + i);
+                for (int i = 0; i < box.V.Length; i++) { v.Add(at + q * Vector3.Scale(box.V[i], size)); n.Add(q * box.N[i]); }
             }
-            return list;
+            for (int k = 0; k < count; k++)
+            {
+                var c = new Vector3((k - 1) * r * 0.7f, (k % 2) * r * 0.6f - r * 0.3f, 0.002f * k);
+                Line(c + new Vector3(-0.004f, 0.004f, 0), new Vector3(0.014f, 0.0025f, 0.003f), -50f + k * 20f);
+                Line(c + new Vector3(0.004f, -0.003f, 0), new Vector3(0.012f, 0.0025f, 0.003f), 25f - k * 10f);
+            }
+            mesh = new Mesh { name = "금" };
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            s_WoundMesh[key] = mesh;
+            return mesh;
         }
     }
 }
