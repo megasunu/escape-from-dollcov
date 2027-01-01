@@ -17,6 +17,7 @@ Shader "Dollcov/Surface"
         _MacroB ("얼룩 색 나", Color) = (1.1,1.1,1.1,1)
         _UseVColor ("정점 색 사용", Float) = 0
         _Grime ("벽 아래 때", Float) = 0.15
+        _Sway ("바람에 흔들림 (잎 재질만 1)", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,25 @@ Shader "Dollcov/Surface"
         #include "UnityCG.cginc"
         sampler2D _MainTex, _Noise;
         fixed4 _Color, _MacroA, _MacroB;
-        half _Scale, _Gain, _MacroScale, _MacroAmt, _UseVColor, _Grime;
+        half _Scale, _Gain, _MacroScale, _MacroAmt, _UseVColor, _Grime, _Sway;
+
+        // 바람 (World/RaidGroves.cs 의 GroveView 가 건다): xz 는 밀리는 쪽과 거리(m). 잎 재질이 아니거나 바람이 없으면 그대로다
+        float4 _TreeWind;
+
+        // w: 흔들리는 정도 (줄기 0, 잎 끝 1). 깊이·그림자 패스도 같은 자리를 쓰도록 물체 좌표로 돌려준다
+        float4 Swayed(float4 v, float w)
+        {
+            if (_Sway * w <= 0.001) return v;
+            float3 p = mul(unity_ObjectToWorld, v).xyz;
+            float t = _Time.y;
+            // 넓은 결로 밀려왔다 가는 바람에 잔떨림을 얹는다
+            float gust = 0.35 + 0.65 * sin(t * 0.8 + p.x * 0.09 + p.z * 0.06);
+            float flutter = sin(t * 2.1 + p.x * 0.7 + p.z * 0.5) * 0.5 + sin(t * 4.3 + p.x * 2.3 + p.z * 1.9 + p.y * 1.7) * 0.25;
+            float2 push = _TreeWind.xz * (gust + flutter) * w * _Sway;
+            p.xz += push;
+            p.y -= dot(push, push) * 1.5;
+            return mul(unity_WorldToObject, float4(p, 1.0));
+        }
 
         // 면 방향에 따라 세계 좌표로 무늬 좌표를 고른다 (윗면: xz, 옆면: 벽을 따라가는 축과 높이)
         float2 SurfUV(float3 wp, float3 n)
@@ -164,7 +183,7 @@ Shader "Dollcov/Surface"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float2 sway : TEXCOORD0; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -178,6 +197,7 @@ Shader "Dollcov/Surface"
             v2f vert (appdata v)
             {
                 v2f o;
+                v.vertex = Swayed(v.vertex, v.sway.x);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
@@ -221,7 +241,7 @@ Shader "Dollcov/Surface"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
 
-            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; };
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float2 sway : TEXCOORD0; };
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -235,6 +255,7 @@ Shader "Dollcov/Surface"
             v2f vert (appdata v)
             {
                 v2f o;
+                v.vertex = Swayed(v.vertex, v.sway.x);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
@@ -257,7 +278,33 @@ Shader "Dollcov/Surface"
             ENDCG
         }
 
-        UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+        // 그림자와 화면 깊이: 흔들린 잎과 같은 자리에 그려야 그림자가 어긋나지 않는다
+        Pass
+        {
+            Name "SHADOWCASTER"
+            Tags { "LightMode"="ShadowCaster" }
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_shadowcaster
+
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 sway : TEXCOORD0; };
+            struct v2f { V2F_SHADOW_CASTER; };
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                v.vertex = Swayed(v.vertex, v.sway.x);
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+
+            float4 frag (v2f i) : SV_Target
+            {
+                SHADOW_CASTER_FRAGMENT(i)
+            }
+            ENDCG
+        }
     }
     Fallback "Legacy Shaders/Diffuse"
 }

@@ -1013,14 +1013,7 @@ namespace Dollcov.Game
                     foreach (float s in new[] { -1f, 1f }) for (int k = 0; k < 5; k++) m.B(s * 2.53f, 5.1f, -2.8f + k * 1.4f, 0.1f, 2.4f, 0.14f, iron); m.S(0, 0.1f, 0, 3.6f, 1.6f, 4.4f, Rgb(0.11f, 0.11f, 0.12f), Surf.Rock, 0.12f);
                     break;
                 }
-                case PlanProp.Cliff:
-                {
-                    var stone = m.V % 2 == 0 ? Rgb(0.5f, 0.48f, 0.43f) : Rgb(0.45f, 0.45f, 0.42f); int n = m.V * 17 + 3;
-                    m.S(-1.2f, 1.2f, 0.2f, 6f, 6f, 5.2f, stone, Surf.Rock, 0.12f, true, n); m.S(2.3f, 0.7f, -0.2f, 4.2f, 4.4f, 4.6f, stone * 0.93f, Surf.Rock, 0.14f, true, n + 1); m.S(-3f, 0.4f, -0.7f, 2.8f, 2.8f, 3.4f, stone * 1.06f, Surf.Rock, 0.14f, true, n + 2);
-                    m.S(0.6f, 0.2f, -2f, 3.2f, 1.7f, 2f, stone * 0.88f, Surf.Rock, 0.16f, true, n + 3); m.S(3.7f, 0.1f, 1.2f, 1.8f, 1.4f, 1.6f, stone, Surf.Rock, 0.16f, true, n + 4); m.S(-1.8f, 0.1f, 2.4f, 2.4f, 1.3f, 1.2f, stone * 0.9f, Surf.Rock, 0.16f, true, n + 5);
-                    var moss = Rgb(0.3f, 0.4f, 0.2f); m.S(-1f, 4f, 0.3f, 3.2f, 0.6f, 2.8f, moss, Surf.Leaf, 0.14f, false, n + 6); m.S(2.3f, 2.75f, 0, 2.2f, 0.5f, 2f, moss * 0.9f, Surf.Leaf, 0.14f, false, n + 7);
-                    break;
-                }
+                case PlanProp.Cliff: Crag(m); break;
                 case PlanProp.FuelCanopy:
                 {
                     // 주유소 지붕: 흰 판에 색 띠, 밑면에 등
@@ -1134,19 +1127,7 @@ namespace Dollcov.Game
                     m.B(0, 1.12f, -1.75f, 1.55f, 0.13f, 0.04f, Rgb(0.45f, 0.34f, 0.22f), Surf.Wood, 0, 0, 25 + m.V * 20); foreach (float x in new[] { -0.4f, 0.4f }) m.B(x, 1.1f, -2.05f, 0.05f, 1.1f, 0.4f, paint * 0.9f);
                     break;
                 }
-                case PlanProp.DeadTree:
-                {
-                    // 물에 잠겨 말라 죽은 나무: 잎 없이 가지만 뻗고 이끼가 늘어진다
-                    var bark = Pick(Rgb(0.46f, 0.43f, 0.38f), Rgb(0.4f, 0.36f, 0.31f), Rgb(0.5f, 0.47f, 0.42f)); float tilt = (m.V % 5 - 2) * 2f;
-                    m.C(0, 0.25f, 0, 0.5f, 0.42f, 0.24f, bark * 0.9f, Surf.Bark, 0, 0, 8); m.C(0, 1.9f, 0, 3f, 0.24f, 0.15f, bark, Surf.Bark, 0, tilt, 8); m.C(-tilt * 0.05f, 4f, 0, 1.6f, 0.15f, 0.04f, bark, Surf.Bark, 8, tilt * 2f, 7);
-                    for (int k = 0; k < 6; k++)
-                    {
-                        float a = (k * 137f + m.V * 40f) * Mathf.Deg2Rad, y = 2f + k * 0.42f, l = 1.7f - k * 0.17f; float cx = Mathf.Cos(a), cz = Mathf.Sin(a);
-                        m.C(cx * l * 0.42f, y + l * 0.26f, cz * l * 0.42f, l, 0.075f, 0.02f, bark, Surf.Bark, cz * 56f, -cx * 56f, 5);
-                        if (k % 2 == 0) m.B(cx * l * 0.7f, y + l * 0.2f, cz * l * 0.7f, 0.16f, 0.75f, 0.05f, Rgb(0.42f, 0.47f, 0.33f), Surf.Leaf, 0, k * 50f);
-                    }
-                    break;
-                }
+                case PlanProp.DeadTree: Withered(m); break;
                 case PlanProp.FishRack:
                 {
                     // 생선 말리는 덕장

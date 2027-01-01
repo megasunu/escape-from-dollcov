@@ -263,15 +263,13 @@ namespace Dollcov.Game
             root.gameObject.AddComponent<SurfaceTag>().Surf = Surf.Bark;
             root.gameObject.AddComponent<Occluder>();
 
+            // 모습은 World/RaidGroves.cs 가 입힌다. 아래는 질감 셰이더가 없을 때의 단색 모양이다
+            if (m_Kit.Textured) { DressTree(root, p, s); return; }
             var layout = LayoutAt(p);
-            float coniferChance = layout == MapLayout.Woods ? 0.6f : layout == MapLayout.Snow ? 0.88f : layout == MapLayout.Residential || layout == MapLayout.Downtown || layout == MapLayout.Marsh ? 0.08f : 0.18f;
-            bool conifer = DC(coniferChance);
-            // 큰 지도는 나무가 수천 그루라 그루마다 그물을 새로 굽지 않고, 구워 둔 모양을 돌려 가며 쓴다
-            if (HalfSize > 100f && m_Kit.Textured) { StampTree(root, p, s, conifer, layout); return; }
+            bool conifer = DC(layout == MapLayout.Woods ? 0.6f : layout == MapLayout.Snow ? 0.88f : 0.18f);
             m_Kit.At(p);
             var bark = Vary(Bark, 0.12f);
             float yaw = D(0, 360);
-            var crown = m_Kit.Textured ? new SurfMesh() : null;
             int seed = DI(1, 100000);
 
             if (conifer)
@@ -289,8 +287,7 @@ namespace Dollcov.Game
                     float y = H * 0.22f + (H * 0.62f) * t + h * 0.5f;
                     var rot = Quaternion.Euler(D(-4, 4), yaw + i * 23f, D(-4, 4));
                     var col = Color.Lerp(green, green * 1.25f, t);
-                    if (crown != null) crown.Cyl(p + Vector3.up * y, rot, h, rad, 0f, 9, col, 0.9f, null, true);
-                    else m_Kit.Cyl(p + Vector3.up * y, rot, h, rad, 0f, 9, col, Surf.Leaf);
+                    m_Kit.Cyl(p + Vector3.up * y, rot, h, rad, 0f, 9, col, Surf.Leaf);
                 }
             }
             else
@@ -315,8 +312,7 @@ namespace Dollcov.Game
                 var under = Color.Lerp(green, Color.black, 0.45f);
                 void Clump(Vector3 c, Vector3 size, Color col)
                 {
-                    if (crown != null) crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 0.65f, seed++, 0.18f, false, Color.Lerp(col, Color.black, 0.5f), 5, 9);
-                    else m_Kit.Blob(c, size, Quaternion.identity, col, Surf.Leaf, 1f, seed++, 0.2f, false, under);
+                    m_Kit.Blob(c, size, Quaternion.identity, col, Surf.Leaf, 1f, seed++, 0.2f, false, under);
                 }
                 var mid = new Vector3(top.x, p.y + ch, top.z);
                 Clump(mid, new Vector3(s * 0.95f, s * 0.72f, s * 0.95f), green);
@@ -331,98 +327,6 @@ namespace Dollcov.Game
                 }
                 Clump(mid + Vector3.up * s * 0.34f, new Vector3(s * 0.6f, s * 0.48f, s * 0.6f), green * 1.12f);
             }
-
-            if (crown != null)
-            {
-                // 잎은 나무마다 따로 그린다 (사람을 가릴 때 이 나무만 숨기도록)
-                var local = crown.Bake("나무 잎");
-                // 세계 좌표로 만들었으므로 뿌리 자리를 빼서 지역 좌표로 옮긴다
-                var v = local.vertices;
-                for (int i = 0; i < v.Length; i++) v[i] -= p;
-                local.vertices = v;
-                local.RecalculateBounds();
-                m_Meshes.Add(local);
-                root.gameObject.AddComponent<MeshFilter>().sharedMesh = local;
-                var mr = root.gameObject.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(Surf.Leaf);
-                mr.lightProbeUsage = LightProbeUsage.Off;
-                mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            }
-        }
-
-        struct TreeShape
-        {
-            public Mesh Crown;
-            public float Size;
-        }
-
-        const int TreeShapes = 10;
-        readonly Dictionary<int, TreeShape[]> m_TreeShapes = new Dictionary<int, TreeShape[]>();
-
-        /// <summary>구워 둔 잎 그물 하나를 골라 세운다. 줄기는 소품 그물에 합친다.</summary>
-        void StampTree(Transform root, Vector3 p, float s, bool conifer, MapLayout layout)
-        {
-            int key = (int)layout * 2 + (conifer ? 1 : 0);
-            if (!m_TreeShapes.TryGetValue(key, out var shapes))
-            {
-                m_TreeShapes[key] = shapes = new TreeShape[TreeShapes];
-                for (int i = 0; i < TreeShapes; i++) shapes[i] = BakeCrown(conifer, layout);
-            }
-            var shape = shapes[DI(0, TreeShapes)];
-            float k = s / shape.Size;
-            var bark = Vary(Bark, 0.12f);
-            m_Kit.At(p);
-            float trunk = conifer ? s * 0.8f : s * 0.95f;
-            m_Kit.Cyl(p + Vector3.up * trunk * 0.5f, Quaternion.identity, trunk, conifer ? 0.2f : 0.23f, 0.12f, 6, bark, Surf.Bark);
-            var crown = new GameObject("잎");
-            crown.transform.SetParent(root, false);
-            crown.transform.localRotation = Quaternion.Euler(0, D(0, 360), 0);
-            crown.transform.localScale = Vector3.one * k;
-            crown.AddComponent<MeshFilter>().sharedMesh = shape.Crown;
-            var mr = crown.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(Surf.Leaf);
-            mr.lightProbeUsage = LightProbeUsage.Off;
-            mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
-        }
-
-        TreeShape BakeCrown(bool conifer, MapLayout layout)
-        {
-            float s = D(2.8f, 3.4f);
-            var crown = new SurfMesh();
-            if (conifer)
-            {
-                var green = Vary(PickD(new[] { new Color(0.15f, 0.28f, 0.18f), new Color(0.18f, 0.31f, 0.19f), new Color(0.2f, 0.3f, 0.17f) }), 0.1f);
-                float H = s * D(1.7f, 2.2f);
-                int tiers = DI(3, 5);
-                for (int i = 0; i < tiers; i++)
-                {
-                    float t = i / (float)tiers;
-                    float h = H * (0.42f - t * 0.08f);
-                    crown.Cyl(Vector3.up * (H * 0.22f + H * 0.62f * t + h * 0.5f), Quaternion.Euler(D(-4, 4), i * 23f, D(-4, 4)), h,
-                        s * 0.58f * (1f - t * 0.72f) * D(0.92f, 1.08f), 0f, 9, Color.Lerp(green, green * 1.25f, t), 0.9f, null, true);
-                }
-            }
-            else
-            {
-                var leaves = LeafColors(layout);
-                var green = Vary(PickD(leaves), 0.08f);
-                int seed = DI(1, 100000);
-                var mid = Vector3.up * (s * 0.82f + s * 0.3f);
-                void Clump(Vector3 c, Vector3 size, Color col)
-                    => crown.Blob(c, size, Quaternion.Euler(0, D(0, 360), 0), col, 0.65f, seed++, 0.18f, false, Color.Lerp(col, Color.black, 0.5f), 5, 9);
-                Clump(mid, new Vector3(s * 0.95f, s * 0.72f, s * 0.95f), green);
-                int n = DI(4, 7);
-                for (int i = 0; i < n; i++)
-                {
-                    float a = (i * 360f / n + D(-25, 25)) * Mathf.Deg2Rad, r = s * D(0.3f, 0.45f), sz = s * D(0.5f, 0.72f);
-                    Clump(mid + new Vector3(Mathf.Cos(a) * r, s * D(-0.22f, 0.25f), Mathf.Sin(a) * r), new Vector3(sz, sz * D(0.7f, 0.85f), sz),
-                        Vary(Color.Lerp(green, PickD(leaves), 0.3f), 0.1f));
-                }
-                Clump(mid + Vector3.up * s * 0.34f, new Vector3(s * 0.6f, s * 0.48f, s * 0.6f), green * 1.12f);
-            }
-            var mesh = crown.Bake("나무 잎");
-            m_Meshes.Add(mesh);
-            return new TreeShape { Crown = mesh, Size = s };
         }
 
         // ── 바위·차량 잔해·방호벽 ─────────────────
@@ -443,13 +347,13 @@ namespace Dollcov.Game
             col.AddComponent<SphereCollider>();
             m_Kit.At(p);
             var stone = Vary(new Color(0.47f, 0.47f, 0.45f), 0.1f);
-            var moss = Color.Lerp(stone, new Color(0.3f, 0.38f, 0.22f), OnBareSoil(p) ? 0f : LayoutAt(p) == MapLayout.Woods || LayoutAt(p) == MapLayout.Marsh ? 0.45f : 0.15f);
-            m_Kit.Blob(center, scale * 0.98f, rot, moss, Surf.Rock, 1f, DI(1, 99999), 0.24f, true, stone * 0.7f);
+            float moss = OnBareSoil(p) || LayoutAt(p) == MapLayout.Snow ? 0f : LayoutAt(p) == MapLayout.Woods || LayoutAt(p) == MapLayout.Marsh ? 0.75f : 0.3f;
+            Stone(center, scale * 0.98f, rot, stone, DI(1, 99999), moss, true);
             for (int i = DI(1, 4); i > 0; i--)
             {
                 float a = D(0, Mathf.PI * 2f), d = s * D(0.55f, 0.85f), z = D(0.25f, 0.6f);
-                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, z * 0.25f, Mathf.Sin(a) * d), new Vector3(z * 1.3f, z * 0.7f, z), Quaternion.Euler(0, D(0, 360), 0),
-                    Vary(stone, 0.1f), Surf.Rock, 1f, DI(1, 99999), 0.3f, true, stone * 0.7f);
+                Stone(p + new Vector3(Mathf.Cos(a) * d, z * 0.25f, Mathf.Sin(a) * d), new Vector3(z * 1.3f, z * 0.7f, z), Quaternion.Euler(0, D(0, 360), 0),
+                    Vary(stone, 0.1f), DI(1, 99999), moss * 0.6f, false);
             }
         }
 
@@ -875,6 +779,7 @@ namespace Dollcov.Game
 
         void BuildBush(Vector3 p, float size, float yaw, float stretch = 1f)
         {
+            if (GrowBush(p, size, yaw, stretch)) return;
             m_Kit.At(p);
             var leaves = LeafColors(LayoutAt(p));
             var green = Vary(PickD(leaves), 0.1f);
@@ -1199,7 +1104,8 @@ namespace Dollcov.Game
             foreach (float k in PlaceTufts()) yield return Mathf.Lerp(0.55f, 0.8f, k);
             foreach (var c in crates) c.enabled = true;
             Step("모양을 다듬는 중");
-            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.8f, 0.92f, k);
+            foreach (float k in BakeBushes()) yield return Mathf.Lerp(0.8f, 0.82f, k);
+            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.82f, 0.92f, k);
             foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires()).Wash(Map.Plan, HalfSize * 2f + 20f, Snowy, Darkness);
         }
@@ -1548,8 +1454,8 @@ namespace Dollcov.Game
             for (int i = DI(2, 5); i > 0; i--)
             {
                 float s = D(0.3f, 0.7f), a = D(0, Mathf.PI * 2f), d = D(0, 0.8f);
-                m_Kit.Blob(p + new Vector3(Mathf.Cos(a) * d, s * 0.2f, Mathf.Sin(a) * d), new Vector3(s * 1.3f, s * 0.6f, s), Quaternion.Euler(0, D(0, 360), 0),
-                    Color.Lerp(Vary(stone, 0.1f), new Color(0.3f, 0.38f, 0.22f), 0.3f), Surf.Rock, 1f, DI(1, 99999), 0.3f, true, stone * 0.7f);
+                Stone(p + new Vector3(Mathf.Cos(a) * d, s * 0.2f, Mathf.Sin(a) * d), new Vector3(s * 1.3f, s * 0.6f, s), Quaternion.Euler(0, D(0, 360), 0),
+                    Vary(stone, 0.1f), DI(1, 99999), 0.5f, false);
             }
         }
 
