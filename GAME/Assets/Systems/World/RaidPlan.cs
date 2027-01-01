@@ -280,6 +280,7 @@ namespace Dollcov.Game
                     var solid = Wall(root, P(from), P(to), h, PlanBuilding.WallThickness, st, 0f, wall.Outer);
                     if (!wall.Outer) HangInside(solid, b, to - from, inside);
                     if (wall.Outer) DressWall(solid, b, st, to - from, side, from <= Mathf.Min(wall.From, wall.To) + 0.01f, to >= Mathf.Max(wall.From, wall.To) - 0.01f, face);
+                    if (wall.Outer) FaceWall(solid, b, wall, from, to, st, side);
                     if (wall.Outer) HangInside(solid, b, to - from, hung, side, st.Windows > 0);
                 }
                 foreach (var door in wall.Doors)
