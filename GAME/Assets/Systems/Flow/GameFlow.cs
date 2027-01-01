@@ -254,6 +254,12 @@ namespace Dollcov.Game
             if (int.TryParse(level, out int g)) GameSettings.SetGraphics(g, GameSettings.VSync);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 모든 인형이 "Pain" 같은 이름의 표정(Mood)을 짓게 한다. 빈 값이면 원래대로.</summary>
+        public void TestFace(string mood)
+        {
+            DollVisual.TestMood = System.Enum.TryParse(mood, out Dollcov.Core.Appearance.Mood m) ? m : (Dollcov.Core.Appearance.Mood?)null;
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
         public void TestHour(string hour)
         {
@@ -355,9 +361,9 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 개발용 (화면 찍기 도구): 모든 동료를 합류시키고 신뢰도를 끝까지 올려 전용 의뢰가 열린 상태로 한다
-        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다).
+        /// (동료 탭의 긴 글 자리 확인용, 저장 파일도 바뀐다). "moa" 처럼 이름표를 주면 그 동료를 마주 세우고 좋아하는 선물을 창고에 넣는다.
         /// </summary>
-        public void TestCompanions(string _)
+        public void TestCompanions(string id)
         {
             if (Profile == null) return;
             int max = Dollcov.Core.Progress.CompanionLogic.TrustSteps[Dollcov.Core.Progress.CompanionLogic.MaxTrustLevel];
@@ -367,6 +373,11 @@ namespace Dollcov.Game
                 st.Joined = true;
                 st.Trust = max;
             }
+            var mate = string.IsNullOrEmpty(id) ? null : Dollcov.Core.Progress.CompanionDatabase.Get(id);
+            if (mate == null || m_Hideout == null) return;
+            var gift = mate.LikedGifts.Count > 0 ? Dollcov.Core.Items.ItemDatabase.Create(mate.LikedGifts[0]) : null;
+            if (gift != null) Profile.Stash.TryAdd(gift);
+            m_Hideout.OpenCompanion(mate.Id);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 거처가 그 등급이 되도록 방·시설·동료를 채운다 (배경 방 확인용, 저장 파일도 바뀐다. 오르기만 한다).</summary>

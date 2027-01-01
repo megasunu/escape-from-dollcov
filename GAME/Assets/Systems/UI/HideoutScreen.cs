@@ -277,6 +277,7 @@ namespace Dollcov.Game
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
                 m_Preview.SetMelee(null);
+                if (mate != null) m_Preview.Smile(3f); // 마주 서면 웃으며 맞는다
             }
             // 외형 탭에서는 장비를 내려놓아 몸이 잘 보이게 한다
             var lo = P.Loadout;
@@ -1308,9 +1309,19 @@ namespace Dollcov.Game
         void TalkTo(CompanionDefinition c)
         {
             var res = CompanionLogic.Talk(P, c, out var line);
-            if (line != null) m_CompanionLine[c.Id] = line;
+            if (line != null)
+            {
+                m_CompanionLine[c.Id] = line;
+                SmileIfShown(c, 4f, false);
+            }
             if (res == CompanionLogic.Result.Ok) { Notice.Show($"{c.Name} 신뢰도 +{CompanionLogic.TalkTrust}", UiStyle.Good); Flow.SaveNow(); }
             Sfx.Play2D(Sfx.UiClick);
+        }
+
+        /// <summary>그 동료가 가운데에 서 있으면 웃는다 (창고에서 건넸을 때처럼 보이지 않으면 아무 일도 없다).</summary>
+        void SmileIfShown(CompanionDefinition c, float seconds, bool joy)
+        {
+            if (m_Preview != null && m_ViewCompanion == c.Id) m_Preview.Smile(seconds, joy);
         }
 
         void GiftTo(CompanionDefinition c, ItemInstance gift)
@@ -1321,6 +1332,7 @@ namespace Dollcov.Game
             {
                 Notice.Show($"{c.Name}에게 {gift.Def.Name}을(를) 주었습니다 — 신뢰도 +{gained}", UiStyle.Good);
                 Sfx.Play2D(Sfx.Pickup);
+                SmileIfShown(c, 4f, true);
                 Flow.SaveNow();
             }
             else Notice.Show(CompanionResultText(res), UiStyle.Warn);

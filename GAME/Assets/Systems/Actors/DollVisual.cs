@@ -166,6 +166,7 @@ namespace Dollcov.Game
 
             // ── 육체와 임시 의상 ─────────────────────────────
             BuildBody(body, p, sk, detail);
+            PrepareFace();
 
             // 총
             m_Gun = new GameObject("총");
@@ -263,7 +264,11 @@ namespace Dollcov.Game
         public void SetCrouch(bool on) => m_CrouchTarget = on ? 1f : 0f;
 
         /// <summary>근접 공격 동작.</summary>
-        public void Swing() => m_Recoil = 1.6f;
+        public void Swing()
+        {
+            m_Recoil = 1.6f;
+            m_EffortUntil = Time.time + 0.5f;
+        }
 
         public void SetBackpack(bool on, ItemDefinition def = null)
         {
@@ -352,6 +357,7 @@ namespace Dollcov.Game
         /// <summary>총알이 날아온 방향(세계 기준)으로 몸을 잠깐 젖힌다. 세게 맞을수록 크게.</summary>
         public void Flinch(Vector3 worldDir, float strength)
         {
+            m_PainUntil = Mathf.Max(m_PainUntil, Time.time + Expressions.PainTime(strength));
             var parent = Model.parent != null ? Model.parent : Model;
             var d = parent.InverseTransformDirection(worldDir);
             d.y = 0f;
@@ -370,15 +376,15 @@ namespace Dollcov.Game
             m_DeathTwist = Random.Range(-25f, 25f);
             m_DeathLanded = false;
             EndHealPose();
+            m_NextFaceCheck = 0f; // 눈을 감는 것은 기다리지 않는다
             foreach (var hb in Hitboxes)
                 if (hb != null) hb.GetComponent<Collider>().enabled = false;
             DropGun();
         }
 
         Vector3 m_HeadBase;
-        float m_NextBlink, m_BlinkEnd;
 
-        /// <summary>살아 있는 느낌: 숨쉬기, 고개 살짝 기울이기, 깜빡임, 머리 다발 흔들림.</summary>
+        /// <summary>살아 있는 느낌: 숨쉬기, 고개 살짝 기울이기, 머리 다발 흔들림 (깜빡임과 표정은 DollVisual.Face.cs).</summary>
         void UpdateLife()
         {
             float t = Time.time;
@@ -387,17 +393,6 @@ namespace Dollcov.Game
             // 윗몸이 숙이거나 비틀린 만큼 고개는 되돌려 겨눈 쪽을 본다 (치료 중에는 감는 팔을 내려다본다)
             m_Head.localRotation = Quaternion.Euler(-m_Lean * 0.75f + 16f * m_HealW, -m_Twist * 0.85f, 0f)
                 * Quaternion.Euler(Mathf.Sin(t * 0.6f) * 1.5f * (1f - move), Mathf.Sin(t * 0.37f) * 3f * (1f - move), Mathf.Sin(t * 0.45f) * 2.5f * (1f - move));
-            if (t > m_NextBlink)
-            {
-                SetEyesClosed(true);
-                m_BlinkEnd = t + 0.11f;
-                m_NextBlink = t + Random.Range(2.2f, 5.5f);
-            }
-            else if (m_BlinkEnd > 0f && t > m_BlinkEnd)
-            {
-                SetEyesClosed(false);
-                m_BlinkEnd = 0f;
-            }
             foreach (var sw in m_Sways)
             {
                 if (sw.T == null) continue;
@@ -411,6 +406,7 @@ namespace Dollcov.Game
         void Update()
         {
             UpdateWounds();
+            UpdateFace(Time.deltaTime);
             if (m_Dead)
             {
                 UpdateDeath(Time.deltaTime);

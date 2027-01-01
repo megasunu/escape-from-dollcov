@@ -86,6 +86,7 @@ namespace Dollcov.Game
         float m_MoveAfter;
         float m_DodgeUntil;
 
+        public override bool IsReloadingGun => m_Gun != null && m_Gun.IsReloading;
         public override Vector3 EyePosition => transform.position + Vector3.up * (m_Crouched ? 1.0f : 1.47f);
         public override Vector3 ChestPosition => transform.position + Vector3.up * (m_Crouched ? 0.78f : 1.1f);
 
