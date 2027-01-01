@@ -6,15 +6,17 @@ namespace Dollcov.Game
     /// 총알 궤적, 총구 불꽃, 탄피, 맞은 자리 불꽃·먼지·탄흔, 폭발 같은 짧은 시각 효과.
     /// 모든 조각은 미리 잡아 둔 배열에서 꺼내 쓰고(개수 상한), 한 그물에 모아 한 번에 그린다.
     /// 불빛은 몇 개만 미리 만들어 돌려 쓴다. 브라우저판에서도 그리기 횟수가 늘지 않는다.
+    /// 재질별 맞은 자리(Burst)는 World/RaidImpacts.cs 에 있다.
     /// </summary>
     [DefaultExecutionOrder(500)]
-    public class Fx : MonoBehaviour
+    public partial class Fx : MonoBehaviour
     {
         static Fx s_Instance;
 
         // ── 무늬 칸 (4×4 모음) ─────────────────────────────
         const int CellSoft = 0, CellPuff = 1, CellSpark = 2, CellStar = 3, CellHole = 4, CellScorch = 5, CellChip = 6, CellRing = 7,
-            CellFlame = 8, CellCasing = 9, CellFluff = 10;
+            CellFlame = 8, CellCasing = 9, CellFluff = 10, CellSplinter = 11,
+            CellShard = 12, CellLeaf = 13, CellRag = 14, CellCrack = 15;
 
         enum Mode : byte
         {
@@ -317,64 +319,6 @@ namespace Dollcov.Game
             c.C0 = A(col, 1f); c.C1 = A(col, 0f);
         }
 
-        /// <summary>
-        /// 벽·바닥에 맞은 자리: 불티, 먼지, 작은 파편, 탄흔. dust 는 맞은 면의 색 (먼지 색).
-        /// </summary>
-        public static void ImpactSurface(Vector3 pos, Vector3 normal, Vector3 dir, Color dust, bool decal, Collider on = null)
-        {
-            if (normal.sqrMagnitude < 1e-4f) normal = -dir;
-            normal.Normalize();
-            var refl = Vector3.Reflect(dir.normalized, normal);
-            var hot = new Color(1f, 0.85f, 0.45f);
-
-            ref var fl = ref Spawn(Mode.Billboard, CellStar, pos + normal * 0.03f, 0.05f);
-            fl.Size0 = 0.16f; fl.Size1 = 0.2f;
-            fl.Rot = Random.Range(0f, 360f);
-            fl.C0 = A(hot, 0.95f); fl.C1 = A(hot, 0f);
-            fl.Add = true;
-
-            int n = Random.Range(3, 6);
-            for (int i = 0; i < n; i++)
-            {
-                ref var s = ref Spawn(Mode.Stretch, CellSpark, pos + normal * 0.02f, Random.Range(0.12f, 0.28f));
-                s.Vel = (refl * 0.6f + normal * 0.5f + Random.insideUnitSphere * 0.6f).normalized * Random.Range(4f, 9f);
-                s.Grav = 9.8f;
-                s.Drag = 2f;
-                s.Size0 = s.Size1 = 0.016f;
-                s.Len = 0.05f;
-                s.C0 = A(hot, 1f); s.C1 = A(new Color(1f, 0.45f, 0.1f), 0f);
-                s.Add = true;
-            }
-
-            var dc = Color.Lerp(dust, new Color(0.72f, 0.68f, 0.62f), 0.45f);
-            for (int i = 0; i < 2; i++)
-            {
-                ref var d = ref Spawn(Mode.Billboard, CellPuff, pos + normal * 0.05f, Random.Range(0.5f, 0.9f));
-                d.Vel = (normal + Random.insideUnitSphere * 0.5f) * Random.Range(0.6f, 1.4f);
-                d.Drag = 3f;
-                d.Grav = -0.15f;
-                d.Size0 = 0.08f; d.Size1 = Random.Range(0.3f, 0.45f);
-                d.Rot = Random.Range(0f, 360f); d.RotVel = Random.Range(-60f, 60f);
-                d.C0 = A(dc, 0.55f); d.C1 = A(dc, 0f);
-                d.FadeIn = 0.04f;
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                ref var ch = ref Spawn(Mode.Billboard, CellChip, pos + normal * 0.03f, Random.Range(0.4f, 0.7f));
-                ch.Vel = (normal * 0.8f + Random.insideUnitSphere * 0.7f).normalized * Random.Range(1.5f, 3.5f);
-                ch.Grav = 9.8f;
-                ch.Bounce = true;
-                ch.FloorY = normal.y > 0.5f ? pos.y : pos.y - 1.1f;
-                ch.Size0 = ch.Size1 = Random.Range(0.025f, 0.045f);
-                ch.Rot = Random.Range(0f, 360f); ch.RotVel = Random.Range(-600f, 600f);
-                var cc = Color.Lerp(dust, Color.black, Random.Range(0.1f, 0.4f));
-                ch.C0 = A(cc, 1f); ch.C1 = A(cc, 0f);
-            }
-
-            if (decal) SpawnDecal(CellHole, pos, normal, Random.Range(0.06f, 0.09f), A(Color.white, 0.9f), 14f, on);
-        }
-
         /// <summary>인형에 맞은 자리: 충격 고리, 솜·천 조각 (방어구면 푸른 불티와 쇳조각).</summary>
         public static void ImpactDoll(Vector3 pos, Vector3 dir, bool armored)
         {
@@ -452,8 +396,8 @@ namespace Dollcov.Game
 
         // ── 폭발 ─────────────────────────────
 
-        /// <summary>파편 수류탄 폭발: 큰 빛, 불덩이, 파편과 불티, 퍼지는 먼지 고리, 솟는 연기, 바닥 그을음.</summary>
-        public static void Explosion(Vector3 pos, float radius)
+        /// <summary>파편 수류탄 폭발: 큰 빛, 불덩이, 파편과 불티, 퍼지는 먼지 고리, 솟는 연기, 바닥 그을음(scorch 가 거짓이면 남기지 않는다).</summary>
+        public static void Explosion(Vector3 pos, float radius, bool scorch = true)
         {
             float k = Mathf.Clamp(radius / 6f, 0.4f, 1.6f);
             float ground = pos.y - 0.2f;
@@ -462,7 +406,7 @@ namespace Dollcov.Game
             {
                 ground = gh.point.y;
                 up = gh.normal;
-                SpawnDecal(CellScorch, gh.point, gh.normal, radius * 0.75f, A(Color.white, 0.85f), 30f, gh.collider);
+                if (scorch) SpawnDecal(CellScorch, gh.point, gh.normal, radius * 0.75f, A(Color.white, 0.85f), 30f, gh.collider);
             }
             // 불빛: 너무 넓고 세면 빛이 닿는 끝이 바닥에 둥근 테로 보여서 범위와 세기를 줄였다
             Flash(pos + Vector3.up * 0.8f, new Color(1f, 0.66f, 0.32f), radius * 2.6f, 4.5f, 0.35f, true);
@@ -909,6 +853,42 @@ namespace Dollcov.Game
                     float n = Noise(u, w, 7f, 9.1f);
                     float a = Mathf.Clamp01((n * 1.4f - r * 1.1f) * 3f) * edge;
                     return Px(0.9f + 0.1f * n, a);
+                }
+                case CellSplinter:
+                {
+                    // 나뭇조각: 한쪽이 뾰족하고 결을 따라 밝기가 다르다
+                    float wide = 0.85f * Mathf.Clamp01((1f - u) * 2.2f) * Mathf.Clamp01(u * 6f + 0.35f);
+                    return Px(0.7f + 0.3f * Mathf.PerlinNoise(u * 2f, w * 9f), Mathf.Abs(y + 0.12f * Mathf.Sin(u * 9f)) < wide && Mathf.Abs(x) < 0.96f ? 1f : 0f);
+                }
+                case CellShard:
+                {
+                    // 유리·사기 조각: 길쭉한 세모, 한 모서리가 하얗게 빛난다
+                    float left = y + 0.85f, right = 0.6f - (x * 1.7f + y * 0.5f), low = x * 1.7f - y * 0.8f + 0.6f;
+                    float d = Mathf.Min(left, Mathf.Min(right, low));
+                    return Px(d < 0.16f ? 1f : 0.62f + 0.2f * y, d > 0f && r < 0.97f ? (d < 0.16f ? 1f : 0.75f) : 0f);
+                }
+                case CellLeaf:
+                {
+                    float wide = 0.5f * Mathf.Sin(Mathf.PI * u) * (1.15f - 0.4f * u);
+                    return Px(Mathf.Abs(y) < 0.05f ? 0.65f : 0.85f + 0.15f * Mathf.Sign(y), Mathf.Abs(y) < wide && Mathf.Abs(x) < 0.95f ? 1f : 0f);
+                }
+                case CellRag:
+                {
+                    // 해진 천·종이 조각: 가장자리가 들쭉날쭉한 네모
+                    float n = Noise(u, w, 8f, 4.4f) * 0.4f;
+                    return Px(0.78f + 0.22f * Noise(u, w, 4f, 8.8f), Mathf.Max(Mathf.Abs(x) * 1.05f, Mathf.Abs(y) * 1.35f) + n < 0.95f ? 1f : 0f);
+                }
+                case CellCrack:
+                {
+                    // 거미줄 금: 살 아홉과 고리 둘, 가운데 구멍
+                    if (r < 0.07f) return Px(0.05f, 1f);
+                    float ang = Mathf.Atan2(y, x) + 0.05f * Mathf.Sin(r * 11f), k = ang * 9f / (Mathf.PI * 2f);
+                    int arm = Mathf.RoundToInt(k);
+                    float off = Mathf.Abs(k - arm) * Mathf.PI * 2f / 9f * r, reach = 0.55f + 0.42f * Mathf.Repeat((arm + 9) % 9 * 0.37f, 1f);
+                    float line = r < reach ? Mathf.Clamp01(1.4f - off / (0.035f * (1.2f - r))) : 0f;
+                    float poly = r * (1f - 0.05f * Mathf.Cos(k * Mathf.PI * 2f));
+                    float web = Mathf.Max(Mathf.Clamp01(1.3f - Mathf.Abs(poly - 0.24f) / 0.022f), Mathf.Clamp01(1.3f - Mathf.Abs(poly - 0.46f) / 0.02f) * 0.7f);
+                    return Px(1f, Mathf.Max(line, web) * edge);
                 }
             }
             return new Color32(0, 0, 0, 0);

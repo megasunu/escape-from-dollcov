@@ -674,6 +674,7 @@ namespace Dollcov.Game
                     if (new Vector2(p.x - world.x, p.z - world.z).magnitude < ww * 0.5f + 0.5f) skip = true;
                 if (skip) continue;
                 sm.Box(new Vector3(0, cy, z), new Vector3(thick + 0.02f, wh, ww), glass, 0f, sky);
+                RaidImpacts.Window(wall, cy, z, ww, wh, thick, strip);
                 sm.Box(new Vector3(0, cy + wh * 0.5f + 0.045f, z), new Vector3(fd, 0.09f, ww + 0.18f), st.Frame, 0.2f);
                 sm.Box(new Vector3(0, cy - wh * 0.5f - 0.04f, z), new Vector3(thick + 0.18f, 0.08f, ww + 0.28f), st.Trim, 0.3f);
                 sm.Box(new Vector3(0, cy, z - ww * 0.5f - 0.045f), new Vector3(fd, wh, 0.09f), st.Frame, 0.2f);

@@ -190,6 +190,16 @@ namespace Dollcov.Game
             if (TestGround(at, out var p)) Grenade.Blast(null, p + Vector3.up * 0.2f, 100f, 6f);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): "재질" 또는 "창문·빨래·마네킹·표지판·허수아비,쏠 발 수". 가장 가까운 것 앞에 서서 쏜다 (<see cref="RaidImpacts.Test"/>).</summary>
+        public void TestImpact(string spec)
+        {
+            var parts = (spec ?? "").Split(',');
+            int shots = 1;
+            if (parts.Length > 1) int.TryParse(parts[1], out shots);
+            var stand = RaidImpacts.Test(parts[0], shots);
+            if (stand.HasValue) TestTeleport(System.FormattableString.Invariant($"{stand.Value.x},{stand.Value.z}"));
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 주인공을 향한 시멘트 벽을 세운다 (맞은 자리 효과 확인용).</summary>
         public void TestWall(string at)
         {

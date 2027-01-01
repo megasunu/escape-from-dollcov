@@ -134,7 +134,8 @@ namespace Dollcov.Game
         {
             Sfx.Blast(c, false);
             Noise.Emit(c, 70f, owner);
-            Fx.Explosion(c, radius);
+            Fx.Explosion(c, radius, RaidImpacts.Scorches(c));
+            RaidImpacts.Blast(c, radius);
             TopDownCamera.ShakeAt(c, 1f, radius * 4f);
 
             foreach (var a in Actor.All.ToArray())

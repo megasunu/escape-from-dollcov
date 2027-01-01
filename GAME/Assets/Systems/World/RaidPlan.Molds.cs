@@ -122,6 +122,7 @@ namespace Dollcov.Game
                     mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 }
+                RaidImpacts.Hang(g, i.Kind);
                 if (cover)
                 {
                     // 밑으로 지나다니는 지붕: 충돌은 없고, 밑에 들어서면 건물 지붕처럼 숨는다

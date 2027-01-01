@@ -165,23 +165,24 @@ namespace Dollcov.Game
                     }
                     if (h.collider.isTrigger) continue;
                     end = h.point;
-                    Fx.ImpactSurface(h.point, h.normal, dir, SurfaceColor(h.collider), true, h.collider);
+                    RaidImpacts.Bullet(h, dir, SurfaceColor(h.collider));
                     Sfx.Impact(h.point, h.normal, h.collider);
                     break;
                 }
+                RaidImpacts.Passed(origin, end, dir);
                 if (s.Tracer) Fx.Shot(showFrom ?? origin, end, new Color(1f, 0.45f, 0.2f, 1f), true); // 예광탄: 밝고 긴 궤적
                 else Fx.Shot(showFrom ?? origin, end, tracer);
                 if (p == 0) Sfx.NearMiss(shooter, origin, end);
             }
         }
 
-        /// <summary>맞은 면의 색 (먼지·파편 색). 그물이 따로 있는 합친 지형은 기본 흙빛.</summary>
-        static Color SurfaceColor(Collider c)
+        /// <summary>맞은 면의 색 (먼지·파편 색). 그물이 따로 있거나 꼭짓점마다 색이 다른 것은 모른다.</summary>
+        internal static Color? SurfaceColor(Collider c)
         {
-            var r = c.GetComponent<Renderer>();
-            if (r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color")) return r.sharedMaterial.color;
-            if (r == null && c.TryGetComponent<SurfaceTag>(out var tag) && tag.Tint.HasValue) return tag.Tint.Value;
-            return new Color(0.6f, 0.56f, 0.5f);
+            if (!c.TryGetComponent<Renderer>(out var r)) return c.TryGetComponent<SurfaceTag>(out var tag) ? tag.Tint : null;
+            var m = r.sharedMaterial;
+            if (m == null || !m.HasProperty("_Color") || m.color == Color.white) return null;
+            return m.color;
         }
 
         sealed class HitDistanceComparer : System.Collections.Generic.IComparer<RaycastHit>

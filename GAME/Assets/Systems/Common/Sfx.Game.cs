@@ -206,7 +206,8 @@ namespace Dollcov.Game
             if ((m == 0 || m == 1) && Random.value < 0.2f) Play(s_Ricochet, pos, 0.55f);
         }
 
-        static bool SurfaceOf(Collider c, out Surf s)
+        /// <summary>물체의 겉면 종류 (적어 둔 것이 없으면 거짓).</summary>
+        internal static bool SurfaceOf(Collider c, out Surf s)
         {
             s = Surf.Concrete;
             if (c == null) return false;
