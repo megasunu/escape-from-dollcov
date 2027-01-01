@@ -368,6 +368,7 @@ namespace Dollcov.Game
                 yield return 0.8f;
             }
             foreach (float k in DressFields(c, cell)) yield return 0.8f + 0.1f * k;
+            foreach (float _ in DressShores(c, cell)) yield return 0.9f;
             m_Mute = false;
             BakeField(c.Field, root, "들판");
             yield return 0.9f;

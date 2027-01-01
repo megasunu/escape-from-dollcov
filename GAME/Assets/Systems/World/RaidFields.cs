@@ -47,9 +47,9 @@ namespace Dollcov.Game
 
             /// <summary>
             /// 스며드는 얼룩이나 낮은 둔덕: 가운데에서 반까지는 inner, 가장자리는 outer 가 주는 땅빛. h 는 가운데 높이.
-            /// lean 은 가운데 법선의 기울기 (눈밭에서는 기운 면만 제 빛깔이 보인다).
+            /// lean 은 가운데 법선의 기울기 (눈밭에서는 기운 면만 제 빛깔이 보인다). rim 은 가장자리의 무늬 세기 (물과 얼음 위에서는 0).
             /// </summary>
-            public void Soft(Vector3 p, float rx, float rz, float yaw, int sides, float h, Color inner, System.Func<Vector3, Color> outer, float tex, System.Random rng, Vector3 lean = default)
+            public void Soft(Vector3 p, float rx, float rz, float yaw, int sides, float h, Color inner, System.Func<Vector3, Color> outer, float tex, System.Random rng, Vector3 lean = default, float rim = 1f)
             {
                 var r = Quaternion.Euler(0, yaw, 0);
                 int c = Vert(p + Vector3.up * h, (Vector3.up + lean).normalized, inner, tex);
@@ -59,7 +59,7 @@ namespace Dollcov.Game
                     var d = r * new Vector3(Mathf.Cos(a) * rx * k, 0, Mathf.Sin(a) * rz * k);
                     float run = Mathf.Max(0.05f, d.magnitude);
                     Vert(p + d * 0.55f + Vector3.up * h * 0.66f, (Vector3.up + lean + d / run * (h * 1.3f / run)).normalized, inner, tex);
-                    Vert(p + d, (Vector3.up + d / run * (h * 0.25f / run)).normalized, outer(p + d), 1f);
+                    Vert(p + d, (Vector3.up + d / run * (h * 0.25f / run)).normalized, outer(p + d), rim);
                 }
                 for (int i = 0; i < sides; i++)
                 {

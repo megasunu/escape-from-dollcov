@@ -596,6 +596,15 @@ namespace Dollcov.Game
             Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
         }
 
+        /// <summary>법선과 꼭짓점 색을 따로 주는 세모 (색의 알파가 무늬 세기). 스며드는 물빛이나, 법선을 눕혀 눈이 덮지 않게 한 자리에 쓴다.</summary>
+        public void Shade(Vector3 a, Vector3 b, Vector3 c, Vector3 n, Color ca, Color cb, Color cc)
+        {
+            Room(3, 3);
+            int i = m_Vn;
+            Vert(a, n, Lin(ca, ca.a)); Vert(b, n, Lin(cb, cb.a)); Vert(c, n, Lin(cc, cc.a));
+            Face(i, i + 1, i + 2);
+        }
+
         /// <summary>바닥에 깔린 울퉁불퉁한 얼룩 (윗면만). 흙·풀 가장자리, 웅덩이, 기름 자국.</summary>
         public void Patch(Vector3 center, float rx, float rz, float yaw, int sides, float jitter, Color color, float tex, int seed)
         {

@@ -102,6 +102,9 @@ namespace Dollcov.Game
             if (m_Fallback == null) Part(s, 0f).Patch(c, rx, rz, yaw, sides, jitter, col, tex, seed);
         }
 
+        /// <summary>꼭짓점마다 색이 다른 세모 (<see cref="SurfMesh.Shade"/>). 질감 셰이더가 있을 때만 쓴다.</summary>
+        public void Shade(Vector3 a, Vector3 b, Vector3 c, Vector3 n, Color ca, Color cb, Color cc, Surf s) => Part(s).Shade(a, b, c, n, ca, cb, cc);
+
         /// <summary>그리지 않는 상자 충돌체 (총알·길찾기 그물 장애물). surf 는 맞은 자리 소리의 겉면.</summary>
         public void Solid(Vector3 c, Vector3 size, Quaternion r, Surf surf = Surf.Concrete)
         {
