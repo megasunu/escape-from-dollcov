@@ -37,6 +37,7 @@ static class Program
         SoundSpaceTests.Run(Check);
         ExpressionTests.Run(Check);
         FirstStepsTests.Run(Check);
+        NoteTests.Run(Check);
         AmbienceTests.Run(Check);
         SkyTests.Run(Check);
         GridTests();
@@ -1517,6 +1518,7 @@ static class Program
             foreach (var p in m.EliteSpots) Check(Reach(p, 0.5f), N("정예 닿음", p.X, p.Z));
             foreach (var c in m.Crates) Check(Reach(new PlanPoint(c.X, c.Z), 1f), N("상자 닿음", c.X, c.Z));
             foreach (var p in m.CacheSpots.Concat(m.RescueSpots)) Check(Reach(p, 1f), N("보급고·구조 닿음", p.X, p.Z));
+            NoteTests.Places(Check, map, (x, z) => seen[I(x), I(z)]);
             // 모든 문이 막히지 않았는지
             foreach (var b in m.Buildings)
                 foreach (var w in b.Walls)

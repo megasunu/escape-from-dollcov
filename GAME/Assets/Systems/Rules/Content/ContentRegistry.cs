@@ -19,6 +19,7 @@ namespace Dollcov.Core
             ItemDatabase.Clear();
             ContainerDatabase.Clear();
             MapDatabase.Clear();
+            NoteDatabase.Clear();
             EnemyDatabase.Clear();
             QuestDatabase.Clear();
             HideoutDatabase.Clear();

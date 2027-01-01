@@ -58,6 +58,7 @@ node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 
 | `furnish` | 걸어 다니는 은신처 1층 방을 되찾고 가구를 놓은 뒤 방 네 곳을 멀리·가까이 찍기 (저장 파일이 바뀐다) |
 | `stations` | 걸어 다니는 은신처의 시설 11곳을 한 곳씩, 마지막에 전시실 유물을 가까이 찍기. 시설 단계는 환경 변수 `STATION_LEVEL`(기본 5) (저장 파일이 바뀐다) |
 | `guide` | 처음 하는 사람의 길잡이: 새 저장으로 장비 갖추기 → 출격 → 움직이기·조준·상자·지도·탈출·치료·쏘기 한 줄씩, 설정에서 끄고 다시 보기 (새 저장이어야 한다) |
+| `notes` | 전장의 쪽지: 고른 지도(`MAP` 번호, `HOUR`, `WEATHER`)의 일곱 장을 한 장씩 놓인 모습과 편 모습으로, 걸으면 닫히고 읽은 것이 흐려지는지, 은신처 기록장과 다시 불러온 뒤의 기록 (저장 파일이 바뀐다) |
 | `fight` `boom` | 적을 세워 맞히고 쓰러뜨리기·벽 쏘기·폭발, 느린 화면 폭발 |
 | `impacts` | 재질마다 세운 상자 때리기, 창문의 금과 깨짐, 폭발, 흔들리는 빨래·마네킹·표지판·허수아비 (`IMPACT_MAP` 지도 번호, `IMPACT_AT` 자리, `HOUR`, `WEATHER`) |
 | `tactics` | 적 분대의 엄폐·옆돌기·숨어서 재장전·후퇴·치료 (적 머리 위에 행동 글자) |
@@ -76,7 +77,7 @@ node ETC/Tools/web_screenshot.js <사진 저장 폴더> [순서] [앞에서 몇 
 | `perfs` | 출격(화질 보통)에서 해 그림자의 단계 나눔·지도 크기·딱딱한 그림자·거리·물체별 그림자를 바꿔 가며 잰 비용, 그림자 드리우는 것 세기 |
 
 - 단계 종류: `click` `cclick`(Ctrl+클릭) `move` `drag` `key`(누른 채 기다림) `press` `kdown`/`kup` `rdown`/`rup`/`rhold`(우클릭) `zoom`(휠, 양수는 가까이) `wait` `shot` `burst`(쏘면서 여러 장) `reload`(처음부터 다시 불러오기) `xp`(브라우저 저장소의 경험치를 올려 모든 지도 열기) `fps`(프레임 간격 재기) `mark`(소리 기록).
-- 개발용 게임 함수 (`돌코프 게임` 물체에 SendMessage): `station`→`TestStation`("단계,번호", 번호가 음수면 전시실), `spawn`→`TestSpawnEnemy`(화면 비율 자리에 적, 셋째 값 `교전`이면 주인공이 다치지 않고 그 적을 저절로 겨눔), `squad`→`TestSquad`(분대와 낮은 상자·높은 벽), `wall`→`TestWall`, `blast`→`TestBlast`, `impact`→`TestImpact`("재질" 또는 "창문·빨래·마네킹·표지판·허수아비,발 수"), `slow`→`TestTimeScale`(느린 화면), `hurt`→`TestHurt`, `guide`→`TestGuide`("Map" 같은 단계부터 길잡이를 보임), `equip`→`TestEquip`(1번 칸에 "총,부착물…"을 들림), `gfx`→`TestGraphics`(화질 0·1·2), `tp`→`TestTeleport`, `toggle`→`TestToggle`(그리기 항목 끄고 켜기; `cascades=N`·`sdist=N`·`sres=N`·`shard`·`cast:이름=0`·`casters` 로 해 그림자 손보기), `life`→`TestLife`(걷는 은신처의 동료를 `sit`·`work`·`out` 으로 앉히거나 시설을 만지게 하거나 복도로 내보냄, 둘째 값은 번호), `furnish`→`TestFurnish`(걷는 은신처 1층 방에 가구를 놓고 그 번호 방 문 안쪽에 섬). 도구가 첫 화면 문서를 고쳐 유니티 인스턴스를 붙잡아 두므로 쓸 수 있다.
+- 개발용 게임 함수 (`돌코프 게임` 물체에 SendMessage): `station`→`TestStation`("단계,번호", 번호가 음수면 전시실), `spawn`→`TestSpawnEnemy`(화면 비율 자리에 적, 셋째 값 `교전`이면 주인공이 다치지 않고 그 적을 저절로 겨눔), `squad`→`TestSquad`(분대와 낮은 상자·높은 벽), `wall`→`TestWall`, `note`→`TestNote`(출격 중에는 번째 쪽지 앞에 서기, 은신처에서는 지도마다 그 수만큼 읽고 기록장 펴기), `blast`→`TestBlast`, `impact`→`TestImpact`("재질" 또는 "창문·빨래·마네킹·표지판·허수아비,발 수"), `slow`→`TestTimeScale`(느린 화면), `hurt`→`TestHurt`, `guide`→`TestGuide`("Map" 같은 단계부터 길잡이를 보임), `equip`→`TestEquip`(1번 칸에 "총,부착물…"을 들림), `gfx`→`TestGraphics`(화질 0·1·2), `tp`→`TestTeleport`, `toggle`→`TestToggle`(그리기 항목 끄고 켜기; `cascades=N`·`sdist=N`·`sres=N`·`shard`·`cast:이름=0`·`casters` 로 해 그림자 손보기), `life`→`TestLife`(걷는 은신처의 동료를 `sit`·`work`·`out` 으로 앉히거나 시설을 만지게 하거나 복도로 내보냄, 둘째 값은 번호), `furnish`→`TestFurnish`(걷는 은신처 1층 방에 가구를 놓고 그 번호 방 문 안쪽에 섬). 도구가 첫 화면 문서를 고쳐 유니티 인스턴스를 붙잡아 두므로 쓸 수 있다.
 - 출격 도중 `reload` 를 하면 게임 규칙대로 가져간 장비를 잃는다. 그래서 다음 출격 전에 창고 첫 칸 물건을 다시 장착하고, 무기가 없으면 '그래도 출격'을 누른다.
 
 ## 그 밖의 도구

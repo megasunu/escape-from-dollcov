@@ -307,6 +307,8 @@ namespace Dollcov.Core.Profile
         public readonly Dictionary<string, int> PairCount = new Dictionary<string, int>();
         /// <summary>해독한 인간 시대 유물.</summary>
         public readonly HashSet<string> ReadRelics = new HashSet<string>();
+        /// <summary>전장에서 읽은 쪽지.</summary>
+        public readonly HashSet<string> ReadNotes = new HashSet<string>();
         /// <summary>되찾은 방, 방마다 놓인 가구, 동료의 개인 방(방 → 동료), 특화 가지.</summary>
         public readonly HashSet<string> RestoredRooms = new HashSet<string>();
         public readonly Dictionary<string, GridInventory> RoomItems = new Dictionary<string, GridInventory>();

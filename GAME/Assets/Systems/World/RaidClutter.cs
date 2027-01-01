@@ -168,6 +168,7 @@ namespace Dollcov.Game
             m_Bits = new PropKit(transform) { Shadow = false };
             m_BitBusy = new Dictionary<long, List<Vector3>>();
             foreach (var c in plan.Crates) Busy(c.X, c.Z, 0.75f);
+            KeepNotesClear(plan);
             foreach (var d in m_Doors) Busy(d.x, d.z, 0.95f);
             foreach (var q in m_Props) if (!plan.Indoors(q.x, q.y, 0f)) Busy(q.x, q.y, Mathf.Min(q.z, 1.1f));
 
