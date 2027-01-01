@@ -8,7 +8,8 @@ namespace Dollcov.Game
     /// 손때 묻은 작은 살림: 탁자와 책상 위, 방바닥과 벽 아래, 문 앞, 바깥 물건의 둘레, 나무 밑의 낙엽.
     /// 겉모습뿐이라 충돌도 길찾기도 바뀌지 않는다. 자기 난수를 자리마다 새로 뽑아 다른 꾸밈의 자리도 건드리지 않는다.
     /// 재질 하나로 칸마다 그물 한 장이 되고, 주인공 둘레의 칸만 그린다(<see cref="NearOnly"/>).
-    /// 출격할 때는 물건 곁의 자리만 정하고, 그물은 칸마다 주인공이 다가올 때 조금씩 만든다(<see cref="ClutterCells"/>).
+    /// 출격할 때는 물건 곁의 자리만 정하고, 그물은 들판 꾸밈(RaidFields)과 함께 칸마다 주인공이 다가올 때 조금씩 만들고
+    /// 멀어지면 버린다(<see cref="ClutterCells"/>).
     /// </summary>
     public partial class RaidWorld
     {
@@ -101,7 +102,9 @@ namespace Dollcov.Game
             public bool Mute;
             /// <summary>칸마다 그 칸에 드는 물건·건물(걸친 것 모두)·나무의 번호. 없으면 null.</summary>
             public readonly List<int>[] Items = new List<int>[PropKit.CellCount], Houses = new List<int>[PropKit.CellCount], Trees = new List<int>[PropKit.CellCount];
-            public readonly bool[] Done = new bool[PropKit.CellCount];
+            /// <summary>칸마다 달린 그물의 뿌리. 겹마다 하나씩: 작은 것(Small), 땅 빛깔(Ground). null 이면 아직 만들지 않았거나 버렸다.</summary>
+            public readonly Transform[][] Roots = { new Transform[PropKit.CellCount], new Transform[PropKit.CellCount] };
+            public readonly Transform[] Under = new Transform[2];
             /// <summary>나무 자리. 설계도는 물을 때마다 새로 셈할 수 있어 받아 둔다.</summary>
             public List<PlanPoint> Grove;
             /// <summary>물건마다 그것이 든 건물.</summary>
@@ -115,8 +118,18 @@ namespace Dollcov.Game
             public readonly Dictionary<long, List<Vector3>> AtWalls = new Dictionary<long, List<Vector3>>();
             /// <summary>만들고 있는 일 (없으면 null)과 그 칸.</summary>
             public IEnumerator<float> Now;
-            public int Cell;
+            public int Layer, Cell;
+            /// <summary>들판: 밟혀 드러난 흙, 땅 빛깔을 칠하지 않는 눈, 칸마다 닿는 길(포장은 ~번호), 길마다의 도랑, 모으는 그물.</summary>
+            public readonly Dictionary<long, List<Vector3>> Worn = new Dictionary<long, List<Vector3>>();
+            public bool[] Shut;
+            public readonly List<int>[] Roads = new List<int>[PropKit.CellCount];
+            public readonly Dictionary<int, (Vector3[] line, float[] depth)> Ditches = new Dictionary<int, (Vector3[], float[])>();
+            public readonly FieldMesh Field = new FieldMesh();
         }
+
+        const int Small = 0, Ground = 1;
+        /// <summary>보이는 거리보다 이만큼 먼저 만들고, 이만큼 더 멀어지면 버린다 (m). 사이를 벌려 경계에서 오갈 때 되풀이하지 않게 한다.</summary>
+        const float GrowAhead = 30f, DropBehind = 70f;
 
         ClutterStore m_Clutter;
         /// <summary>참이면 난수만 똑같이 뽑고 그리지 않는다 (다른 칸에 들어갈 것, 자리만 정할 때).</summary>
@@ -175,7 +188,7 @@ namespace Dollcov.Game
             }
 
             // 물건 곁의 자리는 앞서 놓은 것에 밀리므로 차례대로 한꺼번에 정해 둔다 (그리지는 않는다). 나머지는 서로 얽히지 않아 칸마다 따로 만든다
-            var store = new ClutterStore { Plan = plan, Home = new PlanBuilding[plan.Items.Count], SideAt = new int[plan.Items.Count], Rooms = new List<bool>[plan.Buildings.Count] };
+            var store = m_Clutter = new ClutterStore { Plan = plan, Home = new PlanBuilding[plan.Items.Count], SideAt = new int[plan.Items.Count], Rooms = new List<bool>[plan.Buildings.Count] };
             var plain = new HashSet<PlanProp>();
             m_Mute = true; m_Recall = false; m_Verdicts = store.Sides;
             for (int n = 0; n < plan.Items.Count; n++)
@@ -203,46 +216,59 @@ namespace Dollcov.Game
             if (!Snowy) for (int n = 0; n < trees.Count; n++) Enlist(store.Trees, PropKit.CellAt(new Vector3(trees[n].X, 0f, trees[n].Z)), n);
             yield return 0.65f;
 
+            SurveyFields(plan, store);
+            store.Under[Small] = m_Bits.Root;
+            // 땅 빛깔은 화면 구석에서 칸 모서리가 드러나지 않게 작은 것보다 멀리까지 그린다
+            store.Under[Ground] = new GameObject("땅 빛깔").transform;
+            store.Under[Ground].SetParent(transform, false);
+            yield return 0.7f;
+
             // 출발 자리에서 보이는 칸은 지금 만든다
-            for (int cell; (cell = NextCell(store, m_Spawn, NearOnly.Far + 8f)) >= 0; store.Done[cell] = true)
-                foreach (float k in BuildCell(store, cell)) yield return 0.65f + 0.3f * k;
-            // 다른 꾸밈이 같은 도구에 그려 둔 것이 있으면 함께 굽는다
-            foreach (float k in m_Bits.BakeSteps(m_Meshes)) yield return 0.95f + 0.05f * k;
-            m_Bits.Root.gameObject.AddComponent<NearOnly>().World = this;
-            m_Bits.Root.gameObject.AddComponent<ClutterCells>().World = this;
+            while (NextCell(store, m_Spawn, 8f, out int layer, out int cell))
+                foreach (float k in BuildCell(store, layer, cell)) yield return 0.7f + 0.3f * k;
+            var near = store.Under[Small].gameObject.AddComponent<NearOnly>();
+            near.World = this;
+            var wide = store.Under[Ground].gameObject.AddComponent<NearOnly>();
+            wide.World = this;
+            wide.Reach = NearOnly.Wide;
+            var cells = store.Under[Small].gameObject.AddComponent<ClutterCells>();
+            cells.World = this;
+            cells.Shown = new[] { near, wide };
             store.Kit = m_Bits;
             store.Busy = m_BitBusy;
-            m_Clutter = store;
             m_Bits = null;
             m_BitBusy = null;
         }
 
         static void Enlist(List<int>[] cells, int cell, int n) => (cells[cell] ??= new List<int>()).Add(n);
 
-        /// <summary>칸의 네모까지의 거리의 제곱 (안이면 0).</summary>
-        static float CellAway(int cell, Vector3 at)
+        /// <summary>칸이 보이기 시작하는 거리까지 남은 길이 (m). 0 보다 작으면 지금 보여야 한다.</summary>
+        static float CellAway(int layer, int cell, Vector3 at)
         {
             var b = PropKit.CellBounds(cell);
             float x = Mathf.Max(0f, Mathf.Max(b.min.x - at.x, at.x - b.max.x)), z = Mathf.Max(0f, Mathf.Max(b.min.z - at.z, at.z - b.max.z));
-            return x * x + z * z;
+            return Mathf.Sqrt(x * x + z * z) - (layer == Ground ? NearOnly.Wide : NearOnly.Far);
         }
 
-        /// <summary>at 에서 reach 안에 있는, 아직 만들지 않은 가장 가까운 칸. 없으면 -1.</summary>
-        static int NextCell(ClutterStore c, Vector3 at, float reach)
+        /// <summary>보이기까지 ahead 보다 적게 남은, 아직 만들지 않은 칸 가운데 가장 급한 것.</summary>
+        static bool NextCell(ClutterStore c, Vector3 at, float ahead, out int layer, out int cell)
         {
-            int best = -1;
-            float min = reach * reach;
-            for (int cell = 0; cell < c.Done.Length; cell++)
-            {
-                if (c.Done[cell]) continue;
-                float d = CellAway(cell, at);
-                if (d < min) { min = d; best = cell; }
-            }
-            return best;
+            layer = cell = -1;
+            for (int l = 0; l < c.Roots.Length; l++)
+                for (int k = 0; k < PropKit.CellCount; k++)
+                {
+                    if (c.Roots[l][k] != null) continue;
+                    float away = CellAway(l, k, at);
+                    if (away < ahead) { ahead = away; layer = l; cell = k; }
+                }
+            return cell >= 0;
         }
 
-        /// <summary>주인공이 다가가는 칸의 살림을 이번 장면 몫(ms)만큼 만든다. 한 칸을 다 만든 장면에 참.</summary>
-        public bool GrowClutter(float visible)
+        /// <summary>
+        /// 주인공이 다가가는 칸의 그물을 이번 장면 몫(ms)만큼 만들고, 할 일이 없으면 멀어진 칸을 하나 버린다.
+        /// 한 칸을 다 만들었거나 버린 장면에 참.
+        /// </summary>
+        public bool GrowClutter()
         {
             var c = m_Clutter;
             if (c == null || Player == null) return false;
@@ -250,15 +276,11 @@ namespace Dollcov.Game
             if (c.Now == null)
             {
                 if (Time.unscaledTime < m_NextGrow) return false;
-                int cell = NextCell(c, at, visible + 30f);
-                if (cell < 0) { m_NextGrow = Time.unscaledTime + 0.2f; return false; }
-                c.Done[cell] = true;
-                c.Cell = cell;
-                c.Now = BuildCell(c, cell).GetEnumerator();
+                if (!NextCell(c, at, GrowAhead, out c.Layer, out c.Cell)) { m_NextGrow = Time.unscaledTime + 0.2f; return DropCell(c, at); }
+                c.Now = BuildCell(c, c.Layer, c.Cell).GetEnumerator();
             }
             // 벌써 보여야 할 칸이 비어 있으면(갑자기 옮겨졌을 때) 몫을 늘린다
-            bool late = CellAway(c.Cell, at) < visible * visible;
-            double budget = late ? 30.0 : Mathf.Clamp(Time.unscaledDeltaTime * 1000f * 0.08f, 1.5f, 12f);
+            double budget = CellAway(c.Layer, c.Cell, at) < 0f ? 30.0 : Mathf.Clamp(Time.unscaledDeltaTime * 1000f * 0.08f, 1.5f, 12f);
             m_GrowWatch.Restart();
             TakeClutter();
             try
@@ -270,13 +292,40 @@ namespace Dollcov.Game
             return c.Now == null;
         }
 
+        /// <summary>멀어진 칸 하나의 그물을 지워 기억 공간을 돌려준다. 다시 다가가면 똑같이 만든다.</summary>
+        bool DropCell(ClutterStore c, Vector3 at)
+        {
+            for (int l = 0; l < c.Roots.Length; l++)
+                for (int k = 0; k < PropKit.CellCount; k++)
+                {
+                    var root = c.Roots[l][k];
+                    if (root == null || CellAway(l, k, at) < DropBehind) continue;
+                    c.Roots[l][k] = null;
+                    foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true)) { m_Meshes.Remove(mf.sharedMesh); Destroy(mf.sharedMesh); }
+                    // 지우기는 장면 끝에 이루어지므로, 그 전에 떼어 내 그릴 것을 모을 때 들지 않게 한다
+                    root.SetParent(null, false);
+                    Destroy(root.gameObject);
+                    return true;
+                }
+            return false;
+        }
+
         float m_NextGrow;
         readonly System.Diagnostics.Stopwatch m_GrowWatch = new System.Diagnostics.Stopwatch();
 
-        /// <summary>한 칸의 살림을 모두 만들어 그물로 굽는다 (진행 정도 0~1).</summary>
-        IEnumerable<float> BuildCell(ClutterStore c, int cell)
+        /// <summary>한 칸의 한 겹을 모두 만들어 그물로 굽는다 (진행 정도 0~1).</summary>
+        IEnumerable<float> BuildCell(ClutterStore c, int layer, int cell)
         {
+            var root = c.Roots[layer][cell] = new GameObject("칸").transform;
+            root.SetParent(c.Under[layer], false);
             m_BitCell = cell;
+            m_F = c.Field;
+            if (layer == Ground)
+            {
+                foreach (float k in PaintGround(c, cell)) yield return k;
+                BakeField(c.Field, root, "땅 빛깔");
+                yield break;
+            }
             var plan = c.Plan;
             int done = 0;
             if (c.Items[cell] != null)
@@ -318,8 +367,11 @@ namespace Dollcov.Game
                 for (float z = -HalfSize + 5f; z < HalfSize - 5f; z += 8.5f) if (z > box.min.z - 3.6f && z < box.max.z + 3.6f) Wildling(plan, x, z);
                 yield return 0.8f;
             }
+            foreach (float k in DressFields(c, cell)) yield return 0.8f + 0.1f * k;
             m_Mute = false;
-            foreach (float k in m_Bits.BakeLater(m_Meshes)) yield return 0.9f + 0.1f * k;
+            BakeField(c.Field, root, "들판");
+            yield return 0.9f;
+            foreach (float k in m_Bits.BakeLater(m_Meshes, root)) yield return 0.9f + 0.1f * k;
         }
 
         static Trade TradeOf(PlanBuilding b)
@@ -778,7 +830,7 @@ namespace Dollcov.Game
             if (!BdC(0.7f)) return;
             x += Bd(-3.5f, 3.5f); z += Bd(-3.5f, 3.5f);
             var p = new Vector3(x, 0.01f, z);
-            BitsAt(p);
+            FieldTo(p);
             if (m_Mute || !OpenGrass(plan, p, 0.8f) || !YardFree(plan, x, z, 0.6f)) return;
             var f = new Fr(p, Bd(0f, 360f));
             var layout = LayoutAt(p);
@@ -786,7 +838,8 @@ namespace Dollcov.Game
             int roll = m_Bit.Next(100);
             if (Snowy)
             {
-                if (roll < 45) for (int k = 0; k < 9; k++) Bf(f, (k % 2 - 0.5f) * 0.16f + Bd(-0.03f, 0.03f), k * 0.34f - 1.4f, 0.06f, 0.09f, new Color(0.55f, 0.6f, 0.68f), 0, 6, 0.1f, 0.045f);
+                // 위를 보는 면은 셰이더가 눈으로 덮으므로 법선을 눕혀 그린다
+                if (roll < 45) for (int k = 0; k < 9; k++) m_F.Soft(f.W((k % 2 - 0.5f) * 0.16f + Bd(-0.03f, 0.03f), StainY - p.y, k * 0.34f - 1.4f), 0.1f, 0.14f, f.R.eulerAngles.y, 6, 0f, s_PitTone, GroundAt, 0.2f, m_Bit, s_Pit);
                 else if (roll < 75) Fern(f, m_Bit.Next(4, 7), Bd(0.3f, 0.6f), new Color(0.46f, 0.38f, 0.24f), new Color(0.68f, 0.58f, 0.4f));
                 else Pebbles(f, new Color(0.46f, 0.48f, 0.52f));
                 return;
@@ -818,7 +871,9 @@ namespace Dollcov.Game
             {
                 float a = (k + Bd(-0.3f, 0.3f)) * 6.283f / n, s = size * Bd(0.75f, 1.1f);
                 var dir = f.R * new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                if (!m_Mute) m_Bits.Blade(f.P, f.P + dir * s * 0.75f + Vector3.up * s * 0.6f, new Vector3(-dir.z, 0, dir.x) * s * 0.16f, root, tip, Surf.Plaster, 0f);
+                Vector3 end = f.P + dir * s * 0.75f + Vector3.up * s * 0.6f, side = new Vector3(-dir.z, 0, dir.x) * s * 0.16f;
+                if (Snowy) m_F.Blade(f.P, end, side, root, tip, s_Pit.normalized);
+                else if (!m_Mute) m_Bits.Blade(f.P, end, side, root, tip, Surf.Plaster, 0f);
             }
         }
 
@@ -856,6 +911,10 @@ namespace Dollcov.Game
         public RaidWorld World;
         /// <summary>그리는 거리 (m). 화질 낮음은 짧다.</summary>
         public static float Far => GameSettings.Graphics <= 0 ? 24f : 40f;
+        /// <summary>땅 빛깔 겹의 거리: 화질과 상관없이 화면 구석까지 덮는다.</summary>
+        public const float Wide = 70f;
+        /// <summary>0 이면 <see cref="Far"/> 를 쓴다.</summary>
+        public float Reach;
         /// <summary>그물이 새로 달렸을 때 부른다: 다음 차례에 다시 모은다.</summary>
         public void Renew() { m_Cells = null; m_Next = 0f; }
         MeshRenderer[] m_Cells;
@@ -872,7 +931,7 @@ namespace Dollcov.Game
                 m_Bounds = new Bounds[m_Cells.Length];
                 for (int i = 0; i < m_Cells.Length; i++) m_Bounds[i] = m_Cells[i].bounds;
             }
-            float far = Far;
+            float far = Reach > 0f ? Reach : Far;
             var at = World.Player.transform.position;
             for (int i = 0; i < m_Cells.Length; i++)
             {
@@ -882,14 +941,16 @@ namespace Dollcov.Game
         }
     }
 
-    /// <summary>작은 살림의 그물을 주인공이 다가가는 칸부터 조금씩 만든다.</summary>
+    /// <summary>작은 살림과 들판의 그물을 주인공이 다가가는 칸부터 조금씩 만들고 멀어진 칸은 버린다.</summary>
     public sealed class ClutterCells : MonoBehaviour
     {
         public RaidWorld World;
+        public NearOnly[] Shown;
 
         void Update()
         {
-            if (World != null && World.GrowClutter(NearOnly.Far)) GetComponent<NearOnly>().Renew();
+            if (World == null || !World.GrowClutter()) return;
+            foreach (var near in Shown) near.Renew();
         }
     }
 }

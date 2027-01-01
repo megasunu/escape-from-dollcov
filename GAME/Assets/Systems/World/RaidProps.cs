@@ -12,7 +12,7 @@ namespace Dollcov.Game
     /// </summary>
     public sealed class PropKit
     {
-        const float Cell = 50f;
+        public const float Cell = 50f;
         /// <summary>한 변의 칸 수 (홀수라야 가운데 칸이 원점을 감싸 작은 방이 한 칸에 들어간다). 15칸이면 750m.</summary>
         public const int Cells = 15, CellCount = Cells * Cells;
 
@@ -136,7 +136,7 @@ namespace Dollcov.Game
                 var mesh = kv.Value.Bake("소품 " + SurfOf(kv.Key));
                 kv.Value.Drop();
                 meshes.Add(mesh);
-                Hang(kv.Key, mesh);
+                Hang(mesh, m_Root, SurfOf(kv.Key), kv.Key % 2 == 1);
             }
             Forget();
         }
@@ -145,7 +145,7 @@ namespace Dollcov.Game
         /// 놀이 중에 칸을 하나씩 더 만들 때: 그물을 굽는 일을 잘게 끊고, 정점을 모으던 자리는 다음 칸에서 다시 쓴다.
         /// 질감 셰이더가 있을 때만 쓴다.
         /// </summary>
-        public IEnumerable<float> BakeLater(List<Mesh> meshes)
+        public IEnumerable<float> BakeLater(List<Mesh> meshes, Transform under)
         {
             foreach (var kv in m_Parts)
             {
@@ -155,7 +155,7 @@ namespace Dollcov.Game
                 foreach (float k in kv.Value.BakeInto(mesh, "소품 " + SurfOf(kv.Key))) yield return k;
                 kv.Value.Empty();
                 m_Spare = kv.Value;
-                Hang(kv.Key, mesh);
+                Hang(mesh, under, SurfOf(kv.Key), kv.Key % 2 == 1);
             }
             Forget();
         }
@@ -169,14 +169,15 @@ namespace Dollcov.Game
             m_Last = null;
         }
 
-        void Hang(int key, Mesh mesh)
+        /// <summary>구운 그물을 under 밑에 단다.</summary>
+        public static void Hang(Mesh mesh, Transform under, Surf surf, bool shadow)
         {
             var go = new GameObject(mesh.name);
-            go.transform.SetParent(m_Root, false);
+            go.transform.SetParent(under, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(SurfOf(key));
-            mr.shadowCastingMode = key % 2 == 1 ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            mr.sharedMaterial = Surfaces.Painted(surf);
+            mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
             mr.lightProbeUsage = LightProbeUsage.Off;
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             // 그래픽 장치에 지금 올려 둔다. 첫 장면에서 한꺼번에 올리면 그때 멈춘다 (다시 고칠 일이 없어 원본은 버린다)
