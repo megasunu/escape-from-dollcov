@@ -38,6 +38,9 @@ namespace Dollcov.Game
         /// <summary>적에게 보이는 정도 (웅크리기·어둠). 1이 기본.</summary>
         public virtual float Visibility => 1f;
 
+        /// <summary>지금 걸터앉은 의자의 충돌체. 몸이 그 네모 안에 들어가 있으므로 이 이를 쏜 총알은 막지 않는다.</summary>
+        public Collider SitsOn { get; protected set; }
+
         /// <summary>탄을 갈아 넣는 중 (표정이 읽는다).</summary>
         public virtual bool IsReloadingGun => false;
         /// <summary>치료 도구를 쓰는 중 (표정이 읽는다). 인형이 치료 동작을 하면 이 값이 없어도 안다.</summary>
