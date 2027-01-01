@@ -106,6 +106,7 @@ namespace Dollcov.Data
             DenseKit.Thicken(m, 7509, DenseKit.City, 22, 7, 36, 80, -340, -340, -125, 340); DenseKit.Thicken(m, 7510, DenseKit.City, 22, 7, 36, 80, 125, -340, 340, 340);
             DenseKit.Thicken(m, 7511, DenseKit.Garden, 16, 4, 26, 50, -114, -228, 114, 288); DenseKit.Thicken(m, 7512, DenseKit.City, 8, 3, 12, 24, -125, -340, 125, -240);
             DenseKit.FurnishGaps(m, 8602);
+            HallKit.DressHalls(m, 8702);
             Landmarks(m, "시립 미술관", "관람차", "북쪽 운동장", "야전 병원");
             return m;
         }
