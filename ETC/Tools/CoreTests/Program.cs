@@ -83,6 +83,7 @@ static class Program
         SkeletonTests();
         TacticsTests();
         EnemyLaneTests.Run(Check);
+        CloseQuartersTests.Run(Check);
         SaveGuardTests();
         WeaponClassTests();
         RuleGapTests();
@@ -110,6 +111,7 @@ static class Program
         FarTests.Run(Check);
         LandmarkTests.Run(Check);
         HiddenBugTests.Run(Check);
+        VeilShaderTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }

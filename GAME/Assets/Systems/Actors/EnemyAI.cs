@@ -503,14 +503,16 @@ namespace Dollcov.Game
                 case State.Guard: UpdateGuard(dt); break;
             }
 
-            float speed = new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude;
-            CheckStuck(dt, speed);
+            KeepDistance(dt);
+            CheckStuck(dt, new Vector3(m_Agent.velocity.x, 0f, m_Agent.velocity.z).magnitude);
             KeepApart(dt);
+            var going = m_Agent.velocity + m_BackStep;
+            float speed = new Vector3(going.x, 0f, going.z).magnitude;
 
             // 웅크리기는 멈춰 있을 때만 (움직이기 시작하면 일어선다)
             SetCrouched(m_WantCrouch && speed < 0.8f);
             UpdateRestPose(dt);
-            Visual.SetMoveVelocity(m_Agent.velocity + m_Slide);
+            Visual.SetMoveVelocity(going + m_Slide);
             Visual.SetHealing(Healing); // 숨으러 가는 동안에는 총을 든다
             Visual.SetAiming(Current == State.Combat && !m_Crouched && speed < RunSpeed - 0.6f
                 && (m_TargetVisible || m_Hunting || m_Peeking)
