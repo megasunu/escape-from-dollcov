@@ -47,6 +47,7 @@ namespace Dollcov.Game
             ReleaseAvatar();
             ReleaseBody();
             DropSewing();
+            ReleaseWorn();
             if (m_GunMesh != null) Destroy(m_GunMesh);
         }
 
