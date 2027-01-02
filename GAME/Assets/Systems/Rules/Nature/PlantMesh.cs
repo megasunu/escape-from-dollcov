@@ -154,5 +154,12 @@ namespace Dollcov.Core.Nature
             void Two(int p, int q, int r) { Face(at + p, at + q, at + r); Face(at + p, at + r, at + q); }
             Two(0, 1, 2); Two(1, 3, 2); Two(2, 3, 4);
         }
+
+        /// <summary>먼 모양의 늘어진 가지: 앞뒤로 세모 하나씩.</summary>
+        public void Lash(Vector3 a, Vector3 b, Vector3 side, Vector3 n, Vector3 col, Vector3 tipCol, float sway)
+        {
+            int p = Vert(a - side, n, col, sway * 0.3f, 0.5f), q = Vert(a + side, n, col, sway * 0.3f, 0.5f), e = Vert(b, n, tipCol, sway, 0.5f);
+            Face(p, q, e); Face(p, e, q);
+        }
     }
 }

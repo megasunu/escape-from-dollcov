@@ -9,7 +9,7 @@ namespace Dollcov.Core.Nature
     /// 잎은 작은 세모 하나씩이고, 다른 무리 속에 묻히는 자리는 건너뛰므로 겹쳐 칠하는 데가 적다.
     /// 빛깔은 나무 전체를 보고 정한다: 위와 바깥은 밝고 속과 밑은 어둡다.
     /// </summary>
-    public sealed class Foliage
+    public sealed partial class Foliage
     {
         struct Lobe
         {
