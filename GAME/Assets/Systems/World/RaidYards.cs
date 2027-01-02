@@ -57,7 +57,8 @@ namespace Dollcov.Game
                         if (Mathf.Abs(outer.x) > HalfSize - 1f || Mathf.Abs(outer.z) > HalfSize - 1f || OnPaving(outer) || !OpenYard(plan, outer, 0.8f) || !OpenYard(plan, inner, 0.8f)) continue;
                         var p = On(alongX, s, edge + side * Rd(-0.12f, 0.3f), 0.05f);
                         m_Kit.At(p);
-                        m_Kit.Patch(p, Rd(0.8f, 1.9f), Rd(0.4f, 0.85f), alongX ? 0f : 90f, 9, 0.35f, m_Look.Grass, Surf.Grass, 1f, m_Road.Next(99999));
+                        // 들쑥날쑥한 선은 GroundPaint.Fringe 가 긋는다. 난수만 그대로 뽑아 뒤에 놓이는 것들의 자리를 지킨다
+                        Rd(0.8f, 1.9f); Rd(0.4f, 0.85f); m_Road.Next(99999);
                         if (!RdC(0.16f)) continue;
                         float g = Rd(0.14f, 0.34f);
                         m_Kit.Box(On(alongX, s + Rd(-0.6f, 0.6f), edge + side * Rd(0.3f, 0.9f), 0.055f), new Vector3(g * 1.4f, 0.07f, g), Quaternion.Euler(0, Rd(0f, 360f), 0), m_Look.Concrete * Rd(0.8f, 1f), Surf.Concrete, 0.6f);

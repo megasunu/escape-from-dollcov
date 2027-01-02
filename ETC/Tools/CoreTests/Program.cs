@@ -1407,10 +1407,12 @@ static class Program
         WornTests.Run(Check);
         GroundTests.Run(Check);
         PavingTests.Run(Check);
+        EdgeTests.Run(Check);
         ScarTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);
         RoofTopTests.Run(Check);
+        HallTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
         YardWallTests.Run(Check);

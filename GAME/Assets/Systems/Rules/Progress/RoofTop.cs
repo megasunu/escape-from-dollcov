@@ -138,7 +138,13 @@ namespace Dollcov.Core.Progress
         void Fade(float x, float z, float w, float d, float y, Tint near, Tint far, float yaw = 0f) => Pieces.Add(new RoofPiece { Shape = RoofShape.Fade, X = x, Y = y, Z = z, W = w, D = d, Yaw = yaw, Tone = near, Tone2 = far, Tex = 0.8f });
         int m_Blots;
         /// <summary>얼룩. 겹쳐도 번쩍이지 않게 조금씩 올려 놓는다.</summary>
-        void Blot(float x, float z, float rx, float rz, Tint c, int sides = 9, bool fine = false) => Pieces.Add(new RoofPiece { Shape = RoofShape.Blot, X = x, Y = 0.056f + m_Blots++ % 12 * 0.0006f, Z = z, W = rx, D = rz, Yaw = Rnd(0f, 90f), Tone = c, Tex = 0.9f, Sides = sides, Fine = fine });
+        void Blot(float x, float z, float rx, float rz, Tint c, int sides = 9, bool fine = false)
+        {
+            // 난간을 넘지 않게 안으로 당긴다 (둘레가 들쭉날쭉해 반지름보다 조금 더 나간다)
+            float far = Math.Max(rx, rz) * 1.2f, ex = Math.Max(0f, W * 0.5f - 0.3f - far), ez = Math.Max(0f, D * 0.5f - 0.3f - far);
+            x = Math.Max(-ex, Math.Min(ex, x)); z = Math.Max(-ez, Math.Min(ez, z));
+            Pieces.Add(new RoofPiece { Shape = RoofShape.Blot, X = x, Y = 0.056f + m_Blots++ % 12 * 0.0006f, Z = z, W = rx, D = rz, Yaw = Rnd(0f, 90f), Tone = c, Tex = 0.9f, Sides = sides, Fine = fine });
+        }
         void Box(float x, float y, float z, float w, float h, float d, Tint c, float yaw = 0f, bool fine = false) => Pieces.Add(new RoofPiece { Shape = RoofShape.Box, X = x, Y = y, Z = z, W = w, H = h, D = d, Yaw = yaw, Tone = c, Tex = 0.3f, Fine = fine });
         void Tube(float x, float y, float z, float h, float r0, float r1, int sides, Tint c, bool fine = false) => Pieces.Add(new RoofPiece { Shape = RoofShape.Tube, X = x, Y = y, Z = z, W = r0, H = h, D = r1, Sides = sides, Tone = c, Tex = 0.25f, Fine = fine });
 
@@ -233,7 +239,7 @@ namespace Dollcov.Core.Progress
                 Sheet(x, 0f, w, hz * 2f, 0.016f, Tone * (Luck(0.5f) ? 1.1f : 0.9f), 0f, false, 1f);
             }
             Seams(hx, hz, 3.3f, 3.3f, 0.06f, 0.82f);
-            for (int k = Many(0.8f, 8); k > 0; k--) Blot(Rnd(-hx + 1.4f, hx - 1.4f), Rnd(-hz + 1f, hz - 1f), Rnd(0.5f, 1.3f), Rnd(0.35f, 0.9f), Tint.Mix(Tone, new Tint(0.55f, 0.54f, 0.51f), Rnd(0.2f, 0.45f)), 9);
+            for (int k = Many(0.8f, 8); k > 0; k--) Blot(Rnd(-hx + 1.4f, hx - 1.4f), Rnd(-hz + 1f, hz - 1f), Rnd(0.5f, 1.3f), Rnd(0.35f, 0.9f), Tint.Mix(Tone, new Tint(0.55f, 0.54f, 0.51f), Rnd(0.2f, 0.45f)), 8);
             Cracks(hx, hz);
         }
 
@@ -263,7 +269,7 @@ namespace Dollcov.Core.Progress
         /// <summary>자갈: 얼룩덜룩한 결과, 그 위를 지나는 디딤판 줄.</summary>
         void Gravel(float hx, float hz)
         {
-            for (int k = Many(1.5f, 16); k > 0; k--) Blot(Rnd(-hx + 1.7f, hx - 1.7f), Rnd(-hz + 1.3f, hz - 1.3f), Rnd(0.7f, 1.5f), Rnd(0.5f, 1.1f), Tone * (Luck(0.6f) ? Rnd(0.84f, 0.93f) : Rnd(1.05f, 1.12f)), 9);
+            for (int k = Many(1.5f, 16); k > 0; k--) Blot(Rnd(-hx + 1.7f, hx - 1.7f), Rnd(-hz + 1.3f, hz - 1.3f), Rnd(0.7f, 1.5f), Rnd(0.5f, 1.1f), Tone * (Luck(0.6f) ? Rnd(0.84f, 0.93f) : Rnd(1.05f, 1.12f)), 8);
             float side = Luck(0.5f) ? 1f : -1f, z = side * (D * 0.3f + 0.75f);
             if (Math.Abs(z) + 0.4f > hz) return;
             float step = Math.Max(0.85f, hx * 2f / 44f);
@@ -320,8 +326,8 @@ namespace Dollcov.Core.Progress
             {
                 float rx = Rnd(0.6f, 1.5f), rz = rx * Rnd(0.45f, 0.8f), x = Rnd(-hx + 2f, hx - 2f), z = Rnd(0.05f, 0.95f) * (hz - 1.7f) * (Luck(0.7f) ? 1f : -1f);
                 int at = Pieces.Count; float turn;
-                Blot(x, z, rx, rz, Tone * 0.8f, 10); turn = Pieces[at].Yaw;
-                Blot(x, z, rx * 0.72f, rz * 0.72f, Tint.Mix(Tone * 0.86f, new Tint(0.4f, 0.45f, 0.48f), 0.25f), 10);
+                Blot(x, z, rx, rz, Tone * 0.8f, 8); turn = Pieces[at].Yaw;
+                Blot(x, z, rx * 0.72f, rz * 0.72f, Tint.Mix(Tone * 0.86f, new Tint(0.4f, 0.45f, 0.48f), 0.25f), 8);
                 var q = Pieces[at + 1]; q.Yaw = turn; Pieces[at + 1] = q;
             }
         }
@@ -329,11 +335,12 @@ namespace Dollcov.Core.Progress
         /// <summary>늪과 숲: 번진 이끼와 썩은 잎, 구멍 난 자리.</summary>
         void Wild(float hx, float hz)
         {
+            float pale = Cover == RoofCover.White ? 0.36f : 1f;   // 흰 지붕에서는 옅게 (도드라지지 않게)
             for (int k = Math.Max(2, Many(1f, 10)); k > 0; k--)
             {
                 float rx = Rnd(0.7f, 1.7f), rz = rx * Rnd(0.5f, 0.9f), x = Rnd(-hx + 2f, hx - 2f), z = Luck(0.6f) ? Rnd(-hz + 1.4f, -hz * 0.3f) : Rnd(-hz + 1.5f, hz - 1.5f);
-                if (k % 3 == 0) { Blot(x, z, rx, rz * 0.7f, Tint.Mix(Tone, s_Leaf, 0.5f), 10); continue; }
-                Blot(x, z, rx, rz, Tint.Mix(Tone, s_Moss, 0.45f), 10); Blot(x + Rnd(-0.2f, 0.2f), z, rx * 0.6f, rz * 0.6f, Tint.Mix(Tone, s_Moss, 0.75f), 9);
+                if (k % 3 == 0) { Blot(x, z, rx, rz * 0.7f, Tint.Mix(Tone, s_Leaf, 0.5f * pale), 7); continue; }
+                Blot(x, z, rx, rz, Tint.Mix(Tone, s_Moss, 0.45f * pale), 7); Blot(x + Rnd(-0.2f, 0.2f), z, rx * 0.6f, rz * 0.6f, Tint.Mix(Tone, s_Moss, 0.75f * pale), 7);
             }
             int holes = W * D > 90f ? 1 + Many(0.15f, 2) : Luck(0.4f) ? 1 : 0;
             for (; holes > 0; holes--)
@@ -341,7 +348,7 @@ namespace Dollcov.Core.Progress
                 float r = W * D > 90f ? Rnd(0.55f, 0.95f) : 0.45f;
                 if (!Spot(r, r * 0.8f, out float x, out float z)) continue;
                 // 들뜬 가장자리, 어두운 속, 드러난 장선
-                Blot(x, z, r, r * 0.8f, Tone * 0.72f, 9); Blot(x, z, r * 0.72f, r * 0.56f, s_Soot, 8);
+                Blot(x, z, r, r * 0.8f, Tone * 0.76f, 8); Blot(x, z, r * 0.72f, r * 0.56f, s_Soot, 8);
                 foreach (float s in new[] { -0.22f, 0.2f }) Sheet(x + s * r, z, 0.09f, r * 0.95f, 0.065f, new Tint(0.33f, 0.25f, 0.18f), 0f, true);
             }
         }

@@ -91,17 +91,22 @@ namespace Dollcov.Game
         /// <summary>키 큰 가구의 그물을 뿌리에 붙인다. 가구가 아니면 거짓.</summary>
         bool Dress(Transform g, Fr f, PlanItem i)
         {
+            if (RaiseExhibit(g, f, i)) return true;
             if (!FurnitureLook.Tall(i.Kind)) return false;
             var look = LookOf(i).Shared();
             if (!Surfaces.Available) { m_Kit.At(f.P); return KitForms(m_Kit, f, false).Body(i.Kind, look); }
             int key = (int)i.Kind * 64 + look.Key;
+            var (hall, turn) = HallPiece(i);
+            if (hall != HallTheme.None) key += (((int)hall * 30) + turn % 30) * 100000;
             if (!m_Furnished.TryGetValue(key, out var list))
             {
                 var pen = new MeshPen();
                 new FurnitureForms(pen).Body(i.Kind, look);
+                if (hall != HallTheme.None) TopTall(pen, i, hall, turn, false);
                 m_Furnished[key] = list = BakeParts(pen.Parts, "가구 " + i.Kind);
                 var far = new MeshPen();
                 new FurnitureForms(new FarPen(far)).Body(i.Kind, look);
+                if (hall != HallTheme.None) TopTall(far, i, hall, turn, true);
                 m_FarFurnished[key] = BakeParts(far.Parts, "먼 가구 " + i.Kind);
             }
             foreach (var (surf, mesh) in list)

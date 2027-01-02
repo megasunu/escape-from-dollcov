@@ -91,6 +91,7 @@ namespace Dollcov.Core.Progress
             foreach (var i in ItemsIn(b))
                 foreach (var r in rooms) if (r.Holds(i.X, i.Z, 0f)) { r.Things.TryGetValue(i.Kind, out int n); r.Things[i.Kind] = n + 1; break; }
             foreach (var r in rooms) Choose(b, r);
+            HallKind(b, rooms);
             return rooms;
         }
 
@@ -168,7 +169,14 @@ namespace Dollcov.Core.Progress
                 {
                     float x0 = Math.Max(q.X0, m_X0), z0 = Math.Max(q.Z0, m_Z0), x1 = Math.Min(q.X1, m_X1), z1 = Math.Min(q.Z1, m_Z1);
                     if (x1 - x0 < 0.01f || z1 - z0 < 0.01f) continue;
-                    Rect(x0, z0, x1, z1, FloorY, r.A, tex);
+                    var hall = HallOf(b, r);
+                    Rect(x0, z0, x1, z1, FloorY, hall != null ? r.B * 0.6f : r.A, tex);
+                    if (hall != null)
+                    {
+                        foreach (int k in HallStones(hall, x0, z0, x1, z1, tex)) yield return k;
+                        foreach (int k in HallWear(hall, x0, z0, x1, z1)) yield return k;
+                        continue;
+                    }
                     foreach (int k in Pattern(b, r, x0, z0, x1, z1, tex)) yield return k;
                     foreach (int k in Wear(b, r, x0, z0, x1, z1, tex)) yield return k;
                     yield return 5;

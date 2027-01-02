@@ -342,6 +342,7 @@ namespace Dollcov.Game
             if (layer == Ground)
             {
                 foreach (float k in PaintGround(c, cell)) yield return k;
+                foreach (float k in LayFringe(c, cell)) yield return k;
                 BakeField(c.Field, root, "땅 빛깔", 3);
                 yield break;
             }
@@ -366,6 +367,7 @@ namespace Dollcov.Game
                     var i = plan.Items[n];
                     var home = c.Home[n];
                     TrimFurniture(i, home);
+                    TopHall(i);
                     TrimYardWall(i);
                     bool sides = c.SideAt[n] < (n + 1 < c.SideAt.Length ? c.SideAt[n + 1] : c.Sides.Count);
                     if (!sides && !s_Tops.ContainsKey(i.Kind)) continue;
