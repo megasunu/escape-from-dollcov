@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Dollcov.Core.Progress
 {
     /// <summary>바닥 꾸밈을 담는 그물의 갈래. 밑에 깔린 바닥과 같은 무늬를 써야 얼룩의 가장자리가 이어져 보인다.</summary>
-    public enum GroundSurf { Asphalt, Concrete, Dirt, Wood }
+    public enum GroundSurf { Asphalt, Concrete, Dirt, Wood, Grass }
 
     /// <summary>바닥 꾸밈을 받아 그리는 쪽: 게임에서는 그물에 담고, 검사에서는 면을 센다.</summary>
     public interface IGroundPen
@@ -56,7 +56,7 @@ namespace Dollcov.Core.Progress
         /// <summary>한 칸(x0~x1, z0~z1)의 꾸밈을 그린다. 여러 번에 나눠 이어 돌릴 수 있다.</summary>
         public IEnumerable<int> Draw(IGroundPen pen, float x0, float z0, float x1, float z1)
         {
-            m_Pen = pen; m_X0 = x0; m_Z0 = z0; m_X1 = x1; m_Z1 = z1;
+            m_Pen = m_Used.Over(pen); m_X0 = x0; m_Z0 = z0; m_X1 = x1; m_Z1 = z1;
             for (int i = 0; i < m_Plan.Roads.Count; i++)
             {
                 var r = m_Plan.Roads[i];
@@ -73,6 +73,7 @@ namespace Dollcov.Core.Progress
                 foreach (int k in Floors(b)) yield return k;
                 yield return 2;
             }
+            foreach (int k in Borders()) yield return k;
         }
 
         // ── 자리 ───────────────────────────────
@@ -211,6 +212,19 @@ namespace Dollcov.Core.Progress
                 V(x + px * ca - pz * sa, y, z + px * sa + pz * ca, c, tex);
             }
             for (int i = 0; i < sides; i++) m_Pen.Face(m_S, m, m + 1 + (i + 1) % sides, m + 1 + i);
+        }
+
+        /// <summary>손바닥만 한 얼룩: <see cref="Spot"/> 과 같은 모양이되 가운데 꼭짓점을 두지 않아 면이 적다. rough 는 오목해지지 않을 만큼만 준다.</summary>
+        void Fleck(float x, float z, float rx, float rz, float yaw, int sides, float rough, float y, Tint c, float tex)
+        {
+            float ca = Cos(yaw), sa = Sin(yaw); int first = 0;
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * 6.2832f / sides, k = 1f + F(-rough, rough), px = Cos(a) * rx * k, pz = Sin(a) * rz * k;
+                int v = V(x + px * ca - pz * sa, y, z + px * sa + pz * ca, c, tex);
+                if (i == 0) first = v;
+            }
+            for (int i = 2; i < sides; i++) m_Pen.Face(m_S, first, first + i, first + i - 1);
         }
 
         /// <summary>가장자리가 바탕(rim)으로 스며드는 얼룩.</summary>

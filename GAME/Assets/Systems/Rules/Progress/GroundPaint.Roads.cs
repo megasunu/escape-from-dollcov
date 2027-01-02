@@ -406,7 +406,7 @@ namespace Dollcov.Core.Progress
             w.At(s, u, out float x, out float z);
             if (TopAt(x, z) != Top.Asphalt) return;
             float l = F(0.05f, 0.3f), t = F(0.02f, 0.07f), yaw = (w.X ? 0f : 1.5708f) + F(-0.5f, 0.5f);
-            Spot(x, z, l, t, yaw, 5, 0.35f, ChipY + 0.0004f, m_C.Asphalt, 1f);
+            Fleck(x, z, l, t, yaw, 5, 0.35f, ChipY + 0.0004f, m_C.Asphalt, 1f);
         }
 
         // ── 교차로 ──────────────────────────────
@@ -457,7 +457,7 @@ namespace Dollcov.Core.Progress
                 float s = a.From + a.Side * F(0.5f, 3f), u = F(a.U0 + 0.4f, a.U1 - 0.4f), l = F(0.08f, 0.42f), t = F(0.04f, 0.13f), yaw = F(0f, 3.14f);
                 uint keep = m_R;
                 a.At(s, u, out float x, out float z);
-                if (Mine(x, z) && TopAt(x, z) == Top.Asphalt) Spot(x, z, l, t, yaw, 6, 0.35f, ChipY + 0.0004f, m_C.Asphalt, 1f);
+                if (Mine(x, z) && TopAt(x, z) == Top.Asphalt) Fleck(x, z, l, t, yaw, 6, 0.32f, ChipY + 0.0004f, m_C.Asphalt, 1f);
                 m_R = keep; Next();
             }
             float lane = (a.X ? -a.Side : a.Side) * -1f;
@@ -500,7 +500,7 @@ namespace Dollcov.Core.Progress
             for (int n = 0; n < 11; n++)
             {
                 P(F(-1.9f, 1.6f), F(-0.3f, 0.3f), out float x, out float z);
-                Spot(x, z, F(0.05f, 0.2f), F(0.03f, 0.08f), F(0f, 3.14f), 5, 0.35f, ChipY, m_C.Asphalt, 1f);
+                Fleck(x, z, F(0.05f, 0.2f), F(0.03f, 0.08f), F(0f, 3.14f), 5, 0.35f, ChipY, m_C.Asphalt, 1f);
             }
         }
 

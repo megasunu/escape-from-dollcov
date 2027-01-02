@@ -258,6 +258,8 @@ namespace Dollcov.Core.Progress
                     }
                 yield return 4;
                 Pave Kind(int ix, int iz) => ix >= ax && ix <= bx && iz >= az && iz <= bz ? paves[(iz - az) * w + ix - ax] : Pave.Slab;
+                // 이 칸이 맡은 온전한 판인지: 이웃끼리 걸친 돌을 하나로 그려도 되는 자리
+                bool Sound(int ix, int iz) => ix >= ax && ix <= bx && sure[(iz - az) * w + ix - ax] && Mine((ix + 0.5f) * l.SX, (iz + 0.5f) * l.SZ);
                 int laid = 0;
                 for (int iz = az; iz <= bz; iz++)
                     for (int ix = ax; ix <= bx; ix++)
@@ -265,7 +267,7 @@ namespace Dollcov.Core.Progress
                         int n = (iz - az) * w + ix - ax;
                         if (paves[n] <= Pave.Band || !Mine((ix + 0.5f) * l.SX, (iz + 0.5f) * l.SZ)) continue;
                         Seed(ix, iz, 161);
-                        PaveTile(paves[n], ix, iz, l, zone, sure[n], Kind, mood);
+                        PaveTile(paves[n], ix, iz, l, zone, sure[n], Kind, mood, Sound);
                         if (++laid % 12 == 0) yield return 4;
                     }
                 foreach (int k in Yards()) yield return k;

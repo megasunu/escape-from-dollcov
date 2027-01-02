@@ -11,7 +11,7 @@ static class GroundTests
 {
     sealed class Tally : IGroundPen
     {
-        readonly List<(float x, float y, float z, float ny)>[] m_V = { new List<(float, float, float, float)>(), new List<(float, float, float, float)>(), new List<(float, float, float, float)>(), new List<(float, float, float, float)>() };
+        readonly List<(float x, float y, float z, float ny)>[] m_V = { new List<(float, float, float, float)>(), new List<(float, float, float, float)>(), new List<(float, float, float, float)>(), new List<(float, float, float, float)>(), new List<(float, float, float, float)>() };
         public int Faces, Verts, Turned, Bad, HighOut, HighIn, Far;
         public ulong Sum = 14695981039346656037UL;
         public float X0, Z0, X1, Z1;
@@ -90,6 +90,7 @@ static class GroundTests
             float x0 = (cx - Cells * 0.5f) * Cell, z0 = (cz - Cells * 0.5f) * Cell;
             var pen = new Tally { X0 = x0, Z0 = z0, X1 = x0 + Cell, Z1 = z0 + Cell, Plan = plan };
             foreach (int _ in paint.Draw(pen, x0, z0, x0 + Cell, z0 + Cell)) { }
+            foreach (int _ in paint.Fringe(pen, x0, z0, x0 + Cell, z0 + Cell)) { }   // 경계의 띠도 같은 한도 안에서 센다
             return pen;
         }
         for (int cx = 0; cx < Cells; cx++)
@@ -100,7 +101,7 @@ static class GroundTests
                 double ms = t.Elapsed.TotalMilliseconds;
                 sum.Ms += ms; sum.WorstMs = Math.Max(sum.WorstMs, ms);
                 faces[cx * Cells + cz] = p.Faces;
-                sum.Faces += p.Faces; sum.Verts += p.Verts; sum.Turned += p.Turned; sum.Bad += p.Bad; sum.High += p.HighOut; sum.Low += p.HighIn; sum.Far += p.Far; sum.Meshes += p.Surfs.Count;
+                sum.Faces += p.Faces; sum.Verts += p.Verts; sum.Turned += p.Turned; sum.Bad += p.Bad; sum.High += p.HighOut; sum.Low += p.HighIn; sum.Far += p.Far; sum.Meshes += p.Surfs.Count(s => s != GroundSurf.Grass);   // 띠는 이미 있는 땅 빛깔 그물에 담긴다
                 if (p.Faces > sum.Worst) { sum.Worst = p.Faces; sum.WorstX = (cx + 0.5f - Cells * 0.5f) * Cell; sum.WorstZ = (cz + 0.5f - Cells * 0.5f) * Cell; }
                 if ((cx + cz) % 9 == 0 && Make(cx, cz).Sum != p.Sum) sum.Differ++;
             }
