@@ -73,7 +73,7 @@ namespace Dollcov.Game
                 m_SmokeT += Time.deltaTime;
                 float s = Mathf.Clamp01(1f - (m_SmokeT - 50f) / 10f);
                 m_Smoke.localScale = new Vector3(1.6f + Mathf.Sin(m_SmokeT * 2f) * 0.2f, 14f * s, 1.6f + Mathf.Cos(m_SmokeT * 1.7f) * 0.2f);
-                if (s <= 0f) { Destroy(m_Smoke.gameObject); m_Smoke = null; }
+                if (s <= 0f) { Destroy(m_Smoke.GetComponent<Renderer>().sharedMaterial); Destroy(m_Smoke.gameObject); m_Smoke = null; }
             }
         }
 

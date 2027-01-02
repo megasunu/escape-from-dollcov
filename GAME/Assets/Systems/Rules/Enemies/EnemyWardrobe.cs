@@ -144,7 +144,7 @@ namespace Dollcov.Core.Enemies
             var o = new EnemyOutfit
             {
                 Kind = kit.Kind, Band = b.Name, Coat = b.Coat, CoatColor = Of(b.Coats), PantsColor = Of(b.Pants), TrimColor = b.Trim, GloveColor = b.Glove,
-                Hat = b.Hats[Roll(b.Hats.Length)], HatColor = Of(b.HatColors), Boots = b.Boots, BootColor = b.Shoe, ArmbandColor = b.Armband, CloakColor = b.Cloak,
+                Hat = b.Hats == null || b.Hats.Length == 0 ? HatKind.None : b.Hats[Roll(b.Hats.Length)], HatColor = Of(b.HatColors), Boots = b.Boots, BootColor = b.Shoe, ArmbandColor = b.Armband, CloakColor = b.Cloak,
             };
             int scarf = Of(b.Scarves);
             if (Roll(100) < b.ScarfChance) o.ScarfColor = scarf;

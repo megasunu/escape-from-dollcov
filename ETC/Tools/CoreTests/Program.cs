@@ -106,6 +106,7 @@ static class Program
         NewBugTests.Run(Check);
         FarTests.Run(Check);
         LandmarkTests.Run(Check);
+        HiddenBugTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
