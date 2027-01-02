@@ -23,6 +23,8 @@ namespace Dollcov.Game
         /// <summary>'카메라 가운데로' 키가 돌아갈 각도 (처음 맞춘 각도).</summary>
         float m_HomeYaw = 45f;
         const float k_HomeZoom = 0.64f;
+        /// <summary>카메라가 그리기 시작하는 가장 가까운 거리.</summary>
+        const float k_Near = 0.1f;
         float m_Zoom = k_HomeZoom;
         float m_TargetZoom = k_HomeZoom;
         Vector3 m_Pivot;
@@ -67,6 +69,7 @@ namespace Dollcov.Game
             if (m_AimOn) { m_AimOn = false; GameInput.LockMouse(false); }
             m_AimBlend = m_ScopeBlend = 0f;
             RestoreLens();
+            if (Camera != null) Camera.nearClipPlane = k_Near;
         }
 
         public void SnapTo(float yaw)
@@ -147,7 +150,10 @@ namespace Dollcov.Game
             if (m_Zoom < 0.3f && Physics.SphereCast(focus, 0.2f, pos - focus, out var hit, dist, Layers.ShotMask, QueryTriggerInteraction.Ignore))
                 pos = focus + (pos - focus).normalized * Mathf.Max(0.5f, hit.distance - 0.1f);
 
+            float gap = Vector3.Distance(focus, pos);
             BlendAim(ref pos, ref rot);
+            // 멀리서 볼 때는 가까운 면을 밀어 깊이 눈금을 아낀다: 그대로 두면 1mm 남짓 띄워 겹친 보도블록과 차선이 번쩍인다
+            if (!m_Lens) Camera.nearClipPlane = Mathf.Max(k_Near, gap * 0.08f);
 
             // 흔들림: 부드러운 잡음으로 위치와 기울기를 흔든다 (세기의 제곱이라 약한 흔들림은 아주 작다)
             var shakeRot = rot;

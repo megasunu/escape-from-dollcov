@@ -119,7 +119,7 @@ namespace Dollcov.Game
                 var away = b.T.position - from; away.y = 0f;
                 away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
                 away = Quaternion.Euler(0f, Random.Range(-40f, 40f), 0f) * away;
-                b.Delay = Time.time + Random.Range(0f, 0.35f);
+                b.Delay = Time.time + (hovers ? 0f : Random.Range(0f, 0.35f));
                 b.Until = b.Delay + (hovers ? 1.6f : g.Kind == Critter.Fish ? 1.3f : g.Kind == Critter.Frog ? 2.6f : 6.5f);
                 b.Now = State.Flee;
                 b.Hop = 0f; b.Next = 0f;
@@ -187,7 +187,7 @@ namespace Dollcov.Game
             bool flee = b.Now != State.Rest && Time.time >= b.Delay;
             if (flee && b.Now == State.Flee && Time.time > b.Until)
             {
-                if (LivingRules.Hovers(g.Kind)) { b.Now = State.Rest; b.Home = b.T.position; b.Home.y = 0f; }
+                if (LivingRules.Hovers(g.Kind)) { b.Now = State.Rest; b.Home = b.T.position; b.Home.y = 0f; g.At = b.Home; }
                 else Hide(g, b);
             }
             if (LivingRules.Hovers(g.Kind)) Hover(g, b, flee, dt);
@@ -207,6 +207,14 @@ namespace Dollcov.Game
         /// <summary>쉬는 동안: 두리번거리고, 쪼고, 몇 걸음 콩콩 뛴다.</summary>
         void Idle(Group g, Beast b, float dt)
         {
+            if (b.Now != State.Rest)
+            {
+                // 놀라서 막 달아나려는 참: 제자리에 선다 (여기서 콩콩 뛰면 정해 둔 달아날 방향과 빠르기를 잃는다)
+                var at = b.T.position;
+                at.y = Mathf.MoveTowards(at.y, 0.03f, dt);
+                b.T.position = at;
+                return;
+            }
             if (b.Hop > 0f)
             {
                 // 뛰는 중: 짧은 포물선

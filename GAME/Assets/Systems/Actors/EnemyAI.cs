@@ -199,6 +199,9 @@ namespace Dollcov.Game
             }
 
             var palette = kind == EnemyKind.Boss ? DollVisual.BossPalette() : DollVisual.EnemyPalette(rng, kind == EnemyKind.Elite);
+            // 차림은 난수를 쓰지 않고 선 자리와 실제로 지닌 것으로 정한다 (규칙의 EnemyWardrobe)
+            palette.Dress = EnemyWardrobe.Pick(RaidWorld.Current != null ? RaidWorld.Current.Map?.Id : null, transform.position.x, transform.position.z,
+                new EnemyKit { Kind = kind, Weapon = m_Weapon, Melee = m_MeleeItem, Body = m_Armor, Head = m_Helmet, Feet = m_Boots, Grenades = m_Grenades });
             // 육체는 적 종류의 규칙으로 뽑는다 (종류를 구분하는 모습은 고정). 멀리서 보이므로 작은 부위는 생략
             var body = EnemyDatabase.Get(kind).Body?.Roll(rng);
             Visual = DollVisual.Build(transform, this, body, palette, false);
@@ -756,7 +759,9 @@ namespace Dollcov.Game
 
         void BuildBombPack()
         {
-            var pack = Prim.Box(transform, new Vector3(0, 1.1f, -0.26f), new Vector3(0.36f, 0.42f, 0.18f), new Color(0.55f, 0.15f, 0.12f), false, "폭탄");
+            // 윗몸에 달아 숙이거나 쓰러질 때 함께 움직인다
+            var back = Visual.Back;
+            var pack = Prim.Box(back, new Vector3(0, 1.1f, -0.26f) - back.localPosition, new Vector3(0.36f, 0.42f, 0.18f), new Color(0.55f, 0.15f, 0.12f), false, "폭탄");
             Prim.Box(pack.transform, new Vector3(0, 0.62f, 0), new Vector3(0.3f, 0.12f, 0.3f), new Color(0.2f, 0.2f, 0.2f), false, "기폭 장치");
             var lg = new GameObject("깜빡이");
             lg.transform.SetParent(pack.transform, false);

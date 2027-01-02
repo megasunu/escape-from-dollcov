@@ -655,9 +655,11 @@ namespace Dollcov.Game
         void SealShell()
         {
             if (m_ShellMesh == null) return;
+            var far = HouseFar();
             var mesh = m_ShellMesh.Bake(m_ShellName);
             m_Meshes.Add(mesh);
             Skin(m_Shell, mesh, m_ShellSurf);
+            SwapHouse(far);
             m_Shell = null;
             m_ShellMesh = null;
         }

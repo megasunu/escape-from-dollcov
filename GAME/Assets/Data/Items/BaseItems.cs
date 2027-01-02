@@ -324,7 +324,7 @@ namespace Dollcov.Data
                 Medical = new MedicalStats { PainkillerDuration = 90, UseTime = 1.5f, Uses = 4 } });
 
             // ── 방어구 ────────────────────────────
-            // 자리 셋(머리·몸통·신발) × 1~3등급. 이름은 임시 (등급+자리). 방어구는 성능만 맡고 겉모습은 의상이 정한다.
+            // 자리 셋(머리·몸통·신발) × 1~3등급. 이름은 임시 (등급+자리). 걸친 모습은 성능을 보고 Rules/Gear/WornShape 가 정한다.
             // 머리: 머리에 맞은 피해를 줄인다 (내구도 없음)
             R(new ItemDefinition { Id = "arm_head_t1", Name = "1T머리방어구", ShortName = "1T머리", Category = ItemCategory.Helmet,
                 Width = 2, Height = 2, BasePrice = 12000, LootWeight = 6, Color = 0x4A5040, Weight = 1.3f,

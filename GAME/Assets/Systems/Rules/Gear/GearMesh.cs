@@ -31,7 +31,7 @@ namespace Dollcov.Core.Gear
     /// 총·칼·수류탄의 그물을 엔진 없이 모으는 그릇. +x 오른쪽, +y 위, +z 총구 쪽이고 시계 방향이 앞면이다.
     /// 색의 넷째 값은 외곽선 굵기 비율이고 <see cref="S"/> 는 (광택, 쇠, 나뭇결, 오톨도톨) 이다 (Dollcov/Toon 의 _Gear).
     /// </summary>
-    public sealed class GearMesh
+    public sealed partial class GearMesh
     {
         public const int Parts = 5;
 

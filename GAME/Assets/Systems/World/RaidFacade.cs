@@ -26,7 +26,12 @@ namespace Dollcov.Game
         Mold DressOf(GameObject shell)
         {
             var m = new Mold();
-            if (m_ShellMesh != null && m_Shell == shell) m.Parts[m_ShellSurf] = m_ShellMesh;
+            if (m_ShellMesh != null && m_Shell == shell)
+            {
+                m.Parts[m_ShellSurf] = m_ShellMesh;
+                // 작은 집은 재질이 다른 꾸밈도 벽 그물에 함께 담아 그리는 횟수를 줄인다 (RaidHouses)
+                if (m_House != null) m.All = m_ShellMesh;
+            }
             return m;
         }
 
@@ -58,7 +63,7 @@ namespace Dollcov.Game
             // 배수관: 건물 모서리마다
             foreach (var (on, at) in new[] { (cornerA, -end + 0.28f), (cornerB, end - 0.28f) })
             {
-                if (!on || len < 2.6f) continue;
+                if (!on || len < 2.6f || m_House != null && !m_House.Spouts) continue;
                 Box(at, h * 0.5f, 0.07f, 0.11f, h, 0.11f, s_PipeGray);
                 Box(at, h - 0.12f, 0.12f, 0.3f, 0.24f, 0.22f, s_PipeGray * 0.9f);
                 Box(at, h * 0.55f, 0.07f, 0.17f, 0.06f, 0.15f, s_PipeGray * 0.75f);
@@ -79,6 +84,8 @@ namespace Dollcov.Game
                 bool window = st.Windows > 0 && ww >= 0.7f;
                 foreach (var p in m_NoWindow) if (new Vector2(p.x - world.x, p.z - world.z).magnitude < ww * 0.5f + 0.5f) window = false;
                 if (!window || strip) continue;
+                // 작은 집의 창 둘레는 RaidHouses 가 그린다 (난수는 예전과 같은 차례로 뽑는다)
+                if (m_House != null) { if (Homely(b.Look) && r.Next(100) < 45) r.Next(2); continue; }
                 if (Homely(b.Look))
                 {
                     // 덧창과 꽃 상자
@@ -249,6 +256,7 @@ namespace Dollcov.Game
         void DressDoor(GameObject lintel, PlanBuilding b, HouseLook look, float width, float side)
         {
             if (lintel == null || !Surfaces.Available) return;
+            if (m_House != null) { PorchHouse(lintel, b, width, side); return; }
             var m = DressOf(lintel);
             float h = b.Height, mid = 2.5f + (h - 2.5f) * 0.5f, half = PlanBuilding.WallThickness * 0.5f;
             void Box(float along, float y, float o, float wide, float high, float deep, Color c, Surf s = Surf.Metal, float tilt = 0f) => m.B(side * (half + o), y - mid, along, deep, high, wide, c, s, 0, 0, side * tilt);
@@ -343,7 +351,7 @@ namespace Dollcov.Game
                     m.C(x, y + 0.9f, z, 1.8f, 0.03f, 0.025f, s_DarkIron); m.B(x, y + 1.7f, z, 1.5f, 0.03f, 0.03f, s_PipeGray); for (int k = 0; k < 5; k++) m.B(x - 0.6f + k * 0.3f, y + 1.7f, z, 0.025f, 0.025f, 0.8f - k * 0.1f, s_PipeGray);
                 }
                 // 처마 물받이
-                foreach (float s in new[] { -1f, 1f }) { m.B(0, top - 0.06f, s * (d * 0.5f + 0.06f), w + 0.2f, 0.12f, 0.14f, s_PipeGray); m.B(s * (w * 0.5f + 0.06f), top - 0.06f, 0, 0.14f, 0.12f, d, s_PipeGray); }
+                if (m_House == null) foreach (float s in new[] { -1f, 1f }) { m.B(0, top - 0.06f, s * (d * 0.5f + 0.06f), w + 0.2f, 0.12f, 0.14f, s_PipeGray); m.B(s * (w * 0.5f + 0.06f), top - 0.06f, 0, 0.14f, 0.12f, d, s_PipeGray); }
                 Attach(m, roof.transform);
                 return;
             }

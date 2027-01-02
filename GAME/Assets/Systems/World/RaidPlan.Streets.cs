@@ -129,17 +129,7 @@ namespace Dollcov.Game
             m_Kit.At(c);
             if (b.Stone)
             {
-                var stone = new Color(0.52f, 0.51f, 0.47f);
-                foreach (float u in new[] { -half + 0.22f, half - 0.22f })
-                {
-                    m_Kit.Box(P(0, u, 0.38f), Dims(b.WalkX, len, 0.44f, 0.76f), Quaternion.identity, stone, Surf.Rock);
-                    m_Kit.Box(P(0, u, 0.82f), Dims(b.WalkX, len + 0.2f, 0.56f, 0.14f), Quaternion.identity, stone * 1.08f, Surf.Rock);
-                    foreach (float s in new[] { -len * 0.5f, 0f, len * 0.5f })
-                    {
-                        m_Kit.Box(P(s, u, 0.5f), Dims(b.WalkX, 0.66f, 0.66f, 1f), Quaternion.identity, stone * 0.94f, Surf.Rock);
-                        m_Kit.Box(P(s, u, 1.06f), Dims(b.WalkX, 0.78f, 0.78f, 0.14f), Quaternion.identity, stone * 1.1f, Surf.Rock);
-                    }
-                }
+                foreach (float u in new[] { -half + 0.22f, half - 0.22f }) PourParapet(P(0, u, 0), b.WalkX, len);
                 return;
             }
             var wood = new Color(0.45f, 0.34f, 0.24f);

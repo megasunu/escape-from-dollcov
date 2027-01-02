@@ -81,7 +81,6 @@ namespace Dollcov.Game
 
         CharacterController m_Cc;
         ItemInstance m_GunItem;
-        ItemInstance m_BackpackShown;
         Light m_Flashlight;
         float m_NextThrow;
         float m_VerticalVelocity;
@@ -210,13 +209,8 @@ namespace Dollcov.Game
                 m_NadeAimShown = GrenadeAiming;
                 Visual.SetHeldThrowable(nadeShow, GrenadeAiming);
             }
-            // 방어구(머리·몸통·신발)는 성능만 맡고 겉모습을 바꾸지 않는다 (겉모습은 의상 profile.Wear)
-            var bag = Loadout.Get(EquipSlot.Backpack);
-            if (bag != m_BackpackShown)
-            {
-                m_BackpackShown = bag;
-                Visual.SetBackpack(bag != null, bag?.Def);
-            }
+            // 배낭과 방어구는 의상 위에 덧입는다 (그대로면 아무 일도 하지 않는다)
+            Visual.SetWorn(Loadout.Get(EquipSlot.Backpack)?.Def, Loadout.Get(EquipSlot.Armor)?.Def, Loadout.Get(EquipSlot.Helmet)?.Def, Loadout.Get(EquipSlot.Boots)?.Def);
         }
 
         /// <summary>손에 든 무기(총 또는 근접 무기)를 겉모습에 맞춘다.</summary>
