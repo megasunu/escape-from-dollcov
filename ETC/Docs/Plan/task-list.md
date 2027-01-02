@@ -78,6 +78,7 @@
 | 52 | 주인공을 가리는 큰 건축물과 지붕과 나무: 통째로 사라지고 그림자만 남는 대신 가리는 곳만 비쳐 보이게, 집에 들고 날 때의 처마와 현관 | `World/RaidLandmarks.cs`, `World/RaidHouses.cs`, 가림 처리 | `claude/task-52-see-through` |
 | 53 | 지도 가장자리 너머의 먼 풍경과 하늘: 산줄기, 먼 도시와 항만, 수평선의 배, 구름 (눈높이와 정조준에서 지평선이 텅 비어 보임) | 새 파일 `World/RaidHorizon.cs`, 하늘 셰이더 | `claude/task-53-horizon` |
 | 54 | 45·46·48~50·52번으로 새로 들어온 것의 버그 찾기: 그리는 차례, 비쳐 보이기, 탈출 지점, 물건 그림, 걸친 장비 | `World/Veils.cs`, `Occluder.cs`, `RaidExits.cs`, `UI/ItemIcons.cs`, `Actors/DollVisual.Worn*.cs` | `claude/task-54-bug-hunt` |
+| 55 | 싸움의 흔적: 벽의 탄흔과 그을음, 무너진 담 모서리, 포탄 구덩이와 탄피, 불탄 자리, 끌린 자국, 쓰러진 인형의 조각 (모든 지도) | 새 파일 `World/RaidScars.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-55-battle-scars` |
 
 상태: 14~52번은 합쳤다.
 
