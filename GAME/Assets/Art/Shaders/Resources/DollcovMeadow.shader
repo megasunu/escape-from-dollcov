@@ -13,7 +13,9 @@ Shader "Dollcov/Meadow"
         sampler2D _MeadowMask;   // r: 풀이 나는 자리, g: 우거진 정도
         float4 _MeadowArea;      // x: 1 / 지도 너비(m)
         float4 _Center;          // xz: 네모 가운데, w: 네모 한 변
-        float4 _Walker;          // 주인공 자리 (둘레의 풀이 눕는다)
+        // 풀이 눕는 자리 (World/RaidTracks.cs 가 건다): xy 자리, z 눌린 정도, w 지나간 뒤의 시간(지금 서 있는 인형은 -1)
+        float4 _Tread[16];
+        float _TreadCount;
         fixed4 _Root, _Tip, _Dry;
 
         struct appdata { float4 vertex : POSITION; float4 uv : TEXCOORD0; };
@@ -36,11 +38,17 @@ Shader "Dollcov/Meadow"
             // 바람: 넓은 결로 함께 눕는다
             float wave = sin(_Time.y * 1.7 + at.x * 0.35 + at.y * 0.22) * 0.6 + sin(_Time.y * 3.1 + at.x * 1.1 + r * 6.0) * 0.25;
             lean += float2(0.8, 0.5) * wave * h * 0.22;
-            // 주인공이 밟은 자리
-            float2 away = at - _Walker.xz;
-            float d = length(away);
-            float press = saturate(1.0 - d / 0.75);
-            lean += away / max(d, 0.05) * press * h * 0.9;
+            // 인형이 밟고 있는 자리와 방금 지나간 자리: 겹친 곳은 가장 세게 눌린 것만 따른다
+            float press = 0.0;
+            float2 aside = 0.0;
+            int treads = (int)_TreadCount;
+            for (int n = 0; n < treads; n++)
+            {
+                float2 away = at - _Tread[n].xy;
+                float d = length(away), k = saturate(1.0 - d / 0.75) * _Tread[n].z;
+                if (k > press) { press = k; aside = away / max(d, 0.05); }
+            }
+            lean += aside * press * h * 0.9;
             h *= 1.0 - press * 0.65;
             float2 side = float2(-dir.y, dir.x) * v.uv.x * lerp(0.032, 0.058, lush);
             float t = v.uv.y;
