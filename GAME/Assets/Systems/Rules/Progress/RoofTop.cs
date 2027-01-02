@@ -119,7 +119,7 @@ namespace Dollcov.Core.Progress
             {
                 case RoofCover.Tin: l = new[] { new Tint(0.47f, 0.51f, 0.52f), new Tint(0.48f, 0.45f, 0.42f), new Tint(0.42f, 0.47f, 0.44f) }; break;
                 case RoofCover.Paint: l = new[] { new Tint(0.34f, 0.43f, 0.36f), new Tint(0.46f, 0.47f, 0.47f), new Tint(0.48f, 0.34f, 0.29f) }; break;
-                case RoofCover.White: l = new[] { new Tint(0.66f, 0.68f, 0.66f) }; break;
+                case RoofCover.White: l = new[] { new Tint(0.5f, 0.52f, 0.5f) }; break;
                 case RoofCover.Gravel: l = new[] { new Tint(0.5f, 0.48f, 0.44f), new Tint(0.47f, 0.47f, 0.46f) }; break;
                 case RoofCover.Slab: l = new[] { new Tint(0.54f, 0.53f, 0.5f), new Tint(0.5f, 0.5f, 0.49f) }; break;
                 default: l = new[] { new Tint(0.6f, 0.72f, 0.69f) }; break;

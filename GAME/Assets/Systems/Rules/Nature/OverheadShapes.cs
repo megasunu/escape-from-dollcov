@@ -19,8 +19,8 @@ namespace Dollcov.Core.Nature
         static readonly Vector3[] s_Paint = { C(0.66f, 0.26f, 0.22f), C(0.26f, 0.43f, 0.54f), C(0.74f, 0.6f, 0.26f), C(0.32f, 0.48f, 0.35f), C(0.84f, 0.79f, 0.68f) };
         static readonly Vector3[] s_Faded = { C(0.78f, 0.68f, 0.6f), C(0.62f, 0.7f, 0.68f), C(0.82f, 0.78f, 0.66f) };
 
-        /// <summary>줄 하나를 그물에 더한다.</summary>
-        public static void Draw(StirMesh m, OverheadLine l) => new Pen(m, l).Draw();
+        /// <summary>줄 하나를 그물에 더한다. lit 을 주면 켜질 수 있는 전구와 등잔의 가운데를 담는다 (깨지거나 꺼진 것은 뺀다).</summary>
+        public static void Draw(StirMesh m, OverheadLine l, System.Collections.Generic.List<Vector3> lit = null) => new Pen(m, l, lit).Draw();
 
         sealed class Pen
         {
@@ -29,9 +29,11 @@ namespace Dollcov.Core.Nature
             readonly Random r;
             readonly float len;
             readonly Vector3 along, face;
+            readonly System.Collections.Generic.List<Vector3> lit;
 
-            public Pen(StirMesh mesh, OverheadLine line)
+            public Pen(StirMesh mesh, OverheadLine line, System.Collections.Generic.List<Vector3> lamps)
             {
+                lit = lamps;
                 m = mesh; l = line; r = new Random(line.Seed); len = line.Length;
                 along = StirMesh.Unit(new Vector3(line.B.X - line.A.X, 0f, line.B.Z - line.A.Z));
                 face = new Vector3(-along.Z, 0f, along.X);
@@ -211,12 +213,14 @@ namespace Dollcov.Core.Nature
                 m.Rod(p, p - Vector3.UnitY * 0.09f, 0.024f, s_Black, 4);
                 if (r.Next(7) == 0) return;   // 깨진 등
                 bool dead = r.Next(3) == 0;
+                if (!dead) lit?.Add(p - Vector3.UnitY * 0.14f);
                 m.Ball(p - Vector3.UnitY * 0.14f, Vector3.One * 0.06f, dead ? C(0.52f, 0.5f, 0.46f) : C(0.98f, 0.84f, 0.52f), 5, 3);
             }
 
             void Lantern(float t, int i)
             {
                 var p = l.At(t); var iron = C(0.24f, 0.22f, 0.19f);
+                if (i % 3 != 2) lit?.Add(p - Vector3.UnitY * 0.245f);
                 m.Rod(p, p - Vector3.UnitY * 0.12f, 0.008f, iron, 3);
                 m.Rod(p - Vector3.UnitY * 0.12f, p - Vector3.UnitY * 0.16f, 0.085f, iron, 6);
                 m.Rod(p - Vector3.UnitY * 0.16f, p - Vector3.UnitY * 0.33f, 0.06f, i % 3 == 2 ? C(0.4f, 0.42f, 0.36f) : C(0.95f, 0.74f, 0.38f), 6);

@@ -1424,6 +1424,7 @@ static class Program
         LandmarkTests.Maps(Check);
         YardWallTests.Run(Check);
         OverheadTests.Run(Check);
+        NightGlowTests.Run(Check);
         ScarLightBugTests.Run(Check);
         ExitTests.Run(Check);
         NatureTests.Run(Check);
