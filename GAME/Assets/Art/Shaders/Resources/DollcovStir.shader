@@ -5,7 +5,8 @@ Shader "Dollcov/Stir"
 {
     SubShader
     {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        // 매인 점과 축이 물체 좌표라, 엔진이 작은 그물을 합치며 정점을 세계 좌표로 옮기면 날개와 천이 엉뚱한 데를 축으로 돈다
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" "DisableBatching"="True" }
         Cull Off
 
         CGINCLUDE

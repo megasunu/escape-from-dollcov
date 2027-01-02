@@ -183,6 +183,14 @@ namespace Dollcov.Game
         /// <summary>낮은 건축물(분수)을 소품 그물에 담는다. 충돌체는 부르는 쪽이 놓는다.</summary>
         void PourLandmark(PlanProp kind, Fr f)
         {
+            if (!Surfaces.Available)
+            {
+                // 질감 셰이더가 없으면 소품 그물이 그물을 받지 못한다: 막는 자리만 남고 보이지 않는 일이 없게 통으로 그린다
+                m_Kit.At(f.P);
+                m_Kit.Cyl(f.W(0, 0.28f, 0), f.R, 0.56f, 1.5f, 1.45f, 16, m_Look.Concrete, Surf.Concrete);
+                m_Kit.Cyl(f.W(0, 0.95f, 0), f.R, 0.8f, 0.3f, 0.5f, 10, m_Look.Concrete, Surf.Concrete);
+                return;
+            }
             var m = new LandMesh();
             LandmarkForms.Draw(kind, LayoutAt(f.P), LandForm(f.P), m);
             Pour(m, f.P, f.R);
@@ -191,6 +199,12 @@ namespace Dollcov.Game
         /// <summary>돌다리 난간 한 줄. 막는 것은 양옆의 물이다.</summary>
         void PourParapet(Vector3 at, bool alongX, float len)
         {
+            if (!Surfaces.Available)
+            {
+                m_Kit.At(at);
+                m_Kit.Box(at + Vector3.up * 0.45f, alongX ? new Vector3(len, 0.9f, 0.5f) : new Vector3(0.5f, 0.9f, len), Quaternion.identity, new Color(0.52f, 0.51f, 0.47f), Surf.Rock);
+                return;
+            }
             var m = new LandMesh();
             LandmarkForms.Parapet(m, LayoutAt(at), len, LandForm(at));
             Pour(m, at, Quaternion.Euler(0, alongX ? 0f : 90f, 0));
