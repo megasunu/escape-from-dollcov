@@ -557,6 +557,7 @@ namespace Dollcov.Game
                     break;
                 case PlanProp.Hedge:
                 {
+                    if (m_Kit.Textured) { GrowHedge(f, new Vector3(w, h, d)); break; }
                     var leaf = new Color(0.27f, 0.4f, 0.2f);
                     m_Kit.Box(f.W(0, 0.5f, 0), new Vector3(w - 0.3f, 1f, d - 0.3f), f.R, leaf * 0.75f, Surf.Leaf, 0.6f);
                     for (int s = 0; s < 6; s++)

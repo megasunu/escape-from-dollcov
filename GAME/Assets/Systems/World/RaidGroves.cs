@@ -162,6 +162,18 @@ namespace Dollcov.Game
             return true;
         }
 
+        /// <summary>생울타리 한 토막: 다른 소품의 잎과 한 그물에 담는다 (그리기 횟수가 늘지 않는다).</summary>
+        void GrowHedge(Fr f, Vector3 size)
+        {
+            // 토막마다 다른 모양: 나란히 이어도 같은 것이 되풀이되지 않는다
+            int v = Mathf.Abs(Mathf.RoundToInt(f.P.x * 7f) * 31 + Mathf.RoundToInt(f.P.z * 7f) * 17) % BushShapes.Variants, key = 4096 + v;
+            if (!m_BushShapes.TryGetValue(key, out var shape)) m_BushShapes[key] = shape = BushShapes.Hedge(v);
+            var scale = new Vector3(size.x / BushShapes.HedgeLong, size.y / BushShapes.HedgeTall, size.z / BushShapes.HedgeThick);
+            EachFace(shape, f.P, f.R, scale, (a, b, c, n, ca, cb, cc) => m_Kit.Shade(a, b, c, n, Leafy(ca), Leafy(cb), Leafy(cc), Surf.Leaf));
+        }
+
+        static Color Leafy(NVec c) => new Color(c.X, c.Y, c.Z, 0.6f);
+
         /// <summary>모은 덤불을 칸마다 굽는다.</summary>
         IEnumerable<float> BakeBushes()
         {
