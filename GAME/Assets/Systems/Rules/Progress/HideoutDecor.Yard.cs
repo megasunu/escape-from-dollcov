@@ -127,8 +127,10 @@ namespace Dollcov.Core.Progress
                                 Put(-1, f, u - 0.45f, h - 1.3f, u + 0.45f, h - 0.5f, 0.02f, w, w, 0f, HideLayer.Scenery);
                             }
                 }
+            LayPath();
             Ground(y);
             Fence(y);
+            Homestead(y);
             Trees(y);
             Neighbours(y);
             Alive(y);
@@ -150,11 +152,12 @@ namespace Dollcov.Core.Progress
             Tint At(float x, float z)
             {
                 float n = Noise(x * 0.23f + 50f, z * 0.23f + 50f), d = Away(x, z);
-                var c = Tint.Mix(C(0.27f, 0.31f, 0.2f), C(0.33f, 0.28f, 0.22f), Math.Min(1f, Math.Max(0f, (n - 0.35f) * 3f)));
+                var c = Tint.Mix(C(0.27f, 0.31f, 0.2f), C(0.33f, 0.28f, 0.22f), Math.Min(1f, Math.Max(0f, (n - 0.35f - Lush(d)) * 3f)));
                 // 건물 가까이는 밟아 다진 자갈과 벽 그늘
                 if (d < 2.6f) c = Tint.Mix(C(0.3f, 0.29f, 0.27f), c, d / 2.6f);
                 return Snowed(Far(c * (0.85f + Noise(x, z) * 0.3f), d), 0.55f + n * 0.6f);
             }
+            m_Earth = (xs, zs, At);
             for (int i = 0; i + 1 < xs.Count; i++)
                 for (int k = 0; k + 1 < zs.Count; k++)
                 {
@@ -164,8 +167,8 @@ namespace Dollcov.Core.Progress
                 }
             // 디딤돌 길과 웅덩이
             float px = Plan.MaxX + 0.9f;
-            for (int i = 0; i < 12; i++) { float x = px + i * 0.85f, z = (float)Math.Sin(i * 0.5f) * 0.7f; Tilted(HideLayer.Scenery, x, z, y + 0.012f, 0.6f, 0.44f, Rnd(-0.3f, 0.3f), Far(C(0.56f, 0.54f, 0.5f) * Rnd(0.8f, 1.1f), Away(x, z)), 0.9f); }
-            for (int i = 0; i < 9; i++) { if (!Free(1.6f, 9f, 1f, out float x, out float z) || Sky != null && Sky.Snowy) continue; Spill(HideLayer.Scenery, x, z, y + 0.01f, Rnd(0.5f, 1.2f), Rnd(0.4f, 0.8f), Far(C(0.3f, 0.36f, 0.44f), 3f), Far(C(0.24f, 0.25f, 0.24f), 3f), 0.1f); }
+            for (int i = 0; i < 12; i++) { float x = px + i * 0.85f, z = (float)Math.Sin(i * 0.5f) * 0.7f; Tilted(HideLayer.Scenery, x, z, y + 0.012f, 0.6f, 0.44f, Rnd(-0.3f, 0.3f) * (1f - Tidy), Far(C(0.56f, 0.54f, 0.5f) * Rnd(0.8f, 1.1f), Away(x, z)), 0.9f); }
+            for (int i = 0; i < 11 - 2 * Grade; i++) { if (!Free(1.6f, 9f, 1f, out float x, out float z) || Sky != null && Sky.Snowy) continue; Spill(HideLayer.Scenery, x, z, y + 0.01f, Rnd(0.5f, 1.2f), Rnd(0.4f, 0.8f), Far(C(0.3f, 0.36f, 0.44f), 3f), Far(C(0.24f, 0.25f, 0.24f), 3f), 0.1f); }
         }
 
         readonly List<(float x, float z, float r)> m_Put = new List<(float, float, float)>();
@@ -209,43 +212,6 @@ namespace Dollcov.Core.Progress
 
         /// <summary>그 자리에 세워도 시야를 가리지 않는 높이.</summary>
         float Limit(float x, float z, float r, float want, float y) => Math.Min(want, Math.Max(0f, Away(x, z) - r) * SightSlope - y);
-
-        void Trees(float y)
-        {
-            for (int i = 0; i < 30; i++)
-            {
-                bool bush = i >= 20;
-                float r = bush ? Rnd(0.5f, 0.9f) : Rnd(1.3f, 2.1f);
-                if (!Free(bush ? 2.4f : 5f, bush ? 9f : 22f, r, out float x, out float z)) continue;
-                float h = Limit(x, z, r, bush ? Rnd(0.7f, 1.3f) : Rnd(4.5f, 7.5f), y), d = Away(x, z);
-                if (h < (bush ? 0.5f : 2.2f)) continue;
-                var leaf = Far(Any(C(0.24f, 0.34f, 0.2f), C(0.28f, 0.33f, 0.18f), C(0.2f, 0.3f, 0.24f)), d); var bark = Far(C(0.34f, 0.26f, 0.2f), d);
-                if (bush) { Crown(x, y + h * 0.5f, z, r, h * 0.5f, leaf); continue; }
-                Drum(HideLayer.Scenery, -1, x, y, y + h * 0.5f, z, 0.2f, 0.13f, 5, bark, bark, 0.8f, false);
-                if (i % 5 == 4)
-                {
-                    // 잎이 진 나무
-                    for (int k = 0; k < 6; k++) { float a = k * 1.05f + Rnd(-0.2f, 0.2f), l = r * Rnd(0.5f, 0.85f); Beam(HideLayer.Scenery, -1, new HidePoint(x, y + h * (0.34f + k * 0.03f), z), new HidePoint(x + (float)Math.Cos(a) * l, y + h * Rnd(0.68f, 0.95f), z + (float)Math.Sin(a) * l), 0.08f, 0.08f, bark); }
-                    continue;
-                }
-                Crown(x, y + h * 0.62f, z, r, h * 0.38f, leaf); Crown(x + r * 0.35f, y + h * 0.5f, z - r * 0.3f, r * 0.62f, h * 0.24f, leaf * 1.2f);
-            }
-        }
-
-        /// <summary>각진 잎 덩어리 (면 40).</summary>
-        void Crown(float x, float y, float z, float r, float h, Tint c)
-        {
-            const int N = 7, M = 3; var q = new HidePoint[(M + 1) * N];
-            for (int k = 0; k <= M; k++) for (int i = 0; i < N; i++) { double t = Math.PI * (k + 0.35) / (M + 0.7), a = (i + k * 0.5) * Math.PI * 2.0 / N; float s = (float)Math.Sin(t) * r * Rnd(0.8f, 1f); q[k * N + i] = new HidePoint(x + (float)Math.Cos(a) * s, y + (float)Math.Cos(t) * h, z + (float)Math.Sin(a) * s); }
-            for (int k = 0; k < M; k++)
-                for (int i = 0; i < N; i++)
-                {
-                    HidePoint a = q[k * N + i], b = q[k * N + (i + 1) % N], e = q[(k + 1) * N + (i + 1) % N], d = q[(k + 1) * N + i]; var m = (a + b + e + d) * 0.25f - new HidePoint(x, y, z);
-                    Tint hi = Snowed(c * (1.25f - k * 0.24f), 0.8f - k * 0.5f), lo = Snowed(c * (1.01f - k * 0.24f), 0.5f - k * 0.5f);
-                    m_Pen.Quad(HideLayer.Scenery, -1, a, b, e, d, m, hi, hi, lo, lo, 0.9f);
-                }
-            for (int i = 1; i + 1 < N; i += 2) Quad(HideLayer.Scenery, -1, q[0], q[i], q[i + 1], i + 2 < N ? q[i + 2] : q[i + 1], s_Up, Snowed(c * 1.35f, 0.9f), 0.9f);
-        }
 
         /// <summary>담 너머 이웃집의 벽과 박공지붕. 드물게 창에 불이 켜져 있다.</summary>
         void Neighbours(float y)

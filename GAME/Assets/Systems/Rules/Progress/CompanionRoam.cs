@@ -573,7 +573,7 @@ namespace Dollcov.Core.Progress
                     s = new RoamStop { Yaw = (float)m_Rng.NextDouble() * 360f - 180f };
                     if (!Area.RandomPoint(m_Rng, out s.X, out s.Z) || TooFar(s)) continue;
                 }
-                if (Sq(s.X - X, s.Z - Z) < 0.8f * 0.8f || Taken(s, others) || !Area.Path(this, s.X, s.Z, others, m_Path)) continue;
+                if (Sq(s.X - X, s.Z - Z) < 0.8f * 0.8f || Taken(s, others) || t < 7 && !Roomy(s, others) || !Area.Path(this, s.X, s.Z, others, m_Path)) continue;
                 m_Next = 0;
                 m_RestYaw = s.Yaw;
                 m_StopWait = look ? 4f + 6f * (float)m_Rng.NextDouble() : 2f + 3f * (float)m_Rng.NextDouble();
@@ -601,6 +601,22 @@ namespace Dollcov.Core.Progress
                 if (w <= 0f) continue;
                 stop = s;
                 if ((r -= w) < 0f) break;
+            }
+            return true;
+        }
+
+        /// <summary>그냥 서 있을 자리는 되도록 남에게서 이만큼 떨어진 데로 고른다 (몇 번 찾아 없으면 가까워도 된다).</summary>
+        public const float Roominess = 2.4f;
+
+        bool Roomy(RoamStop s, IReadOnlyList<CompanionRoamer> others)
+        {
+            if (others == null) return true;
+            foreach (var o in others)
+            {
+                if (!Shares(o)) continue;
+                float x = o.X, z = o.Z;
+                if (o.Walking) { var g = o.m_Path[o.m_Path.Count - 1]; x = g.X; z = g.Z; }
+                if (Sq(s.X - x, s.Z - z) < Roominess * Roominess) return false;
             }
             return true;
         }

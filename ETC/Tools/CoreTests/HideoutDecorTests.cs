@@ -72,7 +72,8 @@ static class HideoutDecorTests
                         worst = Math.Max(worst, (hi.Y - 0.3f) / Math.Max(0.01f, d));
                     }
                     check(worst < 0.62f, $"{n} 바깥 풍경이 시야를 가림 {worst:0.00}");
-                    check(pen.Faces < 32000, $"{n} 면 {pen.Faces}");
+                    check(pen.Faces < 38000,   // 61번: 잎 모양의 나무와 마당의 살림만큼 (그리기 횟수는 그대로)
+                        $"{n} 면 {pen.Faces}");
                     check(ms < 60, $"{n} 짓는 시간 {ms:0}ms");
                     var (draws, faces) = Before(plan, Ok);
                     check(pen.Draws <= Math.Max(36, draws), $"{n} 그리기 {pen.Draws} (예전 {draws})");

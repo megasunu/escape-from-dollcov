@@ -118,7 +118,7 @@ static class Program
                     Tri(v[t[0]], v[t[1]], v[t[2]], (x, y, z, i) => { float u = uv[t[0]].Item1 * x + uv[t[1]].Item1 * y + uv[t[2]].Item1 * z, w = uv[t[0]].Item2 * x + uv[t[1]].Item2 * y + uv[t[2]].Item2 * z, f = MathF.Max(0f, 1f - u * u - w * w); f *= f; return s_Image[i] + s_Image[i] * k * (f * 1.5f) + k * (f * 0.05f); }, false);
             }
             Save(Path.Combine(args[0], name + ".png"));
-            Console.WriteLine($"{name}: 면 {pen.Quads.Count * 2} + {m.Faces}, 불과 김 {decor.Stir.Plumes.Count}");
+            Console.WriteLine($"{name}: 면 {pen.Quads.Count * 2} + {m.Faces}, 불과 김 {decor.Stir.Plumes.Count}, 마당 {string.Join(" ", decor.YardThings.Select(t => $"{t.name}({t.x:0.0},{t.z:0.0})"))}");
         }
     }
 
