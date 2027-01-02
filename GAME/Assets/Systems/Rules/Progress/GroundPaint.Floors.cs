@@ -170,7 +170,15 @@ namespace Dollcov.Core.Progress
                     float x0 = Math.Max(q.X0, m_X0), z0 = Math.Max(q.Z0, m_Z0), x1 = Math.Min(q.X1, m_X1), z1 = Math.Min(q.Z1, m_Z1);
                     if (x1 - x0 < 0.01f || z1 - z0 < 0.01f) continue;
                     var hall = HallOf(b, r);
-                    Rect(x0, z0, x1, z1, FloorY, hall != null ? r.B * 0.6f : r.A, tex);
+                    Rect(x0, z0, x1, z1, FloorY, hall != null && !HallShow.Keeps(hall.Theme) ? r.B * 0.6f : r.A, tex);
+                    if (hall != null && HallShow.Keeps(hall.Theme))
+                    {
+                        foreach (int k in Pattern(b, r, x0, z0, x1, z1, tex)) yield return k;
+                        foreach (int k in Wear(b, r, x0, z0, x1, z1, tex)) yield return k;
+                        foreach (int k in HallLines(hall, r, x0, z0, x1, z1)) yield return k;
+                        foreach (int k in HallWear(hall, x0, z0, x1, z1)) yield return k;
+                        continue;
+                    }
                     if (hall != null)
                     {
                         foreach (int k in HallStones(hall, x0, z0, x1, z1, tex)) yield return k;
@@ -179,6 +187,8 @@ namespace Dollcov.Core.Progress
                     }
                     foreach (int k in Pattern(b, r, x0, z0, x1, z1, tex)) yield return k;
                     foreach (int k in Wear(b, r, x0, z0, x1, z1, tex)) yield return k;
+                    var lines = LinesIn(b);
+                    if (lines != null) foreach (int k in HallLines(lines, r, x0, z0, x1, z1)) yield return k;
                     yield return 5;
                 }
             }

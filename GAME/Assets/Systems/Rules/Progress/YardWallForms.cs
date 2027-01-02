@@ -47,7 +47,13 @@ namespace Dollcov.Core.Progress
         {
             var body = new LandMesh();
             Body(w, body);
-            new YardWallForms(new LandBrush(to, LandmarkForms.WearOf(w.Zone), w.Seed % 9973, false) { Merge = _ => P }, w, 2) { m_Trim = to, m_Left = Most - body.Faces }.Dress();
+            Trim(w, to, body.Faces);
+        }
+
+        /// <summary>몸의 면 수(body)를 이미 알 때. 몸을 다시 그려 세지 않는다.</summary>
+        public static void Trim(YardWall w, LandMesh to, int body)
+        {
+            new YardWallForms(new LandBrush(to, LandmarkForms.WearOf(w.Zone), w.Seed % 9973, false) { Merge = _ => P }, w, 2) { m_Trim = to, m_Left = Most - body }.Dress();
         }
 
         /// <summary>담 하나의 면은 몸과 잔손질을 더해 이만큼까지.</summary>

@@ -15,7 +15,7 @@ namespace Dollcov.Core.Progress
         sealed class HallFloor
         {
             public PlanBuilding Of; public Room Main; public HallTheme Theme; public HallShow.Palette C;
-            public float X, Z, Step;
+            public float X, Z, Step; public HallMarks Marks;
             public readonly List<(float ax, float az, float bx, float bz)> Ways = new List<(float, float, float, float)>();
             public readonly List<(float x, float z, float r)> Wet = new List<(float, float, float)>();
             public readonly List<PlanRoad> Others = new List<PlanRoad>(), Mats = new List<PlanRoad>();
@@ -25,7 +25,7 @@ namespace Dollcov.Core.Progress
         static void HallKind(PlanBuilding b, List<Room> rooms)
         {
             var theme = HallShow.Of(b);
-            if (theme == HallTheme.None) return;
+            if (theme == HallTheme.None || HallShow.Keeps(theme)) return;
             var r = HallShow.Main(rooms);
             if (theme != HallTheme.Hangar) r.Kind = FloorKind.Marble;
             r.A = r.B = HallShow.Colors(theme).Rim;
@@ -59,6 +59,7 @@ namespace Dollcov.Core.Progress
                 if ((int)Math.Round(i.Yaw / 90f) % 2 != 0) (w, d) = (d, w);
                 h.Mats.Add(new PlanRoad(i.X - w * 0.5f - 0.42f, i.Z - d * 0.5f - 0.42f, i.X + w * 0.5f + 0.42f, i.Z + d * 0.5f + 0.42f));
             }
+            if (HallShow.Keeps(theme)) PlanLines(h);
             return main == r ? h : null;
         }
 
@@ -127,6 +128,16 @@ namespace Dollcov.Core.Progress
                 case HallTheme.Hangar:
                     // 시멘트 판에 그린 커다란 과녁 (비행기를 돌려 세우던 자리)
                     return r < 2f || r > 6f && r < 7.5f ? c.Line : ((px / 2 + pz / 2) & 1) == 0 ? c.A : c.B;
+                case HallTheme.Chapel:
+                    {
+                        // 가운데 통로의 긴 깔개와 가로지르는 길, 만나는 자리의 둥근 꽃, 나머지는 비스듬한 바둑판
+                        bool wide = h.Of.X1 - h.Of.X0 > h.Of.Z1 - h.Of.Z0; int a = wide ? pz : px, e = wide ? px : pz;
+                        if (r < 3.4f) return r > 2.5f ? c.Line : r < 1f ? c.Line : ((int)Math.Floor((Math.Atan2(dz, dx) + Math.PI) / (Math.PI / 4.0)) & 1) == 0 ? c.Flag * 0.9f : c.Rim;
+                        if (a < 2) return a == 1 ? c.Rim : Tint.Mix(c.Flag, c.Rim, 0.3f);
+                        if (a == 2 || e == 1) return c.Line;
+                        if (e < 1) return c.Rim;
+                        return ((px + pz) & 1) == 0 ? c.A : e % 4 == 3 ? c.Rim : c.B;
+                    }
                 default:
                     // 춤추던 자리: 겹겹의 둥근 띠
                     if (r < 9.5f) { int k = (int)(r / 1.35f); return k % 3 == 0 ? c.Line : k % 3 == 1 ? c.Rim : c.A; }
@@ -172,9 +183,12 @@ namespace Dollcov.Core.Progress
                 var w = h.Wet[i];
                 if (!Here(w.x, w.z) || !h.Main.Holds(w.x, w.z, 0.9f)) continue;
                 Seed(Floor(w.x * 7f), Floor(w.z * 7f), 621);
+                bool keep = HallShow.Keeps(h.Theme);
+                float dust = keep ? LineY + 6 * Ply : DustY;
+                if (keep && Even(h.Main.Kind) && h.Main.Holds(w.x, w.z, w.r)) Blot(w.x, w.z, w.r * 0.8f, w.r * 0.65f, F(0f, 3.14f), 13, LineY + 5 * Ply, h.Main.A * 0.78f, h.Main.A, 0.6f);
                 var chalk = h.Theme == HallTheme.Hangar ? new Tint(0.42f, 0.36f, 0.3f) : new Tint(0.72f, 0.7f, 0.65f);
-                for (int k = 0; k < 4; k++) { float a = F(0f, 6.28f), d = F(0.1f, 0.75f); Spot(w.x + Cos(a) * d, w.z + Sin(a) * d, F(0.12f, 0.34f), F(0.08f, 0.22f), F(0f, 3.14f), 5, 0.3f, DustY + k * 0.0002f, chalk * F(0.82f, 1.05f), 0.6f); }
-                Grit(w.x, w.z, DustY, N(7, 13), 0.8f, 0.09f, chalk);
+                for (int k = 0; k < 4; k++) { float a = F(0f, 6.28f), d = F(0.1f, 0.75f); Spot(w.x + Cos(a) * d, w.z + Sin(a) * d, F(0.12f, 0.34f), F(0.08f, 0.22f), F(0f, 3.14f), 5, 0.3f, dust + k * 0.0002f, chalk * F(0.82f, 1.05f), 0.6f); }
+                Grit(w.x, w.z, dust, N(7, 13), 0.8f, 0.09f, chalk);
                 Inside(h.Main, w.x, w.z, N(5, 10), h.C.Rim * 0.5f);
                 yield return 5;
             }

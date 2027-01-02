@@ -46,10 +46,8 @@ namespace Dollcov.Core.Progress
         public GroundPaint(MapPlan plan, MapLayout layout, GroundTints tints)
         {
             m_Plan = plan; m_Layout = layout; m_C = tints; m_Snow = layout == MapLayout.Snow;
-            for (int i = 0; i < plan.Roads.Count; i++) Enlist(m_RoadAt, plan.Roads[i], i);
             foreach (var q in plan.Bridges) m_Shut.Add(new PlanRoad(q.X0 - 0.3f, q.Z0 - 0.3f, q.X1 + 0.3f, q.Z1 + 0.3f));
             foreach (var q in plan.Marks) if (q.Look == MarkLook.Turf || q.Look == MarkLook.Sand) m_Shut.Add(new PlanRoad(q.X0, q.Z0, q.X1, q.Z1));
-            for (int i = 0; i < m_Shut.Count; i++) Enlist(m_ShutAt, m_Shut[i], i);
             FindArms();
         }
 
@@ -79,26 +77,16 @@ namespace Dollcov.Core.Progress
         // ── 자리 ───────────────────────────────
 
         const float Bucket = 16f;
-        readonly Dictionary<long, List<int>> m_RoadAt = new Dictionary<long, List<int>>(), m_ShutAt = new Dictionary<long, List<int>>();
         readonly List<PlanRoad> m_Shut = new List<PlanRoad>();
 
         static int Floor(float v) => (int)Math.Floor(v);
         static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
-        static void Enlist(Dictionary<long, List<int>> at, PlanRoad q, int i)
-        {
-            for (int cx = Floor(q.X0 / Bucket); cx <= Floor(q.X1 / Bucket); cx++)
-                for (int cz = Floor(q.Z0 / Bucket); cz <= Floor(q.Z1 / Bucket); cz++)
-                {
-                    if (!at.TryGetValue(Key(cx, cz), out var l)) at[Key(cx, cz)] = l = new List<int>();
-                    l.Add(i);
-                }
-        }
 
         /// <summary>그 자리의 맨 위 길의 번호 (없으면 -1). 겹친 길은 나중 것이 위에 깔린다.</summary>
         int RoadAt(float x, float z)
         {
-            if (!m_RoadAt.TryGetValue(Key(Floor(x / Bucket), Floor(z / Bucket)), out var l)) return -1;
-            for (int i = l.Count - 1; i >= 0; i--) if (m_Plan.Roads[l[i]].Contains(x, z, 0f)) return l[i];
+            if (Math.Abs(x) < m_Plan.Half && Math.Abs(z) < m_Plan.Half) return PatchAt(x, z, out _).Road(x, z);
+            for (int i = m_Plan.Roads.Count - 1; i >= 0; i--) if (m_Plan.Roads[i].Contains(x, z, 0f)) return i;
             return -1;
         }
 
@@ -108,11 +96,99 @@ namespace Dollcov.Core.Progress
         public Top TopAt(float x, float z)
         {
             if (Math.Abs(x) > m_Plan.Half - 0.3f || Math.Abs(z) > m_Plan.Half - 0.3f) return Top.Other;
-            if (m_Plan.Indoors(x, z, 0.05f) || m_Plan.InWater(x, z, 0.3f) || m_Plan.OnRail(x, z, 0.1f) || m_Plan.OnIce(x, z, 0f)) return Top.Other;
-            if (m_ShutAt.TryGetValue(Key(Floor(x / Bucket), Floor(z / Bucket)), out var l)) foreach (int i in l) if (m_Shut[i].Contains(x, z, 0f)) return Top.Other;
-            int r = RoadAt(x, z);
+            var b = PatchAt(x, z, out int tile);
+            byte known = b.Tiles[tile];
+            if (known != Torn) return (Top)known;
+            foreach (var q in b.Shade) if (q.Contains(x, z, 0f)) return Top.Other;
+            int r = b.Road(x, z);
             if (r >= 0) return KindOf(m_Plan.Roads[r]);
-            return m_Plan.OnPaved(x, z, 0f) ? Top.Paved : Top.Bare;
+            foreach (var q in b.Flats) if (q.Contains(x, z, 0f)) return Top.Paved;
+            return Top.Bare;
+        }
+
+        // ── 조각별 기억 ──
+        // 꾸밈은 바닥을 수십만 번 묻는다. 어떤 네모의 변도 지나지 않는 2m 조각은 온통 같은 바닥이므로 답을 적어 두고,
+        // 변이 지나는 조각에서만 그 둘레(16m)의 네모를 다시 본다. 답은 설계도의 네모를 모두 훑은 것과 같다. 설계도는 그리는 동안 바뀌지 않는다.
+
+        const float TileSize = 2f;
+        const int TileRun = 8;
+        /// <summary>조각 안에 변이 지나가 자리마다 다시 봐야 한다는 표시.</summary>
+        const byte Torn = 250;
+
+        /// <summary>16m 네모 하나: 그 안의 조각들의 바닥과, 둘레에 닿는 네모들. Shade 는 바닥을 가리는 것(건물, 물…)을 제 여유만큼 넓힌 것.</summary>
+        sealed class Patch
+        {
+            public readonly byte[] Tiles = new byte[TileRun * TileRun];
+            public PlanRoad[] Shade, Under, Flats;
+            /// <summary>길과 넓은 포장의 번호 (Under, Flats 와 같은 차례).</summary>
+            public int[] UnderAt, FlatsAt;
+            /// <summary>그 자리의 맨 위 길의 번호. 나중 길이 위에 깔린다.</summary>
+            public int Road(float x, float z)
+            {
+                for (int i = Under.Length - 1; i >= 0; i--) if (Under[i].Contains(x, z, 0f)) return UnderAt[i];
+                return -1;
+            }
+        }
+        Patch[] m_Patches;
+        int m_PatchSpan;
+        readonly List<PlanRoad> m_Near = new List<PlanRoad>();
+        readonly List<int> m_NearAt = new List<int>();
+
+        /// <summary>그 자리의 네모. 지도 안(Half)의 자리만 묻는다.</summary>
+        Patch PatchAt(float x, float z, out int tile)
+        {
+            if (m_Patches == null)
+            {
+                m_PatchSpan = ((int)Math.Ceiling(m_Plan.Half / Bucket) + 1) * 2;
+                m_Patches = new Patch[m_PatchSpan * m_PatchSpan];
+            }
+            // 가운데를 더한 뒤에는 0 보다 크므로 버림이 곧 내림이다
+            int mid = m_PatchSpan / 2 * TileRun, tx = (int)((double)x / TileSize + mid), tz = (int)((double)z / TileSize + mid), n = tx / TileRun * m_PatchSpan + tz / TileRun;
+            tile = tx % TileRun * TileRun + tz % TileRun;
+            return m_Patches[n] ??= LookPatch((tx / TileRun - m_PatchSpan / 2) * Bucket, (tz / TileRun - m_PatchSpan / 2) * Bucket);
+        }
+
+        Patch LookPatch(float ox, float oz)
+        {
+            const float pad = 0.01f;   // 셈의 끝자리가 기계마다 달라도 조각의 답이 갈리지 않게 두는 여유
+            var p = new Patch();
+            void Near(float x0, float z0, float x1, float z1, float r, int at)
+            {
+                if (ox + Bucket < x0 - r - pad || ox > x1 + r + pad || oz + Bucket < z0 - r - pad || oz > z1 + r + pad) return;
+                m_Near.Add(new PlanRoad(x0 - r, z0 - r, x1 + r, z1 + r)); m_NearAt.Add(at);
+            }
+            m_Near.Clear(); m_NearAt.Clear();
+            foreach (var b in m_Plan.Buildings) Near(b.X0, b.Z0, b.X1, b.Z1, 0.05f, 0);
+            foreach (var q in m_Plan.Waters) Near(q.X0, q.Z0, q.X1, q.Z1, 0.3f, 0);
+            foreach (var q in m_Plan.Rails) Near(q.X0, q.Z0, q.X1, q.Z1, 0.1f, 0);
+            foreach (var q in m_Plan.Ice) Near(q.X0, q.Z0, q.X1, q.Z1, 0f, 0);
+            foreach (var q in m_Shut) Near(q.X0, q.Z0, q.X1, q.Z1, 0f, 0);
+            p.Shade = m_Near.ToArray();
+            m_Near.Clear(); m_NearAt.Clear();
+            for (int i = 0; i < m_Plan.Roads.Count; i++) { var q = m_Plan.Roads[i]; Near(q.X0, q.Z0, q.X1, q.Z1, 0f, i); }
+            p.Under = m_Near.ToArray(); p.UnderAt = m_NearAt.ToArray();
+            m_Near.Clear(); m_NearAt.Clear();
+            for (int i = 0; i < m_Plan.Paved.Count; i++) { var q = m_Plan.Paved[i]; Near(q.X0, q.Z0, q.X1, q.Z1, 0f, i); }
+            p.Flats = m_Near.ToArray(); p.FlatsAt = m_NearAt.ToArray();
+            for (int tx = 0; tx < TileRun; tx++) for (int tz = 0; tz < TileRun; tz++) p.Tiles[tx * TileRun + tz] = LookTile(ox + tx * TileSize, oz + tz * TileSize);
+            return p;
+
+            byte LookTile(float x0, float z0)
+            {
+                float x1 = x0 + TileSize, z1 = z0 + TileSize;
+                bool torn = false;
+                // 통째로 덮으면 1, 걸치면 -1, 닿지 않으면 0
+                int Over(PlanRoad q)
+                {
+                    if (x1 < q.X0 - pad || x0 > q.X1 + pad || z1 < q.Z0 - pad || z0 > q.Z1 + pad) return 0;
+                    return x0 > q.X0 + pad && x1 < q.X1 - pad && z0 > q.Z0 + pad && z1 < q.Z1 - pad ? 1 : -1;
+                }
+                foreach (var q in p.Shade) { int k = Over(q); if (k > 0) return (byte)Top.Other; torn |= k < 0; }
+                if (torn) return Torn;
+                for (int i = p.Under.Length - 1; i >= 0; i--) { int k = Over(p.Under[i]); if (k > 0) return (byte)KindOf(m_Plan.Roads[p.UnderAt[i]]); if (k < 0) return Torn; }
+                foreach (var q in p.Flats) { int k = Over(q); if (k > 0) return (byte)Top.Paved; torn |= k < 0; }
+                return torn ? Torn : (byte)Top.Bare;
+            }
         }
 
         /// <summary>가운데와 네 귀퉁이가 모두 그 바닥인지.</summary>

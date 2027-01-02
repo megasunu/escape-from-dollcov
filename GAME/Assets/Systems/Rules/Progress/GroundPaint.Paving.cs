@@ -227,6 +227,11 @@ namespace Dollcov.Core.Progress
             if (paved) foreach (int k in Tiled(Top.Paved, zone)) yield return k;
         }
 
+        // 칸마다 다시 쓰는 판 눈금. 한 붓은 한 번에 한 칸만 그린다
+        PlanRoad[] m_Fits = new PlanRoad[0];
+        Pave[] m_Paves;
+        bool[] m_Sure;
+
         /// <summary>한 칸의 포장. 판의 번호는 지도 전체에서 이어지므로 칸이 만나는 곳에서도 줄이 맞는다.</summary>
         IEnumerable<int> Tiled(Top kind, MapLayout zone)
         {
@@ -234,7 +239,9 @@ namespace Dollcov.Core.Progress
             var mood = MoodAt((m_X0 + m_X1) * 0.5f, (m_Z0 + m_Z1) * 0.5f);
             bool bricks = l.Kind == Laid.Bricks, flags = l.Kind == Laid.Flags;
             int ax = Floor(m_X0 / l.SX) - 2, bx = Floor(m_X1 / l.SX) + 2, az = Floor(m_Z0 / l.SZ) - 2, bz = Floor(m_Z1 / l.SZ) + 2, w = bx - ax + 1;
-            var fits = new PlanRoad[w * (bz - az + 1)];
+            int size = w * (bz - az + 1);
+            if (m_Fits.Length < size) { m_Fits = new PlanRoad[size]; m_Paves = new Pave[size]; m_Sure = new bool[size]; }
+            var fits = m_Fits;
             float Shift(int iz) => bricks && (iz & 1) != 0 ? l.SX * 0.5f : 0f;
             for (int iz = az; iz <= bz; iz++)
             {
@@ -242,11 +249,12 @@ namespace Dollcov.Core.Progress
                 if (iz % 4 == 0) yield return 4;
             }
             // 넓은 포장은 판마다 갈래를 정해, 여느 판이 아닌 것은 따로 채운다 (GroundPaint.Yards.cs)
-            var paves = kind == Top.Paved ? new Pave[fits.Length] : null;
+            var paves = kind == Top.Paved ? m_Paves : null;
             bool[] sure = null;
             if (paves != null)
             {
-                sure = new bool[fits.Length];
+                sure = m_Sure;
+                foreach (int k in Survey()) yield return k;
                 Gather(m_X0, m_Z0, m_X1, m_Z1);
                 for (int iz = az; iz <= bz; iz++)
                     for (int ix = ax; ix <= bx; ix++)
