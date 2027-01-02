@@ -14,7 +14,7 @@ namespace Dollcov.Core.Nature
         Oak, Birch, Maple,
         /// <summary>버드나무 · 뿌리가 드러난 물가 나무</summary>
         Willow, Stilt,
-        /// <summary>둥글게 · 달걀꼴로 · 네모나게 다듬은 가로수 · 미루나무</summary>
+        /// <summary>둥근 · 달걀꼴 · 네모난 윤곽의 가로수 · 미루나무</summary>
         TrimRound, TrimEgg, TrimBox, Poplar,
         /// <summary>앙상한 나무 · 마른 잡목</summary>
         Bare, Scrub,
@@ -108,9 +108,9 @@ namespace Dollcov.Core.Nature
                 Yaw = H(3) * 360f; LeanTo = H(4) * 360f;
                 bool neat = Kind == TreeKind.TrimRound || Kind == TreeKind.TrimEgg || Kind == TreeKind.TrimBox;
                 // 충돌체는 곧게 서 있으므로 조금만 기운다
-                Lean = H(5) * H(5) * (neat ? 1.5f : 6f);
-                Wide = neat ? 0.96f + 0.08f * H(6) : 0.89f + 0.19f * H(6);
-                Tall = neat ? 0.95f + 0.1f * H(7) : 0.88f + 0.26f * H(7);
+                Lean = H(5) * H(5) * (neat ? 4f : 6f);
+                Wide = neat ? 0.9f + 0.16f * H(6) : 0.89f + 0.19f * H(6);
+                Tall = neat ? 0.91f + 0.16f * H(7) : 0.88f + 0.26f * H(7);
                 Tint = H(8);
             }
         }
@@ -135,11 +135,14 @@ namespace Dollcov.Core.Nature
                 if (far) S.Far.Limb(a, b, r0, MathF.Max(r1, 0.004f) * 0.9f, 3, col, sway * 0.4f, sway);
             }
 
-            public void Clump(Vector3 c, Vector3 r, Vector3 col, int leaves, float leaf, float sway = 0.7f, float shade = 0.5f)
+            /// <summary>잎 무리들: 나무를 다 지은 뒤에 한꺼번에 입힌다 (서로 묻히는 잎을 빼고 나무 전체로 빛깔을 정하려고).</summary>
+            public Foliage Leaves;
+
+            /// <summary>잎 뭉치 하나를 작은 무리 split 개와 함께 단다. 먼 모양은 공 하나(모 수 sides)다.</summary>
+            public void Clump(Vector3 c, Vector3 r, Vector3 col, int split, int leaves, float leaf, float sway = 0.7f, float shade = 0.46f, int sides = 6)
             {
-                int seed = ++Seed;
-                S.Near.Clump(c, r, col, seed, leaves, leaf, sway, shade);
-                S.Far.Clump(c, r, col, seed, 0, 0f, sway, shade);
+                Leaves.Add(c, r, col, split, leaves, leaf, sway, shade, S.Bark);
+                S.Far.Puff(c, r * 1.04f, col * 0.9f, col * shade, ++Seed, 3, sides, 0.2f, sway);
             }
 
             /// <summary>밑동에 퍼진 뿌리 몇 갈래.</summary>
@@ -158,6 +161,7 @@ namespace Dollcov.Core.Nature
         {
             var m = new Maker { S = new TreeShape { Kind = kind }, Rng = new Random(((int)kind + 1) * 7919 + variant * 104729 + 17), Seed = (int)kind * 1000 + variant * 100 };
             m.S.Bark = m.Vary(Rgb(0.36f, 0.28f, 0.21f), 0.12f);
+            m.Leaves = new Foliage(m.S.Near, m.Seed + 7);
             switch (kind)
             {
                 case TreeKind.Spruce: case TreeKind.SnowSpruce: Spruce(m, kind == TreeKind.SnowSpruce); break;
@@ -172,6 +176,7 @@ namespace Dollcov.Core.Nature
                 case TreeKind.Bare: Bare(m); break;
                 default: Scrub(m); break;
             }
+            m.Leaves.Grow();
             return m.S;
         }
 
@@ -218,9 +223,9 @@ namespace Dollcov.Core.Nature
                 var from = Vector3.Lerp(b, top, t * 0.9f);
                 var to = from + q * l + Vector3.UnitY * m.D(0.08f, 0.2f);
                 m.Branch(from, to, 0.028f, 0.012f, m.S.Bark, 0.35f);
-                m.Clump(to + Vector3.UnitY * 0.05f, new Vector3(w, m.D(0.1f, 0.14f), w * m.D(0.8f, 1f)), m.Vary(green, 0.12f), 24, 0.1f, 0.7f, 0.42f);
+                m.Clump(to + Vector3.UnitY * 0.05f, new Vector3(w, m.D(0.1f, 0.14f), w * m.D(0.8f, 1f)), m.Vary(green, 0.12f), 2, 62, 0.085f, 0.7f, 0.42f);
             }
-            m.Clump(top + Vector3.UnitY * 0.06f, new Vector3(0.3f, 0.15f, 0.27f), m.Vary(green, 0.08f) * 1.08f, 26, 0.1f, 0.8f, 0.42f);
+            m.Clump(top + Vector3.UnitY * 0.06f, new Vector3(0.3f, 0.15f, 0.27f), m.Vary(green, 0.08f) * 1.08f, 3, 70, 0.085f, 0.8f, 0.42f);
         }
 
         /// <summary>말라 죽은 바늘잎나무: 곧은 잿빛 줄기에 부러진 가지와 드문드문 남은 누런 잎.</summary>
@@ -273,16 +278,16 @@ namespace Dollcov.Core.Nature
                 var tip = knee + q * m.D(0.24f, 0.33f) + Vector3.UnitY * m.D(0.3f, 0.52f);
                 m.Branch(knee - Vector3.UnitY * 0.03f, tip, 0.042f, 0.018f, m.S.Bark, 0.2f, 5);
                 float w = m.D(0.28f, 0.36f);
-                m.Clump(tip + q * 0.07f + Vector3.UnitY * 0.04f, new Vector3(w, w * m.D(0.62f, 0.8f), w * m.D(0.85f, 1.05f)), m.Vary(Vector3.Lerp(leaf, other, m.D(0, 1)), 0.1f), 32, maple ? 0.135f : 0.12f);
+                m.Clump(tip + q * 0.07f + Vector3.UnitY * 0.04f, new Vector3(w, w * m.D(0.62f, 0.8f), w * m.D(0.85f, 1.05f)), m.Vary(Vector3.Lerp(leaf, other, m.D(0, 1)), 0.1f), 2, arms == 3 ? 92 : 76, maple ? 0.094f : 0.088f);
             }
             var crown = knee + new Vector3(m.D(-0.07f, 0.07f), m.D(0.66f, 0.82f), m.D(-0.07f, 0.07f));
             m.Branch(knee, crown, 0.046f, 0.02f, m.S.Bark, 0.2f, 5);
-            m.Clump(crown, new Vector3(0.38f, 0.28f, 0.36f), m.Vary(leaf, 0.06f) * 1.1f, 40, maple ? 0.135f : 0.12f, 0.8f);
+            m.Clump(crown, new Vector3(0.38f, 0.28f, 0.36f), m.Vary(leaf, 0.06f) * 1.1f, 4, arms == 3 ? 130 : 110, maple ? 0.094f : 0.088f, 0.8f);
             if (m.Rng.NextDouble() < 0.6)
             {
                 // 한쪽으로 삐져나온 작은 뭉치
                 var q = PlantMesh.Turn(m.D(0, 360));
-                m.Clump(crown + q * 0.34f + Vector3.UnitY * m.D(-0.12f, 0.1f), new Vector3(0.2f, 0.15f, 0.19f), m.Vary(other, 0.1f), 16, 0.11f, 0.9f);
+                m.Clump(crown + q * 0.34f + Vector3.UnitY * m.D(-0.12f, 0.1f), new Vector3(0.2f, 0.15f, 0.19f), m.Vary(other, 0.1f), 1, 40, 0.085f, 0.9f);
             }
         }
 
@@ -313,7 +318,7 @@ namespace Dollcov.Core.Nature
                     float w = m.D(0.17f, 0.24f) * (1.08f - k * 0.12f);
                     var tip = at + d * (0.21f - k * 0.09f) + Vector3.UnitY * 0.06f;
                     m.Branch(at, tip, 0.012f, 0.005f, m.S.Bark * 0.7f, 0.3f, 3);
-                    m.Clump(tip, new Vector3(w, w * 0.8f, w), m.Vary(leaf, 0.14f), 15, 0.1f, 0.9f, 0.58f);
+                    m.Clump(tip, new Vector3(w, w * 0.8f, w), m.Vary(leaf, 0.14f), 1, stems == 2 ? 44 : 34, 0.075f, 0.9f, 0.56f);
                 }
             }
         }
@@ -336,7 +341,7 @@ namespace Dollcov.Core.Nature
                 float w = m.D(0.27f, 0.33f);
                 var c = tip + q * 0.04f;
                 var col = m.Vary(leaf, 0.1f);
-                m.Clump(c, new Vector3(w, w * 0.55f, w), col, 20, 0.115f, 0.5f);
+                m.Clump(c, new Vector3(w, w * 0.55f, w), col, 1, 46, 0.09f, 0.5f);
                 // 늘어진 가지: 바깥쪽 가장자리에만 매단다
                 int n = 11;
                 for (int k = 0; k < n; k++)
@@ -352,7 +357,7 @@ namespace Dollcov.Core.Nature
                     if (k % 3 == 1) m.S.Far.Strand(from, from + o * 0.05f - Vector3.UnitY * l * 0.5f, from + o * 0.035f - Vector3.UnitY * l, side * 2f, n0, t * 0.85f, t * 1.1f, 1f);
                 }
             }
-            m.Clump(knee + Vector3.UnitY * 0.68f, new Vector3(0.33f, 0.2f, 0.33f), m.Vary(leaf, 0.06f) * 1.08f, 28, 0.115f, 0.5f);
+            m.Clump(knee + Vector3.UnitY * 0.68f, new Vector3(0.33f, 0.2f, 0.33f), m.Vary(leaf, 0.06f) * 1.08f, 3, 70, 0.09f, 0.5f);
         }
 
         /// <summary>뿌리 드러난 물가 나무: 줄기가 버팀 뿌리 위에 떠 있고 이끼가 늘어진다.</summary>
@@ -380,7 +385,7 @@ namespace Dollcov.Core.Nature
                 var tip = b + q * m.D(0.24f, 0.4f) + Vector3.UnitY * m.D(0.08f, 0.3f);
                 m.Branch(Vector3.Lerp(a, b, m.D(0.5f, 1f)), tip, 0.03f, 0.012f, m.S.Bark, 0.2f);
                 float w = m.D(0.22f, 0.31f);
-                m.Clump(tip + Vector3.UnitY * 0.03f, new Vector3(w, w * m.D(0.4f, 0.52f), w * m.D(0.85f, 1.05f)), m.Vary(leaf, 0.12f), 24, 0.11f, 0.7f, 0.45f);
+                m.Clump(tip + Vector3.UnitY * 0.03f, new Vector3(w, w * m.D(0.4f, 0.52f), w * m.D(0.85f, 1.05f)), m.Vary(leaf, 0.12f), 2, 58, 0.09f, 0.7f, 0.43f);
                 // 늘어진 이끼
                 var moss = m.Vary(Rgb(0.45f, 0.49f, 0.34f), 0.1f);
                 for (int k = 0; k < 2; k++)
@@ -392,88 +397,29 @@ namespace Dollcov.Core.Nature
             }
         }
 
-        /// <summary>다듬은 가로수: 곧은 줄기 위에 반듯한 잎 덩이. 새로 난 잔가지 몇이 삐져나온다.</summary>
+        /// <summary>가로수: 곧은 줄기에서 갈라진 가지마다 잎 무리가 달린다. 다듬은 지 오래되어 둥글거나 네모난 윤곽만 어렴풋하다.</summary>
         static void Trimmed(Maker m, TreeKind kind)
         {
             m.S.Bark = m.Vary(Rgb(0.4f, 0.34f, 0.28f), 0.1f);
             var leaf = m.Pick(Rgb(0.26f, 0.41f, 0.18f), Rgb(0.31f, 0.44f, 0.2f), Rgb(0.23f, 0.38f, 0.2f), Rgb(0.46f, 0.47f, 0.2f));
-            float fork = m.D(0.68f, 0.78f);
+            float fork = m.D(0.66f, 0.76f), yaw = m.D(0, 360);
             m.Trunk(Vector3.Zero, Vector3.UnitY * fork, 0.056f, 0.046f);
             m.Roots(0.055f, 3);
-            float yaw = m.D(0, 90);
-            for (int i = 0; i < 3; i++)
-                m.Branch(Vector3.UnitY * (fork - 0.03f), Vector3.UnitY * (fork + 0.3f) + PlantMesh.Turn(yaw + i * 120f) * 0.2f, 0.032f, 0.016f, m.S.Bark, 0.1f);
-            var col = m.Vary(leaf, 0.06f);
-            if (kind == TreeKind.TrimBox)
+            bool egg = kind == TreeKind.TrimEgg, box = kind == TreeKind.TrimBox;
+            var top = new Vector3(m.D(-0.05f, 0.05f), fork + (egg ? m.D(0.9f, 1.02f) : box ? m.D(0.66f, 0.74f) : m.D(0.72f, 0.82f)), m.D(-0.05f, 0.05f));
+            m.Branch(Vector3.UnitY * (fork - 0.02f), top, 0.042f, 0.012f, m.S.Bark, 0.12f);
+            int arms = box ? 4 : 3;
+            for (int i = 0; i < arms; i++)
             {
-                float w = m.D(0.38f, 0.44f), h = m.D(0.33f, 0.4f);
-                Block(m, Vector3.UnitY * (fork + 0.12f + h), new Vector3(w, h, w), yaw, col * 0.92f);
+                // 가지는 줄기의 서로 다른 높이에서 나온다
+                var q = PlantMesh.Turn(yaw + i * 360f / arms + m.D(-16, 16));
+                float w = (egg ? 0.25f : box ? 0.27f : 0.3f) * m.D(0.88f, 1.12f);
+                var tip = q * (egg ? m.D(0.17f, 0.23f) : box ? m.D(0.3f, 0.35f) : m.D(0.27f, 0.33f)) + Vector3.UnitY * (fork + (egg ? 0.24f + i * 0.17f : box ? 0.34f + (i % 2) * 0.1f : m.D(0.28f, 0.46f)));
+                m.Branch(Vector3.UnitY * (fork + 0.02f + i * 0.05f), tip - Vector3.UnitY * w * 0.3f, 0.026f, 0.01f, m.S.Bark, 0.16f, 3);
+                m.Clump(tip, new Vector3(w, w * (egg ? 1f : 0.82f), w * m.D(0.9f, 1.1f)), m.Vary(leaf, 0.1f), box ? 1 : 2, box ? 56 : 70, 0.088f, 0.5f, 0.44f, box ? 3 : 4);
             }
-            else
-            {
-                var r = kind == TreeKind.TrimEgg ? new Vector3(0.4f, m.D(0.55f, 0.64f), 0.4f) : new Vector3(0.53f, 0.48f, 0.53f) * m.D(0.94f, 1.06f);
-                var c = Vector3.UnitY * (fork + 0.1f + r.Y);
-                int seed = ++m.Seed;
-                m.S.Near.Puff(c, r * 0.95f, col * 0.84f, col * 0.36f, seed, 6, 10, 0.06f, 0.3f);
-                m.S.Far.Puff(c, r, col, col * 0.46f, seed, 5, 7, 0.04f, 0.3f);
-                Shoots(m, c, r, col, 120, 0.085f);
-            }
-        }
-
-        /// <summary>다듬은 겉면의 잔잎. 드물게 길게 자란 것이 섞인다.</summary>
-        static void Shoots(Maker m, Vector3 c, Vector3 r, Vector3 col, int n, float size)
-        {
-            for (int i = 0; i < n; i++)
-            {
-                float y = 1f - (i + 0.5f) / n * 1.8f, q = MathF.Sqrt(MathF.Max(0f, 1f - y * y)), ph = i * 2.39996f;
-                var d = new Vector3(MathF.Cos(ph) * q, y, MathF.Sin(ph) * q);
-                float h = (float)m.Rng.NextDouble();
-                var round = Vector3.Normalize(new Vector3(-d.Z, 0.01f, d.X));
-                var along = Vector3.Normalize(d * 0.28f + round * (h - 0.5f) * 2.4f + Vector3.UnitY * m.D(-0.9f, 0.5f));
-                var side = Vector3.Normalize(Vector3.Cross(along, d)) * size * 0.46f;
-                float len = size * (i % 17 == 0 ? 2.2f : 1.5f);
-                var tone = col * (0.5f + 0.52f * Math.Clamp(y * 0.6f + 0.6f, 0f, 1f)) * (0.84f + 0.36f * h);
-                m.S.Near.Spray(c + d * r * 0.965f - along * len * 0.4f, along, side, len, Vector3.Normalize(d / r), tone, tone * 1.16f, 0.5f);
-            }
-        }
-
-        static void Block(Maker m, Vector3 c, Vector3 r, float yaw, Vector3 col)
-        {
-            // 모서리를 죽인 네모: 공을 네모 쪽으로 부풀린다
-            foreach (bool far in new[] { false, true })
-            {
-                var mesh = far ? m.S.Far : m.S.Near;
-                int at = mesh.V.Count, lat = far ? 4 : 6, lon = far ? 8 : 16, seed = ++m.Seed;
-                mesh.Puff(Vector3.Zero, Vector3.One, col, col * 0.46f, seed, lat, lon, 0f, 0.3f);
-                for (int i = at; i < mesh.V.Count; i++)
-                {
-                    var d = mesh.V[i];
-                    float big = MathF.Max(MathF.Abs(d.X), MathF.Max(MathF.Abs(d.Y), MathF.Abs(d.Z)));
-                    var box = d / MathF.Max(big, 0.01f);
-                    var p = Vector3.Lerp(d, box, 0.72f) * ((far ? 1f : 0.96f) + (PlantMesh.Hash(i - at, seed) - 0.5f) * 0.07f) * r;
-                    mesh.V[i] = c + Spin(p, yaw);
-                    mesh.N[i] = Spin(Vector3.Normalize(new Vector3(MathF.Pow(MathF.Abs(box.X), 4f) * MathF.Sign(box.X), MathF.Pow(MathF.Abs(box.Y), 4f) * MathF.Sign(box.Y), MathF.Pow(MathF.Abs(box.Z), 4f) * MathF.Sign(box.Z)) + d * 0.35f), yaw);
-                }
-            }
-            for (int i = 0; i < 120; i++)
-            {
-                var d = Vector3.Normalize(new Vector3(m.D(-1, 1), m.D(-0.8f, 1), m.D(-1, 1)));
-                float big = MathF.Max(MathF.Abs(d.X), MathF.Max(MathF.Abs(d.Y), MathF.Abs(d.Z)));
-                var p = Spin(Vector3.Lerp(d, d / big, 0.72f) * r * 0.965f, yaw);
-                var o = Spin(d, yaw);
-                float h = (float)m.Rng.NextDouble();
-                var along = Vector3.Normalize(o * 0.25f + new Vector3(m.D(-1, 1), m.D(-0.9f, 0.6f), m.D(-1, 1)));
-                along = Vector3.Normalize(along - o * MathF.Max(0f, Vector3.Dot(along, o) - 0.25f));
-                var side = Vector3.Normalize(Vector3.Cross(along, o)) * 0.036f;
-                var tone = col * (0.52f + 0.5f * Math.Clamp(d.Y * 0.6f + 0.6f, 0f, 1f)) * (0.84f + 0.36f * h);
-                m.S.Near.Spray(c + p - along * 0.05f, along, side, i % 19 == 0 ? 0.17f : 0.12f, o, tone, tone * 1.16f, 0.5f);
-            }
-        }
-
-        static Vector3 Spin(Vector3 p, float deg)
-        {
-            float c = MathF.Cos(deg * PlantMesh.Rad), s = MathF.Sin(deg * PlantMesh.Rad);
-            return new Vector3(p.X * c + p.Z * s, p.Y, p.Z * c - p.X * s);
+            float t = egg ? 0.24f : box ? 0.33f : 0.35f;
+            m.Clump(top, new Vector3(t, t * (egg ? 1.15f : box ? 0.6f : 0.74f), t * m.D(0.92f, 1.08f)), m.Vary(leaf, 0.06f) * 1.06f, 3, box ? 88 : 92, 0.088f, 0.6f, 0.44f, 5);
         }
 
         /// <summary>미루나무: 가늘고 길게 위로 솟은 잎 기둥.</summary>
@@ -490,7 +436,7 @@ namespace Dollcov.Core.Nature
             {
                 float t = i / (n - 1f), w = 0.27f * MathF.Sin(MathF.PI * (0.26f + t * 0.6f)) + 0.05f;
                 var q = PlantMesh.Turn(i * 137f + m.Seed) * 0.05f;
-                m.Clump(q + Vector3.UnitY * (0.72f + (h - 0.86f) * t), new Vector3(w, 0.29f, w), m.Vary(leaf, 0.1f) * (0.9f + 0.2f * t), 30, 0.105f, 0.3f + 0.6f * t);
+                m.Clump(q + Vector3.UnitY * (0.72f + (h - 0.86f) * t), new Vector3(w, 0.29f, w), m.Vary(leaf, 0.1f) * (0.9f + 0.2f * t), 2, 84, 0.08f, 0.3f + 0.6f * t);
             }
         }
 
@@ -548,7 +494,7 @@ namespace Dollcov.Core.Nature
                     if (k == 1 || k == 3)
                     {
                         float w = m.D(0.2f, 0.28f);
-                        m.Clump(at + d * l * 0.8f, new Vector3(w, w * m.D(0.55f, 0.75f), w * 0.9f), m.Vary(leaf, 0.14f), 15, 0.105f, 0.8f, 0.52f);
+                        m.Clump(at + d * l * 0.8f, new Vector3(w, w * m.D(0.55f, 0.75f), w * 0.9f), m.Vary(leaf, 0.14f), 1, 32, 0.08f, 0.8f, 0.5f);
                     }
                 }
             }
