@@ -190,8 +190,33 @@ namespace Dollcov.Core.Progress
         /// <summary>상자·쪽지·탈출 지점·출발 자리에서 떨어졌는지.</summary>
         public bool Clear(float x, float z, float r)
         {
-            foreach (var c in m_Clear) { float dx = c.x - x, dz = c.z - z, s = c.r + r; if (dx * dx + dz * dz < s * s) return false; }
+            var near = m_Clear;
+            if (r <= ClearPad)
+            {
+                if (m_ClearAt == null) SplitClear();
+                if (!m_ClearAt.TryGetValue(ClearKey((int)Math.Floor(x / ClearCell), (int)Math.Floor(z / ClearCell)), out near)) return true;
+            }
+            foreach (var c in near) { float dx = c.x - x, dz = c.z - z, s = c.r + r; if (dx * dx + dz * dz < s * s) return false; }
             return true;
+        }
+
+        // 꾸밈 하나마다 묻는 것이라 비워 둘 자리를 칸에 나눠 둔다. 칸마다 그 칸에 닿을 수 있는 것을 모두 담으므로 답은 같다.
+        const float ClearCell = 16f, ClearPad = 2f;
+        Dictionary<long, List<(float x, float z, float r)>> m_ClearAt;
+        static long ClearKey(int cx, int cz) => ((long)cx << 32) ^ (uint)cz;
+        void SplitClear()
+        {
+            m_ClearAt = new Dictionary<long, List<(float x, float z, float r)>>();
+            foreach (var c in m_Clear)
+            {
+                float far = c.r + ClearPad + 0.1f;
+                for (int cx = (int)Math.Floor((c.x - far) / ClearCell); cx <= (int)Math.Floor((c.x + far) / ClearCell); cx++)
+                    for (int cz = (int)Math.Floor((c.z - far) / ClearCell); cz <= (int)Math.Floor((c.z + far) / ClearCell); cz++)
+                    {
+                        if (!m_ClearAt.TryGetValue(ClearKey(cx, cz), out var l)) m_ClearAt[ClearKey(cx, cz)] = l = new List<(float x, float z, float r)>();
+                        l.Add(c);
+                    }
+            }
         }
 
         bool Fits(ScarSite s)

@@ -89,7 +89,9 @@ namespace Dollcov.Core.Progress
         }
         int FirstPaved(float x, float z)
         {
-            for (int i = 0; i < m_Plan.Paved.Count; i++) if (m_Plan.Paved[i].Contains(x, z, 0f)) return i;
+            // 지도 안에서 포장인 자리만 묻는다 (Meets)
+            var p = PatchAt(x, z, out _);
+            for (int i = 0; i < p.Flats.Length; i++) if (p.Flats[i].Contains(x, z, 0f)) return p.FlatsAt[i];
             return -1;
         }
 
