@@ -39,7 +39,7 @@ namespace Dollcov.Core.Progress
             if (on < 0.02f) return;
             float fault = FaultOf(x, z);
             // 낮의 등은 볕에 묻히고, 밤에는 바닥까지 환하다
-            m_Pen.Glow(new HidePoint(x, 0.035f, z), new HidePoint(2.3f, 0f, 0f), new HidePoint(0f, 0f, 2.3f), s_Warm, (m_Base ? 0.6f : 0.3f + 0.36f * Sky.Dark) * on, fault);
+            m_Pen.Glow(new HidePoint(x, 0.035f, z), new HidePoint(2.3f, 0f, 0f), new HidePoint(0f, 0f, 2.3f), s_Warm, (m_Base ? 0.9f : 0.3f + 0.36f * Sky.Dark) * on, fault);
             m_Pen.Glow(new HidePoint(x, y - 0.44f, z), new HidePoint(0.5f, 0f, 0f), new HidePoint(0f, 0f, 0.5f), s_Warm, 0.55f * on, fault);
         }
 

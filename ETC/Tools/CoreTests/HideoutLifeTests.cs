@@ -86,6 +86,12 @@ static class HideoutLifeTests
         check(noon.Lamp(RoomUse.Home, false, false) == 0f && eve.Lamp(RoomUse.Home, false, false) == 1f && rain.Lamp(RoomUse.Home, false, false) > 0.5f, "은신처 등: 맑은 낮에는 꺼지고 저녁과 비 오는 날에는 켜짐");
         check(night.Lamp(RoomUse.Bed, false, false) < 0.3f && night.Lamp(RoomUse.Hotel, false, true) > 0.4f && night.Lamp(RoomUse.Works, true, false) > 0.5f, "은신처 등: 잘 때는 침실을 어둡게 하고 복도와 지하는 켜 둠");
         check(rain.BeamPower == 0f && rain.SoftPower > 0f, "은신처 하늘: 비 오는 날에는 빛줄기 없이 번진 빛만 듦");
+        foreach (var s in new[] { noon, night })
+        {
+            s.Room(Floor.Basement, out float bp, out _, out var bc, out float bw, out _, out var ba); s.Room(Floor.Ground, out float gp, out _, out var gc, out float gw, out _, out var ga);
+            float At(float p, Tint c, float w, Tint m) => Light(c) * w * (float)Math.Sin(p * Math.PI / 180) + Light(m);
+            check(At(bp, bc, bw, ba) > 0.72f * At(gp, gc, gw, ga), $"은신처 등: 지하도 다른 층만큼 밝음 ({At(bp, bc, bw, ba) / At(gp, gc, gw, ga):0.00})");
+        }
         var seen = Enumerable.Range(0, 400).Select(HideoutSky.WeatherOf).ToList();
         check(s_Weathers.All(w => seen.Contains(w)) && seen.Count(w => w == Weather.Clear) > 150 && seen[0] == Weather.Clear && HideoutSky.WeatherOf(37) == HideoutSky.WeatherOf(37), "은신처 날씨: 출격 수로 정해져 늘 같고, 맑은 날이 가장 많음");
     }
