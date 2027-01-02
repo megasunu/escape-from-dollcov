@@ -22,14 +22,18 @@ namespace Dollcov.Game
             public bool Far;
             public readonly Dictionary<Surf, SurfMesh> Parts = new Dictionary<Surf, SurfMesh>();
 
-            SurfMesh Of(Surf s) { if (!Parts.TryGetValue(s, out var m)) Parts[s] = m = new SurfMesh(); return m; }
+            /// <summary>재질이 무엇이든 (잎은 빼고) 이 그물에 담는다. 무늬는 그 그물의 것이 옅게 비치므로 세기를 줄인다.</summary>
+            public SurfMesh All;
+            float Grain(float tex) => All != null ? tex * 0.3f : tex;
+
+            SurfMesh Of(Surf s) { if (All != null && s != Surf.Leaf) return All; if (!Parts.TryGetValue(s, out var m)) Parts[s] = m = new SurfMesh(); return m; }
 
             /// <summary>상자: 가운데 (x, y, z), 크기 (w, h, d).</summary>
             public void B(float x, float y, float z, float w, float h, float d, Color c, Surf s = Surf.Metal, float rx = 0f, float ry = 0f, float rz = 0f, float tex = 0.5f)
             {
                 var r = Quaternion.Euler(rx, ry, rz);
                 if (Kit != null) Kit.Box(F.W(x, y, z), new Vector3(w, h, d), F.R * r, c, s, tex);
-                else Of(s).Box(new Vector3(x, y, z), new Vector3(w, h, d), r, c, tex);
+                else Of(s).Box(new Vector3(x, y, z), new Vector3(w, h, d), r, c, Grain(tex));
             }
 
             /// <summary>원기둥: 길이 h, 반지름 r0(아래)·r1(위).</summary>
@@ -37,7 +41,7 @@ namespace Dollcov.Game
             {
                 var r = Quaternion.Euler(rx, 0, rz);
                 if (Kit != null) Kit.Cyl(F.W(x, y, z), F.R * r, h, r0, r1, sides, c, s, 0.5f, top, bottom);
-                else Of(s).Cyl(new Vector3(x, y, z), r, h, r0, r1, sides, c, 0.5f, top, bottom);
+                else Of(s).Cyl(new Vector3(x, y, z), r, h, r0, r1, sides, c, Grain(0.5f), top, bottom);
             }
 
             /// <summary>공·덩어리.</summary>

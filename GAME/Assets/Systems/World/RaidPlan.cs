@@ -269,6 +269,7 @@ namespace Dollcov.Game
                     m_NoWindow.Add(wall.AlongX ? new Vector3(wall.To, 0, wall.Line) : new Vector3(wall.Line, 0, wall.To));
                 }
             var inner = look.Wall.Darker(0.96f);
+            StyleHouse(b, center, ref look);
             var face = new System.Random(Mathf.RoundToInt(b.X0 * 31 + b.Z0 * 17));
             var inside = new System.Random(Mathf.RoundToInt(b.X0 * 13 + b.Z0 * 29));
             var hung = new System.Random(Mathf.RoundToInt(b.X0 * 19 + b.Z0 * 37));
@@ -300,11 +301,13 @@ namespace Dollcov.Game
             var roof = MakeRoof(root, center + Vector3.up * (h + 0.15f), new Vector3(w + 0.6f, 0.3f, d + 0.6f), look.Roof, new Color(0.34f, 0.36f, 0.38f));
             DressRoof(roof, b, look, w + 0.6f, d + 0.6f, face);
             WeatherRoof(roof, b, look, w + 0.6f, d + 0.6f);
+            EaveHouse(roof, b, look, w + 0.6f, d + 0.6f);
             roof.AddComponent<Occluder>();
             RaiseBelfry(roof, b, w + 0.6f, d + 0.6f);
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
             KeepInnerRoof(b, roof, look.Wall);
             SealShell();
+            m_House = null;
         }
 
         HouseLook PlanLookOf(PlanLook look)
