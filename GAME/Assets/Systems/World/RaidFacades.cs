@@ -56,6 +56,7 @@ namespace Dollcov.Game
             }
             pen.Half += skin;
             ScarWall(w, line, from, to, side, marks, pen, st);
+            CampWall(w, line, from, to, side, marks, pen, st);
             pen.Half -= skin;
             var lit = FacadeRules.Glow(w, m_FacadeState);
             if (lit.Count > 0) WindowGlow.Add(transform, wall.transform, lit, pen, m_Meshes);
