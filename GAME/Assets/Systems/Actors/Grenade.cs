@@ -17,12 +17,12 @@ namespace Dollcov.Game
 
         public static Grenade Throw(Actor owner, Vector3 from, Vector3 target, ThrowableStats stats)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "수류탄";
+            var go = new GameObject("수류탄");
+            go.AddComponent<SphereCollider>().radius = 0.07f;
             go.layer = Layers.IgnoreRaycast;
             go.transform.position = from;
-            go.transform.localScale = Vector3.one * 0.14f;
-            go.GetComponent<Renderer>().sharedMaterial = Mats.Get(new Color(0.3f, 0.36f, 0.2f));
+            int kind = Core.Gear.HandShape.ThrowKind(stats);
+            GearView.Put(go.transform, "모양", GearView.Throwable(kind, true), true).transform.localScale = Vector3.one * 1.3f;
             if (RaidWorld.Current != null) go.transform.SetParent(RaidWorld.Current.transform, true);
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 0.4f;
