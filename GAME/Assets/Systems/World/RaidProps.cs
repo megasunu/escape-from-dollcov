@@ -384,6 +384,7 @@ namespace Dollcov.Game
             StreetLamp(Pen(f), LayoutAt(p), m_Look.Concrete);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
             m_LampHeads.Add(f.W(0, 6.5f, 1.45f));
+            NotePost(p);
         }
 
         /// <summary>높은 투광등 (항구).</summary>
@@ -396,6 +397,7 @@ namespace Dollcov.Game
             m_Props.Add(new Vector3(p.x, p.z, 0.7f));
             // 불빛은 하나로 센다 (등마다 켜면 빛 웅덩이가 겹쳐 하얗게 뜬다)
             m_LampHeads.Add(f.W(0, 10.3f, 0.45f));
+            NotePost(p);
         }
 
         /// <summary>전봇대 하나. 전선이 걸리는 세 점(세계 좌표)을 돌려준다.</summary>
@@ -410,6 +412,7 @@ namespace Dollcov.Game
             var pts = new Vector3[3];
             for (int i = 0; i < 3; i++) pts[i] = f.W(-0.85f + i * 0.85f, 7.95f, 0);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
+            NotePost(p);
             return pts;
         }
 
@@ -910,6 +913,7 @@ namespace Dollcov.Game
             foreach (float k in BakeBushes()) yield return Mathf.Lerp(0.8f, 0.82f, k);
             foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.82f, 0.9f, k);
             if (m_FarKit != null) foreach (float k in m_FarKit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.9f, 0.92f, k);
+            HangOverhead();
             foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires()).Wash(Map.Plan, HalfSize * 2f + 20f, Snowy, Darkness);
         }

@@ -45,6 +45,7 @@ namespace Dollcov.Game
             var pen = new FacadePen { M = m_ShellMesh, Side = side, Half = PlanBuilding.WallThickness * 0.5f, Foot = -b.Height * 0.5f };
             float skin = FaceHouse(wall, w, pen, line, st);
             var marks = FacadeRules.Lay(w, m_FacadeState);
+            NoteWall(line, (from + to) * 0.5f, side, w, marks);
             if (marks.Count > 0)
             {
                 pen.Half += skin;
