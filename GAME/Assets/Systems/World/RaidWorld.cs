@@ -400,6 +400,7 @@ namespace Dollcov.Game
             Step("풀밭을 까는 중");
             PlaceNotes();
             KeepScarsClear();
+            KeepCampsClear();
             SowMeadow();
         }
 
