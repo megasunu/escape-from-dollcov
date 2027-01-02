@@ -584,10 +584,10 @@ namespace Dollcov.Game
             {
                 foreach (var w in Map.Plan.Waters) south = Mathf.Max(south, w.Z1);
             }
-            else Wall(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(HalfSize + 1, 0, south), h, 1f, st);
-            Wall(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
-            Wall(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, 1f, st);
-            Wall(root, new Vector3(HalfSize + 1, 0, south), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, 1f, st);
+            else FenceSide(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(HalfSize + 1, 0, south), h, st, 180f);
+            FenceSide(root, new Vector3(-HalfSize - 1, 0, HalfSize + 1), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, st, 0f);
+            FenceSide(root, new Vector3(-HalfSize - 1, 0, south), new Vector3(-HalfSize - 1, 0, HalfSize + 1), h, st, 270f);
+            FenceSide(root, new Vector3(HalfSize + 1, 0, south), new Vector3(HalfSize + 1, 0, HalfSize + 1), h, st, 90f);
         }
 
         /// <summary>a에서 b까지 벽 한 토막. 질감 셰이더가 있으면 벽 아래 띠·윗면 테두리·창문을 한 그물로 만든다.</summary>

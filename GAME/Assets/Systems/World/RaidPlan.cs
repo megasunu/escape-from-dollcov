@@ -93,7 +93,9 @@ namespace Dollcov.Game
                 if (x.Toll) e.Cost = Core.Progress.Extraction.TollFor(Map.Danger);
                 e.NoBackpack = x.NoBackpack;
                 e.SetActive(System.Array.IndexOf(spawn.OpenExits, x.Id) >= 0);
+                DressExit(e, plan, x);
                 Extractions.Add(e);
+                yield return 0.98f;
             }
             m_Spawn = V(spawn.At);
         }
