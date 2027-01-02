@@ -5,7 +5,7 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 다 지은 몸의 조각들을 그물 하나로 합친다 (<see cref="DollMesh"/>).
-    /// 합친 뒤에도 따로 그리는 것: 얼굴 그림(눈·눈썹·입·홍조), 빛나는 눈, 총, 배낭, 손에 든 것, 붕대, 다친 자국.
+    /// 합친 뒤에도 따로 그리는 것: 얼굴 그림(눈·눈썹·입·홍조), 빛나는 눈, 총, 걸친 장비, 손에 든 것, 붕대, 다친 자국.
     /// 관절과 판정 충돌체는 그대로다.
     /// </summary>
     public partial class DollVisual
@@ -27,6 +27,7 @@ namespace Dollcov.Game
             };
             foreach (var f in m_Fingers) j.Add(f.T);
             foreach (var s in m_Sways) j.Add(s.T);
+            if (m_UnderHat != null) j.Add(m_UnderHat);
             foreach (Transform c in m_Hips) if (IsSkirt(c)) j.Add(c); // 앉으면 눕히고 누른다 (TuckSkirt)
             return j;
         }
@@ -47,7 +48,7 @@ namespace Dollcov.Game
             var gone = new List<MeshRenderer>(s_Found.Count);
             foreach (var r in s_Found)
             {
-                if (!r.enabled || r.transform == m_Backpack.transform || !r.TryGetComponent<MeshFilter>(out var mf)) continue;
+                if (!r.enabled || !r.TryGetComponent<MeshFilter>(out var mf)) continue;
                 r.GetSharedMaterials(s_Mats);
                 if (mf.sharedMesh == null || s_Mats.Count == 0 || s_Mats[0] == null || s_Mats[0].shader.name != "Dollcov/Toon") continue;
                 if (!AtJoint(r.transform, index, out int bone, out var at)) continue;

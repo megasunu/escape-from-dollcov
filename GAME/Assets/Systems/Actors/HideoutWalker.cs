@@ -41,8 +41,8 @@ namespace Dollcov.Game
             w.Visual = DollVisual.Build(go.transform, null, profile.Body, DollVisual.PlayerPalette(profile.OutfitColorIndex, profile.Wear));
             foreach (var hb in w.Visual.Hitboxes) hb.GetComponent<Collider>().enabled = false;
             w.Visual.SetWeapon(null);
-            var bag = profile.Loadout.Get(EquipSlot.Backpack);
-            w.Visual.SetBackpack(bag != null, bag?.Def);
+            var lo = profile.Loadout;
+            w.Visual.SetWorn(lo.Get(EquipSlot.Backpack)?.Def, lo.Get(EquipSlot.Armor)?.Def, lo.Get(EquipSlot.Helmet)?.Def, lo.Get(EquipSlot.Boots)?.Def);
             return w;
         }
 

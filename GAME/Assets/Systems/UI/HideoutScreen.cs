@@ -83,7 +83,7 @@ namespace Dollcov.Game
         int m_TraderIndex;
         Rebuy.PlanResult m_RebuyPlan;
         float m_RebuyPlanAt;
-        ItemInstance m_ShownWeapon, m_ShownBag;
+        ItemInstance m_ShownWeapon;
         Dollcov.Core.Appearance.Outfit m_MateWear;
         string m_MateWearId;
         float m_PreviewYaw = 0f;
@@ -277,7 +277,7 @@ namespace Dollcov.Game
                 m_Preview = DollVisual.Build(m_PreviewHolder, null, body, costume, true, key.Pieces);
                 foreach (var hb in m_Preview.Hitboxes) hb.GetComponent<Collider>().enabled = false;
                 m_PreviewKey = key;
-                m_ShownWeapon = m_ShownBag = null;
+                m_ShownWeapon = null;
                 m_ShownLook = -1;
                 m_Preview.SetWeapon(null);
                 m_Preview.SetMelee(null);
@@ -300,9 +300,9 @@ namespace Dollcov.Game
                 m_Preview.SetWeapon(weapon?.Def.Weapon != null ? weapon.Def : null, weapon);
                 m_Preview.SetMelee(weapon?.Def.Melee != null ? weapon.Def : null);
             }
-            // 방어구는 겉모습이 없다 (겉모습은 의상이 정한다)
-            var bag = plain ? null : lo.Get(EquipSlot.Backpack);
-            if (bag != m_ShownBag || (bag == null && plain)) { m_ShownBag = bag; m_Preview.SetBackpack(bag != null, bag?.Def); }
+            // 배낭과 방어구 (외형 탭과 동료는 의상이 보이게 벗은 모습)
+            if (plain) m_Preview.SetWorn(null);
+            else m_Preview.SetWorn(lo.Get(EquipSlot.Backpack)?.Def, lo.Get(EquipSlot.Armor)?.Def, lo.Get(EquipSlot.Helmet)?.Def, lo.Get(EquipSlot.Boots)?.Def);
             m_Preview.ShowHands(looks && m_BodyEd.ShowHands);
             m_Preview.ShowAnatomy(looks && m_BodyEd.Anatomy);
             // 뼈대 보기: 인형을 숨기고 뼈대 206개를 보여 준다

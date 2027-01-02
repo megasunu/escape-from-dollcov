@@ -1398,6 +1398,7 @@ static class Program
         FacadeTests.Run(Check);
         HouseTests.Run(Check);
         EnemyOutfitTests.Run(Check);
+        WornTests.Run(Check);
         GroundTests.Run(Check);
         InnerWallTests.Run(Check);
         FarTests.Ground(Check);

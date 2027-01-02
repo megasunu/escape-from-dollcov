@@ -247,6 +247,29 @@ namespace Dollcov.Game
             pl.SetActiveSlot(Dollcov.Core.Profile.EquipSlot.Primary1);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): "물건,물건…" 을 맞는 칸(배낭, 몸통, 머리, 신발)에 걸친다. "벗기" 는 네 칸을 비운다.</summary>
+        public void TestWear(string ids)
+        {
+            var lo = RaidWorld.Current != null && RaidWorld.Current.Player != null ? RaidWorld.Current.Player.Loadout : Profile?.Loadout;
+            if (lo == null) return;
+            foreach (var raw in ids.Split(','))
+            {
+                string id = raw.Trim();
+                if (id == "벗기")
+                {
+                    foreach (var s in new[] { Dollcov.Core.Profile.EquipSlot.Backpack, Dollcov.Core.Profile.EquipSlot.Armor, Dollcov.Core.Profile.EquipSlot.Helmet, Dollcov.Core.Profile.EquipSlot.Boots }) lo.Unequip(s);
+                    continue;
+                }
+                var it = Dollcov.Core.Items.ItemDatabase.Create(id);
+                if (it == null) { Debug.LogError("돌코프 TestWear: 모르는 물건 " + id); continue; }
+                var to = it.Def.Backpack != null ? Dollcov.Core.Profile.EquipSlot.Backpack : it.Def.Armor == null ? (Dollcov.Core.Profile.EquipSlot?)null
+                    : it.Def.Armor.Slot == Dollcov.Core.Items.ArmorSlot.Head ? Dollcov.Core.Profile.EquipSlot.Helmet : it.Def.Armor.Slot == Dollcov.Core.Items.ArmorSlot.Feet ? Dollcov.Core.Profile.EquipSlot.Boots : Dollcov.Core.Profile.EquipSlot.Armor;
+                if (to == null) continue;
+                lo.Unequip(to.Value);
+                lo.Equip(to.Value, it);
+            }
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 주인공을 여러 부위 다친 상태로 만든다 (상태판의 인형 그림·출혈·골절 표시 확인용). "적", "적쓰러짐" 은 가까운 적에게.</summary>
         public void TestHurt(string who)
         {
