@@ -51,7 +51,7 @@ namespace Dollcov.Core.Progress
                 new PuffSet(PuffKind.Coals, 1, 0.44f, 0f, 1f, 1f, 0.42f, 0.12f, 0.95f, 0.075f, 0f),
                 new PuffSet(PuffKind.Flame, 5, 0.17f, 0.62f, 1f, 1f, 0.5f, 0.14f, 0.85f, 0.08f, 0.15f),
                 new PuffSet(PuffKind.Spark, 4, 0.022f, 1.7f, 1.9f, 1f, 0.55f, 0.18f, 0.9f, 0.2f, 0.14f),
-                new PuffSet(PuffKind.Smoke, 7, 0.3f, 3.2f, 4.6f, 0.66f, 0.66f, 0.66f, 0.14f, 0.42f, 0.08f),
+                new PuffSet(PuffKind.Smoke, 7, 0.3f, 3.2f, 4.6f, 0.72f, 0.72f, 0.73f, 0.17f, 0.42f, 0.08f),
             },
             // 드럼통 불
             new[]
@@ -81,8 +81,11 @@ namespace Dollcov.Core.Progress
         {
             unchecked
             {
-                uint h = (uint)((int)Math.Round(x * 4f) * 73856093 ^ (int)Math.Round(z * 4f) * 19349663 ^ salt * 83492791);
+                // 등처럼 고르게 늘어선 자리에서도 치우치지 않게 축마다 따로 섞는다
+                uint h = (uint)((int)Math.Round(x * 4f) * 73856093 ^ salt * 83492791);
                 h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+                h += (uint)((int)Math.Round(z * 4f) * 19349663);
+                h ^= h >> 16; h *= 3266489917u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
                 return (int)(h % (uint)n);
             }
         }

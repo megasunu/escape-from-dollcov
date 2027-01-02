@@ -49,16 +49,19 @@ namespace Dollcov.Game
                 if (soft != null)
                 {
                     foreach (int _ in Soak(plan, soft)) yield return 0.1f;
+                    foreach (int _ in StirWater(plan, soft, true)) yield return 0.2f;
                     foreach (int _ in PaintShore(plan)) yield return 0.3f;
                     foreach (int _ in Strew(plan, soft, box)) yield return 0.5f;
                 }
                 if (hard != null)
                 {
                     foreach (int _ in Soak(plan, hard)) yield return 0.6f;
+                    foreach (int _ in StirWater(plan, hard, false)) yield return 0.65f;
                     foreach (int _ in Ripples(plan, 0.72f, 0.04f, 0.56f, 0.0615f)) yield return 0.7f;
                     foreach (int _ in Strew(plan, hard, box)) yield return 0.8f;
                     if (plan.OpenSea) foreach (var q in hard) Fenders(plan, q, cell);
                 }
+                HangWater(c.Roots[Small][cell]);
             }
             if (ice == null) yield break;
             foreach (int _ in Soak(plan, ice)) yield return 0.85f;

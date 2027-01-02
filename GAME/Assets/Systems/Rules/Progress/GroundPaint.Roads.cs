@@ -202,9 +202,13 @@ namespace Dollcov.Core.Progress
             }
         }
 
+        /// <summary>그린 둥근 맨홀의 자리 (김이 오르는 곳을 고른다). 그린 쪽에서 읽고 비운다.</summary>
+        public readonly List<(float x, float z)> Lids = new List<(float, float)>();
+
         /// <summary>맨홀: 네모로 때운 둘레, 테, 무늬 있는 뚜껑. 더러는 뚜껑이 비껴 열려 있다.</summary>
         void Lid(float x, float z, float yaw, bool square, Tint road)
         {
+            if (!square) Lids.Add((x, z));
             var iron = Tint.Mix(s_Iron, new Tint(0.4f, 0.26f, 0.18f), F(0f, 0.35f));
             Plate(x, z, 0.62f, 0.62f, yaw + F(-0.1f, 0.1f), PatchY, road * 0.8f, 1f);
             if (square)

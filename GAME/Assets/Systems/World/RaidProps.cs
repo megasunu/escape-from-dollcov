@@ -482,7 +482,7 @@ namespace Dollcov.Game
                 m_Kit.Solid(p + Vector3.up * 0.29f, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0), Surf.Metal);
                 return;
             }
-            DrumShape(Pen(new Fr(p, 0)), c, false);
+            DrumShape(Pen(new Fr(p, 0)), c, false, LightDrum(p));
             m_Kit.Solid(p + Vector3.up * 0.45f, new Vector3(0.58f, 0.9f, 0.58f), Quaternion.identity, Surf.Metal);
         }
 
@@ -863,6 +863,8 @@ namespace Dollcov.Game
                 if (spot % 4 == 0) continue;
                 l.Add(new Vector4(i.X, fire ? 0.3f : 1.2f, i.Z, fire ? -4.8f : 3.2f));
             }
+            // 불을 피운 드럼통 (빛 지도는 0.5m 아래의 불만 불빛으로 물들인다)
+            foreach (var d in DrumFires) l.Add(new Vector4(d.X, 0.5f, d.Z, -3.8f));
             return l;
         }
 

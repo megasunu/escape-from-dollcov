@@ -153,7 +153,7 @@ Shader "Dollcov/Plume"
                 else if (kind < 3.5)
                 {
                     // 불씨: 숯 사이로 붉은 빛이 숨 쉬듯 밝아졌다 어두워진다
-                    float n = tex2D(_MainTex, uv * 0.3 + i.uv.z).r, m = tex2D(_MainTex, uv * 0.17 - t * 0.012).r;
+                    float n = tex2D(_MainTex, uv * 0.62 + i.uv.z).r, m = tex2D(_MainTex, uv * 0.35 - t * 0.012).r;
                     float f = saturate(1.15 - r2 * 1.15);
                     float glow = smoothstep(0.42, 0.66, n + (m - 0.5) * 0.5) * f;
                     float ash = f * 0.5 * i.col.a;

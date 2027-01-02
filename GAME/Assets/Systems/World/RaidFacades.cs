@@ -46,8 +46,9 @@ namespace Dollcov.Game
             var marks = FacadeRules.Lay(w, m_FacadeState);
             if (marks.Count > 0)
             {
-                var shapes = new FacadeShapes(pen, w, new Tint(st.Body.r, st.Body.g, st.Body.b));
+                var shapes = new FacadeShapes(pen, w, new Tint(st.Body.r, st.Body.g, st.Body.b)) { Live = StirMat != null };
                 foreach (var m in marks) shapes.Draw(m);
+                LiveWall(wall.transform, pen, marks, b);
             }
             var lit = FacadeRules.Glow(w, m_FacadeState);
             if (lit.Count > 0) WindowGlow.Add(transform, wall.transform, lit, pen, m_Meshes);
