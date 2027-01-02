@@ -61,6 +61,7 @@
 | 35 | 방 안 가구의 생김새: 책상, 침대, 소파, 진열대, 부엌, 병실, 실험실 | `World/RaidPlan.cs`·`RaidProps.cs` 의 가구 부분, 새 파일 | `claude/task-35-furniture` |
 | 36 | 길과 바닥: 갈라진 찻길, 차선, 맨홀, 배수구, 보도블록, 바퀴 자국, 건물 안 바닥 | `World/RaidPlan.Streets.cs`, 바닥 만드는 코드, 새 파일 | `claude/task-36-roads` |
 | 37 | 길가 물건과 뒤질 상자의 생김새: 가로등, 표지판, 벤치, 울타리, 드럼통, 상자 | `World/RaidProps.cs`·`RaidPlan*.cs` 의 그 부분, `World/LootContainer.cs`, 새 파일 | `claude/task-37-street-props` |
+| 38 | 총과 손에 드는 물건의 생김새: 정조준할 때의 총, 인형이 든 총, 부착물, 칼과 수류탄 | `Actors/FirstPersonGun.cs`, `Actors/DollVisual.Gun.cs`, 새 파일 | `claude/task-38-guns` |
 
 상태: 14~33번과 35번은 합쳤다.
 
