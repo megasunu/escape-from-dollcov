@@ -13,9 +13,7 @@ namespace Dollcov.Game
     /// </summary>
     public partial class HideoutWalk : MonoBehaviour
     {
-        const float WallHeight = 2.4f;
-        const float WallThick = 0.15f;
-        const int StairSteps = 12;
+        const int StairSteps = HideoutDecor.StairSteps;
 
         struct Spot
         {
@@ -258,15 +256,6 @@ namespace Dollcov.Game
 
         // ── 짓기 ──────────────────────────────
 
-        Color FloorColor => m_Floor == Floor.Basement ? new Color(0.36f, 0.36f, 0.37f)
-            : m_Floor == Floor.Roof ? new Color(0.45f, 0.47f, 0.42f)
-            : m_Floor == Floor.Third ? new Color(0.42f, 0.3f, 0.22f)
-            : new Color(0.5f, 0.38f, 0.27f);
-
-        Color WallColor => m_Floor == Floor.Basement ? new Color(0.5f, 0.5f, 0.52f) : new Color(0.78f, 0.74f, 0.68f);
-
-        float WallH => m_Floor == Floor.Roof ? 1.1f : WallHeight;
-
         void BuildFloor()
         {
             var root = m_FloorRoot.transform;
@@ -277,21 +266,14 @@ namespace Dollcov.Game
             float half = HideoutLayout.CorridorWidth * 0.5f;
             var p = m_Plan;
 
-            // 복도 바닥
-            ground.Box(new Vector3((p.CorridorX0 + p.CorridorX1) * 0.5f, -0.05f, 0), new Vector3(p.CorridorX1 - p.CorridorX0, 0.1f, HideoutLayout.CorridorWidth), FloorColor * 0.9f, true);
-            // 복도 가운데 깔개
-            ground.Box(new Vector3((p.CorridorX0 + p.CorridorX1) * 0.5f, 0.005f, 0), new Vector3(p.CorridorX1 - p.CorridorX0 - 1f, 0.01f, 1.1f), new Color(0.45f, 0.22f, 0.2f));
-
+            // 벽과 바닥과 바깥 풍경은 규칙이 정한 대로 그리고 (HideoutShell.cs), 여기서는 충돌체와 이름표를 둔다
+            BuildShell();
+            ground.Solid(new Vector3((p.CorridorX0 + p.CorridorX1) * 0.5f, -0.05f, 0), new Vector3(p.CorridorX1 - p.CorridorX0, 0.1f, HideoutLayout.CorridorWidth));
             BuildStairs(ground, props, half);
-            BuildCorridorWalls(half);
-            if (p.HasHall) BuildHall(ground, props, half);
-            else WallBatch("복도 끝 벽", b => b.Box(new Vector3(p.CorridorX1 + WallThick * 0.5f, WallH * 0.5f, 0), new Vector3(WallThick, WallH, HideoutLayout.CorridorWidth + 2 * WallThick), WallColor, true));
-
+            if (p.HasHall) BuildHall(ground, props);
             foreach (var plot in p.Rooms) BuildRoom(plot, ground, props);
 
-            // 바닥과 벽에 질감: 지하·옥상은 콘크리트, 나머지 층은 나무 마루와 회벽 (색은 그대로, 그리기 호출 수도 그대로)
-            bool bare = m_Floor == Floor.Basement || m_Floor == Floor.Roof;
-            Retexture(ground.Bake(root, "바닥"), bare ? Surf.Concrete : Surf.Wood);
+            ground.Bake(root, "바닥");
             props.Bake(root, "가구");
             m_Furniture.Bake(new List<Mesh>());
             m_Furniture = null;
@@ -399,52 +381,30 @@ namespace Dollcov.Game
 
         PropKit m_Furniture;
 
-        /// <summary>구운 묶음의 단색 재질을 같은 색의 질감 재질로 바꾼다 (질감 셰이더가 없으면 그대로).</summary>
-        static void Retexture(GameObject root, Surf s)
-        {
-            if (root == null || !Surfaces.Available) return;
-            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>())
-                if (mr.sharedMaterial != null) mr.sharedMaterial = Surfaces.Get(s, mr.sharedMaterial.color);
-        }
-
-        /// <summary>벽 묶음 하나: 카메라를 가리면 그림자만 남기고 숨는다.</summary>
-        void WallBatch(string name, System.Action<MeshBatch> fill)
-        {
-            var b = new MeshBatch();
-            fill(b);
-            if (b.Count == 0) return;
-            var go = b.Bake(m_FloorRoot.transform, name);
-            Retexture(go, m_Floor == Floor.Basement ? Surf.Concrete : Surf.Plaster);
-            go.AddComponent<Occluder>();
-        }
-
         void BuildStairs(MeshBatch ground, MeshBatch props, float half)
         {
             var p = m_Plan;
             float SL = HideoutLayout.StairLength, H = HideoutLayout.FloorHeight;
             float run = (SL - 0.5f) / StairSteps, rise = H / StairSteps;
-            var step = new Color(0.55f, 0.42f, 0.3f);
-            var stepEdge = new Color(0.7f, 0.58f, 0.4f);
             float bottom = p.Down != null ? -H - 0.2f : 0f;
 
             // 올라가는 계단: 북쪽 절반
             if (p.Up != null)
             {
-                ground.Box(new Vector3(SL * 0.5f, -0.05f, half * 0.5f), new Vector3(SL, 0.1f, half), FloorColor * 0.8f, true);
+                ground.Solid(new Vector3(SL * 0.5f, -0.05f, half * 0.5f), new Vector3(SL, 0.1f, half));
                 for (int i = 0; i < StairSteps; i++)
                 {
                     float x1 = SL - i * run, x0 = x1 - run, h = (i + 1) * rise;
-                    ground.Box(new Vector3((x0 + x1) * 0.5f, h * 0.5f, half * 0.5f), new Vector3(run, h, half), i % 2 == 0 ? step : step * 0.92f, true);
-                    ground.Box(new Vector3(x1 - 0.03f, h - 0.01f, half * 0.5f), new Vector3(0.06f, 0.02f, half), stepEdge);
+                    ground.Solid(new Vector3((x0 + x1) * 0.5f, h * 0.5f, half * 0.5f), new Vector3(run, h, half));
                 }
-                ground.Box(new Vector3(0.25f, H * 0.5f, half * 0.5f), new Vector3(0.5f, H, half), step, true);
+                ground.Solid(new Vector3(0.25f, H * 0.5f, half * 0.5f), new Vector3(0.5f, H, half));
                 StairGate(props, p.Up.Value, half * 0.5f, true, half);
             }
             else
             {
-                ground.Box(new Vector3(SL * 0.5f, -0.05f, half * 0.5f), new Vector3(SL, 0.1f, half), FloorColor * 0.9f, true);
-                props.Box(new Vector3(0.5f, 0.5f, half * 0.5f), new Vector3(0.8f, 1f, half - 0.2f), new Color(0.4f, 0.32f, 0.22f), true);
-                props.Box(new Vector3(0.5f, 1.2f, half * 0.6f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.45f, 0.48f, 0.3f), true);
+                ground.Solid(new Vector3(SL * 0.5f, -0.05f, half * 0.5f), new Vector3(SL, 0.1f, half));
+                props.Solid(new Vector3(0.5f, 0.5f, half * 0.5f), new Vector3(0.8f, 1f, half - 0.2f));
+                props.Solid(new Vector3(0.5f, 1.2f, half * 0.6f), new Vector3(0.5f, 0.4f, 0.5f));
             }
 
             // 내려가는 계단: 남쪽 절반
@@ -454,31 +414,15 @@ namespace Dollcov.Game
                 {
                     float x1 = SL - i * run, x0 = x1 - run, top = -(i + 1) * rise;
                     float hgt = top - bottom;
-                    ground.Box(new Vector3((x0 + x1) * 0.5f, bottom + hgt * 0.5f, -half * 0.5f), new Vector3(run, hgt, half), i % 2 == 0 ? step * 0.8f : step * 0.72f, true);
-                    ground.Box(new Vector3(x1 - 0.03f, top - 0.01f, -half * 0.5f), new Vector3(0.06f, 0.02f, half), stepEdge * 0.8f);
+                    ground.Solid(new Vector3((x0 + x1) * 0.5f, bottom + hgt * 0.5f, -half * 0.5f), new Vector3(run, hgt, half));
                 }
-                ground.Box(new Vector3(0.25f, (bottom - H) * 0.5f, -half * 0.5f), new Vector3(0.5f, -H - bottom, half), step * 0.7f, true);
+                ground.Solid(new Vector3(0.25f, (bottom - H) * 0.5f, -half * 0.5f), new Vector3(0.5f, -H - bottom, half));
                 StairGate(props, p.Down.Value, -half * 0.5f, false, half);
             }
             else
             {
-                ground.Box(new Vector3(SL * 0.5f, -0.05f, -half * 0.5f), new Vector3(SL, 0.1f, half), FloorColor * 0.9f, true);
+                ground.Solid(new Vector3(SL * 0.5f, -0.05f, -half * 0.5f), new Vector3(SL, 0.1f, half));
             }
-
-            float top2 = p.Up != null ? H + 1f : WallH;
-            WallBatch("계단 벽", b =>
-            {
-                var c = WallColor * 0.92f;
-                float hh = top2 - bottom, cy = bottom + hh * 0.5f;
-                b.Box(new Vector3(SL * 0.5f, cy, half + WallThick * 0.5f), new Vector3(SL, hh, WallThick), c, true);
-                b.Box(new Vector3(SL * 0.5f, cy, -half - WallThick * 0.5f), new Vector3(SL, hh, WallThick), c, true);
-                b.Box(new Vector3(-WallThick * 0.5f, cy, 0), new Vector3(WallThick, hh, HideoutLayout.CorridorWidth + 2 * WallThick), c, true);
-                // 가운데 칸막이: 계단 옆으로 떨어지거나 바닥 밑으로 들어가지 않게
-                float dTop = p.Up != null ? H + 1f : 1f;
-                float dh = dTop - bottom;
-                b.Box(new Vector3((SL - 0.6f) * 0.5f, bottom + dh * 0.5f, 0), new Vector3(SL - 0.6f, dh, 0.1f), c * 0.9f, true);
-                if (bottom < 0) b.Box(new Vector3(SL - 0.3f, bottom * 0.5f, 0), new Vector3(0.6f, -bottom, 0.1f), c * 0.9f, true);
-            });
         }
 
         /// <summary>계단 입구 이름표, 그리고 아직 열리지 않은 층이면 막는 널빤지.</summary>
@@ -495,57 +439,15 @@ namespace Dollcov.Game
                 Color = Color.white,
             });
             if (open) return;
-            var plank = new Color(0.55f, 0.4f, 0.25f);
             float x = SL + 0.05f;
-            props.Box(new Vector3(x, 0.55f, z), new Vector3(0.06f, 0.14f, width + 0.1f), Quaternion.Euler(18f, 0, 0), plank);
-            props.Box(new Vector3(x, 0.95f, z), new Vector3(0.06f, 0.14f, width + 0.1f), Quaternion.Euler(-16f, 0, 0), plank);
-            props.Box(new Vector3(x, 1.35f, z), new Vector3(0.06f, 0.14f, width + 0.1f), Quaternion.Euler(10f, 0, 0), plank * 0.9f);
             props.Solid(new Vector3(x, 1.2f, z), new Vector3(0.2f, 2.4f, width));
         }
 
-        void BuildCorridorWalls(float half)
+        void BuildHall(MeshBatch ground, MeshBatch props)
         {
             var p = m_Plan;
-            foreach (bool north in new[] { true, false })
-            {
-                var doors = new List<float>();
-                foreach (var r in p.Rooms) if (r.North == north) doors.Add(r.DoorX);
-                doors.Sort();
-                float z = north ? half + WallThick * 0.5f : -half - WallThick * 0.5f;
-                float dw = HideoutLayout.DoorWidth * 0.5f;
-                WallBatch(north ? "북쪽 복도 벽" : "남쪽 복도 벽", b =>
-                {
-                    float x = p.CorridorX0;
-                    foreach (var d in doors)
-                    {
-                        if (d - dw > x) b.Box(new Vector3((x + d - dw) * 0.5f, WallH * 0.5f, z), new Vector3(d - dw - x, WallH, WallThick), WallColor, true);
-                        // 문 위 상인방과 문틀
-                        if (WallH > 2.1f) b.Box(new Vector3(d, (2.1f + WallH) * 0.5f, z), new Vector3(dw * 2, WallH - 2.1f, WallThick), WallColor * 0.95f, true);
-                        b.Box(new Vector3(d - dw - 0.04f, 1.05f, z), new Vector3(0.08f, 2.1f, WallThick + 0.04f), new Color(0.42f, 0.3f, 0.2f));
-                        b.Box(new Vector3(d + dw + 0.04f, 1.05f, z), new Vector3(0.08f, 2.1f, WallThick + 0.04f), new Color(0.42f, 0.3f, 0.2f));
-                        x = d + dw;
-                    }
-                    if (p.CorridorX1 > x) b.Box(new Vector3((x + p.CorridorX1) * 0.5f, WallH * 0.5f, z), new Vector3(p.CorridorX1 - x, WallH, WallThick), WallColor, true);
-                });
-            }
-        }
-
-        void BuildHall(MeshBatch ground, MeshBatch props, float half)
-        {
-            var p = m_Plan;
-            float hz = HideoutLayout.HallDepth * 0.5f, x0 = p.HallX0, x1 = p.HallX1;
-            ground.Box(new Vector3((x0 + x1) * 0.5f, -0.05f, 0), new Vector3(x1 - x0, 0.1f, HideoutLayout.HallDepth), new Color(0.42f, 0.4f, 0.37f), true);
-            ground.Box(new Vector3((x0 + x1) * 0.5f, 0.005f, 0), new Vector3(x1 - x0 - 2f, 0.01f, 2.2f), new Color(0.5f, 0.46f, 0.36f));
-            WallBatch("작업 마당 벽", b =>
-            {
-                var c = WallColor * 0.95f;
-                b.Box(new Vector3((x0 + x1) * 0.5f, WallH * 0.5f, hz + WallThick * 0.5f), new Vector3(x1 - x0, WallH, WallThick), c, true);
-                b.Box(new Vector3((x0 + x1) * 0.5f, WallH * 0.5f, -hz - WallThick * 0.5f), new Vector3(x1 - x0, WallH, WallThick), c, true);
-                b.Box(new Vector3(x1 + WallThick * 0.5f, WallH * 0.5f, 0), new Vector3(WallThick, WallH, HideoutLayout.HallDepth + 2 * WallThick), c, true);
-                float seg = hz - half;
-                b.Box(new Vector3(x0 - WallThick * 0.5f, WallH * 0.5f, half + seg * 0.5f), new Vector3(WallThick, WallH, seg), c, true);
-                b.Box(new Vector3(x0 - WallThick * 0.5f, WallH * 0.5f, -half - seg * 0.5f), new Vector3(WallThick, WallH, seg), c, true);
-            });
+            float x0 = p.HallX0, x1 = p.HallX1;
+            ground.Solid(new Vector3((x0 + x1) * 0.5f, -0.05f, 0), new Vector3(x1 - x0, 0.1f, HideoutLayout.HallDepth));
             m_Tags.Add(new Tag { Pos = new Vector3(x0 + 1.2f, 2.3f, 0), Text = "<b>작업 마당</b>", Range = 12f, Color = new Color(1f, 0.9f, 0.6f) });
 
             foreach (var sp in p.Stations)
@@ -583,67 +485,8 @@ namespace Dollcov.Game
         {
             var room = r.Room;
             bool restored = DwellingLogic.IsRestored(P, room);
-            var rng = new System.Random(StableHash(room.Id));
             float cx = r.X + r.W * 0.5f, cz = r.Z + r.D * 0.5f;
-            float back = r.North ? r.Z + r.D : r.Z;
-
-            Color floor = !restored ? new Color(0.22f, 0.2f, 0.18f)
-                : room.Kind == RoomKind.Display ? new Color(0.78f, 0.76f, 0.72f)
-                : room.Kind == RoomKind.Work ? new Color(0.46f, 0.44f, 0.4f)
-                : FloorColor * 1.1f;
-            if (restored && m_Floor == Floor.Roof && room.Kind == RoomKind.Living) floor = new Color(0.36f, 0.52f, 0.3f);
-            ground.Box(new Vector3(cx, -0.05f, cz), new Vector3(r.W, 0.1f, r.D), floor, true);
-
-            var wall = restored ? WallColor : new Color(0.42f, 0.38f, 0.35f);
-            WallBatch(room.Name + " 벽", b =>
-            {
-                float bz = back - r.Inward * WallThick * 0.5f;
-                if (restored)
-                {
-                    b.Box(new Vector3(cx, WallH * 0.5f, bz), new Vector3(r.W, WallH, WallThick), wall, true);
-                    // 걸레받이
-                    b.Box(new Vector3(cx, 0.06f, bz - r.Inward * 0.09f), new Vector3(r.W - 0.3f, 0.12f, 0.03f), wall * 0.7f);
-                    float face = bz - r.Inward * (WallThick * 0.5f + 0.015f);
-                    if (m_Floor != Floor.Basement && WallH > 2f)
-                    {
-                        // 창문: 틀과 하늘빛 유리, 가운데 창살
-                        int wins = r.W > 6.5f ? 2 : 1;
-                        for (int i = 0; i < wins; i++)
-                        {
-                            float wx = r.X + r.W * (i + 1f) / (wins + 1f);
-                            b.Box(new Vector3(wx, 1.55f, face), new Vector3(1.1f, 0.95f, 0.04f), new Color(0.45f, 0.33f, 0.22f));
-                            b.Box(new Vector3(wx, 1.55f, face - r.Inward * 0.01f), new Vector3(0.96f, 0.81f, 0.04f), new Color(0.62f, 0.76f, 0.9f));
-                            b.Box(new Vector3(wx, 1.55f, face - r.Inward * 0.02f), new Vector3(0.05f, 0.81f, 0.03f), new Color(0.45f, 0.33f, 0.22f));
-                            b.Box(new Vector3(wx, 1.06f, face - r.Inward * 0.05f), new Vector3(1.2f, 0.05f, 0.12f), new Color(0.55f, 0.42f, 0.3f));
-                        }
-                    }
-                    else
-                    {
-                        // 지하는 벽등 두 개
-                        foreach (float lx in new[] { r.X + r.W * 0.25f, r.X + r.W * 0.75f })
-                        {
-                            b.Box(new Vector3(lx, 1.85f, face), new Vector3(0.18f, 0.24f, 0.05f), new Color(0.3f, 0.28f, 0.25f));
-                            b.Box(new Vector3(lx, 1.88f, face - r.Inward * 0.05f), new Vector3(0.12f, 0.14f, 0.06f), new Color(1f, 0.88f, 0.55f));
-                        }
-                    }
-                }
-                else
-                {
-                    // 무너진 안쪽 벽: 높이가 들쭉날쭉한 조각
-                    int n = Mathf.Max(2, Mathf.RoundToInt(r.W / 1.2f));
-                    float seg = r.W / n;
-                    for (int i = 0; i < n; i++)
-                    {
-                        float h = WallH * (0.35f + 0.65f * (float)rng.NextDouble());
-                        b.Box(new Vector3(r.X + seg * (i + 0.5f), h * 0.5f, bz), new Vector3(seg + 0.01f, h, WallThick), wall * (0.9f + 0.1f * (i % 2)), true);
-                    }
-                }
-                foreach (float sx in new[] { r.X + WallThick * 0.5f, r.X + r.W - WallThick * 0.5f })
-                {
-                    float h = restored ? WallH : WallH * (0.55f + 0.45f * (float)rng.NextDouble());
-                    b.Box(new Vector3(sx, h * 0.5f, cz), new Vector3(WallThick, h, r.D), wall * 0.96f, true);
-                }
-            });
+            ground.Solid(new Vector3(cx, -0.05f, cz), new Vector3(r.W, 0.1f, r.D));
 
             // 이름표
             m_RoomTags[room.Id] = m_Tags.Count;
@@ -652,26 +495,8 @@ namespace Dollcov.Game
             string roomId = room.Id;
             if (!restored)
             {
-                // 막힌 입구: 엇갈린 널빤지와 충돌체
-                var plank = new Color(0.5f, 0.37f, 0.24f);
-                float dz = r.DoorZ - r.Inward * 0.12f;
-                float dwid = HideoutLayout.DoorWidth + 0.2f;
-                props.Box(new Vector3(r.DoorX, 0.6f, dz), new Vector3(dwid, 0.14f, 0.05f), Quaternion.Euler(0, 0, 14f), plank, false);
-                props.Box(new Vector3(r.DoorX, 1.1f, dz), new Vector3(dwid, 0.14f, 0.05f), Quaternion.Euler(0, 0, -12f), plank * 0.9f, false);
-                props.Box(new Vector3(r.DoorX, 1.6f, dz), new Vector3(dwid, 0.14f, 0.05f), Quaternion.Euler(0, 0, 8f), plank, false);
+                // 막힌 입구
                 props.Solid(new Vector3(r.DoorX, 1.05f, r.DoorZ + r.Inward * 0.05f), new Vector3(HideoutLayout.DoorWidth, 2.1f, 0.2f));
-                // 잔해
-                int pieces = 6 + (int)(r.W * r.D / 6f);
-                for (int i = 0; i < pieces; i++)
-                {
-                    float px = r.X + 0.4f + (float)rng.NextDouble() * (r.W - 0.8f);
-                    float pz = r.Z + 0.4f + (float)rng.NextDouble() * (r.D - 0.8f);
-                    float s = 0.2f + (float)rng.NextDouble() * 0.6f;
-                    var rot = Quaternion.Euler((float)rng.NextDouble() * 40f - 20f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 40f - 20f);
-                    var c = i % 3 == 0 ? new Color(0.45f, 0.35f, 0.25f) : new Color(0.38f, 0.36f, 0.34f) * (0.8f + 0.3f * (float)rng.NextDouble());
-                    if (i % 5 == 0) props.Box(new Vector3(px, 0.08f, pz), new Vector3(s * 3f, 0.1f, 0.16f), rot, new Color(0.4f, 0.3f, 0.2f));
-                    else props.Box(new Vector3(px, s * 0.3f, pz), new Vector3(s, s * 0.6f, s * 0.8f), rot, c);
-                }
                 m_Spots.Add(new Spot
                 {
                     Pos = new Vector3(r.DoorX, 0, r.DoorZ - r.Inward * 0.7f), Range = 1.4f,
@@ -725,16 +550,6 @@ namespace Dollcov.Game
                 Label = c.Name + "에게 말 걸기",
                 Act = () => Leave(s => s.OpenCompanion(id)),
             });
-        }
-
-        static int StableHash(string s)
-        {
-            unchecked
-            {
-                int h = 23;
-                foreach (char ch in s ?? "") h = h * 31 + ch;
-                return h;
-            }
         }
 
         // ── 움직임과 상호작용 ──────────────────────

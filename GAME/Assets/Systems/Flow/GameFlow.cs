@@ -477,6 +477,20 @@ namespace Dollcov.Game
             m_Walk.TestLife(parts[0], index);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): "층,방,되찾음". 걷는 은신처의 그 층(0 1층, 1 지하, 2 2층, 3 3층, 4 옥상)에 서고, 되찾음이 1 이면 그 층의 방을 모두 되찾는다 (저장 파일도 바뀐다).</summary>
+        public void TestFloor(string spec)
+        {
+            if (Profile == null || m_Walk == null) return;
+            var parts = (spec ?? "").Split(',');
+            int floor = 0, room = -1;
+            int.TryParse(parts[0], out floor);
+            if (parts.Length > 1) int.TryParse(parts[1], out room);
+            var at = (Dollcov.Core.Progress.Floor)Mathf.Clamp(floor, 0, 4);
+            if (parts.Length > 2 && parts[2] == "1")
+                foreach (var r in Dollcov.Core.Progress.DwellingDatabase.Rooms) if (r.Floor == at) Profile.RestoredRooms.Add(r.Id);
+            m_Walk.TestFloor(at, room);
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 거처가 그 등급이 되도록 방·시설·동료를 채운다 (배경 방 확인용, 저장 파일도 바뀐다. 오르기만 한다).</summary>
         public void TestDwelling(string grade)
         {
