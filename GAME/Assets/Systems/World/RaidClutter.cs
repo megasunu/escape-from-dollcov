@@ -102,9 +102,11 @@ namespace Dollcov.Game
             public bool Mute;
             /// <summary>칸마다 그 칸에 드는 물건·건물(걸친 것 모두)·나무의 번호. 없으면 null.</summary>
             public readonly List<int>[] Items = new List<int>[PropKit.CellCount], Houses = new List<int>[PropKit.CellCount], Trees = new List<int>[PropKit.CellCount];
-            /// <summary>칸마다 달린 그물의 뿌리. 겹마다 하나씩: 작은 것(Small), 땅 빛깔(Ground), 길과 바닥(Floors). null 이면 아직 만들지 않았거나 버렸다.</summary>
-            public readonly Transform[][] Roots = { new Transform[PropKit.CellCount], new Transform[PropKit.CellCount], new Transform[PropKit.CellCount] };
-            public readonly Transform[] Under = new Transform[3];
+            /// <summary>칸마다 달린 그물의 뿌리. 겹마다 하나씩: 작은 것(Small), 땅 빛깔(Ground), 길과 바닥(Floors), 차와 낮은 가구(Bodies). null 이면 아직 만들지 않았거나 버렸다.</summary>
+            public readonly Transform[][] Roots = { new Transform[PropKit.CellCount], new Transform[PropKit.CellCount], new Transform[PropKit.CellCount], new Transform[PropKit.CellCount] };
+            /// <summary>차와 낮은 가구를 다 만든 칸.</summary>
+            public readonly bool[] Whole = new bool[PropKit.CellCount];
+            public readonly Transform[] Under = new Transform[4];
             /// <summary>나무 자리. 설계도는 물을 때마다 새로 셈할 수 있어 받아 둔다.</summary>
             public List<PlanPoint> Grove;
             /// <summary>물건마다 그것이 든 건물.</summary>
@@ -127,7 +129,7 @@ namespace Dollcov.Game
             public readonly FieldMesh Field = new FieldMesh();
         }
 
-        const int Small = 0, Ground = 1, Floors = 2;
+        const int Small = 0, Ground = 1, Floors = 2, Bodies = 3;
         /// <summary>보이는 거리보다 이만큼 먼저 만들고, 이만큼 더 멀어지면 버린다 (m). 사이를 벌려 경계에서 오갈 때 되풀이하지 않게 한다.</summary>
         const float GrowAhead = 30f, DropBehind = 70f;
 
@@ -224,6 +226,8 @@ namespace Dollcov.Game
             store.Under[Ground].SetParent(transform, false);
             store.Under[Floors] = new GameObject("길과 바닥").transform;
             store.Under[Floors].SetParent(transform, false);
+            store.Under[Bodies] = new GameObject("차와 가구").transform;
+            store.Under[Bodies].SetParent(transform, false);
             yield return 0.7f;
 
             // 출발 자리에서 보이는 칸은 지금 만든다
@@ -240,6 +244,11 @@ namespace Dollcov.Game
             var cells = store.Under[Small].gameObject.AddComponent<ClutterCells>();
             cells.World = this;
             cells.Shown = new[] { near, wide, floors };
+            if (FarBodies)
+            {
+                var swap = cells.Swap = store.Under[Bodies].gameObject.AddComponent<BodySwap>();
+                swap.World = this; swap.Far = m_FarKit.Baked; swap.Near = store.Roots[Bodies]; swap.Whole = store.Whole;
+            }
             store.Kit = m_Bits;
             store.Busy = m_BitBusy;
             m_Bits = null;
@@ -255,6 +264,9 @@ namespace Dollcov.Game
             float x = Mathf.Max(0f, Mathf.Max(b.min.x - at.x, at.x - b.max.x)), z = Mathf.Max(0f, Mathf.Max(b.min.z - at.z, at.z - b.max.z));
             return Mathf.Sqrt(x * x + z * z) - (layer == Ground ? NearOnly.Wide : layer == Floors ? NearOnly.Floor : NearOnly.Far);
         }
+
+        /// <summary>차와 낮은 가구를 온전한 모습으로 보일 만큼 가까운 칸인지.</summary>
+        public static bool BodiesNear(int cell, Vector3 at) => CellAway(Bodies, cell, at) < 0f;
 
         /// <summary>보이기까지 ahead 보다 적게 남은, 아직 만들지 않은 칸 가운데 가장 급한 것.</summary>
         static bool NextCell(ClutterStore c, Vector3 at, float ahead, out int layer, out int cell)
@@ -307,6 +319,7 @@ namespace Dollcov.Game
                     var root = c.Roots[l][k];
                     if (root == null || CellAway(l, k, at) < DropBehind) continue;
                     c.Roots[l][k] = null;
+                    if (l == Bodies) c.Whole[k] = false;
                     foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true)) { m_Meshes.Remove(mf.sharedMesh); Destroy(mf.sharedMesh); }
                     // 지우기는 장면 끝에 이루어지므로, 그 전에 떼어 내 그릴 것을 모을 때 들지 않게 한다
                     root.SetParent(null, false);
@@ -335,6 +348,13 @@ namespace Dollcov.Game
             if (layer == Floors)
             {
                 foreach (float k in LayGround(cell, root)) yield return k;
+                yield break;
+            }
+            if (layer == Bodies)
+            {
+                if (!FarBodies) yield break;
+                foreach (float k in BuildBodies(cell, root)) yield return k;
+                c.Whole[cell] = true;
                 yield break;
             }
             var plan = c.Plan;
@@ -961,11 +981,13 @@ namespace Dollcov.Game
     {
         public RaidWorld World;
         public NearOnly[] Shown;
+        public BodySwap Swap;
 
         void Update()
         {
             if (World == null || !World.GrowClutter()) return;
             foreach (var near in Shown) near.Renew();
+            if (Swap != null) Swap.Renew();
         }
     }
 }

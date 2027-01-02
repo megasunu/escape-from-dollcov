@@ -66,7 +66,7 @@ namespace Dollcov.Game
             k.Broken = glass || type == 9 ? dice.I(4) : dice.C(0.2f) ? dice.I(4) : -1;
             k.Flat = dice.C(0.45f) ? dice.I(4) : -1;
             k.Snow = Snowy && !sunk && (Map.Plan == null || !Map.Plan.Indoors(p.x, p.z, 0f));
-            DrawCar(new Veh(m_Kit, p, lr), k, ref dice);
+            PlaceCar(p, lr, k, dice);
         }
 
         struct CarLook
@@ -80,7 +80,9 @@ namespace Dollcov.Game
         static readonly Arch[] s_CarArches = { new Arch(1.35f, 0.34f, 0.43f), new Arch(-1.35f, 0.34f, 0.43f) };
         // 바퀴집 둘레는 촘촘히, 문 쪽은 성기게 끊은 단면 자리
         static readonly float[] s_CarZ = { 2.15f, 2.09f, 1.9f, 1.78f, 1.69f, 1.53f, 1.35f, 1.17f, 1.01f, 0.92f, 0.1f, -0.92f, -1.01f, -1.17f, -1.35f, -1.53f, -1.69f, -1.78f, -1.92f, -2.09f, -2.15f };
-        readonly Rib[] m_CarRibs = new Rib[21];
+        /// <summary>멀리서는 건너뛰는 단면.</summary>
+        static bool FarSkips(int rib) => rib == 4 || rib == 8 || rib == 12 || rib == 16;
+        readonly Rib[] m_CarRibs = new Rib[21], m_FarRibs = new Rib[17];
 
         void DrawCar(Veh v, CarLook k, ref Dice dice)
         {
@@ -111,7 +113,8 @@ namespace Dollcov.Game
             }
             Vector4 dent = default;
             if (dice.C(burnt ? 0.8f : 0.35f)) dent = new Vector4(dice.C(0.5f) ? 0.9f : -0.9f, 0.75f, dice.C(0.6f) ? 2f : dice.C(0.5f) ? -2f : 0.1f, dice.R(0.1f, 0.2f));
-            v.Hull(m_CarRibs, s_CarArches, 0.24f, 0.012f, coat, dent);
+            if (v.Far) for (int i = 0, n = 0; i < m_CarRibs.Length; i++) if (!FarSkips(i)) m_FarRibs[n++] = m_CarRibs[i];
+            v.Hull(v.Far ? m_FarRibs : m_CarRibs, s_CarArches, 0.24f, 0.012f, coat, dent, v.Far);
             v.B(0, 0.44f, 0, 1.46f, 0.4f, 3.9f, Veh.Dark * 0.6f, Surf.Metal, 0, 0, 0, 0f);
 
             // ── 운전칸 ──
@@ -255,8 +258,8 @@ namespace Dollcov.Game
             {
                 float d = e == 0 ? 1f : -1f;
                 float sag = burnt && e == 0 || !burnt && dice.C(0.12f) ? dice.R(-7f, 7f) : 0f;   // 한쪽이 떨어져 늘어진 범퍼
-                v.B(0, 0.4f, d * 2.19f, w * 1.7f, 0.17f, 0.1f, bump, Surf.Metal, 0, 0, sag);
-                v.B2(w - 0.02f, 0.4f, d * 2.12f, 0.26f, 0.165f, 0.1f, bump * 0.95f, Surf.Metal, 0, d * 38f);
+                v.B(0, 0.4f, d * 2.19f, w * (v.Far ? 1.95f : 1.7f), 0.17f, 0.1f, bump, Surf.Metal, 0, 0, sag);
+                if (!v.Far) v.B2(w - 0.02f, 0.4f, d * 2.12f, 0.26f, 0.165f, 0.1f, bump * 0.95f, Surf.Metal, 0, d * 38f);
                 v.Fz(0, e == 0 ? 0.4f : 0.56f, d * (e == 0 ? 2.243f : 2.154f), 0.42f, 0.13f, d, e == 0 ? new Color(0.78f, 0.77f, 0.7f) : new Color(0.72f, 0.66f, 0.4f));
                 v.Fz(0, e == 0 ? 0.4f : 0.56f, d * (e == 0 ? 2.246f : 2.157f), 0.3f, 0.05f, d, Veh.Dark);
             }

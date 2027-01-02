@@ -93,7 +93,8 @@ namespace Dollcov.Game
                 case MarkLook.Dark: col = new Color(0.25f, 0.27f, 0.3f); tex = 0.9f; break;
                 default: col = new Color(0.32f, 0.5f, 0.42f); break;
             }
-            float y = (inside ? 0.1f : 0.05f) + lift;
+            // 방 안에서는 바닥 꾸밈(얼룩과 발자국, GroundPaint.IndoorTop)이 깔개와 타일 위로 배어 나오지 않는 높이
+            float y = (inside ? 0.102f : 0.05f) + lift;
             // 모래판과 잔디 위에 그린 줄은 그것보다 위로
             if (!inside) foreach (var o in Map.Plan.Marks) if ((o.Look == MarkLook.Turf || o.Look == MarkLook.Sand) && mid.x > o.X0 && mid.x < o.X1 && mid.z > o.Z0 && mid.z < o.Z1) y += 0.009f;
             // 타일 위의 깔개처럼 넓은 표시끼리 겹치면 나중 것이 위로 (같은 높이면 줄무늬로 깨져 보인다). 칠한 줄은 늘 그 위다

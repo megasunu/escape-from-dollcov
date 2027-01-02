@@ -66,8 +66,10 @@
 | 40 | 30·33~36번으로 새로 들어온 것의 버그와 무게: 지도 화면, 나무, 탈것, 가구, 길과 바닥 | `UI/RaidMapScreen.cs`, `World/RaidGroves.cs`, `World/Vehicle*.cs`, `World/RaidFurniture.cs`, `World/RaidGround.cs` | `claude/task-40-new-bugs` |
 | 41 | 지도의 불과 연기와 움직이는 것: 낮에도 살아 있는 모닥불, 굴뚝 연기, 깃발과 천, 물결, 작은 짐승 | `World/SmallFires` 둘레, `World/StreetLights.cs`, 새 파일 | `claude/task-41-living-map` |
 | 42 | 적의 차림새: 지도와 편과 갈래마다 다른 옷과 장비(모자, 조끼, 주머니, 가방, 완장) | `Actors/` 의 적 옷 입히는 코드, 새 파일 | `claude/task-42-enemy-outfits` |
+| 43 | 걷는 은신처의 벽과 바닥과 창, 무너진 방, 방 밖의 풍경 (지금은 까만 허공) | `World/HideoutWalk*.cs`, 새 파일 | `claude/task-43-hideout-walls` |
+| 44 | 지도의 큰 건축물과 이정표: 기중기, 물탱크, 굴뚝, 관제탑, 종탑, 다리, 송전탑, 놀이 기구 | `World/RaidPlan.cs` 의 `Build…` 가운데 그 부분, 새 파일 | `claude/task-44-landmarks` |
 
-상태: 14~39번은 합쳤다.
+상태: 14~40번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 

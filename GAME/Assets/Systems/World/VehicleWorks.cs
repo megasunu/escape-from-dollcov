@@ -31,23 +31,18 @@ namespace Dollcov.Game
             int key = -1000 - ((int)kind * 8 + v);
             if (!m_Molds.TryGetValue(key, out var list))
             {
-                var m = new Mold { V = v };
+                Mold m = new Mold { V = v }, far = new Mold { V = v, Far = true };
                 ShapeVehicle(m, kind);
-                list = new List<(Surf, Mesh)>();
-                foreach (var kv in m.Parts)
-                {
-                    var mesh = kv.Value.Bake("거푸집 탈것 " + kind);
-                    mesh.UploadMeshData(true);
-                    m_Meshes.Add(mesh);
-                    list.Add((kv.Key, mesh));
-                }
-                m_Molds[key] = list;
+                ShapeVehicle(far, kind);
+                m_Molds[key] = list = BakeParts(m.Parts, "거푸집 탈것 " + kind);
+                m_FarMolds[key] = BakeParts(far.Parts, "먼 탈것 " + kind);
             }
             foreach (var (s, mesh) in list)
             {
                 var go = new GameObject(s.ToString());
                 go.transform.SetParent(g, false);
                 Skin(go, mesh, s);
+                SwapFar(go, s, m_FarMolds[key], g.position, kind == VehKind.Ship ? 23f : kind == VehKind.Boxcar ? 5f : 2.5f);
             }
         }
 
