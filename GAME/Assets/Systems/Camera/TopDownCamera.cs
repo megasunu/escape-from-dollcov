@@ -181,6 +181,8 @@ namespace Dollcov.Game
         public bool WholeWalls;
         /// <summary>구멍이 열린 정도 0~1.</summary>
         float m_Open;
+        /// <summary>머리 위의 줄에 난 구멍이 열린 정도.</summary>
+        float m_Hung;
 
         void Mark(Occluder o, bool hole, bool block, in Ray ray, float len)
         {
@@ -231,7 +233,9 @@ namespace Dollcov.Game
 
             float dt = Time.unscaledDeltaTime;
             m_Open = eye ? 0f : SeeThrough.Step(m_Open, blocked && !WholeWalls, dt);
+            m_Hung = eye ? 0f : SeeThrough.Step(m_Hung, allowed && !WholeWalls, dt);
             Veils.Aim(camPos, feet, m_Open);
+            Veils.AimHung(m_Hung);
             foreach (var o in m_Blocking) Mark(o, !WholeWalls, true, ray, len);
             if (m_Open > 0f)
             {
@@ -277,7 +281,9 @@ namespace Dollcov.Game
             foreach (var o in m_Hidden) if (o != null) o.Restore();
             m_Hidden.Clear();
             m_Open = 0f;
+            m_Hung = 0f;
             Veils.Aim(Vector3.zero, Vector3.zero, 0f);
+            Veils.AimHung(0f);
         }
     }
 }

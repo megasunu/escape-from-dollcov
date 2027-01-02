@@ -78,8 +78,16 @@ Shader "Dollcov/Stir"
             #pragma fragment frag
             #pragma multi_compile_fwdbase
             #pragma multi_compile_fog
+            // 머리 위에 걸린 것의 재질에서만 켠다 (Systems/World/RaidOverhead.cs)
+            #pragma multi_compile_local _ _VEIL
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
+
+            #ifdef _VEIL
+            float _VeilHung;
+            #define VEIL_OPEN _VeilHung
+            #include "DollcovVeil.cginc"
+            #endif
 
             sampler2D _SkyNoise;
             float4 _CloudFlow;
@@ -112,6 +120,9 @@ Shader "Dollcov/Stir"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 // 천은 앞뒤가 같으므로 보는 쪽으로 면을 돌린다
                 float3 n = normalize(i.n);
                 n *= dot(n, _WorldSpaceCameraPos - i.wp) < 0.0 ? -1.0 : 1.0;
