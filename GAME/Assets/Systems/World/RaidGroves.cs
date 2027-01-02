@@ -193,7 +193,7 @@ namespace Dollcov.Game
             int level = Mathf.RoundToInt(Mathf.Clamp01(moss) * 4f), key = variant * 16 + level * 2 + (big ? 1 : 0);
             if (!m_Stones.TryGetValue(key, out var shape))
                 // 바탕은 잿빛 0.5 로 굽고, 놓을 때 돌 빛깔을 곱한다
-                m_Stones[key] = shape = RockShapes.Boulder(variant * 3 + 1 + (big ? 0 : 200), new NVec(0.5f, 0.5f, 0.5f), new NVec(0.33f, 0.42f, 0.23f), level / 4f, big && variant % 5 < 2, big ? 15 : 9);
+                m_Stones[key] = shape = RockShapes.Boulder(variant * 3 + 1 + (big ? 0 : 200), new NVec(0.5f, 0.5f, 0.5f), new NVec(0.33f, 0.42f, 0.23f), level / 4f, big && variant % 5 < 2, big ? 22 : 11);
             return shape;
         }
 
@@ -254,7 +254,7 @@ namespace Dollcov.Game
             void Block(float x, float y, float z, float w, float h, float d, float tone, float moss, bool split)
             {
                 if (m.Kit != null) { m.S(x, y, z, w, h, d, stone * tone, Surf.Rock, 0.14f, true, n++); return; }
-                var g = RockShapes.Boulder(n++, new NVec(stone.r, stone.g, stone.b) * tone, new NVec(0.3f, 0.39f, 0.21f), moss, split, 17);
+                var g = RockShapes.Boulder(n++, new NVec(stone.r, stone.g, stone.b) * tone, new NVec(0.3f, 0.39f, 0.21f), moss, split, 26);
                 Cast(m, g, Surf.Rock, new Vector3(x, y, z), Quaternion.Euler(0, n * 23f, 0), new Vector3(w, h, d), 1f);
             }
             Block(-1.2f, 1.2f, 0.2f, 5.8f, 6f, 5.4f, 1f, 0.45f, true); Block(2.3f, 0.7f, -0.2f, 4.3f, 4.4f, 4.5f, 0.93f, 0.4f, false); Block(-3f, 0.4f, -0.7f, 3f, 2.8f, 3.2f, 1.06f, 0.3f, false);
