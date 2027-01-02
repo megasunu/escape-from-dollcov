@@ -92,7 +92,7 @@ static class Program
         AttachmentSlotTests();
         AccuracyHeatTests();
         AmmoKindTests();
-        PlanTests();
+        if (args.Length == 0 || args[0] != "rest") PlanTests();   // rest: 지도 검사는 다른 프로세스가 함께 돌린다 (compile_check.sh)
         PlanLookup.Run(Check);
         DayClockTests();
         WeatherTests();

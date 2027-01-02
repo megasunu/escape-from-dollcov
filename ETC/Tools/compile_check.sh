@@ -50,7 +50,14 @@ if [ -n "$ONLY" ]; then "$DOTNET" "$OUT/CoreTests.dll" "$ONLY"; game_result; exi
 # 규칙 검사와 소리 검사는 서로 상관없으므로 함께 돌린다
 (set -o pipefail; CORE_DLL="$OUT/Dollcov.Core.dll" bash "$REPO/ETC/Tools/sfx_check.sh" | grep "^소리 \|^그 가운데\|^섞은\|^바탕\|실패\|^효과음 검사\|너무 오래\|error CS") > "$OUT/sfx.log" 2>&1 &
 SFX=$!
-RULES=0; "$DOTNET" "$OUT/CoreTests.dll" || RULES=$?
+# 지도 검사와 나머지 규칙 검사도 나눠 함께 돌리고, 통과와 실패의 수를 더해 한 줄로 적는다
+"$DOTNET" "$OUT/CoreTests.dll" maps > "$OUT/maps.log" 2>&1 & MAPS=$!
+RULES=0; "$DOTNET" "$OUT/CoreTests.dll" rest > "$OUT/rest.log" 2>&1 || RULES=$?
+wait $MAPS || RULES=$?
+cat "$OUT/maps.log" "$OUT/rest.log" | grep -v "통과 [0-9]*, 실패 [0-9]*$" || true
+# 어느 쪽이든 끝까지 돌지 못했으면 수를 적는 줄이 없으므로 실패로 친다
+[ "$(cat "$OUT/maps.log" "$OUT/rest.log" | grep -c "통과 [0-9]*, 실패 [0-9]*$")" = 2 ] || { echo "규칙 검사가 끝까지 돌지 못함"; [ $RULES != 0 ] || RULES=1; }
+cat "$OUT/maps.log" "$OUT/rest.log" | sed -n 's/.*통과 \([0-9]*\), 실패 \([0-9]*\)$/\1 \2/p' | awk '{a+=$1; b+=$2} END {print "통과 " a ", 실패 " b}'
 game_result
 [ $RULES = 0 ] || exit $RULES
 echo "[6/6] 효과음 합성 검사"
