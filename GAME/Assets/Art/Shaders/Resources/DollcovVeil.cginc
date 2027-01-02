@@ -3,6 +3,11 @@
 #ifndef DOLLCOV_VEIL
 #define DOLLCOV_VEIL
 
+// 구멍이 열린 정도를 다른 값으로 읽을 셰이더(Dollcov/Stir)는 넣기 전에 VEIL_OPEN 을 정한다
+#ifndef VEIL_OPEN
+#define VEIL_OPEN _VeilAt.w
+#endif
+
 float4 _VeilAt;    // xyz: 주인공의 가슴, w: 구멍이 열린 정도
 float4 _VeilRing;  // x·y: 안쪽·바깥 반지름, z: 가장 많이 비치는 정도, w: 가슴 높이
 float4 _VeilFoot;  // x·y: 비치기 시작하는 높이와 다 비치는 높이, z·w: 함께 걷히는 것이 벽에서 나온 거리와 높이
@@ -20,7 +25,7 @@ float VeilCut(float3 wp)
     float2 flat = to.xz / max(length(to.xz), 0.001);
     float front = smoothstep(0.0, 0.3, dot(_VeilAt.xz - wp.xz, flat));
     float foot = smoothstep(_VeilFoot.x, _VeilFoot.y, wp.y - _VeilAt.y + _VeilRing.w);
-    float cut = ring * front * foot * step(0.0, t) * _VeilRing.z * _VeilAt.w;
+    float cut = ring * front * foot * step(0.0, t) * _VeilRing.z * VEIL_OPEN;
     float2 off = abs(wp.xz - _VeilBox.xy) - _VeilBox.zw;
     float jut = step(_VeilFoot.z, max(off.x, off.y)) * step(_VeilFoot.w, wp.y) * _VeilJut;
     return max(cut, max(_VeilFade, jut));
