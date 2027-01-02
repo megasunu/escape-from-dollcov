@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using Dollcov.Core.Progress;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Dollcov.Game
+{
+    /// <summary>
+    /// 걸어 다니는 은신처의 벽과 바닥과 바깥 풍경을 그물로 만든다. 무엇을 그릴지는 <see cref="HideoutDecor"/> 가 정한다.
+    /// 벽 묶음마다 몸(그림자를 드리움)과 꾸밈 그물이 하나씩이고, 나머지는 겉면마다 하나씩이라 층 하나에 그리기가 몇십 번이다.
+    /// </summary>
+    public partial class HideoutWalk
+    {
+        /// <summary>개발용: 그 층의 room 번째 방 문 안쪽(음수면 복도 가운데)에 선다.</summary>
+        public void TestFloor(Floor floor, int room)
+        {
+            GoTo(floor, null);
+            var at = new Vector3((m_Plan.CorridorX0 + m_Plan.CorridorX1) * 0.5f, 0.05f, 0f);
+            float yaw = 0f;
+            if (room >= 0 && m_Plan.Rooms.Count > 0)
+            {
+                var r = m_Plan.Rooms[room % m_Plan.Rooms.Count];
+                at = new Vector3(r.DoorX, 0.05f, r.DoorZ + r.Inward * 1.2f);
+                yaw = r.North ? 0f : 180f;
+            }
+            m_Walker.Teleport(at, yaw);
+            m_Cam.SnapTo(yaw);
+        }
+
+        void BuildShell()
+        {
+            var decor = new HideoutDecor(m_Plan, DwellingLogic.Grade(P), r => DwellingLogic.IsRestored(P, r), FloorOpen);
+            var root = new GameObject("벽과 바닥").transform;
+            root.SetParent(m_FloorRoot.transform, false);
+            var walls = new List<Occluder>();
+            foreach (var g in decor.Walls)
+            {
+                var b = new MeshBatch();
+                foreach (var q in g.Solids) b.Solid(At(q.At), At(q.Size));
+                walls.Add(b.Bake(root, g.Name).AddComponent<Occluder>());
+            }
+            var pen = new ShellPen();
+            decor.Draw(pen);
+            bool bare = m_Floor == Floor.Basement || m_Floor == Floor.Roof;
+            var drapes = root.gameObject.AddComponent<HideoutDrapes>();
+            foreach (var kv in pen.Parts)
+            {
+                var (layer, group) = kv.Key;
+                if (kv.Value.VertexCount == 0) continue;
+                var surf = layer == HideLayer.Boards ? Surf.Wood : layer == HideLayer.Yard ? Surf.Dirt
+                    : layer == HideLayer.Bare || bare && (layer == HideLayer.Shell || layer == HideLayer.Lining) ? Surf.Concrete : Surf.Plaster;
+                bool shadow = layer == HideLayer.Shell || layer == HideLayer.Things;
+                // 벽의 몸은 벽 묶음 아래에 두어 함께 숨고, 꾸밈은 따로 두어 그림자 없이 따라 숨는다
+                var r = PropKit.Hang(kv.Value.Bake("은신처 " + layer), layer == HideLayer.Shell ? walls[group].transform : root, surf, shadow);
+                if (layer == HideLayer.Lining) drapes.Made.Add((r, walls[group]));
+            }
+            pen.HangGlow(root, drapes);
+        }
+
+        static Vector3 At(HidePoint p) => new Vector3(p.X, p.Y, p.Z);
+
+        sealed class ShellPen : IHidePen
+        {
+            public readonly Dictionary<(HideLayer, int), SurfMesh> Parts = new Dictionary<(HideLayer, int), SurfMesh>();
+            readonly List<Vector3> m_V = new List<Vector3>();
+            readonly List<Color32> m_C = new List<Color32>();
+            readonly List<Vector2> m_UV = new List<Vector2>();
+            readonly List<int> m_T = new List<int>();
+            static Color Paint(Tint t) => new Color(t.R, t.G, t.B);
+
+            public void Quad(HideLayer layer, int group, HidePoint a, HidePoint b, HidePoint c, HidePoint d, HidePoint f, Tint ca, Tint cb, Tint cc, Tint cd, float tex)
+            {
+                if (layer != HideLayer.Shell && layer != HideLayer.Lining) group = -1;
+                if (!Parts.TryGetValue((layer, group), out var m)) Parts[(layer, group)] = m = new SurfMesh();
+                m.Blend(At(a), At(b), At(c), At(d), At(f), Paint(ca), Paint(cb), Paint(cc), Paint(cd), tex);
+            }
+
+            public void Glow(HidePoint at, HidePoint a, HidePoint b, Tint tint, float power)
+            {
+                var col = Paint(tint);
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) col = col.linear;
+                col.a = Mathf.Clamp01(power);
+                int i = m_V.Count;
+                foreach (var (u, v) in new[] { (-1f, -1f), (-1f, 1f), (1f, 1f), (1f, -1f) }) { m_V.Add(At(at) + At(a) * u + At(b) * v); m_UV.Add(new Vector2(u, v)); m_C.Add(col); }
+                m_T.Add(i); m_T.Add(i + 1); m_T.Add(i + 2); m_T.Add(i); m_T.Add(i + 2); m_T.Add(i + 3);
+            }
+
+            /// <summary>창과 등이 바닥에 드리우는 빛을 그물 하나로.</summary>
+            public void HangGlow(Transform under, HideoutDrapes owner)
+            {
+                var shader = Shader.Find("Dollcov/Glow");
+                if (shader == null || m_V.Count == 0) return;
+                var mesh = new Mesh { name = "은신처 빛" };
+                mesh.SetVertices(m_V); mesh.SetColors(m_C); mesh.SetUVs(0, m_UV); mesh.SetTriangles(m_T, 0);
+                mesh.RecalculateBounds();
+                var go = new GameObject(mesh.name);
+                go.transform.SetParent(under, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                owner.Light = new Material(shader);
+                owner.Light.SetFloat("_Mul", 1.5f);
+                owner.Light.SetFloat("_Add", 0.05f);
+                r.sharedMaterial = owner.Light;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.lightProbeUsage = LightProbeUsage.Off;
+                r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
+        }
+    }
+
+    /// <summary>벽이 주인공을 가려 숨으면 그 벽의 꾸밈도 같은 장면에 함께 숨긴다. 카메라가 벽을 숨긴 뒤에 돈다.</summary>
+    [DefaultExecutionOrder(1000)]
+    public sealed class HideoutDrapes : MonoBehaviour
+    {
+        public readonly List<(MeshRenderer view, Occluder wall)> Made = new List<(MeshRenderer, Occluder)>();
+        /// <summary>바닥에 드는 빛의 재질 (층을 떠날 때 지운다).</summary>
+        public Material Light;
+
+        void LateUpdate()
+        {
+            foreach (var (view, wall) in Made)
+                if (view != null && wall != null && view.forceRenderingOff != wall.Hidden) view.forceRenderingOff = wall.Hidden;
+        }
+
+        void OnDestroy() { if (Light != null) Destroy(Light); }
+    }
+}
