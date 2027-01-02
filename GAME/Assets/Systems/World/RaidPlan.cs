@@ -174,7 +174,7 @@ namespace Dollcov.Game
                 return;
             }
             // 지도 밖으로 이어지는 바다
-            float Far = HalfSize + 275f;
+            float Far = HalfSize + RaidHorizon.Reach;
             Surface(-Far, -Far, Far, -HalfSize);
             Surface(-Far, -HalfSize, -HalfSize, shore);
             Surface(HalfSize, -HalfSize, Far, shore);

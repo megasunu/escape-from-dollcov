@@ -174,6 +174,7 @@ namespace Dollcov.Game
             Player.enabled = true;
             gameObject.AddComponent<CrowFlocks>().World = this;
             gameObject.AddComponent<SkyFx>().World = this;
+            RaidHorizon.Attach(this, cam.Camera);
             gameObject.AddComponent<LivingMap>().World = this;
             gameObject.AddComponent<CritterFlock>().World = this;
             Ready = true;
@@ -360,7 +361,7 @@ namespace Dollcov.Game
             // 담장 밖도 빈 허공으로 보이지 않도록 넓고 어두운 땅을 깐다 (밟을 수는 없음).
             // 안쪽 땅 밑에 통째로 깔면 화면 전체를 두 번 칠할 수 있으므로 안쪽 땅을 둘러싼 네 조각으로 깐다
             var outer = Color.Lerp(grass, Color.black, 0.35f);
-            float OuterSize = HalfSize * 2f + 550f;
+            float OuterSize = (HalfSize + RaidHorizon.Reach) * 2f;
             float band = (OuterSize - inner) * 0.5f, mid = (OuterSize + inner) * 0.25f;
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
             Flat(Surfaces.Paint(Prim.Box(t, new Vector3(0, -0.53f, -mid), new Vector3(OuterSize, 1f, band), outer, false, "바깥 땅"), Surf.Grass, outer));
