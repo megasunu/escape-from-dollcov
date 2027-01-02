@@ -43,12 +43,15 @@ namespace Dollcov.Game
             foreach (var (z, q) in m_FacadeTaken) w.Taken.Add(new FacadeRect(side * z + q.U0, q.Y0, side * z + q.U1, q.Y1));
             m_FacadeTaken.Clear();
             var pen = new FacadePen { M = m_ShellMesh, Side = side, Half = PlanBuilding.WallThickness * 0.5f, Foot = -b.Height * 0.5f };
+            float skin = FaceHouse(wall, w, pen, line, st);
             var marks = FacadeRules.Lay(w, m_FacadeState);
             if (marks.Count > 0)
             {
+                pen.Half += skin;
                 var shapes = new FacadeShapes(pen, w, new Tint(st.Body.r, st.Body.g, st.Body.b)) { Live = StirMat != null };
                 foreach (var m in marks) shapes.Draw(m);
                 LiveWall(wall.transform, pen, marks, b);
+                pen.Half -= skin;
             }
             var lit = FacadeRules.Glow(w, m_FacadeState);
             if (lit.Count > 0) WindowGlow.Add(transform, wall.transform, lit, pen, m_Meshes);
@@ -62,7 +65,11 @@ namespace Dollcov.Game
 
             static Color Paint(Tint t) => new Color(t.R, t.G, t.B);
             public Vector3 At(WallPoint p) => new Vector3(Side * (Half + p.O), Foot + p.Y, Side * p.U);
-            public void Box(WallPoint at, float wide, float high, float deep, Tint c, float tex) => M.Box(At(at), new Vector3(deep, high, wide), Paint(c), tex);
+            public void Box(WallPoint at, float wide, float high, float deep, Tint c, float tex)
+            {
+                var (back, bottom) = HouseRules.Buried(at, high, deep);
+                M.BoxBut(At(at), new Vector3(deep, high, wide), Paint(c), tex, back ? (Side > 0f ? 1 : 0) : -1, bottom ? 3 : -1);
+            }
             public void Quad(WallPoint a, WallPoint b, WallPoint c, WallPoint d, WallPoint facing, Tint col, float tex) => M.Quad(At(a), At(b), At(c), At(d), new Vector3(Side * facing.O, facing.Y, Side * facing.U), Paint(col), tex);
             public void Beam(WallPoint a, WallPoint b, float thick, Tint c)
             {

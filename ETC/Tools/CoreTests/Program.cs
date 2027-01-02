@@ -1395,6 +1395,7 @@ static class Program
         SmallPlaceTests.Run(Check);
         ImpactTests.Run(Check);
         FacadeTests.Run(Check);
+        HouseTests.Run(Check);
         EnemyOutfitTests.Run(Check);
         GroundTests.Run(Check);
         InnerWallTests.Run(Check);
