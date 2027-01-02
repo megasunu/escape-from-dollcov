@@ -64,6 +64,7 @@ namespace Dollcov.Game
             var box = PropKit.CellBounds(cell);
             foreach (int _ in Painter.Draw(m_GroundPen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.5f;
             foreach (int _ in ScarGround(box)) yield return 0.7f;
+            foreach (int _ in CampGround(box)) yield return 0.75f;
             foreach (var (x, z) in m_GroundPaint.Lids) LiveLid(x, z);
             m_GroundPaint.Lids.Clear();
             for (int i = 0; i < s_GroundSurfs.Length; i++)
