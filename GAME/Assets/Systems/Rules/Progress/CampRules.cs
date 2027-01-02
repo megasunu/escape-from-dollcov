@@ -28,13 +28,15 @@ namespace Dollcov.Core.Progress
         /// <summary>뒤가 벽이나 키 큰 물건에 붙어 있어 높이 솟아도 되는 것.</summary>
         public readonly bool Hug;
         public readonly uint Seed;
-        public CampPiece(CampThing kind, float x, float z, float yaw, float hx, float hz, bool hug, uint seed) { Kind = kind; X = x; Z = z; Yaw = yaw; Hx = hx; Hz = hz; Hug = hug; Seed = seed; }
+        /// <summary>Yaw 의 사인과 코사인.</summary>
+        public readonly float S, C;
+        public CampPiece(CampThing kind, float x, float z, float yaw, float hx, float hz, bool hug, uint seed) { Kind = kind; X = x; Z = z; Yaw = yaw; Hx = hx; Hz = hz; Hug = hug; Seed = seed; S = (float)Math.Sin(yaw); C = (float)Math.Cos(yaw); }
         public float Radius => (float)Math.Sqrt(Hx * Hx + Hz * Hz);
         /// <summary>지도의 점이 이 살림의 네모(가장자리에 more 를 더한 것) 안인지.</summary>
         public bool Covers(float x, float z, float more)
         {
-            float s = (float)Math.Sin(Yaw), c = (float)Math.Cos(Yaw), dx = x - X, dz = z - Z;
-            return Math.Abs(dx * c - dz * s) < Hx + more && Math.Abs(dx * s + dz * c) < Hz + more;
+            float dx = x - X, dz = z - Z;
+            return Math.Abs(dx * C - dz * S) < Hx + more && Math.Abs(dx * S + dz * C) < Hz + more;
         }
     }
 
@@ -82,7 +84,9 @@ namespace Dollcov.Core.Progress
         readonly MapPlan m_Plan;
         readonly ScarRules m_Scars;
         readonly List<(float x, float z, float r)> m_Keep = new List<(float, float, float)>(), m_Near = new List<(float, float, float)>();
-        readonly List<PlanItem> m_Items = new List<PlanItem>();
+        /// <summary>기댈 만큼 키 큰 물건: 자리와 반쪽 크기, 방향.</summary>
+        readonly List<(float x, float z, float w, float d, float s, float c)> m_Tall = new List<(float, float, float, float, float, float)>();
+        MapPlan.Nearby m_Hard;
         CampSite m;
         uint m_R;
         GroundPaint.Top m_Top;
@@ -172,10 +176,11 @@ namespace Dollcov.Core.Progress
         bool Settle(CampSite s, int range)
         {
             m = s;
-            m_Near.Clear(); m_Items.Clear();
+            m_Near.Clear(); m_Tall.Clear();
             float far = range + Reach + 2f;
             foreach (var k in m_Keep) if (Away(k.x, k.z, s.SpotX, s.SpotZ) < far + k.r) m_Near.Add(k);
-            foreach (var i in m_Plan.Items) { var (w, h, d) = PlanItem.SizeOf(i.Kind); if (h > 0f && Away(i.X, i.Z, s.SpotX, s.SpotZ) < far + Math.Max(w, d)) m_Items.Add(i); }
+            foreach (var i in m_Plan.Items) { var (w, h, d) = PlanItem.SizeOf(i.Kind); if (h > 0f && h >= TallItem && Away(i.X, i.Z, s.SpotX, s.SpotZ) < far + Math.Max(w, d)) { float a = i.Yaw * 0.0174533f; m_Tall.Add((i.X, i.Z, w * 0.5f, d * 0.5f, Sin(a), Cos(a))); } }
+            m_Hard = new MapPlan.Nearby(m_Plan, s.SpotX, s.SpotZ, range + 3.5f);
             var at = new List<(float score, float x, float z)>();
             for (int a = -range; a <= range; a += 2)
                 for (int b = -range; b <= range; b += 2)
@@ -202,6 +207,7 @@ namespace Dollcov.Core.Progress
                 // 이 터에서 닿는 것만 남겨 빨리 견준다
                 m_Near.Clear();
                 foreach (var k in wide) if (Away(k.x, k.z, x, z) < Reach + k.r) m_Near.Add(k);
+                m_Hard = new MapPlan.Nearby(m_Plan, x, z, 8.5f);
                 Furnish();
                 if (best == null || n.Pieces.Count > best.Pieces.Count) best = n;
                 if (best.Pieces.Count >= (s.Elite ? 16 : 12)) break;
@@ -234,7 +240,7 @@ namespace Dollcov.Core.Progress
         bool Free(float x, float z)
         {
             foreach (var k in m_Near) { float dx = k.x - x, dz = k.z - z; if (dx * dx + dz * dz < k.r * k.r) return false; }
-            if (m_Plan.Hits(x, z, 0.04f)) return false;
+            if (m_Hard.Hits(x, z, 0.04f)) return false;
             if (m_Top == GroundPaint.Top.Other) return m_Plan.Indoors(x, z, -0.16f);
             return m_Scars.Ground.TopAt(x, z) == m_Top;
         }
@@ -244,20 +250,18 @@ namespace Dollcov.Core.Progress
         {
             if (!Free(x, z)) return false;
             int n = 1 + (int)(Away(x0, z0, x, z) / 0.25f);
-            for (int i = 1; i < n; i++) if (m_Plan.HitsWall(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n, 0.02f)) return false;
+            for (int i = 1; i < n; i++) if (m_Hard.HitsWall(x0 + (x - x0) * i / n, z0 + (z - z0) * i / n, 0.02f)) return false;
             return true;
         }
 
         /// <summary>벽이거나, 기댈 만큼 키 큰 물건에 닿는지.</summary>
         bool Solid(float x, float z, float r)
         {
-            if (m_Plan.HitsWall(x, z, r)) return true;
-            foreach (var i in m_Items)
+            if (m_Hard.HitsWall(x, z, r)) return true;
+            foreach (var i in m_Tall)
             {
-                var (w, h, d) = PlanItem.SizeOf(i.Kind);
-                if (h < TallItem) continue;
-                float a = i.Yaw * 0.0174533f, s = Sin(a), c = Cos(a), dx = x - i.X, dz = z - i.Z;
-                if (Math.Abs(dx * c - dz * s) < w * 0.5f + r && Math.Abs(dx * s + dz * c) < d * 0.5f + r) return true;
+                float dx = x - i.x, dz = z - i.z;
+                if (Math.Abs(dx * i.c - dz * i.s) < i.w + r && Math.Abs(dx * i.s + dz * i.c) < i.d + r) return true;
             }
             return false;
         }
@@ -268,9 +272,9 @@ namespace Dollcov.Core.Progress
             for (d = 0f; d < most; d += step)
             {
                 float px = x + Sin(yaw) * d, pz = z + Cos(yaw) * d;
-                if (!m_Plan.Hits(px, pz, 0.04f)) continue;
+                if (!m_Hard.Hits(px, pz, 0.04f)) continue;
                 // 성큼 나아간 만큼 되짚어 겉면을 찾는다
-                for (float back = d - step; d - 0.02f > back && d > 0.02f; d -= 0.02f) if (!m_Plan.Hits(x + Sin(yaw) * (d - 0.02f), z + Cos(yaw) * (d - 0.02f), 0.04f)) break;
+                for (float back = d - step; d - 0.02f > back && d > 0.02f; d -= 0.02f) if (!m_Hard.Hits(x + Sin(yaw) * (d - 0.02f), z + Cos(yaw) * (d - 0.02f), 0.04f)) break;
                 return Solid(x + Sin(yaw) * d, z + Cos(yaw) * d, 0.06f);
             }
             return false;
@@ -335,7 +339,7 @@ namespace Dollcov.Core.Progress
                     else if (kind == CampThing.Lookout) yaw = (float)Math.Atan2(x - m.X, z - m.Z);
                     else yaw = kind == CampThing.Carpet ? N(0, 2) * 1.5708f : kind == CampThing.Bed ? N(0, 4) * 1.5708f + F(-0.12f, 0.12f) : (float)Math.Atan2(m.X - x, m.Z - z) + F(-0.5f, 0.5f);
                     var p = new CampPiece(kind, x, z, yaw, hx, hz, back, seed);
-                    if (Away(x, z, m.X, m.Z) + p.Radius > Reach || !Free(x, z) || !Fits(p)) continue;
+                    if (Away(x, z, m.X, m.Z) + p.Radius > Reach || !Fits(p)) continue;
                     m.Pieces.Add(p);
                     return true;
                 }
@@ -345,7 +349,9 @@ namespace Dollcov.Core.Progress
 
         bool Fits(CampPiece p)
         {
-            float s = Sin(p.Yaw), c = Cos(p.Yaw);
+            float s = p.S, c = p.C;
+            // 먼저 놓은 것의 한가운데에 겹치면 둘레를 볼 것도 없다
+            foreach (var o in m.Pieces) if (o.Kind != CampThing.Carpet && o.Covers(p.X, p.Z, 0.07f)) return false;
             void At(float a, float b, out float x, out float z) { x = p.X + a * c + b * s; z = p.Z - a * s + b * c; }
             // 네 귀퉁이부터 보면 안 되는 자리가 빨리 걸러진다
             for (int i = 0; i < 4; i++) { At(i < 2 ? -p.Hx : p.Hx, i % 2 == 0 ? -p.Hz : p.Hz, out float x, out float z); if (!Free(x, z)) return false; }
@@ -367,7 +373,7 @@ namespace Dollcov.Core.Progress
                     {
                         At(p.Hx * (i / 3f - 1f), p.Hz * (k / 3f - 1f), out float x, out float z);
                         if (o.Covers(x, z, 0.07f)) return false;
-                        float os = Sin(o.Yaw), oc = Cos(o.Yaw), a = o.Hx * (i / 3f - 1f), b = o.Hz * (k / 3f - 1f);
+                        float os = o.S, oc = o.C, a = o.Hx * (i / 3f - 1f), b = o.Hz * (k / 3f - 1f);
                         if (p.Covers(o.X + a * oc + b * os, o.Z - a * os + b * oc, 0.07f)) return false;
                     }
             }

@@ -501,6 +501,14 @@ namespace Dollcov.Core.Progress
                 m_Cos = Math.Cos(a); m_Sin = Math.Sin(a);
             }
 
+            /// <summary>네모에 반지름 r 을 더한 둘레에 닿을 수 있는지와, 같은 물건을 두 번 줍지 않게 견주는 값 (<see cref="Nearby"/>).</summary>
+            public bool Within(float x0, float z0, float x1, float z1, float r)
+            {
+                float far = m_W + m_D + r * 1.5f + 0.02f;
+                return m_X > x0 - far && m_X < x1 + far && m_Z > z0 - far && m_Z < z1 + far;
+            }
+            public (float, float, float, float, double) Same => (m_X, m_Z, m_W, m_D, m_Cos + m_Sin * 3.0);
+
             public bool Hits(float x, float z, float r)
             {
                 float dx = x - m_X, dz = z - m_Z;

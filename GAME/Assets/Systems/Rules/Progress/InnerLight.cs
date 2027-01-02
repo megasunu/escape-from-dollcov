@@ -7,8 +7,10 @@ namespace Dollcov.Core.Progress
     public sealed class LightSheet
     {
         public readonly List<(float x, float y, float z, float r, float g, float b)> Points = new List<(float, float, float, float, float, float)>();
+        /// <summary>점마다: 고장 난 가로등이 비춘 자국이면 그 등의 깜박임 씨앗(<see cref="LivingRules.Faulty"/>), 아니면 0.</summary>
+        public readonly List<float> Faults = new List<float>();
         public readonly List<int> Faces = new List<int>();
-        public void Clear() { Points.Clear(); Faces.Clear(); }
+        public void Clear() { Points.Clear(); Faults.Clear(); Faces.Clear(); }
     }
 
     /// <summary>빛을 가르는 건물의 사정: 지붕의 갈래, 둘레의 가로등, 밤에 켜지는 방의 등.</summary>
@@ -69,6 +71,7 @@ namespace Dollcov.Core.Progress
 
         LightSheet m_Out;
         Tint m_Tint;
+        float m_Fault;
         readonly List<List<P>> m_Work = new List<List<P>>(), m_Next = new List<List<P>>();
 
         public int Windows => m_Panes.Count;
@@ -219,10 +222,11 @@ namespace Dollcov.Core.Progress
                 for (int i = 0; i < 3; i++) Lay(new P(x + sx * R * 0.2f, FloorY, z + sz * R * 0.2f, 0f), new P(x, FloorY, z, k), Arc(Math.PI / 6.0 * i), Arc(Math.PI / 6.0 * (i + 1)));
             }
             Halls(sky);
+            m_Soft = soft;
             foreach (var g in m_Panes)
             {
                 m_Tint = sky.Soft;
-                if (g.Cells.Count > 0) Sill(g.AlongX, g.Line, g.In, g.U, (g.U1 - g.U0) * 0.5f, 1.3f, soft * g.Clean * (g.Y0 > 1.7f ? 0.7f : 1f));
+                if (g.Cells.Count > 0) Sill(g.AlongX, g.Line, g.In, g.U, (g.U1 - g.U0) * 0.5f, SillDeep, SillOf(g));
                 float into = g.AlongX ? sky.SunZ * g.In : sky.SunX * g.In, open = beam * g.Clean * Smooth(0.1f, 0.35f, into);
                 if (g.Lamp != null)
                 {
@@ -230,7 +234,9 @@ namespace Dollcov.Core.Progress
                     open *= night ? 0f : 1f - Smooth(0.25f, 0.5f, sky.Dark);
                     // 먼지 앉은 유리를 지난 가로등 빛은 빛깔이 바래 차갑고 옅다
                     m_Tint = new Tint(0.78f, 0.82f, 0.9f);
+                    m_Fault = LivingRules.Faulty(g.Lamp.Value.x, g.Lamp.Value.z);
                     foreach (var c in g.Cells) Shaft(Cell(g, c), null, g.Lamp, 0.3f * lamps * g.Clean);
+                    m_Fault = 0f;
                 }
                 if (open > 0.03f)
                 {
@@ -241,7 +247,7 @@ namespace Dollcov.Core.Progress
                 }
             }
             m_Tint = sky.Soft;
-            foreach (var d in m_Doors) Sill(d.alongX, d.line + d.side * Half, d.side, d.at, d.wide * 0.5f - 0.1f, 1.9f, soft * 0.9f);
+            foreach (var d in m_Doors) Sill(d.alongX, d.line + d.side * Half, d.side, d.at, d.wide * 0.5f - 0.1f, DoorDeep, soft * 0.9f);
             foreach (var q in m_Gaps)
             {
                 float x = (q[0].X + q[2].X) * 0.5f, z = (q[0].Z + q[2].Z) * 0.5f;
@@ -320,7 +326,7 @@ namespace Dollcov.Core.Progress
             // 가는 길 (가로등은 자리마다 방향이 다르다)
             (float x, float y, float z) Way(P p) => lamp is var (lx, ly, lz) ? (p.X - lx, p.Y - ly, p.Z - lz) : (sky.SunX * sky.Slant, -1f, sky.SunZ * sky.Slant);
             P Lit(P p, P at) { at.K = p.K * power * (1f - Smooth(FadeFrom, FadeTo, (float)Math.Sqrt((at.X - p.X) * (at.X - p.X) + (at.Z - p.Z) * (at.Z - p.Z)))); return at; }
-            P Down(P p) { var (x, y, z) = Way(p); float t = (FloorY - p.Y) / y; return Over(Lit(p, new P(p.X + x * t, FloorY, p.Z + z * t, 0f))); }
+            P Down(P p) { var (x, y, z) = Way(p); float t = (FloorY - p.Y) / y; return Lit(p, new P(p.X + x * t, FloorY, p.Z + z * t, 0f)); }
             Cast(Down, null);
             var go = Way(mid);
             float run = (float)Math.Sqrt(go.x * go.x + go.z * go.z) / -go.y;
@@ -351,7 +357,7 @@ namespace Dollcov.Core.Progress
 
         void Put(P from, Slab? wall, P a, P b, P c, P d)
         {
-            if (wall == null) { Lay(from, a, b, c, d); return; }
+            if (wall == null) { Beam(from, a, b, c, d); return; }
             var w = wall.Value;
             var l = new List<P> { a, b, c, d };
             l = Trim(l, w.AlongX ? 0 : 2, 1f, w.From); if (l.Count > 2) l = Trim(l, w.AlongX ? 0 : 2, -1f, -w.To);
@@ -479,6 +485,7 @@ namespace Dollcov.Core.Progress
             {
                 float k = Math.Max(-0.9f, Math.Min(1f, p.K));
                 m_Out.Points.Add((p.X, p.Y, p.Z, k * m_Tint.R, k * m_Tint.G, k * m_Tint.B));
+                m_Out.Faults.Add(m_Fault);
             }
             for (int i = 1; i + 1 < l.Count; i++) { m_Out.Faces.Add(n); m_Out.Faces.Add(n + (flip ? i + 1 : i)); m_Out.Faces.Add(n + (flip ? i : i + 1)); }
         }

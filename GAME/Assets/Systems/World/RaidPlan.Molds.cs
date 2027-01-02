@@ -161,7 +161,15 @@ namespace Dollcov.Game
                     box.center = new Vector3(0, h * 0.5f, 0);
                     box.size = new Vector3(w, h, d);
                 }
-                if (surf != Surf.Concrete) g.gameObject.AddComponent<SurfaceTag>().Surf = surf;
+                if (i.Kind == PlanProp.BrokenWall)
+                {
+                    // 무너진 자리를 막은 널과 골판은 벽과 다른 소리가 난다
+                    var zone = LayoutAt(f.P);
+                    var tag = g.gameObject.AddComponent<SurfaceTag>();
+                    tag.Surf = surf;
+                    tag.At = p => s_LandSurfs[(int)YardWallForms.RuinAt(zone, v, p.x, p.y)];
+                }
+                else if (surf != Surf.Concrete) g.gameObject.AddComponent<SurfaceTag>().Surf = surf;
             }
             Placed(f.P, Mathf.Max(w, d) * 0.5f);
             return true;
