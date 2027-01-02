@@ -184,11 +184,11 @@ namespace Dollcov.Game
                         byte b = (byte)(Mathf.Clamp01((f - 0.5f) * 1.8f + 0.5f) * 255f);
                         px[y * S + x] = new Color32(b, b, b, 255);
                     }
-                s_Noise = NewTex("큰 얼룩", S);
-                s_Noise.filterMode = FilterMode.Bilinear;
-                s_Noise.anisoLevel = 1;   // 늘 크게 늘여 쓰므로 비스듬한 면을 여러 번 읽어도 그림이 같다 (화소마다 세 번 읽는 무늬다)
+                // 겉면의 화소마다 세 번 읽는 무늬라 읽기 싸게 만든다: 쓰는 빛깔은 r 하나뿐이고, 늘 크게 늘여 쓰므로
+                // 작은 단계 그림이나 비스듬한 면을 여러 번 읽는 것은 그림을 바꾸지 않는다
+                s_Noise = new Texture2D(S, S, TextureFormat.R8, false) { name = "큰 얼룩", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, anisoLevel = 0 };
                 s_Noise.SetPixels32(px);
-                s_Noise.Apply(true, true);
+                s_Noise.Apply(false, true);
                 return s_Noise;
             }
         }
