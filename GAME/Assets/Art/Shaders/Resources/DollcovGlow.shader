@@ -52,7 +52,7 @@ Shader "Dollcov/Glow"
             o.uv = v.uv;
             // fault.y 가 0 보다 큰 면은 바닥을 밝히지 않고 스스로 빛난다. 주인공을 가리는 자리에서는 걸린 것과 함께 비친다
             o.part = float2(1, 1);
-            if (v.fault.y > 0.0) o.part = float2(0, v.fault.y * (1.0 - VeilCut(mul(unity_ObjectToWorld, v.vertex).xyz)));
+            if (v.fault.y > 0.0) o.part = float2(0, v.fault.y * (_VeilHung > 0.0 ? 1.0 - VeilCut(mul(unity_ObjectToWorld, v.vertex).xyz) : 1.0));
             return o;
         }
         float Falloff (float2 uv)
