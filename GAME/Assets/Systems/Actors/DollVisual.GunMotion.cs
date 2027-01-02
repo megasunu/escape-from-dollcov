@@ -28,6 +28,8 @@ namespace Dollcov.Game
             m_GunMotion = shape.Motion;
             m_Gear = shape.Mesh;
             m_GunItem = inst;
+            // 재장전하다 총을 바꾸면, 새 총을 앞 총의 재장전 자세로 그리지 않는다 (물건 없이 모습만 든 총이면 오류가 났다)
+            if (m_ReloadGun != null && m_ReloadGun.Item != inst) m_ReloadGun = null;
             m_ShotInterval = (inst?.Weapon ?? def.Weapon).FireInterval;
             m_LastLoaded = inst != null ? inst.LoadedAmmo : 0;
             if (!same) m_ShotAt = -99f;

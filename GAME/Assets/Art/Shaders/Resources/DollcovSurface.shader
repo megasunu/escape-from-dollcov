@@ -215,6 +215,8 @@ Shader "Dollcov/Surface"
                 float ndl = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)));
                 if (_CloudFlow.w > 0.001) sh *= CloudShade(i.wp);
                 float3 col = base * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(n, 1)));
+                // 잎은 해를 비쳐 보인다: 우러러본 나무 밑면이 까맣게 죽지 않게 아래를 보는 면일수록 누르스름한 빛을 더한다
+                if (_Sway > 0.001) col += base * _LightColor0.rgb * float3(0.44, 0.46, 0.24) * (0.5 - 0.5 * n.y);
                 // 이미 밝은 면에는 덜 더해 하얗게 뜨지 않게 한다
                 if (_LampArea.y > 0.001) col += base * LampWash(i.wp, n) * (1.0 - saturate(col));
                 // 먼 번개: 그쪽을 바라보는 면만 푸르스름하게 드러난다

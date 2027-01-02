@@ -237,6 +237,9 @@ namespace Dollcov.Game
                 else Debug.LogError("돌코프 TestEquip: 달 수 없음 " + parts[i]);
             }
             gun.LoadedAmmo = gun.Weapon.MagazineSize;
+            // 재장전하는 모습도 볼 수 있게 같은 탄을 조금 지닌다
+            string ammo = Dollcov.Core.Items.AmmoLogic.LoadedId(gun);
+            if (!string.IsNullOrEmpty(ammo) && pl.Loadout.CountCarried(ammo) < 30) pl.Loadout.TryAddCarried(Dollcov.Core.Items.ItemDatabase.Create(ammo, 30));
             pl.Loadout.Unequip(Dollcov.Core.Profile.EquipSlot.Primary1);
             pl.Loadout.Equip(Dollcov.Core.Profile.EquipSlot.Primary1, gun);
             pl.SetActiveSlot(Dollcov.Core.Profile.EquipSlot.Primary1);
