@@ -19,6 +19,16 @@ namespace Dollcov.Game
         /// <summary>가슴 앞에 덧입은 조끼와 주머니까지의 두께.</summary>
         float m_ChestGear;
         EnemyOutfit Dress => m_Costume.Dress;
+        /// <summary>이 인형의 키에 맞춰 만든 옷 그물. 몸에 합치고 나면 쓸 데가 없다.</summary>
+        Dictionary<string, Mesh> m_Sewing;
+
+        /// <summary>옷 그물을 지운다. 합치지 못해 조각마다 그리는 인형이면 사라질 때 지운다.</summary>
+        void DropSewing()
+        {
+            if (m_Sewing == null) return;
+            foreach (var m in m_Sewing.Values) if (m != null) Destroy(m);
+            m_Sewing = null;
+        }
 
         // 겉옷 몸통의 단면: 높이(기준 체형), 옆 반지름, 앞뒤 반지름 (두께는 따로 더한다)
         static readonly float[] s_CoatY = { 0.83f, 0.9f, 1f, 1.1f, 1.18f, 1.245f, 1.285f, 1.31f };

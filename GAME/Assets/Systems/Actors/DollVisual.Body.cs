@@ -139,7 +139,13 @@ namespace Dollcov.Game
             }
             m_SkinColor.a = 1f;
 
-            if (p.Dress != null) BuildDressed(b, sk);
+            if (p.Dress != null)
+            {
+                // 키에 맞춘 옷 그물은 합친 뒤 지운다 (DropSewing)
+                MeshKit.CollectInto(m_Sewing = new Dictionary<string, Mesh>());
+                try { BuildDressed(b, sk); }
+                finally { MeshKit.CollectInto(null); }
+            }
             else
             {
                 BuildTorso(b, p, sk);

@@ -15,6 +15,8 @@ static class Program
 {
     static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
+    static string s_Next;
+
     static int Main(string[] a)
     {
         Dollcov.Data.BaseContent.Register();
@@ -43,7 +45,9 @@ static class Program
         var gun = gunId != null ? ItemDatabase.Create(gunId) : null;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var v = Look.Build(map, kind, seed, rng, gun, p.Length > 5 ? p[5] : "", def);
+        int next = (int)(UnityEngine.Random.value * 1e6f), nextRng = rng.Next(1000000); // 옷을 고치기 전과 뒤에 같아야 한다 (난수를 쓴 횟수)
         double ms = clock.Elapsed.TotalMilliseconds;
+        s_Next = next + "/" + nextRng;
         if (kind == EnemyKind.Boss) v.Model.localScale = v.Model.localScale * 1.12f;
         v.SetWeapon(gun?.Def, gun);
         v.SetBlade(kind == EnemyKind.Rusher);
@@ -114,7 +118,7 @@ static class Program
             }
         }
         float top = o.V.Max(q => q.y), low = o.V.Min(q => q.y);
-        Console.WriteLine($"{spec,-44} 그리기 {draws}, 몸 면 {skinTris}, 나머지 면 {otherTris}, 꼭대기 {top:0.00}, 바닥 {low:0.00}, 짓는 시간 {ms:0}ms  {Look.Note}");
+        Console.WriteLine($"{spec,-44} 그리기 {draws}, 몸 면 {skinTris}, 나머지 면 {otherTris}, 꼭대기 {top:0.00}, 바닥 {low:0.00}, 짓는 시간 {ms:0}ms  {Look.Note}  난수 {s_Next}");
         string F(float x) => x.ToString("0.####", Inv);
         sb.Append("{\"name\":\"").Append(spec).Append("\",\"note\":\"").Append(Look.Note).Append("\",\"v\":[").Append(string.Join(",", o.V.Select(q => F(q.x) + "," + F(q.y) + "," + F(q.z))))
           .Append("],\"n\":[").Append(string.Join(",", o.N.Select(q => F(q.x) + "," + F(q.y) + "," + F(q.z))))

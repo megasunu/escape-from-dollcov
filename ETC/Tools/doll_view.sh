@@ -5,6 +5,7 @@
 #   인형: 지도:갈래:씨앗:자세:총:방어구:초   (뒤는 비워도 된다. 예: marsh:sniper:3:aim  airfield:soldier:2:sit  factory:elite)
 #     갈래 soldier rusher sniper elite boss bomber   자세 stand aim crouch crouchaim walk run heal sit work fall fallback fallside
 #     방어구는 병사만: 머리·몸통·신발 등급을 잇따라 (예: 110 은 머리 1, 몸통 1, 신발 없음)
+#     한 번에 스물다섯까지 (더 많으면 그리는 브라우저의 메모리가 모자란다)
 #   환경 변수: W H COLS(한 줄에 몇) DIST(멀리서 본 배율. 예: 8)   NOBUILD=1 이면 다시 컴파일하지 않는다
 set -e
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"; A="$REPO/GAME/Assets/Systems"
