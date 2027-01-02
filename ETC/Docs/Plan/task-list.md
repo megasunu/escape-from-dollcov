@@ -76,6 +76,7 @@
 | 50 | 탈출 지점과 출발 자리의 생김새: 검문소, 지하철 입구, 배수관, 잔교의 배, 산길, 철로, 밀수꾼의 뒷길 (열림과 닫힘이 눈으로 보이게) | `World/ExtractionPoint.cs`, 새 파일 | `claude/task-50-exits` |
 | 51 | 걷는 은신처의 생활: 물건과 창밖이 시각과 날씨를 따르고, 동료가 방에 맞는 일을 하며, 유물과 전리품이 방에 놓임 | `World/Hideout*.cs`, 새 파일 | `claude/task-51-hideout-life` |
 | 52 | 주인공을 가리는 큰 건축물과 지붕과 나무: 통째로 사라지고 그림자만 남는 대신 가리는 곳만 비쳐 보이게, 집에 들고 날 때의 처마와 현관 | `World/RaidLandmarks.cs`, `World/RaidHouses.cs`, 가림 처리 | `claude/task-52-see-through` |
+| 53 | 지도 가장자리 너머의 먼 풍경과 하늘: 산줄기, 먼 도시와 항만, 수평선의 배, 구름 (눈높이와 정조준에서 지평선이 텅 비어 보임) | 새 파일 `World/RaidHorizon.cs`, 하늘 셰이더 | `claude/task-53-horizon` |
 
 상태: 14~44번과 46~49번과 52번은 합쳤다.
 
