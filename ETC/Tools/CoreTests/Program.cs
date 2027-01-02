@@ -83,6 +83,7 @@ static class Program
         SkeletonTests();
         TacticsTests();
         EnemyLaneTests.Run(Check);
+        CloseQuartersTests.Run(Check);
         SaveGuardTests();
         WeaponClassTests();
         RuleGapTests();
