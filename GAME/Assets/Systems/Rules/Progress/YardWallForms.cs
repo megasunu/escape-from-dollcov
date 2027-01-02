@@ -658,11 +658,20 @@ namespace Dollcov.Core.Progress
         public static void Ruin(MapLayout zone, int form, LandMesh to, bool far)
         {
             var s = RuinSurf(zone);
-            bool metal = zone == MapLayout.Downtown || zone == MapLayout.Port || zone == MapLayout.Factory || zone == MapLayout.Snow;
-            var fill = metal ? M : W;
+            var fill = RuinFill(zone);
             var b = new LandBrush(to, LandmarkForms.WearOf(zone), 300 + form, far) { Whole = s, Merge = k => k == M || k == W ? fill : s };
             new YardWallForms(b, new YardWall { Zone = zone, Seed = 91 + form }, 3).Broken(s, fill, form);
         }
+
+        /// <summary>허물어진 벽의 한 자리(벽 기준 x 와 높이)의 겉면: 무너진 자리를 막은 널과 골판이면 나무나 쇠, 아니면 벽.</summary>
+        public static LandSurf RuinAt(MapLayout zone, int form, float x, float y)
+        {
+            int k = Math.Max(0, Math.Min(7, (int)Math.Floor((x + 2.49f) / 0.623f)));
+            float top = s_Tops[(k + form) % 8];
+            return top <= 2f && y > top ? RuinFill(zone) : RuinSurf(zone);
+        }
+
+        static LandSurf RuinFill(MapLayout zone) => zone == MapLayout.Downtown || zone == MapLayout.Port || zone == MapLayout.Factory || zone == MapLayout.Snow ? M : W;
 
         void Broken(LandSurf s, LandSurf fill, int form)
         {

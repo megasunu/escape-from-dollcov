@@ -271,7 +271,8 @@ namespace Dollcov.Core.Progress
                 Sheet(xa, mid, Wave(a), xb, mid, Wave(b), xb, hi - b * 0.02f, Wave(b), xa, hi - a * 0.02f, Wave(a), m_Coat * (i % 2 == 0 ? 1.15f : 1.02f));
                 Sheet(xa, lo, Wave(a), xb, lo + b * 0.01f, Wave(b), xb, mid, Wave(b), xa, mid, Wave(a), m_Arm);
             }
-            Mark(m.Mark, e, m_Trim, m_Arm, (u, v) => new P(x + 0.016f + w * 0.5f + u * h * 0.34f, top - 0.06f - h * 0.43f + v * h * 0.34f, z + 0.03f));
+            // 천의 앞뒤에 모두 수놓는다
+            foreach (float s in s_Two) Mark(m.Mark, e, m_Trim, m_Arm, (u, v) => new P(x + 0.016f + w * 0.5f + u * h * 0.34f, top - 0.06f - h * 0.43f + v * h * 0.34f, z + s * 0.03f), s < 0f);
             if (e) foreach (float s in s_Two) Sheet(x - 0.01f, top - 0.05f, z + 0.02f, x + 0.03f, top - 0.05f, z + 0.02f, x + s * 0.03f + 0.04f, top - 0.8f, z + 0.03f, x + s * 0.03f, top - 0.8f, z + 0.03f, s > 0f ? Gold : Red);
         }
 
@@ -352,13 +353,13 @@ namespace Dollcov.Core.Progress
             yield return (-0.11f, -0.62f, 0.11f, -0.62f, 0.11f, -0.84f, -0.11f, -0.84f, 2, false);
         }
 
-        void Mark(int mark, bool elite, Tint a, Tint b, Func<float, float, P> on)
+        void Mark(int mark, bool elite, Tint a, Tint b, Func<float, float, P> on, bool back = false)
         {
             P o = on(0f, 0f), q = on(1f, 0f), r = on(0f, 1f);
             // 그린 쪽의 법선 (오른쪽 × 위는 보는 쪽의 반대일 수 있어 앞이나 위를 향하게 고른다)
             float ux = q.X - o.X, uy = q.Y - o.Y, uz = q.Z - o.Z, vx = r.X - o.X, vy = r.Y - o.Y, vz = r.Z - o.Z;
             float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float)Math.Sqrt(nx * nx + ny * ny + nz * nz);
-            if (ny + nz < 0f) l = -l;
+            if (ny + nz < 0f != back) l = -l;
             nx /= l; ny /= l; nz /= l;
             foreach (var k in Emblem(mark, elite))
             {
