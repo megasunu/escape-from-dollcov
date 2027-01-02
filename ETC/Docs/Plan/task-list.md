@@ -96,6 +96,7 @@
 | 70 | 59·61·63~66·68번으로 새로 들어온 것의 버그 찾기: 포장, 은신처 마당과 이름표, 먼 나무, 땅의 경계, 전시관, 지붕, 칸별 기억 | 그 작업들의 파일 | `claude/task-70-bugs` |
 | 71 | 큰 방의 밝기: 한낮에도 박물관과 백화점 안이 어두워 꾸민 것이 잘 안 보인다. 채광창 밑의 넓은 밝음과 매달린 등 | 56번의 `InnerLight.cs`, `RaidInnerLight.cs` | `claude/task-71-hall-light` |
 | 72 | 머리 위: 건물과 건물, 건물과 전봇대 사이를 잇는 전깃줄, 빨랫줄, 만국기, 현수막, 등 줄, 얼음 달린 줄 (지도마다 다르게) | 새 파일, 41번의 깃발과 44번의 전선 | `claude/task-72-overhead` |
+| 73 | 맑은 날답게: 눈높이에서 뿌연 맑은 한낮의 하늘과 안개와 뭉게구름, 해 질 녘과 새벽의 하늘빛 결 | `DollcovHorizon.shader`, `HorizonShapes.cs` 의 하늘, `SceneLighting.cs` 의 안개 | `claude/task-73-clear-sky` |
 
 상태: 14~70번은 합쳤다.
 
