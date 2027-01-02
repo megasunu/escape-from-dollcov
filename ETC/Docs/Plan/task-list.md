@@ -82,6 +82,8 @@
 | 56 | 지도의 건물 안 빛: 창으로 든 볕 자국, 깨진 천장과 문틈의 빛, 방의 등 아래 빛웅덩이, 밤과 날씨에 따라 달라짐 | 새 파일 `World/RaidInnerLight.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-56-inner-light` |
 | 57 | 지나간 자리: 걷는 동안 남는 발자국(눈, 진흙, 모래, 젖은 바닥), 밟혀 눕는 풀, 흔들리는 덤불, 얕은 물의 물결과 물 튀김 | 새 파일 `World/RaidTracks.cs`, 풀밭 셰이더 | `claude/task-57-tracks` |
 | 58 | 나무의 잎 모양: 공처럼 둥근 가로수와 각진 잎 뭉치를 가지마다 나뉜 잎 무리로, 바닥의 얼룩진 그늘 | 33번의 나무 그물 (`Rules/Nature` 둘레) | `claude/task-58-foliage` |
+| 59 | 넓은 포장 바닥의 무늬: 도심지·리조트·항만의 똑같은 판석이 끝없이 이어지는 것을 구역마다 다른 포장과 테두리와 표시로 | 36번의 바닥 그물과 칠 (`GroundPaint`, `RaidGround.cs`) | `claude/task-59-paving` |
+| 60 | 낮은 담과 가림벽과 울타리의 생김새: 지도와 구역마다 다른 담, 기둥과 갓돌, 이 빠진 곳, 기댄 물건 | 담을 짓는 `World/` 와 그 규칙 | `claude/task-60-garden-walls` |
 
 상태: 14~57번은 합쳤다.
 
