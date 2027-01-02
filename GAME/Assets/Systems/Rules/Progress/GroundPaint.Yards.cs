@@ -262,7 +262,7 @@ namespace Dollcov.Core.Progress
         /// 네모 안에 줄지어 까는 돌. 번호가 지도 전체에서 이어지므로 이웃한 판과 무늬가 맞는다.
         /// 줄눈은 긋지 않고 돌의 빛깔 차이로만 보인다 (먼 데서 가는 선이 번쩍이지 않게).
         /// </summary>
-        void Courses(float x0, float z0, float x1, float z1, float row, float len, Bond bond, Tint a, Tint b, float vary, int salt, bool sure, bool holes = true)
+        void Courses(float x0, float z0, float x1, float z1, float row, float len, Bond bond, Tint a, Tint b, float vary, int salt, bool sure, bool holes = true, bool west = false, bool east = false)
         {
             const float g = 0.006f;
             for (int r = Floor(z0 / row + 0.001f); r * row < z1 - 0.02f; r++)
@@ -270,13 +270,15 @@ namespace Dollcov.Core.Progress
                 float za = Math.Max(z0, r * row + g), zb = Math.Min(z1, (r + 1) * row - g);
                 if (zb - za < 0.03f) continue;
                 float off = bond == Bond.Ashlar ? Hash01(r, 3, salt) * len : bond == Bond.Running && (r & 1) != 0 ? len * 0.5f : 0f;
-                for (int k = Floor((x0 - off) / len); k * len + off < x1 - 0.02f; k++)
+                for (int k = Floor((x0 - off) / len); k * len + off < x1 - (east ? 0f : 0.02f); k++)
                 {
                     float s0 = k * len + off, s1 = s0 + len, cut = bond == Bond.Ashlar ? s0 + len * (0.36f + 0.28f * Hash01(k, r, salt + 1)) : s1;
                     for (int part = 0; part < (bond == Bond.Ashlar ? 2 : 1); part++)
                     {
                         float q0 = part == 0 ? s0 : cut, q1 = part == 0 ? cut : s1;
-                        float xa = Math.Max(x0, q0 + g), xb = Math.Min(x1, q1 - g);
+                        // 이웃한 판에 걸친 돌은 서쪽 판이 통째로 그린다 (반쪽 둘과 똑같아 보인다)
+                        if (west && q0 + g < x0 - 0.001f) continue;
+                        float xa = Math.Max(x0, q0 + g), xb = east && q0 + g < x1 - 0.001f ? q1 - g : Math.Min(x1, q1 - g);
                         if (xb - xa < 0.03f) continue;
                         float h = Hash01(k * 2 + part, r, salt + 2);
                         var c = (bond == Bond.Checker ? (((k + r) & 1) == 0 ? a : b) : h < 0.55f ? a : b) * (1f + (Hash01(k * 2 + part, r, salt + 3) - 0.5f) * 2f * vary);
@@ -289,7 +291,7 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>갈래가 정해진 판 하나를 채운다. 이웃이 다른 갈래인 쪽에는 테두리 돌을 둔다.</summary>
-        void PaveTile(Pave k, int ix, int iz, Lay l, MapLayout zone, bool sure, Func<int, int, Pave> at, Mood mood)
+        void PaveTile(Pave k, int ix, int iz, Lay l, MapLayout zone, bool sure, Func<int, int, Pave> at, Mood mood, Func<int, int, bool> sound)
         {
             if (k == Pave.Round) return;   // 둥근 무늬는 통째로 그린다
             float x0 = ix * l.SX, z0 = iz * l.SZ, x1 = x0 + l.SX, z1 = z0 + l.SZ, mx = (x0 + x1) * 0.5f, mz = (z0 + z1) * 0.5f;
@@ -309,17 +311,20 @@ namespace Dollcov.Core.Progress
                 if (Edge(ix + 1, iz, 1f, 0f)) { Stone(x1 - w, s0, x1 - 0.01f, s1, Tone(3), sure); x1 -= w + 0.006f; }
                 z0 = s0; z1 = s1;
             }
+            bool Free(float px0) { foreach (var h in m_Holes) if (px0 < h.X1 && px0 + l.SX > h.X0 && z0 < h.Z1 && z1 > h.Z0) return false; return true; }
+            bool Runs(int nx) => sure && l.Kind == Laid.Grid && at(nx, iz) == k && sound(ix, iz) && sound(nx, iz) && Free(nx * l.SX);
+            bool west = k != Pave.Apron && Runs(ix - 1), east = k != Pave.Apron && Runs(ix + 1);
             switch (k)
             {
-                case Pave.Brick: Courses(x0, z0, x1, z1, 0.3f, 0.75f, Bond.Running, a, b, vary, 351, sure); break;
+                case Pave.Brick: Courses(x0, z0, x1, z1, 0.3f, 0.75f, Bond.Running, a, b, vary, 351, sure, true, west, east); break;
                 case Pave.Apron:
                     if (zone == MapLayout.Resort || Wild(zone)) Courses(x0, z0, x1, z1, 0.5f, 1.2f, Bond.Ashlar, a, b, vary, 352, sure);
                     else if (l.SX > 2f) Courses(x0, z0, x1, z1, 0.5f, 0.75f, Bond.Running, a, b, vary, 352, sure);
                     else Courses(x0, z0, x1, z1, 0.3f, 0.75f, Bond.Running, a, b, vary, 352, sure);
                     break;
-                case Pave.Sett: Courses(x0, z0, x1, z1, 0.5f, 0.5f, Bond.Running, a, b, vary, 353, sure); break;
+                case Pave.Sett: Courses(x0, z0, x1, z1, 0.5f, 0.5f, Bond.Running, a, b, vary, 353, sure, true, west, east); break;
                 case Pave.Checker: Courses(x0, z0, x1, z1, 0.75f, 0.75f, Bond.Checker, a, b, vary, 354, sure); break;
-                case Pave.Ashlar: Courses(x0, z0, x1, z1, 0.5f, 1.5f, Bond.Ashlar, a, b, vary, 355, sure); break;
+                case Pave.Ashlar: Courses(x0, z0, x1, z1, 0.5f, 1.5f, Bond.Ashlar, a, b, vary, 355, sure, true, west, east); break;
                 case Pave.Fresh: Courses(x0, z0, x1, z1, l.SZ, l.SX, Bond.Checker, a, b, vary, 356, sure); break;
                 case Pave.Wave: if (sure) Ripples(x0, z0, x1, z1, a, b); else Courses(x0, z0, x1, z1, 0.5f, 1.5f, Bond.Ashlar, a, a * 0.94f, vary, 357, false); break;
                 case Pave.Plate: if (sure) Plates(ix, iz, x0, z0, x1, z1, a, b, vary); else Courses(x0, z0, x1, z1, 0.5f, 0.5f, Bond.Running, m_C.Pier * 0.95f, m_C.Pier * 0.84f, 0.07f, 353, false); break;

@@ -25,6 +25,25 @@ namespace Dollcov.Game
             public void Face(GroundSurf s, int a, int b, int c) => Parts[(int)s].Face(a, b, c);
         }
 
+        /// <summary>땅과 땅의 경계에 얹는 풀과 흙 띠: 들판의 땅 빛깔과 같은 그물에 담아 그리는 횟수를 늘리지 않는다.</summary>
+        sealed class FringePen : IGroundPen
+        {
+            public FieldMesh To;
+            public int Vert(GroundSurf s, float x, float y, float z, float nx, float ny, float nz, Tint c, float tex) => To.Vert(new Vector3(x, y, z), new Vector3(nx, ny, nz), new Color(c.R, c.G, c.B), tex);
+            public void Face(GroundSurf s, int a, int b, int c) => To.Face(a, b, c);
+        }
+        readonly FringePen m_FringePen = new FringePen();
+
+        GroundPaint Painter => m_GroundPaint ??= new GroundPaint(Map.Plan, Map.Layout, TintsOfGround());
+
+        /// <summary>한 칸의 경계 띠를 땅 빛깔 그물에 더한다.</summary>
+        IEnumerable<float> LayFringe(ClutterStore store, int cell)
+        {
+            var box = PropKit.CellBounds(cell);
+            m_FringePen.To = store.Field;
+            foreach (int _ in Painter.Fringe(m_FringePen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.95f;
+        }
+
         GroundTints TintsOfGround()
         {
             Tint T(Color c) => new Tint(c.r, c.g, c.b);
@@ -34,9 +53,8 @@ namespace Dollcov.Game
         /// <summary>한 칸의 길과 바닥 (진행 정도 0~1).</summary>
         IEnumerable<float> LayGround(int cell, Transform root)
         {
-            if (m_GroundPaint == null)
+            if (m_GroundPen == null)
             {
-                m_GroundPaint = new GroundPaint(Map.Plan, Map.Layout, TintsOfGround());
                 m_GroundPen = new GroundPen();
                 // 포장의 가는 줄눈은 멀어질수록 이 바탕빛으로 옅어진다 (DollcovSurface 의 _GroundThin)
                 var far = QualitySettings.activeColorSpace == ColorSpace.Linear ? m_Look.Pier.linear : m_Look.Pier;
@@ -44,7 +62,7 @@ namespace Dollcov.Game
                 yield return 0.05f;
             }
             var box = PropKit.CellBounds(cell);
-            foreach (int _ in m_GroundPaint.Draw(m_GroundPen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.5f;
+            foreach (int _ in Painter.Draw(m_GroundPen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.5f;
             foreach (int _ in ScarGround(box)) yield return 0.7f;
             foreach (var (x, z) in m_GroundPaint.Lids) LiveLid(x, z);
             m_GroundPaint.Lids.Clear();

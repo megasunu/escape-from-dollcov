@@ -313,9 +313,8 @@ namespace Dollcov.Game
             {
                 var p = On(alongX, s + q, edge + side * Rd(0.1f, 0.5f), 0.05f + Rd(0f, 0.004f));
                 if (OnPaving(p)) continue;
-                m_Kit.At(p);
-                bool soil = RdC(0.35f);
-                m_Kit.Patch(p, Rd(0.7f, 1.7f), Rd(0.5f, 0.95f), alongX ? 0f : 90f, 9, 0.35f, soil ? Color.Lerp(m_Look.Dirt, m_Look.Grass, 0.35f) : m_Look.Grass, soil ? Surf.Dirt : Surf.Grass, 1f, m_Road.Next(99999));
+                // 들쑥날쑥한 선은 GroundPaint.Fringe 가 긋는다. 난수만 그대로 뽑아 뒤에 놓이는 것들의 자리를 지킨다
+                RdC(0.35f); Rd(0.7f, 1.7f); Rd(0.5f, 0.95f); m_Road.Next(99999);
             }
         }
 
@@ -391,8 +390,11 @@ namespace Dollcov.Game
                         bool grass = RdC(0.5f);
                         var p = On(alongX, s, edge + side * (grass ? Rd(0f, 0.35f) : Rd(-0.1f, 0.3f)), grass ? 0.05f : 0.046f);
                         if (Mathf.Abs(p.x) > HalfSize || Mathf.Abs(p.z) > HalfSize || (grass && OnPaving(p))) continue;
+                        float along = Rd(0.9f, 2f), across = Rd(0.45f, 0.95f);
+                        int seed = m_Road.Next(99999);
+                        if (grass) continue;   // 파고든 풀은 GroundPaint.Fringe 가 한 줄로 잇는다
                         m_Kit.At(p);
-                        m_Kit.Patch(p, Rd(0.9f, 2f), Rd(0.45f, 0.95f), alongX ? 0f : 90f, 9, 0.35f, grass ? m_Look.Grass : m_Look.Dirt, grass ? Surf.Grass : Surf.Dirt, 1f, m_Road.Next(99999));
+                        m_Kit.Patch(p, along, across, alongX ? 0f : 90f, 9, 0.35f, m_Look.Dirt, Surf.Dirt, 1f, seed);
                     }
             }
             // 가운데 풀과 웅덩이는 길에만 (맨땅 마당과 좁은 샛길에는 없다). 바퀴 자국은 RaidGround 가 얹는다
@@ -462,7 +464,8 @@ namespace Dollcov.Game
                     if (RdC(0.55f))
                     {
                         var g = On(alongX, s, line + side * Rd(0.8f, 1.7f), 0.057f);
-                        if (!OnPaving(g)) m_Kit.Patch(g, Rd(0.8f, 1.6f), Rd(0.5f, 0.95f), yaw, 9, 0.35f, m_Look.Grass, Surf.Grass, 1f, m_Road.Next(99999));
+                        // 물가의 띠(RaidShores.PaintShore) 바깥으로 삐져나오던 모난 풀 조각은 그리지 않는다
+                        if (!OnPaving(g)) { Rd(0.8f, 1.6f); Rd(0.5f, 0.95f); m_Road.Next(99999); }
                     }
                     float roll = Rd(0, 1);
                     if (roll < 0.34f) Reeds(On(alongX, s, line - side * Rd(0f, 1.1f), 0.03f));
