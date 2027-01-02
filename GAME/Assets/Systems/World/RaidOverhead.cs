@@ -32,6 +32,7 @@ namespace Dollcov.Game
             m_Overhead ??= new OverheadRules(Map.Plan, Map.Layout);
             m_Overhead.Lay(m_LinePosts, Map.Plan.Trees());
             gameObject.AddComponent<OverheadView>().Hang(this, m_Overhead.Lines);
+            m_NightLines = m_Overhead.Lines;
             m_Overhead = null;
         }
     }

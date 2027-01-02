@@ -17,6 +17,8 @@ static class VeilShaderTests
         {
             string text = File.ReadAllText(f), name = Path.GetFileName(f);
             if (!text.Contains("DollcovVeil.cginc")) continue;
+            // 더해 그리는 빛(Dollcov/Glow)은 깊이를 쓰지 않아, 점무늬로 비우는 대신 비치는 만큼 빛을 줄인다
+            if (name == "DollcovGlow.shader") { check(text.Contains("1.0 - VeilCut(") && text.Contains("ZWrite Off"), name + ": 가리는 자리에서 빛을 줄이지 않음"); continue; }
             seen++;
             bool turned = text.Contains("#pragma multi_compile_local _ _VEIL");   // 건물 안의 빛은 갈래 없이 늘 비운다
             check(!text.Contains("shader_feature"), name + ": 재질이 실행 중에 켜는 갈래라 빌드에서 빠지면 안 됨");

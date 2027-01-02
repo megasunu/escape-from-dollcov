@@ -63,6 +63,9 @@ namespace Dollcov.Game
             float w = k.X1 - k.X0, d = k.Z1 - k.Z0;
             var mid = new Vector3((k.X0 + k.X1) * 0.5f, 0, (k.Z0 + k.Z1) * 0.5f);
             bool inside = Map.Plan.Indoors(mid.x, mid.z, 0f);
+            // 체육관에는 코트의 줄이 있으므로 큰 방마다 까는 깔개와 그 테두리를 걷는다
+            if (inside && (k.Look == MarkLook.Carpet || k.Look == MarkLook.Yellow)
+                && Map.Plan.Buildings.Exists(b => mid.x > b.X0 && mid.x < b.X1 && mid.z > b.Z0 && mid.z < b.Z1 && HallShow.Of(b) == HallTheme.Gym)) return;
             if (k.Look == MarkLook.Turf || k.Look == MarkLook.Sand)
             {
                 bool turf = k.Look == MarkLook.Turf;
