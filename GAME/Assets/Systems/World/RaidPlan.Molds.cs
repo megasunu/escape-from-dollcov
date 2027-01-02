@@ -18,6 +18,8 @@ namespace Dollcov.Game
             public int V;
             /// <summary>참이면 도는 부분만 그린다. 질감은 세계 좌표로 입히므로, 움직이는 그물에는 무늬를 넣지 않아야 미끄러져 보이지 않는다.</summary>
             public bool Moving;
+            /// <summary>참이면 멀리서 볼 간단한 모습 (탈것만 가린다).</summary>
+            public bool Far;
             float Grain(float tex) => Moving ? 0f : tex;
             public readonly Dictionary<Surf, SurfMesh> Parts = new Dictionary<Surf, SurfMesh>();
 
@@ -121,6 +123,7 @@ namespace Dollcov.Game
                     mr.sharedMaterial = Surfaces.Painted(s);
                     mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                    SwapFar(go, s, FarMold(i.Kind, v), f.P, Mathf.Max(w, d) * 0.5f);
                 }
                 RaidImpacts.Hang(g, i.Kind);
                 if (cover)

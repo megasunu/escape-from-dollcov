@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -39,8 +40,11 @@ namespace Dollcov.Game
                     var own = fn[r * fc + k];
                     if (own.sqrMagnitude < 0.5f) continue;   // 접혀서 넓이가 없는 칸
                     int a = Corner(r, k, own), b = Corner(r, k + 1, own), d = Corner(r + 1, k + 1, own), e = Corner(r + 1, k, own);
-                    if (flip) { Face(a, d, b); Face(a, e, d); }
-                    else { Face(a, b, d); Face(a, d, e); }
+                    // 가운데로 모이는 바퀴의 안쪽처럼 두 점이 겹친 칸은 세모 하나뿐이다
+                    int o = r * cols + k;
+                    bool first = p[o] != p[o + 1] && p[o + 1] != p[o + cols + 1], second = p[o + cols + 1] != p[o + cols] && p[o + cols] != p[o];
+                    if (flip) { if (first) Face(a, d, b); if (second) Face(a, e, d); }
+                    else { if (first) Face(a, b, d); if (second) Face(a, d, e); }
                 }
 
             int Corner(int r, int k, Vector3 own)
@@ -76,9 +80,11 @@ namespace Dollcov.Game
             if (turned) n = -n;
             Room(4, 6);
             int i = m_Vn;
+            // 세모로 쓸 때(두 꼭짓점이 겹칠 때) 넓이 없는 면은 넣지 않는다
+            bool first = a != b && b != c, second = c != d && d != a;
             Vert(a, n, low); Vert(b, n, low); Vert(c, n, high); Vert(d, n, high);
-            if (turned) { Face(i, i + 2, i + 1); Face(i, i + 3, i + 2); }
-            else { Face(i, i + 1, i + 2); Face(i, i + 2, i + 3); }
+            if (turned) { if (first) Face(i, i + 2, i + 1); if (second) Face(i, i + 3, i + 2); }
+            else { if (first) Face(i, i + 1, i + 2); if (second) Face(i, i + 2, i + 3); }
         }
 
         /// <summary>납작한 원판 하나 (앞면만).</summary>
@@ -220,9 +226,12 @@ namespace Dollcov.Game
             public static readonly Color Dark = new Color(0.11f, 0.11f, 0.12f), Chrome = new Color(0.62f, 0.62f, 0.6f), Lamp = new Color(0.9f, 0.88f, 0.76f), Tail = new Color(0.55f, 0.09f, 0.07f), Amber = new Color(0.82f, 0.45f, 0.12f),
                 GlassLow = new Color(0.07f, 0.09f, 0.11f), GlassHigh = new Color(0.27f, 0.35f, 0.39f), Gloom = new Color(0.035f, 0.035f, 0.04f), Shard = new Color(0.42f, 0.5f, 0.52f), Rim = new Color(0.45f, 0.45f, 0.45f);
 
-            public Veh(Mold m) { m_M = m; m_R = Quaternion.identity; if (m.Kit != null) { m_Kit = m.Kit; m_At = m.F.P; m_R = m.F.R; } }
+            /// <summary>멀리서 볼 간단한 모습으로 그린다 (<see cref="FarDetail"/>).</summary>
+            public bool Far;
+
+            public Veh(Mold m) { Far = m.Far; m_M = m; m_R = Quaternion.identity; if (m.Kit != null) { m_Kit = m.Kit; m_At = m.F.P; m_R = m.F.R; } }
             /// <summary>거푸집에 돌려서 그린다 (배처럼 머리가 +x 인 것).</summary>
-            public Veh(Mold m, Quaternion turn) { m_M = m; m_R = turn; }
+            public Veh(Mold m, Quaternion turn) { Far = m.Far; m_M = m; m_R = turn; }
             public Veh(PropKit kit, Vector3 at, Quaternion r) { m_Kit = kit; m_At = at; m_R = r; }
 
             SurfMesh Of(Surf s, float extent = 9f)
@@ -238,6 +247,7 @@ namespace Dollcov.Game
 
             public void B(float x, float y, float z, float w, float h, float d, Color c, Surf s = Surf.Metal, float rx = 0f, float ry = 0f, float rz = 0f, float tex = 0.1f)
             {
+                if (Far && FarDetail.Lost(w, h, d)) return;
                 var r = rx == 0f && ry == 0f && rz == 0f ? m_R : m_R * Quaternion.Euler(rx, ry, rz);
                 var at = W(new Vector3(x, y, z));
                 if (m_Kit != null) m_Kit.Box(at, new Vector3(w, h, d), r, c, s, tex);
@@ -253,6 +263,12 @@ namespace Dollcov.Game
 
             public void C(float x, float y, float z, float h, float r0, float r1, Color c, Surf s = Surf.Metal, float rx = 0f, float rz = 0f, int sides = 8, Color? top = null, bool bottom = false)
             {
+                if (Far)
+                {
+                    float wide = Mathf.Max(r0, r1);
+                    if (FarDetail.Lost(wide * 2f, h, wide * 2f)) return;
+                    sides = FarDetail.Sides(sides, wide);
+                }
                 var r = m_R * Quaternion.Euler(rx, 0, rz);
                 var at = W(new Vector3(x, y, z));
                 if (m_Kit != null) m_Kit.Cyl(at, r, h, r0, r1, sides, c, s, s == Surf.Metal ? 0.1f : 0.4f, top, bottom);
@@ -261,6 +277,7 @@ namespace Dollcov.Game
 
             public void S(float x, float y, float z, float w, float h, float d, Color c, Surf s = Surf.Metal, float jitter = 0f, bool flat = false, int seed = 3)
             {
+                if (Far && FarDetail.Lost(w, h, d)) return;
                 var at = W(new Vector3(x, y, z));
                 if (m_Kit != null) m_Kit.Blob(at, new Vector3(w, h, d), m_R, c, s, s == Surf.Metal ? 0.1f : 0.5f, seed, jitter, flat, c * 0.75f);
                 else Of(s).Blob(at, new Vector3(w, h, d), m_R, c, s == Surf.Metal ? 0.1f : 0.5f, seed, jitter, flat, c * 0.75f);
@@ -279,7 +296,10 @@ namespace Dollcov.Game
 
             /// <summary>평평한 네모 하나 (물건 기준 네 점, 아래 둘과 위 둘).</summary>
             public void Q(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, Color low, Color? high = null, float tex = 0f, Surf s = Surf.Metal)
-                => Of(s, 0f).Plate(W(a), W(b), W(c), W(d), m_R * outward, SurfMesh.Tone(low, tex), SurfMesh.Tone(high ?? low, tex));
+            {
+                if (Far && FarDetail.Hairline(Mathf.Max((b - a).magnitude, (c - d).magnitude), Mathf.Max((d - a).magnitude, (c - b).magnitude))) return;
+                Of(s, 0f).Plate(W(a), W(b), W(c), W(d), m_R * outward, SurfMesh.Tone(low, tex), SurfMesh.Tone(high ?? low, tex));
+            }
 
             /// <summary>앞(dir 1)이나 뒤(-1)를 보는 네모.</summary>
             public void Fz(float x, float y, float z, float w, float h, float dir, Color c, Color? high = null, float tex = 0f)
@@ -295,11 +315,17 @@ namespace Dollcov.Game
 
             /// <summary>앞이나 뒤를 보는 둥근 등.</summary>
             public void Eye(float x, float y, float z, float r, float dir, Color mid, Color rim, int sides = 8)
-                => Of(Surf.Metal, 0f).Round(W(new Vector3(x, y, z)), m_R * Vector3.right, m_R * Vector3.up, m_R * Vector3.forward * dir, r, sides, SurfMesh.Tone(mid, 0f), SurfMesh.Tone(rim, 0f));
+            {
+                if (Far) { if (r < 0.045f) return; sides = FarDetail.Sides(sides, r); }
+                Of(Surf.Metal, 0f).Round(W(new Vector3(x, y, z)), m_R * Vector3.right, m_R * Vector3.up, m_R * Vector3.forward * dir, r, sides, SurfMesh.Tone(mid, 0f), SurfMesh.Tone(rim, 0f));
+            }
 
             /// <summary>옆을 보는 둥근 판.</summary>
             public void Dial(float x, float y, float z, float r, Color mid, Color rim, int sides = 10)
-                => Of(Surf.Metal, 0f).Round(W(new Vector3(x, y, z)), m_R * Vector3.forward, m_R * Vector3.up, m_R * Vector3.right * (x < 0f ? -1f : 1f), r, sides, SurfMesh.Tone(mid, 0f), SurfMesh.Tone(rim, 0f));
+            {
+                if (Far) { if (r < 0.045f) return; sides = FarDetail.Sides(sides, r); }
+                Of(Surf.Metal, 0f).Round(W(new Vector3(x, y, z)), m_R * Vector3.forward, m_R * Vector3.up, m_R * Vector3.right * (x < 0f ? -1f : 1f), r, sides, SurfMesh.Tone(mid, 0f), SurfMesh.Tone(rim, 0f));
+            }
 
             // ── 둥근 몸통 ──
 
@@ -312,9 +338,9 @@ namespace Dollcov.Game
 
             /// <summary>
             /// 단면을 앞뒤로 이은 차체. 바퀴집은 아래 선을 둥글게 도려낸다. 단면은 앞(+z)에서 뒤로 준다.
-            /// dent 는 찌그러진 자리 (x, y, z), w 는 깊이.
+            /// dent 는 찌그러진 자리 (x, y, z), w 는 깊이. plain 이면 둘레의 점을 줄인다 (창이 차체 면에 바로 붙은 차에는 쓰지 않는다).
             /// </summary>
-            public void Hull(Rib[] ribs, Arch[] arches, float sill, float flare, in Coat coat, Vector4 dent = default)
+            public void Hull(Rib[] ribs, Arch[] arches, float sill, float flare, in Coat coat, Vector4 dent = default, bool plain = false)
             {
                 const int Cols = 11;
                 int rows = ribs.Length;
@@ -350,8 +376,15 @@ namespace Dollcov.Game
                         s_C[i] = coat.At(p.x, p.y, p.z);
                     }
                 var m = Of(Surf.Metal);
-                m.Sheet(s_P, s_C, rows, Cols, m_At, m_R, false, true);
-                Cap(m, 0, Cols, Vector3.forward); Cap(m, rows - 1, Cols, Vector3.back);
+                int cols = Cols;
+                if (plain)
+                {
+                    // 멀리서는 옆구리의 배와 어깨의 둥근 모서리를 건너뛴다
+                    cols = s_FarHull.Length;
+                    for (int r = 0; r < rows; r++) for (int k = 0; k < cols; k++) { s_P[r * cols + k] = s_P[r * Cols + s_FarHull[k]]; s_C[r * cols + k] = s_C[r * Cols + s_FarHull[k]]; }
+                }
+                m.Sheet(s_P, s_C, rows, cols, m_At, m_R, false, true);
+                Cap(m, 0, cols, Vector3.forward); Cap(m, rows - 1, cols, Vector3.back);
 
                 void Put(int r, int k, float x, float y, float z)
                 {
@@ -359,6 +392,8 @@ namespace Dollcov.Game
                     s_P[r * Cols + Cols - 1 - k] = new Vector3(-x, y, z);
                 }
             }
+
+            static readonly int[] s_FarHull = { 0, 2, 4, 5, 6, 8, 10 };
 
             /// <summary>몸통 끝을 막는 판: 좌우로 마주 보는 점끼리 잇는다.</summary>
             void Cap(SurfMesh m, int row, int cols, Vector3 outward)
@@ -463,6 +498,7 @@ namespace Dollcov.Game
 
             /// <summary>바퀴의 옆모습: 바깥 면에서 들어간 깊이(너비의 몫)와 반지름(바퀴의 몫).</summary>
             static readonly (float o, float r)[] s_Light = { (1f, 0.94f), (0.1f, 1f), (0f, 0.9f), (0.02f, 0.62f), (0.22f, 0.54f), (0.1f, 0f) },
+                s_FarLight = { (1f, 0.92f), (0.06f, 1f), (0.02f, 0.58f), (0.1f, 0f) }, s_FarHeavy = { (1f, 0.5f), (1f, 0.94f), (0.06f, 1f), (0f, 0.64f), (0.06f, 0.56f), (0.16f, 0f) },
                 s_Heavy = { (1f, 0.6f), (1f, 0.92f), (0.86f, 1f), (0.56f, 1f), (0.5f, 0.965f), (0.44f, 1f), (0.14f, 1f), (0f, 0.92f), (0f, 0.62f), (0.05f, 0.58f), (0.34f, 0.5f), (0.34f, 0.24f), (0.08f, 0.2f), (0.06f, 0f) };
 
             /// <summary>
@@ -471,8 +507,11 @@ namespace Dollcov.Game
             /// </summary>
             public void Wheel(float x, float y, float z, float r, float wide, bool heavy = false, bool flat = false, Color? rim = null, int sides = 10, bool bare = false)
             {
-                var prof = heavy ? s_Heavy : s_Light;
-                int rows = prof.Length, cols = sides + 1, steel = heavy ? 9 : 4;
+                if (Far) sides = Mathf.Min(sides, 8);
+                var prof = Far ? heavy ? s_FarHeavy : s_FarLight : heavy ? s_Heavy : s_Light;
+                int rows = prof.Length, cols = sides + 1, steel = Far ? heavy ? 4 : 2 : heavy ? 9 : 4;
+                bool shade = heavy;
+                if (Far) heavy = false;
                 float side = x < 0f ? -1f : 1f, hub = flat ? y - r * 0.17f : y, floor = y - r + 0.005f;
                 if (bare) { r *= 0.66f; }
                 Need(rows * cols);
@@ -492,7 +531,7 @@ namespace Dollcov.Game
                     }
                 }
                 // 승용차 바퀴의 그림자는 차체 그림자에 묻히므로 드리우지 않는다
-                Of(Surf.Metal, heavy ? 9f : 0f).Sheet(s_P, s_C, rows, cols, m_At, m_R, true, side > 0f);
+                Of(Surf.Metal, shade ? 9f : 0f).Sheet(s_P, s_C, rows, cols, m_At, m_R, true, side > 0f);
             }
 
             /// <summary>앞뒤 바퀴 한 쌍 (좌우).</summary>
@@ -505,6 +544,7 @@ namespace Dollcov.Game
             /// <summary>트랙터처럼 큰 바퀴의 비스듬한 돌기.</summary>
             public void Lugs(float x, float y, float z, float r, float wide, int n)
             {
+                if (Far) return;
                 float side = x < 0f ? -1f : 1f;
                 for (int k = 0; k < n; k++)
                 {
@@ -516,6 +556,7 @@ namespace Dollcov.Game
             /// <summary>바퀴를 덮는 둥근 흙받기: 앞(0도)에서 위를 지나 뒤(180도)로 a0~a1 만큼.</summary>
             public void Guard(float x, float y, float z, float r, float wide, float a0, float a1, in Coat coat, int n = 6)
             {
+                if (Far) n = Mathf.Max(3, n / 2);
                 Need((n + 1) * 4);
                 float side = x < 0f ? -1f : 1f;
                 for (int i = 0; i <= n; i++)
