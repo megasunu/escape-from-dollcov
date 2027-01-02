@@ -23,6 +23,9 @@ namespace Dollcov.Game
         /// <summary>그림자를 드리우는지 (풀 포기·전선은 끈다).</summary>
         public bool Shadow = true;
 
+        /// <summary>깊이를 먼저 그리게 할지 (<see cref="Dollcov.Game.DepthFirst"/>). 물건이 겹겹이 놓이는 출격 지도에서만 켠다.</summary>
+        public bool DepthFirst;
+
         public bool Textured => m_Fallback == null;
         public Transform Root => m_Root;
 
@@ -139,7 +142,7 @@ namespace Dollcov.Game
                 var mesh = kv.Value.Bake("소품 " + SurfOf(kv.Key));
                 kv.Value.Drop();
                 meshes.Add(mesh);
-                var drawn = Hang(mesh, m_Root, SurfOf(kv.Key), kv.Key % 2 == 1);
+                var drawn = Hang(mesh, m_Root, SurfOf(kv.Key), kv.Key % 2 == 1, DepthFirst);
                 if (Baked != null) (Baked[kv.Key / 64] ??= new List<MeshRenderer>()).Add(drawn);
             }
             Forget();
@@ -147,9 +150,9 @@ namespace Dollcov.Game
 
         /// <summary>
         /// 놀이 중에 칸을 하나씩 더 만들 때: 그물을 굽는 일을 잘게 끊고, 정점을 모으던 자리는 다음 칸에서 다시 쓴다.
-        /// 질감 셰이더가 있을 때만 쓴다.
+        /// 질감 셰이더가 있을 때만 쓴다. 차와 가구처럼 화면을 넓게 가리는 것은 depthFirst 로 깊이를 먼저 그린다 (잔 살림은 그리는 횟수만 는다).
         /// </summary>
-        public IEnumerable<float> BakeLater(List<Mesh> meshes, Transform under)
+        public IEnumerable<float> BakeLater(List<Mesh> meshes, Transform under, bool depthFirst = false)
         {
             foreach (var kv in m_Parts)
             {
@@ -159,7 +162,7 @@ namespace Dollcov.Game
                 foreach (float k in kv.Value.BakeInto(mesh, "소품 " + SurfOf(kv.Key))) yield return k;
                 kv.Value.Empty();
                 m_Spare = kv.Value;
-                Hang(mesh, under, SurfOf(kv.Key), kv.Key % 2 == 1);
+                Hang(mesh, under, SurfOf(kv.Key), kv.Key % 2 == 1, depthFirst);
             }
             Forget();
         }
@@ -173,14 +176,15 @@ namespace Dollcov.Game
             m_Last = null;
         }
 
-        /// <summary>구운 그물을 under 밑에 단다.</summary>
-        public static MeshRenderer Hang(Mesh mesh, Transform under, Surf surf, bool shadow)
+        /// <summary>구운 그물을 under 밑에 단다. later 는 바닥에 깔린 것의 그리는 차례 (<see cref="Surfaces.Later"/>).</summary>
+        public static MeshRenderer Hang(Mesh mesh, Transform under, Surf surf, bool shadow, bool depthFirst = false, int later = 0)
         {
             var go = new GameObject(mesh.name);
             go.transform.SetParent(under, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(surf);
+            var mat = Surfaces.Later(Surfaces.Painted(surf), later);
+            if (depthFirst) mr.sharedMaterials = Dollcov.Game.DepthFirst.With(mat); else mr.sharedMaterial = mat;
             mr.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
             mr.lightProbeUsage = LightProbeUsage.Off;
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;

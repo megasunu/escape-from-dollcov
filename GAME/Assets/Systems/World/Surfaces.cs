@@ -70,6 +70,24 @@ namespace Dollcov.Game
 
         static readonly Dictionary<Material, Surf> s_MatSurf = new Dictionary<Material, Surf>();
 
+        static readonly Dictionary<(Material, int), Material> s_Later = new Dictionary<(Material, int), Material>();
+
+        /// <summary>
+        /// 생김새는 m 과 같고 차례만 step 만큼 뒤인 재질. 바닥은 겹겹이 깔려(맨땅, 길, 블록, 살림) 밑의 것부터 그리면 화면을 몇 번씩 칠한다.
+        /// 위에 놓인 것부터 그리면 가려진 자리는 깊이에서 걸러져 칠하지 않는다. 풀밭(Dollcov/Meadow)은 1 이라 바닥보다 먼저다.
+        /// </summary>
+        public static Material Later(Material m, int step)
+        {
+            if (m == null || !Available || step <= 0) return m;
+            if (s_Later.TryGetValue((m, step), out var late) && late != null) return late;
+            late = new Material(m) { name = m.name + " 뒤" + step, renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry + step };
+            if (s_MatSurf.TryGetValue(m, out var s)) s_MatSurf[late] = s;
+            return s_Later[(m, step)] = late;
+        }
+
+        /// <summary>바닥에 깔린 판의 그리는 차례 (<see cref="Later"/>): 윗면이 낮을수록 뒤. 길과 바닥 꾸밈이 2, 땅 빛깔이 3, 건물 바닥이 4 이다.</summary>
+        public static int LaterStep(float top) => top <= 0.001f ? 8 : top < 0.015f ? 7 : top < 0.03f ? 6 : 5;
+
         /// <summary>질감 재질이면 그 겉면 종류 (맞은 자리 소리용).</summary>
         public static bool SurfOf(Material m, out Surf s)
         {
@@ -168,6 +186,7 @@ namespace Dollcov.Game
                     }
                 s_Noise = NewTex("큰 얼룩", S);
                 s_Noise.filterMode = FilterMode.Bilinear;
+                s_Noise.anisoLevel = 1;   // 늘 크게 늘여 쓰므로 비스듬한 면을 여러 번 읽어도 그림이 같다 (화소마다 세 번 읽는 무늬다)
                 s_Noise.SetPixels32(px);
                 s_Noise.Apply(true, true);
                 return s_Noise;

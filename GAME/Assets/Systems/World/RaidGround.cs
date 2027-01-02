@@ -41,10 +41,10 @@ namespace Dollcov.Game
             m_GroundPaint.Lids.Clear();
             for (int i = 0; i < s_GroundSurfs.Length; i++)
             {
-                var mesh = m_GroundPen.Parts[i].Bake("길과 바닥");
+                var mesh = m_GroundPen.Parts[i].Bake("길과 바닥", true);
                 if (mesh == null) continue;
                 m_Meshes.Add(mesh);
-                PropKit.Hang(mesh, root, s_GroundSurfs[i], false);
+                PropKit.Hang(mesh, root, s_GroundSurfs[i], false, false, 2);
                 yield return 0.8f;
             }
         }

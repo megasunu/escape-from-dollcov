@@ -43,7 +43,7 @@ namespace Dollcov.Game
             {
                 if (m_FarKit != null) return true;
                 if (Map.Plan == null || !Surfaces.Available || !Application.isPlaying) return false;
-                m_FarKit = new PropKit(transform) { SmallCaster = 0.4f, Baked = new List<MeshRenderer>[PropKit.CellCount] };
+                m_FarKit = new PropKit(transform) { SmallCaster = 0.4f, DepthFirst = true, Baked = new List<MeshRenderer>[PropKit.CellCount] };
                 m_CarSpots = new List<CarSpot>[PropKit.CellCount];
                 m_FurnitureSpots = new List<FurnitureSpot>[PropKit.CellCount];
                 return true;
@@ -92,7 +92,7 @@ namespace Dollcov.Game
                     if (++done % 8 == 0) yield return 0.5f;
                 }
             m_Bits.Shadow = false;
-            foreach (float k in m_Bits.BakeLater(m_Meshes, root)) yield return 0.6f + 0.4f * k;
+            foreach (float k in m_Bits.BakeLater(m_Meshes, root, true)) yield return 0.6f + 0.4f * k;
         }
 
         // ── 물건마다 따로인 것 ──

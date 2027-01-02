@@ -201,11 +201,22 @@ namespace Dollcov.Game
         /// <summary>
         /// 땅·도로·흙길처럼 바닥에 깐 판은 그림자를 드리울 데가 없으므로 그림자 그리기에서 뺀다
         /// (넓은 판이 그림자 지도 전체를 단계마다 한 번씩 칠해 브라우저판에서 비쌌다). 그림자를 받는 것은 그대로.
+        /// 그 위에 놓인 것을 다 그린 뒤에 낮은 판일수록 나중에 그려, 가려질 자리를 칠하지 않는다.
         /// </summary>
         static GameObject Flat(GameObject go)
         {
             var r = go != null ? go.GetComponent<Renderer>() : null;
-            if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (r == null) return go;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.sharedMaterial = Surfaces.Later(r.sharedMaterial, Surfaces.LaterStep(go.transform.position.y + go.transform.lossyScale.y * 0.5f));
+            return go;
+        }
+
+        /// <summary>건물 바닥 판: 그림자는 그대로 두고, 바닥 꾸밈과 가구와 지붕을 그린 뒤에 그린다.</summary>
+        static GameObject Floored(GameObject go)
+        {
+            var r = go != null ? go.GetComponent<Renderer>() : null;
+            if (r != null) r.sharedMaterial = Surfaces.Later(r.sharedMaterial, 4);
             return go;
         }
 
@@ -339,7 +350,7 @@ namespace Dollcov.Game
             }
             m_Look = GroundLook.For(Map);
             LaySnow();
-            m_Kit = new PropKit(t) { SmallCaster = 0.4f };
+            m_Kit = new PropKit(t) { SmallCaster = 0.4f, DepthFirst = true };
             var grass = m_Look.Grass;
             var asphalt = m_Look.Asphalt;
             var concrete = m_Look.Concrete;
@@ -719,7 +730,7 @@ namespace Dollcov.Game
             MapRects.Add(new Rect(center.x - w / 2, center.z - d / 2, w, d));
             m_Buildings.Add(new Vector4(center.x, center.z, w, d));
 
-            Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), hs.Floor, true, "바닥"), hs.FloorSurf, hs.Floor);
+            Floored(Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), hs.Floor, true, "바닥"), hs.FloorSurf, hs.Floor));
 
             Vector3 c00 = center + new Vector3(-w / 2, 0, -d / 2);
             Vector3 c10 = center + new Vector3(w / 2, 0, -d / 2);
