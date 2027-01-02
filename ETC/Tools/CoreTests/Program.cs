@@ -1403,6 +1403,7 @@ static class Program
         EnemyOutfitTests.Run(Check);
         WornTests.Run(Check);
         GroundTests.Run(Check);
+        ScarTests.Run(Check);
         InnerWallTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);

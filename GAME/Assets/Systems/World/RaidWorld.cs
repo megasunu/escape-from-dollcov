@@ -396,6 +396,7 @@ namespace Dollcov.Game
             // 밟힌 흙(m_Worn)과 소품 자리(m_Props)를 보고 풀을 비우므로 다 지은 뒤에 심는다
             Step("풀밭을 까는 중");
             PlaceNotes();
+            KeepScarsClear();
             SowMeadow();
         }
 

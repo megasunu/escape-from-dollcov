@@ -25,18 +25,24 @@ namespace Dollcov.Game
             public void Face(GroundSurf s, int a, int b, int c) => Parts[(int)s].Face(a, b, c);
         }
 
+        GroundTints TintsOfGround()
+        {
+            Tint T(Color c) => new Tint(c.r, c.g, c.b);
+            return new GroundTints { Grass = T(m_Look.Grass), Asphalt = T(m_Look.Asphalt), Dirt = T(m_Look.Dirt), Concrete = T(m_Look.Concrete), Pier = T(m_Look.Pier) };
+        }
+
         /// <summary>한 칸의 길과 바닥 (진행 정도 0~1).</summary>
         IEnumerable<float> LayGround(int cell, Transform root)
         {
             if (m_GroundPaint == null)
             {
-                Tint T(Color c) => new Tint(c.r, c.g, c.b);
-                m_GroundPaint = new GroundPaint(Map.Plan, Map.Layout, new GroundTints { Grass = T(m_Look.Grass), Asphalt = T(m_Look.Asphalt), Dirt = T(m_Look.Dirt), Concrete = T(m_Look.Concrete), Pier = T(m_Look.Pier) });
+                m_GroundPaint = new GroundPaint(Map.Plan, Map.Layout, TintsOfGround());
                 m_GroundPen = new GroundPen();
                 yield return 0.05f;
             }
             var box = PropKit.CellBounds(cell);
             foreach (int _ in m_GroundPaint.Draw(m_GroundPen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.5f;
+            foreach (int _ in ScarGround(box)) yield return 0.7f;
             foreach (var (x, z) in m_GroundPaint.Lids) LiveLid(x, z);
             m_GroundPaint.Lids.Clear();
             for (int i = 0; i < s_GroundSurfs.Length; i++)
