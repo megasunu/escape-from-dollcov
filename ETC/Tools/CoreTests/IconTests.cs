@@ -66,6 +66,16 @@ static class IconTests
         gun.Detach(AttachmentSlot.Optic);
         Check(ItemPicture.KeyOf(gun.Def, gun) == bare, "떼면 본디 그림");
 
+        // 그림이 달라지는 물건은 열쇠도 달라야 한다: 같으면 먼저 본 것의 그림을 함께 쓴다 (빛깔과 등급이 같은 모드 투척물과 총)
+        void Apart(string what, Func<int, ItemDefinition> make)
+        {
+            ItemDefinition x = make(0), y = make(1);
+            Check(!ItemPicture.Make(x).Pixels.SequenceEqual(ItemPicture.Make(y).Pixels) && ItemPicture.KeyOf(x) != ItemPicture.KeyOf(y), "그림이 다르면 열쇠도 다름: " + what);
+        }
+        Apart("파편과 연막", k => new ItemDefinition { Id = "mod_t" + k, Category = ItemCategory.Throwable, Color = 0x556644, Throwable = new ThrowableStats { Smoke = k == 1 } });
+        Apart("연막과 섬광", k => new ItemDefinition { Id = "mod_t" + k, Category = ItemCategory.Throwable, Color = 0x556644, Throwable = new ThrowableStats { Smoke = k == 0, Flash = k == 1 } });
+        Apart("한 줄 총과 두 줄 총", k => new ItemDefinition { Id = "mod_g" + k, Category = ItemCategory.Weapon, Color = gun.Def.Color, Tier = gun.Def.Tier, Width = gun.Def.Width, Height = 1 + k, Weapon = gun.Def.Weapon });
+
         // 같은 물건은 늘 같은 그림
         var can = ItemDatabase.Get("food_can");
         Check(ItemPicture.Make(can).Pixels.SequenceEqual(ItemPicture.Make(can).Pixels), "되풀이해도 같음");

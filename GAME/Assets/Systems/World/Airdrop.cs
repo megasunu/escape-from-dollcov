@@ -77,6 +77,12 @@ namespace Dollcov.Game
             }
         }
 
+        void OnDestroy()
+        {
+            // 연기가 가시기 전에 출격이 끝나면 재질이 남는다
+            if (m_Smoke != null) Destroy(m_Smoke.GetComponent<Renderer>().sharedMaterial);
+        }
+
         void Land()
         {
             Landed = true;

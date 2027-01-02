@@ -67,6 +67,7 @@ namespace Dollcov.Game
             _ = Parts;
             m_Parts.RemoveAll(p => p.R == null);
             Keep(r);
+            m_Seen = null;
             Show();
         }
 
@@ -138,8 +139,20 @@ namespace Dollcov.Game
         /// <summary>뼈대만 막거나 팔을 뻗은 높은 건축물: 충돌체로는 가리는지 알 수 없어 보이는 크기로 잰다.</summary>
         public static readonly List<Occluder> Tall = new List<Occluder>();
         Bounds? m_Seen;
+        List<Bounds> m_Boxes;
 
-        public void Tower() { if (!Tall.Contains(this)) Tall.Add(this); }
+        /// <summary>boxes(이 물체 기준): 빈 마당까지 넓게 차지하는 것은 정말로 가리는 높은 덩이만 적는다. 없으면 보이는 크기 통째로 잰다.</summary>
+        public void Tower(List<Bounds> boxes = null) { m_Boxes = boxes; if (!Tall.Contains(this)) Tall.Add(this); }
+
+        /// <summary>카메라와 주인공을 잇는 줄을 정말로 가리는지.</summary>
+        public bool Blocks(in Ray ray, float len)
+        {
+            if (m_Boxes == null) return Seen.IntersectRay(ray, out float far) && far < len;
+            var own = new Ray(transform.InverseTransformPoint(ray.origin), transform.InverseTransformDirection(ray.direction));
+            foreach (var b in m_Boxes) if (b.IntersectRay(own, out float d) && d < len) return true;
+            return false;
+        }
+
         void OnDestroy() => Tall.Remove(this);
 
         /// <summary>보이는 크기 (처음 물을 때 잰다).</summary>

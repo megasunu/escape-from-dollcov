@@ -41,6 +41,8 @@ namespace Dollcov.Game
         }
 
         internal readonly List<Plume> Plumes = new List<Plume>();
+        /// <summary>연기를 갈아 끼울 때마다 오른다: 하나가 꺼지고 하나가 켜지면 수가 그대로라 수만 봐서는 모른다.</summary>
+        internal int PlumeTurn;
         /// <summary>칸을 새로 만들 때마다 적는 자리(맨홀)가 겹치지 않게.</summary>
         readonly HashSet<long> m_Lids = new HashSet<long>();
         /// <summary>가까이에서만 그리는 작은 천들.</summary>
@@ -285,7 +287,7 @@ namespace Dollcov.Game
         Material m_Mat;
         Vector3 m_At;
         PlanBuilding m_In;
-        int m_Known = -1, m_Count, m_Level;
+        int m_Known = -1, m_Turn, m_Count, m_Level;
         bool m_Dark;
         float m_Blow, m_Range = Reach, m_NextCloth;
         readonly List<Vector3> m_V = new List<Vector3>(), m_Dir = new List<Vector3>();
@@ -330,7 +332,7 @@ namespace Dollcov.Game
             if (Time.unscaledTime >= m_NextCloth) { m_NextCloth = Time.unscaledTime + 0.3f; ShowCloths(p); }
             if (m_Mat == null) return;
             bool dark = World.Darkness > 0.6f;
-            if ((p - m_At).sqrMagnitude > Step * Step || m_Known != World.Plumes.Count || dark != m_Dark || m_Level != GameSettings.Graphics || Left(p)) Gather(p, dark);
+            if ((p - m_At).sqrMagnitude > Step * Step || m_Known != World.Plumes.Count || m_Turn != World.PlumeTurn || dark != m_Dark || m_Level != GameSettings.Graphics || Left(p)) Gather(p, dark);
             if (m_Count > 0) Graphics.DrawMesh(m_Mesh, Matrix4x4.identity, m_Mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
@@ -357,7 +359,7 @@ namespace Dollcov.Game
 
         void Gather(Vector3 p, bool dark)
         {
-            m_At = p; m_Dark = dark; m_Known = World.Plumes.Count; m_Level = GameSettings.Graphics;
+            m_At = p; m_Dark = dark; m_Known = World.Plumes.Count; m_Turn = World.PlumeTurn; m_Level = GameSettings.Graphics;
             m_In = null;
             var plan = World.Map.Plan;
             if (plan != null && plan.Indoors(p.x, p.z, 0f)) foreach (var b in plan.Buildings) if (Inside(b, p)) { m_In = b; break; }

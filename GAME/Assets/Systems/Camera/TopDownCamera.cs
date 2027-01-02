@@ -211,7 +211,7 @@ namespace Dollcov.Game
                     if (occ != null && occ.GetComponent<Roof>() == null) m_Blocking.Add(occ);
                 }
                 foreach (var o in Occluder.Tall)
-                    if (o.Seen.IntersectRay(ray, out float d) && d < len) m_Blocking.Add(o);
+                    if (o.Blocks(ray, len)) m_Blocking.Add(o);
                 blocked = m_Blocking.Count > 0;
             }
             foreach (var roof in Roof.All)

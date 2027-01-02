@@ -27,12 +27,14 @@ namespace Dollcov.Core.Icons
             sb.Append('|').Append(def.Color.ToString("X6")).Append('|').Append((int)def.Tier);
             if (name == "gun")
             {
-                sb.Append('|').Append((int)GunShape.FormOf(def)).Append('|').Append((int)def.Weapon.Class).Append('|').Append(def.Weapon.FireInterval >= GunMotion.PumpInterval ? 'p' : 'a').Append('|').Append(def.Weapon.MagazineSize);
+                sb.Append('|').Append((int)GunShape.FormOf(def)).Append('|').Append((int)def.Weapon.Class).Append('|').Append(def.Weapon.FireInterval >= GunMotion.PumpInterval ? 'p' : 'a').Append('|').Append(def.Weapon.MagazineSize)
+                    .Append('|').Append(Math.Min(5, def.Width)).Append(def.Height <= 1 ? 'f' : 't'); // 그림의 크기
                 if (inst?.Attachments != null)
                     for (int i = 0; i < inst.Attachments.Length; i++)
                         if (inst.Attachments[i] != null) sb.Append('+').Append(i).Append(inst.Attachments[i].Def.Id);
             }
             else if (name == "melee") sb.Append('|').Append(def.Id).Append('|').Append(HandShape.LengthOf(def.Melee));
+            else if (name == "throw") sb.Append('|').Append(HandShape.ThrowKind(def.Throwable));
             else if (name.StartsWith("scope")) sb.Append('|').Append(def.Attachment.Zoom);
             return sb.ToString();
         }
