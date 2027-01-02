@@ -11,7 +11,9 @@ namespace Dollcov.Core.Progress
         void Hall()
         {
             var theme = HallShow.Of(m_In.Of);
-            if (theme == HallTheme.None || m_S.Room.Area < 200f) return;
+            if (theme == HallTheme.None || m_S.Room.Area < HallShow.Least(theme)) return;
+            if (theme == HallTheme.Chapel) FloodMarks();
+            var set = HangSet(theme);
             const float Step = 3.7f;
             var col = HallShow.Colors(theme);
             int wall = InnerWalls.Seed((int)Math.Round(m_P.Wall.Line * 10f), m_P.Wall.AlongX ? 1 : 2, 701) % 4;
@@ -19,11 +21,11 @@ namespace Dollcov.Core.Progress
             {
                 float u = k * Step - m_P.Mid;
                 int turn = ((k + wall) % 4 + 4) % 4, seed = InnerWalls.Seed(k, (int)Math.Round(m_P.Wall.Line * 10f), 702);
-                // 제 차례의 것이 들어갈 자리가 없으면 옆으로 조금씩 비켜 보고, 그래도 없으면 다음 것을 대 본다. 깃발만 줄지어 서지 않게 깃발은 제 차례에만 건다
+                // 제 차례의 것이 들어갈 자리가 없으면 옆으로 조금씩 비켜 보고, 그래도 없으면 다음 것을 대 본다. 깃발만 줄지어 서지 않게 깃발과 번호와 긴 관은 제 차례에만 건다
                 bool done = false;
                 for (int t = 0; t < 4 && !done; t++)
-                    for (int s = 0; s < 7 && !done && (t == 0 || (turn + t) % 4 != 0); s++)
-                        done = Hang((turn + t) % 4, u + (s % 2 == 0 ? 1f : -1f) * ((s + 1) / 2) * 0.55f, theme, col, seed);
+                    for (int s = 0; s < 7 && !done && (t == 0 || set[(turn + t) % 4] != 0 && set[(turn + t) % 4] != 16 && set[(turn + t) % 4] != 22); s++)
+                        done = Hang(set[(turn + t) % 4], u + (s % 2 == 0 ? 1f : -1f) * ((s + 1) / 2) * 0.55f, theme, col, seed);
             }
         }
 
@@ -103,7 +105,7 @@ namespace Dollcov.Core.Progress
                     Tell("벽감");
                     return true;
                 }
-                default:
+                case 3:
                 {
                     // 안내판: 머리띠, 층 그림, 글줄. 귀퉁이가 뜯긴 것도 있다
                     float wide = 1.5f, high = 1.1f, y = 1.75f;
@@ -118,6 +120,7 @@ namespace Dollcov.Core.Progress
                     Tell("안내판");
                     return true;
                 }
+                default: return HangWork(kind, u, col, seed);
             }
         }
     }
