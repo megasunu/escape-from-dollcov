@@ -11,6 +11,11 @@ Shader "Dollcov/Stir"
 
         CGINCLUDE
         #include "UnityCG.cginc"
+        #ifdef _VEIL
+        float _VeilHung;
+        #define VEIL_OPEN _VeilHung
+        #include "DollcovVeil.cginc"
+        #endif
         float4 _LiveWind;   // xy: 바람이 부는 쪽, z: 세기, w: 쌓인 바람(초)
 
         struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; float4 stir : TEXCOORD0; float4 pivot : TEXCOORD1; float3 axis : TEXCOORD2; };
@@ -83,12 +88,6 @@ Shader "Dollcov/Stir"
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
 
-            #ifdef _VEIL
-            float _VeilHung;
-            #define VEIL_OPEN _VeilHung
-            #include "DollcovVeil.cginc"
-            #endif
-
             sampler2D _SkyNoise;
             float4 _CloudFlow;
             sampler2D _LampMap;
@@ -156,19 +155,33 @@ Shader "Dollcov/Stir"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile_local _ _VEIL
 
-            struct v2f { V2F_SHADOW_CASTER; };
+            struct v2f
+            {
+                V2F_SHADOW_CASTER;
+                #ifdef _VEIL
+                float3 wp : TEXCOORD1;
+                #endif
+            };
 
             v2f vert (appdata v)
             {
                 v2f o;
                 Stirred(v.vertex, v.normal, v.stir, v.pivot.xyz, v.axis);
+                #ifdef _VEIL
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                #endif
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                // 카메라의 깊이 그림(빛 치우침이 0)에서도 비운다: 남겨 두면 구멍 너머의 바닥이 제 그림자 대신 천의 자리에서 잰 그림자를 받는다
+                if (!any(unity_LightShadowBias)) VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG
