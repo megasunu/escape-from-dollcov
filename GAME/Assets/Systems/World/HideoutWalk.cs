@@ -48,7 +48,6 @@ namespace Dollcov.Game
             public Vector3 Slip;
             /// <summary>가까이 다가왔을 때 건네는 한마디 (멀어지면 비움).</summary>
             public string Line;
-            public float LineAt;
         }
 
         GameFlow m_Flow;
@@ -195,6 +194,7 @@ namespace Dollcov.Game
             }
             m_Spots.Clear();
             m_Tags.Clear();
+            m_Looks.Clear();
             m_Residents.Clear();
             m_Roamers.Clear();
             m_Corridor = null;
@@ -344,7 +344,6 @@ namespace Dollcov.Game
                     var lines = r.Def.Lines;
                     if (r.Roam.Asleep) r.Line = "(고이 잠들어 있다)";
                     else r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
-                    r.LineAt = Time.unscaledTime;
                     if (!r.Roam.Asleep) r.Visual.Smile(4f);
                 }
                 else if (dist > 4.5f) r.Line = null;
@@ -499,8 +498,6 @@ namespace Dollcov.Game
             }
         }
 
-        readonly List<Rect> m_BubbleRects = new List<Rect>();
-
         void AddResident(CompanionDefinition c, Vector3 pos, float yaw, RoomPlot room)
         {
             var go = new GameObject(c.Name);
@@ -588,16 +585,7 @@ namespace Dollcov.Game
             var cam = m_Cam.Camera;
             var me = m_Walker.transform.position;
 
-            foreach (var t in m_Tags)
-            {
-                var d = t.Pos - me;
-                d.y = 0;
-                if (d.magnitude > t.Range) continue;
-                var sp = cam.WorldToScreenPoint(t.Pos);
-                if (sp.z <= 0) continue;
-                var r = new Rect(sp.x / s - 220, (Screen.height - sp.y) / s - 14, 440, 28);
-                UiStyle.ShadowLabel(r, t.Text, UiStyle.Center, t.Color);
-            }
+            DrawTags(cam, me, s);
 
             if (m_Focus >= 0 && m_Focus < m_Spots.Count)
             {
@@ -619,28 +607,6 @@ namespace Dollcov.Game
             GUI.Label(new Rect(top.x + 16, top.y + 42, top.width - 32, 26), "<color=#99a>" + keys + "</color>", UiStyle.Tiny);
 
             if (Sfx.Button(new Rect(W - 280, 16, 260, 52), "은신처 화면으로", UiStyle.Button)) Leave(null);
-            // 동료 말풍선 (겹치면 뒤엣것을 위로 올려 모두 읽히게 한다)
-            m_BubbleRects.Clear();
-            foreach (var r in m_Residents)
-            {
-                if (r.T == null || string.IsNullOrEmpty(r.Line)) continue;
-                var sp = cam.WorldToScreenPoint(r.T.position + Vector3.up * (2.45f - (r.Roam != null ? SitDrop * r.Roam.SitWeight : 0f)));
-                if (sp.z <= 0) continue;
-                float a = Mathf.Clamp01((Time.unscaledTime - r.LineAt) * 4f);
-                var size = UiStyle.Small.CalcSize(new GUIContent(r.Line));
-                float bw = Mathf.Min(460, size.x + 28), bh = Mathf.Max(34, UiStyle.Small.CalcHeight(new GUIContent(r.Line), bw - 24) + 12);
-                var rb = new Rect(sp.x / s - bw * 0.5f, (Screen.height - sp.y) / s - bh, bw, bh);
-                for (int i = 0; i < m_BubbleRects.Count; i++)
-                    if (m_BubbleRects[i].Overlaps(rb)) { rb.y = m_BubbleRects[i].y - bh - 12; i = -1; } // 늘 위로만 가므로 끝난다
-                m_BubbleRects.Add(rb);
-                UiStyle.Fill(rb, new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
-                UiStyle.Fill(new Rect(rb.center.x - 6, rb.yMax, 12, 8), new Color(0.98f, 0.96f, 0.9f, 0.92f * a));
-                var old = GUI.color;
-                GUI.color = new Color(1, 1, 1, a);
-                GUI.Label(new Rect(rb.x + 12, rb.y + 6, rb.width - 24, rb.height - 12), "<color=#3a2c28>" + r.Line + "</color>", UiStyle.Small);
-                GUI.color = old;
-            }
-
             DrawMiniMap(new Rect(W - 300, 80, 280, 170));
             Notice.Draw(W, Hh - 260);
 

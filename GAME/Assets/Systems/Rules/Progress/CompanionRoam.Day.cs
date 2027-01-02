@@ -35,10 +35,10 @@ namespace Dollcov.Core.Progress
 
     public sealed partial class RoamArea
     {
-        /// <summary>둘러서서 이야기하는 자리 (한 무리는 다섯까지), 벽에 기대는 자리.</summary>
+        /// <summary>둘러서서 이야기하는 자리 (한 무리는 넷까지), 벽에 기대는 자리.</summary>
         public readonly List<RoamStop> Talks = new List<RoamStop>(), Leans = new List<RoamStop>();
         /// <summary>무리의 가운데에서 서는 자리까지. 이웃한 자리끼리 늘 <see cref="Separation"/> 넘게 떨어진다.</summary>
-        public const float RingRadius = 1.25f;
+        public const float RingRadius = 1.4f;
         /// <summary>같은 무리로 치는 거리.</summary>
         public const float TalkRange = 2.9f;
 
@@ -66,7 +66,8 @@ namespace Dollcov.Core.Progress
         void AddHallDay(FloorPlan p)
         {
             int n = 0;
-            for (float x = p.HallX0 + 4f; x < p.HallX1 - 2.2f; x += 5f) AddRing(x, 0f, 5, n++ * 36f);
+            // 무리의 가운데를 북쪽과 남쪽으로 번갈아 비켜, 모두가 마당 한가운데의 한 줄에 서지 않게 한다
+            for (float x = p.HallX0 + 3.2f; x < p.HallX1 - 1.9f; x += 3.3f) AddRing(x, n++ % 2 == 0 ? 0.75f : -0.75f, 4, 45f);
             foreach (float z in new[] { -1.7f, 0f, 1.7f }) AddLean(p.HallX1, z, -1f, 0f);
             foreach (float s in new[] { 2.04f, -2.04f }) AddLean(p.HallX0, s, 1f, 0f);
         }
@@ -136,12 +137,12 @@ namespace Dollcov.Core.Progress
 
         List<RoamStop> Beds(bool bed) => Area.Seats.FindAll(s => s.Bed == bed);
 
-        /// <summary>이야기하는 무리를 찾아간다: 사람이 많은 쪽을 고르고, 아무도 없으면 빈자리에서 기다린다.</summary>
+        /// <summary>이야기하는 무리를 찾아간다: 셋이 안 되는 무리를 고르고, 없으면 빈자리에서 기다린다. 셋이 모인 곳은 맨 나중이다.</summary>
         bool Gather(IReadOnlyList<CompanionRoamer> others)
         {
             var l = new List<RoamStop>(Area.Talks);
             for (int i = l.Count - 1; i > 0; i--) { int k = m_Rng.Next(i + 1); (l[i], l[k]) = (l[k], l[i]); }
-            l.Sort((a, b) => Company(b, others).CompareTo(Company(a, others)));
+            l.Sort((a, b) => Welcome(b, others).CompareTo(Welcome(a, others)));
             foreach (var s in l)
             {
                 m_One.Clear(); m_One.Add(s);
@@ -152,12 +153,25 @@ namespace Dollcov.Core.Progress
 
         readonly List<RoamStop> m_One = new List<RoamStop>();
 
+        /// <summary>이만큼 모인 무리에는 웬만하면 끼지 않고 새 무리를 이룬다 (한곳에 몰려 이름이 겹치지 않게).</summary>
+        public const int FullRing = 3;
+
+        int Welcome(RoamStop s, IReadOnlyList<CompanionRoamer> others) { int n = Company(s, others); return n >= FullRing ? -1 : n; }
+
+        /// <summary>마주 보는 가운데: 같은 무리의 자리는 모두 같은 곳이 나온다.</summary>
+        static void Middle(RoamStop s, out float x, out float z)
+        {
+            double a = s.AtYaw * Math.PI / 180.0;
+            x = s.AtX + (float)Math.Sin(a) * RoamArea.RingRadius; z = s.AtZ + (float)Math.Cos(a) * RoamArea.RingRadius;
+        }
+
+        /// <summary>그 자리의 무리에 이미 있거나 오고 있는 동료의 수.</summary>
         int Company(RoamStop s, IReadOnlyList<CompanionRoamer> others)
         {
-            int n = 0;
+            int n = 0; Middle(s, out float mx, out float mz);
             if (others != null)
                 foreach (var o in others)
-                    if (Shares(o) && (o.m_Phase != Phase.None || o.m_Goal == Goal.Act) && o.m_Act.Act == RoamAct.Talk && Sq(o.m_Act.AtX - s.AtX, o.m_Act.AtZ - s.AtZ) < RoamArea.TalkRange * RoamArea.TalkRange) n++;
+                    if (Shares(o) && (o.m_Phase != Phase.None || o.m_Goal == Goal.Act) && o.m_Act.Act == RoamAct.Talk) { Middle(o.m_Act, out float ox, out float oz); if (Sq(ox - mx, oz - mz) < 0.9f * 0.9f) n++; }
             return n;
         }
 
@@ -218,13 +232,13 @@ namespace Dollcov.Core.Progress
             else tries.Add(Area.Talks);
             foreach (var acts in tries)
             {
-                int first = acts.Count > 0 ? m_Rng.Next(acts.Count) : 0, best = -1, most = -1;
+                int first = acts.Count > 0 ? m_Rng.Next(acts.Count) : 0, best = -1, most = -2;
                 for (int i = 0; i < acts.Count; i++)
                 {
                     int k = (first + i) % acts.Count;
                     var s = acts[k];
                     if (s.Act == RoamAct.Work && s.Station != m_Station || Taken(s, others) || NearOthers(s.AtX, s.AtZ, others)) continue;
-                    int n = s.Act == RoamAct.Talk ? Company(s, others) : 0;
+                    int n = s.Act == RoamAct.Talk ? Welcome(s, others) : 0;
                     if (n > most) { most = n; best = k; }
                 }
                 if (best < 0) continue;
