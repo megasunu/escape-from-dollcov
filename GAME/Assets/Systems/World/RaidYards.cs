@@ -27,12 +27,10 @@ namespace Dollcov.Game
                     float roll = Rd(0, 1);
                     if (!OpenYard(plan, p, 2.5f)) continue;
                     bool town = Town(LayoutAt(p)) && LayoutAt(p) != MapLayout.Factory;
-                    if (roll < 0.26f) Slab(p, m_Look.Concrete * (RdC(0.6f) ? Rd(0.72f, 0.84f) : Rd(1.08f, 1.16f)));
-                    else if (roll < 0.5f) YardStain(p, town);
-                    else if (roll < 0.68f && !town) Tracks(p);
-                    else if (roll < 0.86f) Crack(p);
-                    else if (roll < 0.92f) Drain(RdC(0.5f), p.x, p.z);
-                    else Litter(p + Vector3.up * 0.052f, town);
+                    // 판과 얼룩과 금은 RaidGround 가 얹는다
+                    if (roll < 0.18f && !town) Tracks(p);
+                    else if (roll >= 0.86f && roll < 0.92f) Drain(RdC(0.5f), p.x, p.z);
+                    else if (roll >= 0.92f) Litter(p + Vector3.up * 0.052f, town);
                 }
             }
             // 포장된 땅의 나무는 흙 칸에 심겨 있다
@@ -89,7 +87,7 @@ namespace Dollcov.Game
                 var p = new Vector3(x, 0, z);
                 if (!r.Contains(x, z, -0.4f) || !OpenYard(plan, p, 0.7f)) continue;
                 m_Kit.At(p);
-                m_Kit.Patch(p + Vector3.up * 0.045f, Rd(0.35f, 1.3f), Rd(0.04f, 0.11f), alongX ? 0f : 90f, 8, 0.35f, green * Rd(0.85f, 1.05f), Surf.Grass, 1f, m_Road.Next(99999));
+                m_Kit.Patch(p + Vector3.up * 0.0465f, Rd(0.35f, 1.3f), Rd(0.04f, 0.11f), alongX ? 0f : 90f, 8, 0.35f, green * Rd(0.85f, 1.05f), Surf.Grass, 1f, m_Road.Next(99999));
                 if (!RdC(0.3f)) continue;
                 float g = Rd(0.14f, 0.3f);
                 m_Kit.Blob(p + Vector3.up * 0.06f, new Vector3(g * 1.3f, g * 0.8f, g), Quaternion.Euler(0, Rd(0f, 360f), 0), green * Rd(0.9f, 1.15f), Surf.Leaf, 0.5f, m_Road.Next(99999), 0.2f, true);
@@ -129,22 +127,6 @@ namespace Dollcov.Game
                 m_Kit.Patch(p + Vector3.up * 0.0445f + rot * new Vector3(Rd(-0.7f, 0.7f), 0, -3.2f), Rd(0.4f, 0.9f), Rd(0.4f, 0.8f), yaw, 11, 0.32f, Color.Lerp(m_Look.Concrete, new Color(0.42f, 0.24f, 0.13f), 0.6f), Surf.Concrete, 0.7f, m_Road.Next(99999));
         }
 
-        /// <summary>덧바른 콘크리트 판.</summary>
-        void Slab(Vector3 p, Color col)
-        {
-            m_Kit.At(p);
-            m_Kit.Box(p + Vector3.up * 0.0405f, new Vector3(Rd(1.4f, 3.8f), 0.008f, Rd(1.4f, 3.8f)), Quaternion.identity, col, Surf.Concrete, 0.8f);
-        }
-
-        /// <summary>기름이 번진 자리: 큰 얼룩과 둘레의 작은 방울.</summary>
-        void YardStain(Vector3 p, bool town)
-        {
-            var col = Color.Lerp(m_Look.Concrete, new Color(0.16f, 0.15f, 0.14f), town ? 0.28f : 0.55f);
-            float r = Rd(0.4f, town ? 0.9f : 1.4f);
-            Stain(p, col, r);
-            for (int k = m_Road.Next(1, 4); k > 0; k--) { float a = Rd(0, 6.28f); Stain(p + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (r + Rd(0.15f, 0.6f)), col, Rd(0.08f, 0.25f)); }
-        }
-
         /// <summary>지게차와 짐차가 돌아 나간 굽은 바퀴 자국.</summary>
         void Tracks(Vector3 p)
         {
@@ -155,7 +137,7 @@ namespace Dollcov.Game
                 if (!OpenYard(Map.Plan, p, 1.4f) || !OnPaving(p)) return;
                 m_Kit.At(p);
                 var rot = Quaternion.Euler(0, yaw, 0);
-                foreach (float x in new[] { -0.6f, 0.6f }) m_Kit.Box(p + Vector3.up * 0.0435f + rot * new Vector3(x, 0, 0), new Vector3(0.17f, 0.005f, 1.12f), rot, col, Surf.Concrete, 0.7f);
+                foreach (float x in new[] { -0.6f, 0.6f }) m_Kit.Box(p + Vector3.up * 0.045f + rot * new Vector3(x, 0, 0), new Vector3(0.17f, 0.005f, 1.12f), rot, col, Surf.Concrete, 0.7f);
                 p += rot * Vector3.forward; yaw += bend;
             }
         }

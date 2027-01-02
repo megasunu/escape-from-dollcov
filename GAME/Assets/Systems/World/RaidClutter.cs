@@ -102,9 +102,9 @@ namespace Dollcov.Game
             public bool Mute;
             /// <summary>칸마다 그 칸에 드는 물건·건물(걸친 것 모두)·나무의 번호. 없으면 null.</summary>
             public readonly List<int>[] Items = new List<int>[PropKit.CellCount], Houses = new List<int>[PropKit.CellCount], Trees = new List<int>[PropKit.CellCount];
-            /// <summary>칸마다 달린 그물의 뿌리. 겹마다 하나씩: 작은 것(Small), 땅 빛깔(Ground). null 이면 아직 만들지 않았거나 버렸다.</summary>
-            public readonly Transform[][] Roots = { new Transform[PropKit.CellCount], new Transform[PropKit.CellCount] };
-            public readonly Transform[] Under = new Transform[2];
+            /// <summary>칸마다 달린 그물의 뿌리. 겹마다 하나씩: 작은 것(Small), 땅 빛깔(Ground), 길과 바닥(Floors). null 이면 아직 만들지 않았거나 버렸다.</summary>
+            public readonly Transform[][] Roots = { new Transform[PropKit.CellCount], new Transform[PropKit.CellCount], new Transform[PropKit.CellCount] };
+            public readonly Transform[] Under = new Transform[3];
             /// <summary>나무 자리. 설계도는 물을 때마다 새로 셈할 수 있어 받아 둔다.</summary>
             public List<PlanPoint> Grove;
             /// <summary>물건마다 그것이 든 건물.</summary>
@@ -127,7 +127,7 @@ namespace Dollcov.Game
             public readonly FieldMesh Field = new FieldMesh();
         }
 
-        const int Small = 0, Ground = 1;
+        const int Small = 0, Ground = 1, Floors = 2;
         /// <summary>보이는 거리보다 이만큼 먼저 만들고, 이만큼 더 멀어지면 버린다 (m). 사이를 벌려 경계에서 오갈 때 되풀이하지 않게 한다.</summary>
         const float GrowAhead = 30f, DropBehind = 70f;
 
@@ -222,6 +222,8 @@ namespace Dollcov.Game
             // 땅 빛깔은 화면 구석에서 칸 모서리가 드러나지 않게 작은 것보다 멀리까지 그린다
             store.Under[Ground] = new GameObject("땅 빛깔").transform;
             store.Under[Ground].SetParent(transform, false);
+            store.Under[Floors] = new GameObject("길과 바닥").transform;
+            store.Under[Floors].SetParent(transform, false);
             yield return 0.7f;
 
             // 출발 자리에서 보이는 칸은 지금 만든다
@@ -232,9 +234,12 @@ namespace Dollcov.Game
             var wide = store.Under[Ground].gameObject.AddComponent<NearOnly>();
             wide.World = this;
             wide.Reach = NearOnly.Wide;
+            var floors = store.Under[Floors].gameObject.AddComponent<NearOnly>();
+            floors.World = this;
+            floors.Reach = NearOnly.Floor;
             var cells = store.Under[Small].gameObject.AddComponent<ClutterCells>();
             cells.World = this;
-            cells.Shown = new[] { near, wide };
+            cells.Shown = new[] { near, wide, floors };
             store.Kit = m_Bits;
             store.Busy = m_BitBusy;
             m_Bits = null;
@@ -248,7 +253,7 @@ namespace Dollcov.Game
         {
             var b = PropKit.CellBounds(cell);
             float x = Mathf.Max(0f, Mathf.Max(b.min.x - at.x, at.x - b.max.x)), z = Mathf.Max(0f, Mathf.Max(b.min.z - at.z, at.z - b.max.z));
-            return Mathf.Sqrt(x * x + z * z) - (layer == Ground ? NearOnly.Wide : NearOnly.Far);
+            return Mathf.Sqrt(x * x + z * z) - (layer == Ground ? NearOnly.Wide : layer == Floors ? NearOnly.Floor : NearOnly.Far);
         }
 
         /// <summary>보이기까지 ahead 보다 적게 남은, 아직 만들지 않은 칸 가운데 가장 급한 것.</summary>
@@ -325,6 +330,11 @@ namespace Dollcov.Game
             {
                 foreach (float k in PaintGround(c, cell)) yield return k;
                 BakeField(c.Field, root, "땅 빛깔");
+                yield break;
+            }
+            if (layer == Floors)
+            {
+                foreach (float k in LayGround(cell, root)) yield return k;
                 yield break;
             }
             var plan = c.Plan;
@@ -916,6 +926,8 @@ namespace Dollcov.Game
         public static float Far => GameSettings.Graphics <= 0 ? 24f : 40f;
         /// <summary>땅 빛깔 겹의 거리: 화질과 상관없이 화면 구석까지 덮는다.</summary>
         public const float Wide = 70f;
+        /// <summary>길과 바닥 꾸밈의 거리: 블록과 바닥재가 화면 안에서 끊겨 보이지 않을 만큼.</summary>
+        public const float Floor = 52f;
         /// <summary>0 이면 <see cref="Far"/> 를 쓴다.</summary>
         public float Reach;
         /// <summary>그물이 새로 달렸을 때 부른다: 다음 차례에 다시 모은다.</summary>
