@@ -208,7 +208,7 @@ namespace Dollcov.Game
                 }
                 m_NadeShown = nadeShow;
                 m_NadeAimShown = GrenadeAiming;
-                Visual.SetHeldThrowable(nadeShow >= 0 ? NadeColors[nadeShow] : (Color?)null, GrenadeAiming);
+                Visual.SetHeldThrowable(nadeShow, GrenadeAiming);
             }
             // 방어구(머리·몸통·신발)는 성능만 맡고 겉모습을 바꾸지 않는다 (겉모습은 의상 profile.Wear)
             var bag = Loadout.Get(EquipSlot.Backpack);
@@ -429,7 +429,7 @@ namespace Dollcov.Game
             Visual.SetBodyHidden(eye);
             if (eye && m_FpGun == null) m_FpGun = FirstPersonGun.Create(Cam.transform, Visual);
             if (m_FpGun != null)
-                m_FpGun.Tick(eye && CurrentGun != null && Cam.ScopeBlend < 0.35f, reloading || Time.time < m_MeleeBusyUntil, m_Velocity.magnitude);
+                m_FpGun.Tick(eye && CurrentGun != null && Cam.ScopeBlend < 0.35f, reloading, Time.time < m_MeleeBusyUntil, m_Velocity.magnitude);
             if (m_Flashlight != null) m_Flashlight.transform.localRotation = Quaternion.Euler(Cam.AimOn ? Cam.AimPitch : 8f, 0f, 0f);
         }
 
@@ -845,7 +845,6 @@ namespace Dollcov.Game
         Vector3 m_LastGround;
         /// <summary>우클릭으로 투척 조준 중.</summary>
         public bool GrenadeAiming { get; private set; }
-        static readonly Color[] NadeColors = { new Color(0.3f, 0.36f, 0.2f), new Color(0.45f, 0.48f, 0.48f), new Color(0.78f, 0.78f, 0.69f) };
         int m_NadeShown = -1;
         /// <summary>던진 클릭으로 총이 바로 쏘지 않게, 버튼을 뗄 때까지 사격을 막는다.</summary>
         bool m_HoldFireUntilRelease;

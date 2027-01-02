@@ -9,10 +9,10 @@ namespace Dollcov.Game
     public class FirstPersonGun : MonoBehaviour
     {
         DollVisual m_Doll;
-        MeshFilter m_Gun, m_Sight;
-        MeshRenderer m_GunR, m_SightR;
+        MeshFilter m_Gun;
+        MeshRenderer m_GunR;
         int m_Version = -1;
-        float m_Kick, m_Lower, m_Bob;
+        float m_Kick, m_Lower, m_Reload, m_Bob;
 
         public Vector3 MuzzlePosition => transform.TransformPoint(m_Doll.Muzzle.localPosition);
 
@@ -23,7 +23,6 @@ namespace Dollcov.Game
             var g = go.AddComponent<FirstPersonGun>();
             g.m_Doll = doll;
             g.m_Gun = Part(go, "총 모양", out g.m_GunR);
-            g.m_Sight = Part(go, "가늠자", out g.m_SightR);
             go.SetActive(false);
             return g;
         }
@@ -43,20 +42,19 @@ namespace Dollcov.Game
         /// <summary>쏠 때 총이 뒤로 밀린다.</summary>
         public void Kick(float strength) => m_Kick = Mathf.Min(1.6f, m_Kick * 0.4f + strength);
 
-        /// <summary>매 프레임: 보일지, 총을 내릴지(재장전·근접 공격), 걷는 속도에 따른 흔들림.</summary>
-        public void Tick(bool visible, bool lower, float speed)
+        /// <summary>매 프레임: 보일지, 재장전 중인지, 총을 내릴지(근접 공격), 걷는 속도에 따른 흔들림.</summary>
+        public void Tick(bool visible, bool reloading, bool lower, float speed)
         {
             if (m_Version != m_Doll.GunVersion)
             {
                 m_Version = m_Doll.GunVersion;
                 m_Gun.sharedMesh = m_Doll.GunMesh;
-                if (m_Doll.GunMesh != null) m_GunR.sharedMaterials = m_Doll.GunMaterials;
-                m_Sight.sharedMesh = m_Doll.BareSightMesh;
-                if (m_Doll.BareSightMesh != null) m_SightR.sharedMaterials = m_Doll.BareSightMaterials;
+                if (m_Doll.GunMesh != null) m_GunR.sharedMaterial = m_Doll.GunMaterial;
             }
             float dt = Time.deltaTime;
             m_Kick = Mathf.MoveTowards(m_Kick, 0f, dt * (4f + 8f * m_Kick));
             m_Lower = Mathf.MoveTowards(m_Lower, lower ? 1f : 0f, dt * 5f);
+            m_Reload = Mathf.MoveTowards(m_Reload, reloading ? 1f : 0f, dt * 4f);
             m_Bob += speed * dt * 2.6f;
             // 눈에서 조준기까지: 긴 총은 볼에 붙이고, 권총은 팔을 뻗어 든다
             float reach = m_Doll.LongGun ? 0.27f : 0.42f;
@@ -64,8 +62,12 @@ namespace Dollcov.Game
             var p = new Vector3(Mathf.Sin(m_Bob) * sway, -m_Doll.SightY - Mathf.Abs(Mathf.Cos(m_Bob)) * sway, reach - m_Doll.SightZ);
             float low = m_Lower * m_Lower * (3f - 2f * m_Lower);
             p += new Vector3(0.03f * low, -0.12f * low, -0.022f * m_Kick);
+            // 재장전: 총을 비스듬히 세워 탄창이 빠지고 들어가는 옆면을 보인다
+            float load = m_Reload * m_Reload * (3f - 2f * m_Reload) * (1f - low);
+            p += (m_Doll.LongGun ? new Vector3(0.07f, -0.005f, 0.18f) : new Vector3(0.02f, 0.02f, 0f)) * load;
+            var turn = (m_Doll.LongGun ? new Vector3(-22f, -38f, -28f) : new Vector3(-20f, -42f, -18f)) * load;
             transform.localPosition = p;
-            transform.localRotation = Quaternion.Euler(low * 22f, low * -14f, low * 12f);
+            transform.localRotation = Quaternion.Euler(low * 22f + turn.x, low * -14f + turn.y, low * 12f + turn.z);
             if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
         }
     }

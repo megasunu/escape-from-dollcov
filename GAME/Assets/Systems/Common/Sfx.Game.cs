@@ -109,6 +109,7 @@ namespace Dollcov.Game
         public static void Reload(Gun gun, DollVisual v, Transform who, bool own)
         {
             if (gun == null || v == null) return;
+            v.WatchReload(gun); // 탄창이 빠지고 들어가는 모습도 이때부터 (DollVisual.GunMotion.cs)
             float dur = Mathf.Max(0.6f, gun.Stats.ReloadTime);
             float vol = own ? 0.75f : 0.9f;
             int missing = Mathf.Max(1, gun.Stats.MagazineSize - gun.Item.LoadedAmmo);

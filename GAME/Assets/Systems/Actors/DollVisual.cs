@@ -186,6 +186,7 @@ namespace Dollcov.Game
             ToonPass(Model);
             if (m_Avatar != null) AttachAvatar();
             else if (!pieces) MergeBody(); // 조각들을 그물 하나로 (DollVisual.Merge.cs)
+            m_FineGun = detail;
             SetWeapon(null);
         }
 
@@ -229,19 +230,21 @@ namespace Dollcov.Game
         GameObject m_HeldNade;
         bool m_NadeAiming;
 
-        /// <summary>투척물을 손에 든 모습 (null이면 내려놓음). 조준 중이면 팔을 뒤로 젖힌다.</summary>
-        public void SetHeldThrowable(Color? color, bool aiming)
+        /// <summary>투척물을 손에 든 모습 (kind: 0 파편 수류탄, 1 연막탄, 2 섬광탄, 음수면 내려놓음). 조준 중이면 팔을 뒤로 젖힌다.</summary>
+        public void SetHeldThrowable(int kind, bool aiming)
         {
-            if (color.HasValue && m_HeldNade == null)
+            if (kind >= 0)
             {
-                m_HeldNade = Prim.Make(PrimitiveType.Sphere, m_WristR, new Vector3(0, -0.06f, 0.03f), Vector3.one * 0.12f, color.Value, false, "든 투척물");
+                var mesh = GearView.Throwable(kind, false);
+                if (m_HeldNade == null)
+                {
+                    m_HeldNade = GearView.Put(m_WristR, "든 투척물", mesh, true);
+                    m_HeldNade.transform.localPosition = new Vector3(0, -0.06f, 0.03f);
+                    m_HeldNade.transform.localScale = Vector3.one * 1.1f;
+                }
+                m_HeldNade.GetComponent<MeshFilter>().sharedMesh = mesh;
             }
-            if (m_HeldNade != null)
-            {
-                m_HeldNade.SetActive(color.HasValue);
-                if (color.HasValue) m_HeldNade.GetComponent<Renderer>().sharedMaterial = Mats.Get(color.Value);
-                ToonPass(m_HeldNade.transform);
-            }
+            if (m_HeldNade != null) m_HeldNade.SetActive(kind >= 0);
             m_NadeAiming = aiming;
         }
 
@@ -250,16 +253,10 @@ namespace Dollcov.Game
         {
             if (on && m_Blade == null)
             {
-                m_Blade = new GameObject("가위");
-                m_Blade.transform.SetParent(m_WristR, false);
+                m_Blade = GearView.Put(m_WristR, "가위", GearView.Shared("가위", () => Dollcov.Core.Gear.HandShape.Scissors()), true);
                 m_Blade.transform.localPosition = new Vector3(0, -0.04f, 0.05f);
-                var a = Prim.Box(m_Blade.transform, new Vector3(0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.75f, 0.75f, 0.8f), false, "날");
-                a.transform.localRotation = Quaternion.Euler(0, 0, 6f);
-                var b = Prim.Box(m_Blade.transform, new Vector3(-0.02f, -0.22f, 0), new Vector3(0.03f, 0.45f, 0.06f), new Color(0.7f, 0.7f, 0.75f), false, "날");
-                b.transform.localRotation = Quaternion.Euler(0, 0, -6f);
-                Prim.Make(PrimitiveType.Cylinder, m_Blade.transform, Vector3.zero, new Vector3(0.1f, 0.02f, 0.1f), new Color(0.6f, 0.1f, 0.15f), false, "손잡이");
             }
-            if (m_Blade != null) { m_Blade.SetActive(on); ToonPass(m_Blade.transform); }
+            if (m_Blade != null) m_Blade.SetActive(on);
         }
 
         /// <summary>웅크리기 자세.</summary>
@@ -420,6 +417,7 @@ namespace Dollcov.Game
             m_Flinch = Mathf.MoveTowards(m_Flinch, 0f, Time.deltaTime * 6f);
             Model.localRotation = Quaternion.AngleAxis(m_Flinch * 14f, m_FlinchAxis);
             Pose(Time.deltaTime);
+            TickGunMotion();
         }
     }
 }
