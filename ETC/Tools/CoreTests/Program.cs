@@ -1415,6 +1415,7 @@ static class Program
         HallLightTests.Run(Check);
         RoofTopTests.Run(Check);
         HallTests.Run(Check);
+        HallBugTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
         YardWallTests.Run(Check);

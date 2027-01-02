@@ -46,20 +46,26 @@ namespace Dollcov.Core.Progress
         public const float Faint = 0.35f;
         const float Keep = 0.6f;
 
+        // 화면을 그릴 때마다 부르므로 그릇을 새로 만들지 않는다 (화면은 한 줄기에서만 그린다)
+        static readonly List<int> s_Order = new List<int>();
+        static readonly List<TagItem> s_Put = new List<TagItem>();
+
+        static float Near(in TagItem t) => t.Distance - (t.Shown ? Keep : 0f);
+        static int Rank(in TagItem t) => t.Must ? 0 : t.Kind == TagKind.Bubble ? 1 : 2;
+        static bool Before(in TagItem a, in TagItem b) { int p = Rank(a), q = Rank(b); return p != q ? p < q : Near(a) < Near(b); }
+
         /// <summary>items 의 Lift 와 Alpha 를 채운다.</summary>
         public static void Place(List<TagItem> items)
         {
-            var order = new List<int>(items.Count);
-            for (int i = 0; i < items.Count; i++) order.Add(i);
-            float Near(TagItem t) => t.Distance - (t.Shown ? Keep : 0f);
-            int Rank(TagItem t) => t.Must ? 0 : t.Kind == TagKind.Bubble ? 1 : 2;
-            order.Sort((a, b) =>
+            var order = s_Order; var put = s_Put;
+            order.Clear(); put.Clear();
+            // 글은 많아야 서른 남짓이라 끼워 넣으며 차례를 잡는다. 같으면 먼저 온 것이 앞선다
+            for (int i = 0; i < items.Count; i++)
             {
-                int k = Rank(items[a]).CompareTo(Rank(items[b]));
-                if (k == 0) k = Near(items[a]).CompareTo(Near(items[b]));
-                return k != 0 ? k : a.CompareTo(b);
-            });
-            var put = new List<TagItem>();
+                int at = i;
+                while (at > 0 && Before(items[i], items[order[at - 1]])) at--;
+                order.Insert(at, i);
+            }
             int bubbles = 0;
             foreach (int i in order)
             {
