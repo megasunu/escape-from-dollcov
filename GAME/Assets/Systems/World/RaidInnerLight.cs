@@ -20,6 +20,7 @@ namespace Dollcov.Game
             }
             var site = m_LightSite.Value;
             site.Skylights = h.Flat;
+            if (h.Flat) NoteHall(h.Of);
             return new InnerLight(Map.Plan, inner, paint, m_GroundPaint.RoomsOf(h.Of), site);
         }
     }

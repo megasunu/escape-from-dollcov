@@ -43,6 +43,7 @@ static class Program
         IconTests.Run(Check);
         MapScreenTests.Run(Check);
         AmbienceTests.Run(Check);
+        SmallSoundTests.Run(Check);
         SkyTests.Run(Check);
         LivingTests.Run(Check);
         GridTests();

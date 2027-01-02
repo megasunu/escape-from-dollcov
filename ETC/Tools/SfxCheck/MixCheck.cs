@@ -43,11 +43,39 @@ static class MixCheck
         var near = new[] { ("waves", AmbienceRules.WaterNear), ("lap", AmbienceRules.WaterNear), ("fire", AmbienceRules.FireNear) };
         var used = new HashSet<string>();
         foreach (var (n, _) in near) used.Add("amb." + n);
+        // 가까이 가면 들리는 작은 소리: 바로 곁, 가장 셀 때에도 적의 발소리와 먼 총소리보다 분명히 작아야 한다
+        double smallMb = 0; var small = new List<double>();
+        for (int k = 0; k < SmallSounds.Names.Length; k++)
+        {
+            double hi = 0, lo = 0;
+            for (int v = 0; v < Math.Max(1, SmallSounds.Variants[k]); v++)
+            {
+                string n = "amb." + SmallSounds.Names[k] + (SmallSounds.Variants[k] == 0 ? "" : "." + v);
+                if (!by.TryGetValue(n, out var w)) { Fail("없는 작은 소리 " + n); continue; }
+                used.Add(n);
+                smallMb += w.Data.Length;
+                if (w.Seconds >= 3f) Fail($"{n}: 너무 김 {w.Seconds:0.0}초");
+                hi = Math.Max(hi, Burst(w, 0.03f)); lo = Math.Max(lo, Burst(w, 0.05f, 80, 2500));
+            }
+            // 한 번 내는 소리는 크기를 20% 까지 흔든다 (SmallSoundView)
+            float loud = SmallSounds.Loud[k] * Bus * (SmallSounds.Variants[k] == 0 ? 1f : 1.2f);
+            hi *= loud; lo *= loud;
+            small.Add(hi);
+            double a = Db(step) - Db(hi), g = Db(gun) - Db(lo);
+            Console.WriteLine($"섞은 소리: 작은 소리 {SmallSounds.Names[k],-7} 발소리와의 차이 {a,5:0.0}dB, 먼 총소리와의 차이 {g,5:0.0}dB");
+            if (a < 6) Fail($"작은 소리 {SmallSounds.Names[k]}: 발소리보다 6dB 넘게 작지 않음 ({a:0.0}dB)");
+            if (g < 6) Fail($"작은 소리 {SmallSounds.Names[k]}: 먼 총소리보다 6dB 넘게 작지 않음 ({g:0.0}dB)");
+            if (a > 24) Fail($"작은 소리 {SmallSounds.Names[k]}: 너무 작아 들리지 않음 ({a:0.0}dB)");
+        }
+        small.Sort();
+        // 가장 큰 것이 셋 겹칠 때
+        double three = small[small.Count - 1] * Math.Sqrt(SmallSounds.Most);
+        if (Db(step) - Db(three) < 1) Fail($"작은 소리 셋이 겹치면 발소리가 묻힘 ({Db(step) - Db(three):0.0}dB)");
         double most = 0; string mostName = "";
         double worst = double.MaxValue, worstGun = double.MaxValue;
         void Mix(string name, AmbienceMix m, bool covered, bool raid, double least)
         {
-            double mb = raid ? near.Max(n => by["amb." + n.Item1].Data.Length) + by["amb.fire"].Data.Length : 0;
+            double mb = raid ? near.Max(n => by["amb." + n.Item1].Data.Length) + by["amb.fire"].Data.Length + smallMb : 0;
             foreach (var b in m.Beds) if (by.TryGetValue("amb." + b.Name, out var bw)) mb += bw.Data.Length;
             foreach (var e in m.Events) for (int v = 0; v < e.Variants; v++) if (by.TryGetValue($"amb.{e.Name}.{v}", out var ew)) mb += ew.Data.Length;
             mb *= 4 / 1048576.0;
@@ -73,11 +101,12 @@ static class MixCheck
             if (!raid) return;
             // 물가와 모닥불 바로 곁에 섰을 때
             foreach (var (n, v) in near) nearHigh = Math.Max(nearHigh, Of(n).high * v * Bus * (covered ? AmbienceRules.Covered : 1f));
-            double snr = Db(step) - Db(Math.Sqrt(high)), close = Db(step) - Db(Math.Sqrt(high + nearHigh * nearHigh)), g = Db(gun) - Db(Math.Sqrt(wide));
+            double snr = Db(step) - Db(Math.Sqrt(high)), close = Db(step) - Db(Math.Sqrt(high + nearHigh * nearHigh)), busy = Db(step) - Db(Math.Sqrt(high + three * three)), g = Db(gun) - Db(Math.Sqrt(wide));
             worst = Math.Min(worst, snr); worstGun = Math.Min(worstGun, g);
             Console.WriteLine($"{name,-30} 바탕 {Db(Math.Sqrt(wide)),6:0.0}dB  발소리와의 차이 {snr,5:0.0}dB (물가·불 곁 {close,5:0.0})  먼 총소리와의 차이 {g,5:0.0}dB  최대 {peak:0.00}");
             if (snr < least) Fail($"{name}: 발소리가 묻힘 ({snr:0.0}dB, 적어도 {least:0})");
             if (close < least - 3.5) Fail($"{name}: 물가나 불 곁에서 발소리가 묻힘 ({close:0.0}dB)");
+            if (busy < least - 3.5) Fail($"{name}: 작은 소리 셋 곁에서 발소리가 묻힘 ({busy:0.0}dB)");
             if (g < (least < 0 ? -3 : 0)) Fail($"{name}: 먼 총소리가 묻힘 ({g:0.0}dB)");
         }
         foreach (MapLayout l in Enum.GetValues(typeof(MapLayout)))

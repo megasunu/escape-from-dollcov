@@ -10,11 +10,11 @@ namespace Dollcov.Game
     public static partial class SfxSynth
     {
         /// <summary>반복 바탕 소리 이름.</summary>
-        public static readonly string[] BedNames = { "wind", "forest", "machine", "waves", "crickets", "breeze", "rain", "hollow", "blizzard", "marsh", "lap", "fire", "roofrain", "vent" };
+        public static readonly string[] BedNames = { "wind", "forest", "machine", "waves", "crickets", "breeze", "rain", "hollow", "blizzard", "marsh", "lap", "fire", "roofrain", "vent", "whine", "buzz" };
 
         /// <summary>끼어드는 소리 이름과 갈래 수.</summary>
-        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn", "thunder", "frog", "creak", "door", "drip" };
-        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 3, 2, 1, 2 };
+        public static readonly string[] EventNames = { "bird", "crow", "gull", "owl", "clank", "hammer", "woodpecker", "twig", "dog", "bell", "leaves", "foghorn", "thunder", "frog", "creak", "door", "drip", "flap", "squeak" };
+        public static readonly int[] EventVariants = { 3, 2, 2, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 3, 2, 1, 2, 3, 2 };
 
         /// <summary>낮은 소리만 있는 바탕의 표본 빈도 (메모리를 반으로 줄인다).</summary>
         const int LowRate = SlowRate / 2;
@@ -50,6 +50,8 @@ namespace Dollcov.Game
                 case "fire": return FireBed();
                 case "roofrain": return RoofRain();
                 case "vent": return RoomTone();
+                case "whine": return WireWhine();
+                case "buzz": return LampBuzz();
                 case "wind": return Wind("wind", 11.3f, 3, 1f, false);
                 default: throw new ArgumentException("없는 바탕 소리: " + name);
             }
@@ -90,6 +92,45 @@ namespace Dollcov.Game
             yield return null;
             if (leaves) Ticks(b, r, 0f, sec, (int)(sec * 30), 0.04f, 3000f, 7000f, 0.002f);
             yield return FinishLoop(b, "amb." + name, sec, leaves ? 0.15f : 0.13f);
+        }
+
+        /// <summary>바람에 우는 전선: 가는 몇 음이 저마다 커졌다 잦아든다. 크기는 바람에 맞춰 트는 쪽이 바꾼다.</summary>
+        static IEnumerable<Wave> WireWhine()
+        {
+            const float sec = 2.9f;
+            var r = new Rng(585);
+            var b = new Buf(sec + 0.7f, LowRate);
+            var freq = new[] { 392f, 571f, 846f };
+            var gain = new[] { 0.5f, 0.42f, 0.2f };
+            var bp = new Biq[freq.Length];
+            var swell = new Drift[freq.Length];
+            for (int k = 0; k < freq.Length; k++) { bp[k].Set(2, freq[k], 34f, b.Rate); swell[k] = new Drift(r, sec + 1f, 0.55f + k * 0.13f, 0.35f, 1f); }
+            for (int i = 0; i < b.N; i++)
+            {
+                if (i % Chunk == 0) yield return null;
+                float t = i / (float)b.Rate, n = r.N(), s = 0f;
+                for (int k = 0; k < freq.Length; k++) s += bp[k].Run(n) * bp[k].Gain * gain[k] * swell[k].At(t);
+                b.D[i] = s;
+            }
+            yield return FinishLoop(b, "amb.whine", sec, 0.12f);
+        }
+
+        /// <summary>지직거리는 등: 전기가 웅웅대는 소리에 불똥 튀는 소리를 얹는다. 모든 음이 길이 안에서 꼭 맞게 끝나 그대로 이어진다.</summary>
+        static IEnumerable<Wave> LampBuzz()
+        {
+            const float sec = 2f;
+            var r = new Rng(590);
+            var b = new Buf(sec, SlowRate);
+            for (int i = 0; i < b.N; i++)
+            {
+                if (i % Chunk == 0) yield return null;
+                // 120Hz 로 꺾이는 파형: 높은 배음까지 고르게 섞인 거친 웅웅거림
+                float ph = Tau * 60f * i / b.Rate, s = MathF.Sin(ph * 2f);
+                b.D[i] = (s / (1.15f - 0.9f * MathF.Cos(ph * 2f)) * 0.3f + MathF.Sin(ph) * 0.12f) * (0.85f + 0.15f * MathF.Cos(ph / 60f * 3f));
+            }
+            yield return null;
+            Ticks(b, r, 0.05f, sec - 0.15f, 34, 0.9f, 1800f, 6500f, 0.003f);
+            yield return FinishLoop(b, "amb.buzz", sec, 0.1f);
         }
 
         /// <summary>먼 공장 기계: 낮은 웅웅거림(맥놀이) + 공기 흐르는 소리 + 가끔 쿵·철컥.</summary>
@@ -431,6 +472,41 @@ namespace Dollcov.Game
                         Echo(b, dry, 0.43f, 0.2f, 600f);
                     }
                     LowPass(b, 2200f);
+                    peak = 0.45f;
+                    break;
+                }
+                case "flap":
+                {
+                    // 바람에 펄럭이는 천: 부풀었다 툭 접히는 둔한 소리 두세 번
+                    b = new Buf(0.75f, SlowRate);
+                    int folds = variant == 1 ? 3 : 2;
+                    float at = 0.01f;
+                    for (int i = 0; i < folds; i++)
+                    {
+                        float a = (i == 0 ? 1f : 0.62f) * r.R(0.8f, 1f), f = r.R(620f, 980f);
+                        Noise(b, r, at, 0.2f, 0.5f * a, 0.03f, 0.035f, 2, f, f * 0.5f, 0.05f, 0.8f);
+                        Noise(b, r, at + 0.02f, 0.16f, 0.6f * a, 0.008f, 0.03f, 0, 260f, 150f, 0.04f);
+                        at += r.R(0.11f, 0.2f);
+                    }
+                    peak = 0.5f;
+                    break;
+                }
+                case "squeak":
+                {
+                    // 흔들리는 등잔의 쇠고리: 가늘게 삐걱 하고 갔다가 조금 낮게 돌아온다
+                    b = new Buf(1.1f, SlowRate);
+                    float f = variant == 0 ? 1150f : 940f;
+                    for (int way = 0; way < 2; way++)
+                    {
+                        float from = way == 0 ? 0.02f : 0.52f + variant * 0.07f, len = way == 0 ? 0.24f : 0.3f, low = way == 0 ? 1f : 0.84f;
+                        for (float t = 0f; t < len;)
+                        {
+                            float u = t / len, a = MathF.Sin(MathF.PI * u);
+                            Ring(b, from + t, 0.5f * a * low * r.R(0.7f, 1f), f * low * (1f + 0.12f * u), 0.014f, new[] { 1f, 2.1f, 3.3f }, new[] { 1f, 0.35f, 0.15f }, 0.06f);
+                            t += 1f / (70f + 60f * a) * r.R(0.9f, 1.1f);
+                        }
+                    }
+                    LowPass(b, 3200f);
                     peak = 0.45f;
                     break;
                 }
