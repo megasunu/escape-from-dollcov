@@ -365,6 +365,7 @@ namespace Dollcov.Game
                 }
                 return null;
             }
+            if (what == "차림") { TestLineup(me); return stand; }
             if (what == "상자")
             {
                 LootContainer best = null;

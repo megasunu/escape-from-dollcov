@@ -73,6 +73,7 @@ namespace Dollcov.Game
             m_BodySkin.localBounds = new Bounds(new Vector3(0, top * 0.5f, 0), new Vector3(2.4f, top + 1f, 2.4f));
 
             foreach (var r in gone) RemovePiece(r, index);
+            DropSewing();
         }
 
         /// <summary>조각이 붙은 관절과, 그 관절 기준의 자리. 세계 좌표를 거치지 않아 선 자리가 달라도 값이 같다.</summary>

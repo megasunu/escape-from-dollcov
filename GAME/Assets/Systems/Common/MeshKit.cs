@@ -19,12 +19,21 @@ namespace Dollcov.Game
         static string K(Vector3 v) => K(v.x) + "," + K(v.y) + "," + K(v.z);
         static string K(Color c) => ((Color32)c).r + "." + ((Color32)c).g + "." + ((Color32)c).b;
 
-        static bool TryCache(string key, out Mesh m) => s_Cache.TryGetValue(key, out m) && m != null;
+        static Dictionary<string, Mesh> s_Scratch;
+
+        /// <summary>
+        /// 이제부터 새로 만드는 그물은 오래 두지 않고 into 에 모은다 (null 이면 되돌린다). 키에 맞춘 옷처럼 한 인형만 쓰는 모양이
+        /// 출격마다 쌓이지 않게, 몸 그물에 합친 뒤 부른 쪽이 지운다.
+        /// </summary>
+        public static void CollectInto(Dictionary<string, Mesh> into) => s_Scratch = into;
+
+        static bool TryCache(string key, out Mesh m)
+            => (s_Cache.TryGetValue(key, out m) && m != null) || (s_Scratch != null && s_Scratch.TryGetValue(key, out m) && m != null);
 
         static Mesh Store(string key, Mesh m)
         {
             m.name = key.Length > 60 ? key.Substring(0, 60) : key;
-            s_Cache[key] = m;
+            (s_Scratch ?? s_Cache)[key] = m;
             return m;
         }
 
