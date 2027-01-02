@@ -178,6 +178,7 @@ namespace Dollcov.Game
                         if (m_NoWindow.Exists(p => new Vector2(p.x - world.x, p.z - world.z).magnitude < 0.95f)) continue;
                     }
                     float s = side;
+                    TakeHung(wall, side, at);
                     void Box(float along, float y, float o, float wide, float high, float deep, Color c, float lean = 0f) => m.B(s * (half + o), y - h * 0.5f, at + along, deep, high, wide, c, Surf.Plaster, lean);
                     int roll = r.Next(100);
                     if (roll < 14) Clock();

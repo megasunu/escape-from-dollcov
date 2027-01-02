@@ -282,12 +282,14 @@ namespace Dollcov.Game
                     if (wall.Outer) DressWall(solid, b, st, to - from, side, from <= Mathf.Min(wall.From, wall.To) + 0.01f, to >= Mathf.Max(wall.From, wall.To) - 0.01f, face);
                     if (wall.Outer) FaceWall(solid, b, wall, from, to, st, side);
                     if (wall.Outer) HangInside(solid, b, to - from, hung, side, st.Windows > 0);
+                    KeepInner(b, wall, from, to, solid);
                 }
                 foreach (var door in wall.Doors)
                 {
                     m_Doors.Add(P(door.At));
                     var lintel = Wall(root, P(door.At - door.Width * 0.5f), P(door.At + door.Width * 0.5f), h - 2.5f, PlanBuilding.WallThickness, st, 2.5f);
                     if (wall.Outer) DressDoor(lintel, b, look, door.Width, side);
+                    KeepInner(b, wall, door.At - door.Width * 0.5f, door.At + door.Width * 0.5f, lintel, true);
                 }
             }
             m_NoWindow.Clear();
@@ -297,6 +299,7 @@ namespace Dollcov.Game
             WeatherRoof(roof, b, look, w + 0.6f, d + 0.6f);
             roof.AddComponent<Occluder>();
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
+            KeepInnerRoof(b, roof, look.Wall);
             SealShell();
         }
 

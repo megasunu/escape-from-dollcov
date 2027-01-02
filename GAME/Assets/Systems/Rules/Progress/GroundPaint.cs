@@ -27,9 +27,11 @@ namespace Dollcov.Core.Progress
         public enum Top { Bare, Asphalt, Slab, Paved, Dirt, Other }
 
         // 높이: 길 윗면은 0.018~0.042, 차선은 0.047, 인도 윗면은 0.056, 연석은 0.09, 건물 바닥은 0.1, 깔개는 0.104 부터다.
-        // 겹칠 수 있는 것끼리는 높이를 달리해 번쩍이지 않게 한다.
+        // 겹칠 수 있는 것끼리는 높이를 적어도 Gap 만큼 달리해 번쩍이지 않게 한다 (GroundTests 가 지도를 찍어 본다).
         const float ToneY = 0.0432f, PatchY = 0.0444f, JointY = 0.0452f, StainY = 0.0460f, PaintY = 0.0468f, ChipY = 0.0482f, SkidY = 0.0490f, CrackY = 0.0500f, PitY = 0.0510f,
-            WalkY = 0.0590f, StoneY = 0.0602f, WalkMarkY = 0.0614f, CurbY = 0.0912f, FloorY = 0.1010f, BoardY = 0.1018f, SeamY = 0.1026f, DustY = 0.1034f, SillY = 0.1052f;
+            WalkY = 0.0590f, StoneY = 0.0602f, WalkMarkY = 0.0614f, CurbY = 0.0912f, FloorY = 0.1010f, BoardY = 0.1018f, SeamY = 0.1026f, DustY = 0.1040f, SillY = 0.1052f;
+        /// <summary>겹친 면이 번쩍이지 않는 가장 작은 높이 차이. 카메라에서 30m 떨어지면 깊이 눈금이 이쯤 된다.</summary>
+        public const float Gap = 0.00025f;
         /// <summary>바깥과 안에서 꾸밈이 놓이는 가장 높은 자리 (풀잎, 자갈, 들뜬 돌은 빼고).</summary>
         public const float OutdoorTop = CurbY, IndoorTop = SillY;
 
