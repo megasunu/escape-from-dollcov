@@ -189,6 +189,7 @@ namespace Dollcov.Game
         void OnDestroy()
         {
             ClearSnow();
+            ClearThin();
             if (m_Nav.valid) NavMesh.RemoveNavMeshData(m_Nav);
             foreach (var m in m_Meshes) if (m != null) Destroy(m);
             if (Current == this) Current = null;
