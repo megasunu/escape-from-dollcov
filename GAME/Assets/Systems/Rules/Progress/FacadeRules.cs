@@ -95,6 +95,8 @@ namespace Dollcov.Core.Progress
         public MapLayout Place;
         public bool Snow;
         public float Len, Height;
+        /// <summary>널이나 함석으로 두른 벽: 회벽이 벗겨지거나 금이 가지 않는다 (작은 집의 HouseRules 가 켠다).</summary>
+        public bool Planked;
         /// <summary>1 보통 창, 2 높이 달린 띠 창, 0 창 없음 (RaidWorld.WallWindows 와 같은 뜻).</summary>
         public int Windows;
         /// <summary>왼쪽·오른쪽 끝이 문인지 (아니면 건물 모서리).</summary>
@@ -332,7 +334,7 @@ namespace Dollcov.Core.Progress
             {
                 // 이 건물에서 많이 쓴 것일수록 덜 뽑는다
                 int sum = 0;
-                int Of((FacadeKind k, int w) e) => Weight(e.k, e.w, b.Look) * 12 / (1 + 2 * (s.Used.TryGetValue(e.k, out int n) ? n : 0));
+                int Of((FacadeKind k, int w) e) => w.Planked && (e.k == FacadeKind.Peel || e.k == FacadeKind.Crack) ? 0 : Weight(e.k, e.w, b.Look) * 12 / (1 + 2 * (s.Used.TryGetValue(e.k, out int n) ? n : 0));
                 foreach (var e in mix) sum += Of(e);
                 if (sum <= 0) break;
                 int roll = r.Next(sum);

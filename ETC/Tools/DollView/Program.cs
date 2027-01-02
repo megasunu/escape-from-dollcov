@@ -44,7 +44,9 @@ static class Program
         string gunId = p.Length > 4 && p[4] != "" ? p[4] : def.PickWeapon(rng.Next(100));
         var gun = gunId != null ? ItemDatabase.Create(gunId) : null;
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        var v = Look.Build(map, kind, seed, rng, gun, p.Length > 5 ? p[5] : "", def);
+        bool me = map == "me";
+        var v = me ? WornLook.Build(p[1], p.Length > 5 ? p[5] : "", rng) : Look.Build(map, kind, seed, rng, gun, p.Length > 5 ? p[5] : "", def);
+        if (me) { kind = EnemyKind.Soldier; Look.Note = ""; if (p.Length < 5 || p[4] == "") gun = null; }
         int next = (int)(UnityEngine.Random.value * 1e6f), nextRng = rng.Next(1000000); // 옷을 고치기 전과 뒤에 같아야 한다 (난수를 쓴 횟수)
         double ms = clock.Elapsed.TotalMilliseconds;
         s_Next = next + "/" + nextRng;
@@ -77,21 +79,29 @@ static class Program
     static void Dump(string spec, DollVisual v, double ms, StringBuilder sb)
     {
         var o = new Out();
-        int draws = 0, skinTris = 0, otherTris = 0;
+        int draws = 0, skinTris = 0, otherTris = 0, wornTris = 0;
         var root = v.transform.root;
         foreach (var r in root.GetComponentsInChildren<Renderer>(false))
         {
             if (!r.enabled || r.forceRenderingOff) continue;
             if (r is SkinnedMeshRenderer s)
             {
-                draws++; skinTris += s.sharedMesh.Subs.Sum(q => q.Count) / 3;
+                var q0 = s.sharedMesh; int faces = q0.Subs.Sum(q => q.Count) / 3;
+                bool worn = q0.C.Count > 0; draws += s.sharedMaterials.Length; if (worn) wornTris = faces; else skinTris += faces;
                 int b = o.V.Count;
-                var m = s.bones.Select(x => x.localToWorldMatrix).ToArray(); var nm = m.Select(x => x.inverse.transpose).ToArray();
-                for (int i = 0; i < s.sharedMesh.V.Count; i++)
+                var m = s.bones.Select((x, i) => x.localToWorldMatrix * q0.bindposes[i]).ToArray(); var nm = m.Select(x => x.inverse.transpose).ToArray();
+                // 완성형 외형은 그림 대신 묶음마다의 색으로 칠한다
+                Vector4[] group = null;
+                if (q0.Uv4[0] == null) { group = new Vector4[q0.V.Count]; for (int k = 0; k < q0.Subs.Count; k++) { var sc = s.sharedMaterials[k].GetColor("_ShadeColor"); var gc = s.sharedMaterials[k].shader.name.EndsWith("Face") ? new Vector4(0.98f, 0.8f, 0.76f, 0) : sc.r > 0.9f ? new Vector4(1f, 0.87f, 0.8f, 0.002f) : sc.r > 0.73f ? new Vector4(0.42f, 0.46f, 0.6f, 0.002f) : new Vector4(0.75f, 0.6f, 0.45f, 0.002f); foreach (int i in q0.Subs[k]) group[i] = gc; } }
+                for (int i = 0; i < q0.V.Count; i++)
                 {
-                    int bone = s.sharedMesh.boneWeights[i].boneIndex0;
-                    o.V.Add(m[bone].MultiplyPoint3x4(s.sharedMesh.V[i])); o.N.Add(nm[bone].MultiplyVector(s.sharedMesh.N[i]).normalized);
-                    o.C.Add(s.sharedMesh.Uv4[0][i]); o.L.Add(s.sharedMesh.Uv4[1][i]);
+                    var w = q0.boneWeights[i]; var at4 = Vector3.zero; var n4 = Vector3.zero;
+                    void Add(int bone, float k) { if (k <= 0f) return; at4 += m[bone].MultiplyPoint3x4(q0.V[i]) * k; n4 += nm[bone].MultiplyVector(q0.N[i]) * k; }
+                    Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3);
+                    o.V.Add(at4); o.N.Add(n4.normalized);
+                    if (worn) { var c = q0.C[i]; o.C.Add(new Vector4(c.r, c.g, c.b, 0.0024f * c.a)); o.L.Add(new Vector4(0.07f, 0.07f, 0.08f, q0.Uv4[0][i].x * 0.6f)); }
+                    else if (group != null) { o.C.Add(group[i]); o.L.Add(new Vector4(0.3f, 0.2f, 0.2f, 0)); }
+                    else { o.C.Add(q0.Uv4[0][i]); o.L.Add(q0.Uv4[1][i]); }
                 }
                 foreach (var t in s.sharedMesh.Subs) foreach (int i in t) o.T.Add(b + i);
                 continue;
@@ -118,7 +128,7 @@ static class Program
             }
         }
         float top = o.V.Max(q => q.y), low = o.V.Min(q => q.y);
-        Console.WriteLine($"{spec,-44} 그리기 {draws}, 몸 면 {skinTris}, 나머지 면 {otherTris}, 꼭대기 {top:0.00}, 바닥 {low:0.00}, 짓는 시간 {ms:0}ms  {Look.Note}  난수 {s_Next}");
+        Console.WriteLine($"{spec,-44} 그리기 {draws}, 몸 면 {skinTris}, 걸친 장비 면 {wornTris}, 나머지 면 {otherTris}, 꼭대기 {top:0.00}, 바닥 {low:0.00}, 짓는 시간 {ms:0}ms  {Look.Note}  난수 {s_Next}");
         string F(float x) => x.ToString("0.####", Inv);
         sb.Append("{\"name\":\"").Append(spec).Append("\",\"note\":\"").Append(Look.Note).Append("\",\"v\":[").Append(string.Join(",", o.V.Select(q => F(q.x) + "," + F(q.y) + "," + F(q.z))))
           .Append("],\"n\":[").Append(string.Join(",", o.N.Select(q => F(q.x) + "," + F(q.y) + "," + F(q.z))))

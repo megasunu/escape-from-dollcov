@@ -207,7 +207,7 @@ Mods/
 예) `{ "op": "set", "table": "enemies", "id": "soldier", "field": "MeleeWeapons[+].ItemId", "value": "mel_machete" }`, `{ "op": "set", "table": "enemies", "id": "soldier", "field": "MeleeWeapons[last].Weight", "value": "10" }`
 
 ### 방어구 (머리·몸통·신발)
-방어구는 성능만 맡고 겉모습을 바꾸지 않습니다 (겉모습은 의상). 끼워지는 자리는 `Armor.Slot` 칸이고, 자리마다 쓰는 칸이 다릅니다. 그 자리가 쓰지 않는 칸은 기본값(효과 없음)으로 두세요.
+방어구를 입으면 의상 위에 덧입은 모습이 보입니다. 모양은 성능으로 고르고(몸통은 방호 등급, 머리는 피해 배율, 신발은 등급) 색은 `Color` 를 따릅니다. 배낭은 칸 수로 모양과 크기가 정해집니다. 끼워지는 자리는 `Armor.Slot` 칸이고, 자리마다 쓰는 칸이 다릅니다. 그 자리가 쓰지 않는 칸은 기본값(효과 없음)으로 두세요.
 
 | `Armor.Slot` | 장비 칸 | 쓰는 칸 | 기본 자료 |
 |---|---|---|---|

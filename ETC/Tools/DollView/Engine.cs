@@ -29,6 +29,7 @@ namespace UnityEngine
 
     public struct Vector2
     {
+        public static Vector2 operator /(Vector2 a, float k) => new Vector2(a.x / k, a.y / k);
         public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; }
         public float magnitude => Mathf.Sqrt(x * x + y * y); public float sqrMagnitude => x * x + y * y;
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k); public static Vector2 operator *(float k, Vector2 a) => a * k;
@@ -98,6 +99,7 @@ namespace UnityEngine
 
     public struct Matrix4x4
     {
+        public static Matrix4x4 Translate(Vector3 v) => TRS(v, Quaternion.identity, Vector3.one);
         System.Numerics.Matrix4x4 m; // 행 벡터 꼴로 담는다 (전치)
         static Matrix4x4 Of(System.Numerics.Matrix4x4 m) => new Matrix4x4 { m = m };
         public static Matrix4x4 identity => Of(System.Numerics.Matrix4x4.Identity);
@@ -129,7 +131,7 @@ namespace UnityEngine
     public static class ColorUtility { public static string ToHtmlStringRGB(Color c) { Color32 k = c; return $"{k.r:X2}{k.g:X2}{k.b:X2}"; } }
 
     public struct Bounds { public Vector3 min, max; public Bounds(Vector3 c, Vector3 s) { min = c - s * 0.5f; max = c + s * 0.5f; } public void Encapsulate(Vector3 p) { min = Vector3.Min(min, p); max = Vector3.Max(max, p); } public Vector3 center => (min + max) * 0.5f; public Vector3 size => max - min; }
-    public struct BoneWeight { public int boneIndex0; public float weight0; }
+    public struct BoneWeight { public int boneIndex0, boneIndex1, boneIndex2, boneIndex3; public float weight0, weight1, weight2, weight3; }
 
     public class Object
     {
@@ -137,6 +139,7 @@ namespace UnityEngine
         public int GetInstanceID() => m_Id; public override int GetHashCode() => m_Id; public override bool Equals(object o) => ReferenceEquals(this, o) || (o == null && Gone);
         public static bool operator ==(Object a, Object b) => (a is null || a.Gone) ? (b is null || b.Gone) : ReferenceEquals(a, b); public static bool operator !=(Object a, Object b) => !(a == b); public static implicit operator bool(Object o) => o != null;
         public static void Destroy(Object o) { if (o is GameObject g) { g.transform.SetParent(null, false); g.Kill(); } else if (o is Component c) { c.Gone = true; c.gameObject?.Drop(c); } else if (!(o is null)) o.Gone = true; }
+        public static Mesh Instantiate(Mesh m) { var c = new Mesh { name = m.name, V = m.V.ToList(), N = m.N.ToList(), C = m.C.ToList(), Uv2 = m.Uv2, boneWeights = m.boneWeights, bindposes = m.bindposes }; c.Subs.Clear(); foreach (var t in m.Subs) c.Subs.Add(t); return c; }
         public static void DestroyImmediate(Object o) => Destroy(o);
     }
 
@@ -205,10 +208,10 @@ namespace UnityEngine
         readonly Dictionary<int, Color> m_C = new Dictionary<int, Color>(); readonly Dictionary<int, float> m_F = new Dictionary<int, float>(); public Shader shader; public Texture2D mainTexture;
         public Material(Shader s) { shader = s; } public Material(Material m) { shader = m.shader; foreach (var k in m.m_C) m_C[k.Key] = k.Value; foreach (var k in m.m_F) m_F[k.Key] = k.Value; }
         public Color color { get => GetColor("_Color"); set => SetColor("_Color", value); } public bool HasProperty(string n) => true;
-        public void SetColor(string n, Color c) => m_C[Shader.PropertyToID(n)] = c; public void SetFloat(string n, float f) => m_F[Shader.PropertyToID(n)] = f;
+        public void SetColor(string n, Color c) => m_C[Shader.PropertyToID(n)] = c; public void SetTexture(string n, Texture2D t) { } public void SetFloat(string n, float f) => m_F[Shader.PropertyToID(n)] = f;
         public Color GetColor(string n) => GetColor(Shader.PropertyToID(n)); public Color GetColor(int i) => m_C.TryGetValue(i, out var c) ? c : Color.white; public float GetFloat(int i) => m_F.TryGetValue(i, out var f) ? f : 0f;
     }
-    public class Texture2D : Object { public int width, height; public Color[] Pixels; public TextureWrapMode wrapMode; public FilterMode filterMode; public int anisoLevel; public Texture2D(int w, int h, TextureFormat f, bool mips) { width = w; height = h; } public void SetPixels(Color[] c) => Pixels = (Color[])c.Clone(); public void Apply(bool a, bool b) { } }
+    public class Texture2D : Object { public int width, height; public Color[] Pixels; public TextureWrapMode wrapMode; public FilterMode filterMode; public int anisoLevel; public Texture2D(int w, int h, TextureFormat f, bool mips) { width = w; height = h; } public void SetPixels(Color[] c) => Pixels = (Color[])c.Clone(); public void Apply(bool a, bool b) { } public Texture2D(int w, int h, TextureFormat f, bool mips, bool linear) : this(w, h, f, mips) { } public bool LoadImage(byte[] d, bool x) => true; }
 
     public class Mesh : Object
     {
@@ -221,10 +224,10 @@ namespace UnityEngine
             if (t == PrimitiveType.Quad) { m.V = new List<Vector3> { new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(-.5f, .5f, 0), new Vector3(.5f, .5f, 0) }; m.N = Enumerable.Repeat(Vector3.back, 4).ToList(); m.Uv2 = new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }; m.Subs[0] = new List<int> { 0, 3, 1, 3, 0, 2 }; }
             return s_Basic[t] = m;
         }
-        public Vector3[] vertices => V.ToArray(); public Vector3[] normals { get => N.ToArray(); set => N = value.ToList(); } public int vertexCount => V.Count;
+        public Vector3[] vertices { get => V.ToArray(); set => V = value.ToList(); } public Vector2[] uv { set => Uv2 = value.ToList(); } public void AddBlendShapeFrame(string n, float w, Vector3[] v, Vector3[] a, Vector3[] b) { } public Vector3[] normals { get => N.ToArray(); set => N = value.ToList(); } public int vertexCount => V.Count;
         public int subMeshCount { get => Subs.Count; set { while (Subs.Count < value) Subs.Add(new List<int>()); while (Subs.Count > value) Subs.RemoveAt(Subs.Count - 1); } }
         public void SetVertices(IList<Vector3> v) => V = v.ToList(); public void SetNormals(IList<Vector3> v) => N = v.ToList(); public void SetVertices(Vector3[] v, int a, int n, Rendering.MeshUpdateFlags f) => V = v.ToList(); public void SetNormals(Vector3[] v, int a, int n, Rendering.MeshUpdateFlags f) => N = v.ToList();
-        public void SetColors(IList<Color> c) => C = c.ToList(); public void SetUVs(int i, IList<Vector4> u) => Uv4[i] = u.ToList(); public void SetUVs(int i, IList<Vector2> u) => Uv2 = u.ToList(); public void SetTriangles(IList<int> t, int s) { while (Subs.Count <= s) Subs.Add(new List<int>()); Subs[s] = t.ToList(); }
+        public void SetColors(IList<Color> c) => C = c.ToList(); public void SetUVs(int i, IList<Vector4> u) => Uv4[i] = u.ToList(); public void SetUVs(int i, IList<Vector2> u) => Uv2 = u.ToList(); public void SetTriangles(IList<int> t, int s, bool b) => SetTriangles(t, s); public void SetTriangles(IList<int> t, int s) { while (Subs.Count <= s) Subs.Add(new List<int>()); Subs[s] = t.ToList(); }
         public void GetVertices(List<Vector3> l) { l.Clear(); l.AddRange(V); } public void GetNormals(List<Vector3> l) { l.Clear(); l.AddRange(N); } public void GetColors(List<Color> l) { l.Clear(); l.AddRange(C); } public void GetTriangles(List<int> l, int s) { l.Clear(); l.AddRange(Subs[s]); }
         public void RecalculateBounds() { if (V.Count == 0) return; bounds = new Bounds(V[0], Vector3.zero); foreach (var p in V) bounds.Encapsulate(p); } public void MarkDynamic() { }
         public void RecalculateNormals() { var n = new Vector3[V.Count]; foreach (var t in Subs) for (int i = 0; i < t.Count; i += 3) { var f = Vector3.Cross(V[t[i + 1]] - V[t[i]], V[t[i + 2]] - V[t[i]]); n[t[i]] += f; n[t[i + 1]] += f; n[t[i + 2]] += f; } for (int i = 0; i < n.Length; i++) { float m = n[i].magnitude; n[i] = m > 1e-12f ? n[i] / m : Vector3.zero; } N = n.ToList(); }
@@ -242,10 +245,4 @@ namespace Dollcov.Game
     public static class Anatomy { public static void Show(Transform t, bool on, Dictionary<Renderer, Material[]> saved) { } }
     public static class Fx { public static void Dust(Vector3 p, float k, Color c) { } }
     public class Gun { public bool IsUnder, IsReloading; public float ReloadProgress; public Dollcov.Core.Items.ItemInstance Item; public Dollcov.Core.Items.WeaponStats Stats; }
-    public static class AvatarLibrary
-    {
-        public const int Hips = 0, Spine = 1, Head = 2, ArmL = 3, ElbowL = 4, WristL = 5, ArmR = 6, ElbowR = 7, WristR = 8, LegL = 9, KneeL = 10, AnkleL = 11, LegR = 12, KneeR = 13, AnkleR = 14, Hair = 15, Finger = 16;
-        public sealed class Model { public float HipY, HipX, Thigh, Calf, ShoulderX, ShoulderZ, UpperArm, Forearm, Height, HeadY, NeckY, HeadZ, HandScale, Top, FrontHead, FrontChest, FrontStomach, FrontArm, FrontLeg, ArmOut; public Vector3[] Joints; public Mesh Mesh; public Material[] Materials; public int Users; }
-        public static Model For(Dollcov.Core.Appearance.BodyPreset b) => null;
-    }
 }

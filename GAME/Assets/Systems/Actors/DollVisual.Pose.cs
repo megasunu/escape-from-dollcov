@@ -202,7 +202,7 @@ namespace Dollcov.Game
                 // 견착: 개머리 끝이 오른 어깨 안쪽 가슴 앞면(어깨 오목한 곳)에 닿는다. 앞면보다 뒤(몸속)에 대면
                 // 손잡이가 어깨에 너무 가까워 오른 팔꿈치가 많이 접힌다. 완성형 외형은 옷까지 두꺼워 앞면이 더 앞에 있다
                 // 웅크리면 윗몸이 숙어 손잡이가 어깨 쪽으로 올라오므로 조금 더 낮게 댄다
-                float front = m_Avatar != null ? m_Avatar.FrontChest * 0.85f : 0.05f + m_Cloth * 0.7f + m_ChestGear;
+                float front = m_Avatar != null ? m_Avatar.FrontChest * 0.85f + m_ChestGear : 0.05f + m_Cloth * 0.7f + m_ChestGear;
                 var butt = new Vector3(sh.x * 0.6f, sh.y - 0.08f - 0.03f * m_Crouch, sh.z + front);
                 aimPos = butt + aimRot * new Vector3(0, -0.015f, m_StockLen);
             }

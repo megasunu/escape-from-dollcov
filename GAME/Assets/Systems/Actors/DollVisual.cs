@@ -9,7 +9,8 @@ namespace Dollcov.Game
 {
     /// <summary>
     /// 기본 도형으로 만든 임시 미소녀 인형 모델. 3단계(미술)에서 정식 모델로 교체한다.
-    /// 이 파일: 뼈대(관절), 판정 충돌체 7개, 장비 겉모습(총·배낭. 방어구는 겉모습이 없다), 동작.
+    /// 이 파일: 뼈대(관절), 판정 충돌체 7개, 손에 든 것, 동작.
+    /// DollVisual.Worn.cs: 걸친 장비(배낭·방어구·머리 방어구·신발)의 겉모습.
     /// DollVisual.Body.cs: 뼈대에 육체 부위(BodyPreset)와 의상(Palette.Wear, 자리 10개)을 붙인다.
     /// 판정 충돌체는 보이지 않고 크기가 고정이라 체형을 바꿔도 맞는 크기는 같다.
     /// </summary>
@@ -17,7 +18,7 @@ namespace Dollcov.Game
     {
         /// <summary>
         /// 의상: 어떤 조각을 입었는지(Wear, 자리 10개)와 색을 따르는 조각이 쓸 색. 육체는 BodyPreset 이 맡는다.
-        /// 방어구는 겉모습을 바꾸지 않는다 (방어구는 성능만, 겉모습은 의상).
+        /// 방어구는 의상 위에 덧입는다 (DollVisual.Worn.cs).
         /// </summary>
         public struct Palette
         {
@@ -106,8 +107,7 @@ namespace Dollcov.Game
         public readonly List<Hitbox> Hitboxes = new List<Hitbox>();
 
         Transform m_LegL, m_LegR, m_KneeL, m_KneeR, m_ArmL, m_ArmR, m_ElbowL, m_ElbowR, m_WristL, m_WristR, m_Head;
-        GameObject m_Gun, m_Backpack, m_Blade;
-        float m_BackpackY;
+        GameObject m_Gun, m_Blade;
         float m_Crouch;
         float m_CrouchTarget;
         float m_Phase;
@@ -180,13 +180,10 @@ namespace Dollcov.Game
             muzzle.transform.SetParent(m_Gun.transform, false);
             Muzzle = muzzle.transform;
 
-            // 장비 겉모습: 배낭만 보인다. 방어구(머리·몸통·신발)는 성능만 맡고 겉모습은 의상이 정한다
-            m_BackpackY = sk.T(1.1f);
-            m_Backpack = Prim.Box(Model, new Vector3(0, m_BackpackY, -0.2f), new Vector3(0.3f, 0.34f, 0.16f), new Color(0.4f, 0.34f, 0.24f), false, "배낭");
-            m_Backpack.SetActive(false);
-
+            // 배낭과 방어구와 신발은 걸칠 때 만든다 (DollVisual.Worn.cs)
             // 아래몸·윗몸으로 나누고 발목 관절을 만든다 (자세와 동작은 DollVisual.Pose.cs)
             BuildRig(sk);
+            if (m_Avatar == null) GatherHair();
             ToonPass(Model);
             if (m_Avatar != null) AttachAvatar();
             else if (!pieces) MergeBody(); // 조각들을 그물 하나로 (DollVisual.Merge.cs)
@@ -271,17 +268,6 @@ namespace Dollcov.Game
         {
             m_Recoil = 1.6f;
             m_EffortUntil = Time.time + 0.5f;
-        }
-
-        public void SetBackpack(bool on, ItemDefinition def = null)
-        {
-            m_Backpack.SetActive(on);
-            if (!on) return;
-            float s = def != null && def.Backpack != null && def.Backpack.GridWidth >= 5 ? 1.25f : 1f;
-            m_Backpack.transform.localScale = new Vector3(0.3f * s, 0.34f * s, 0.16f * s);
-            m_Backpack.transform.localPosition = new Vector3(0, m_BackpackY - m_SpineY, -0.18f - 0.04f * s);
-            if (def != null) m_Backpack.GetComponent<Renderer>().sharedMaterial = Mats.Get(def.Color);
-            ToonPass(m_Backpack.transform);
         }
 
         bool m_ShowAnatomy;
