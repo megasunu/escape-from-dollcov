@@ -586,6 +586,36 @@ namespace Dollcov.Game
                     Debug.Log(sb.ToString());
                     continue;
                 }
+                if (name == "views")
+                {
+                    // 카메라 안에 드는 것을 겹마다: 그물 수, 그리기 횟수(깊이 먼저 포함), 삼각형 수, 그림자를 드리우는 그물 수
+                    var cam = Camera.main;
+                    if (cam == null || RaidWorld.Current == null) continue;
+                    var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+                    var sum = new System.Collections.Generic.SortedDictionary<string, (int n, int draws, long tris, int casters)>();
+                    void See(string label, Transform t)
+                    {
+                        sum.TryGetValue(label, out var v);
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                        {
+                            if (!r.enabled || r.forceRenderingOff || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                            var m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                            if (m == null) continue;
+                            if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) v.casters++;
+                            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
+                            v.n++;
+                            v.draws += r.sharedMaterials.Length;
+                            for (int i = 0; i < m.subMeshCount; i++) v.tris += m.GetIndexCount(i) / 3;
+                        }
+                        if (v.n + v.casters > 0) sum[label] = v;
+                    }
+                    foreach (Transform c in RaidWorld.Current.transform) if (c.GetComponentInChildren<Actor>() == null) See(c.name, c);
+                    foreach (var a in Actor.All) if (a != null) See("인형", a.transform);
+                    var sb = new System.Text.StringBuilder("돌코프 화면에 드는 것 (그물/그리기/세모/그림자):");
+                    foreach (var kvp in sum) sb.Append($" {kvp.Key} {kvp.Value.n}/{kvp.Value.draws}/{kvp.Value.tris}/{kvp.Value.casters},");
+                    Debug.Log(sb.ToString());
+                    continue;
+                }
                 if (name.StartsWith("cast:"))
                 {
                     string target = name.Substring(5);

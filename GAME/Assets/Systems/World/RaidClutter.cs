@@ -342,7 +342,7 @@ namespace Dollcov.Game
             if (layer == Ground)
             {
                 foreach (float k in PaintGround(c, cell)) yield return k;
-                BakeField(c.Field, root, "땅 빛깔");
+                BakeField(c.Field, root, "땅 빛깔", 3);
                 yield break;
             }
             if (layer == Floors)

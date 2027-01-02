@@ -121,13 +121,19 @@ namespace Dollcov.Game
                 Face(i, i + 1, i + 2); Face(i, i + 2, i + 3);
             }
 
-            /// <summary>모은 것을 굽고 비운다 (자리는 다음 칸이 다시 쓴다).</summary>
-            public Mesh Bake(string name)
+            /// <summary>
+            /// 모은 것을 굽고 비운다 (자리는 다음 칸이 다시 쓴다). topFirst: 나중에 담은(위에 얹힌) 세모부터 그려 밑에 깔린 자리를 두 번 칠하지 않는다.
+            /// 겹치는 것끼리 높이가 다를 때만 쓴다 (같은 높이면 위아래가 바뀐다).
+            /// </summary>
+            public Mesh Bake(string name, bool topFirst = false)
             {
                 if (m_T.Count == 0) { m_V.Clear(); m_N.Clear(); m_C.Clear(); return null; }
                 var m = new Mesh { name = name };
                 if (m_V.Count > 65000) m.indexFormat = IndexFormat.UInt32;
                 m.SetVertices(m_V); m.SetNormals(m_N); m.SetColors(m_C);
+                if (topFirst)
+                    for (int i = 0, j = m_T.Count - 3; i < j; i += 3, j -= 3)
+                        for (int k = 0; k < 3; k++) (m_T[i + k], m_T[j + k]) = (m_T[j + k], m_T[i + k]);
                 m.SetTriangles(m_T, 0);
                 m_V.Clear(); m_N.Clear(); m_C.Clear(); m_T.Clear();
                 return m;
@@ -175,12 +181,13 @@ namespace Dollcov.Game
             }
         }
 
-        void BakeField(FieldMesh f, Transform under, string name)
+        /// <summary>later 는 그리는 차례 (넓게 깔린 땅 빛깔만 뒤로 미룬다).</summary>
+        void BakeField(FieldMesh f, Transform under, string name, int later = 0)
         {
             var mesh = f.Bake(name);
             if (mesh == null) return;
             m_Meshes.Add(mesh);
-            PropKit.Hang(mesh, under, Surf.Grass, false);
+            PropKit.Hang(mesh, under, Surf.Grass, false, false, later);
         }
 
         // ── 땅 빛깔 ─────────────────────────────

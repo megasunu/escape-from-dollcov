@@ -122,7 +122,7 @@ namespace Dollcov.Game
                     if (LiveCloth(go, i, f, v, s)) continue;   // 깃발과 빨래는 바람에 나부낀다
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
-                    mr.sharedMaterial = Surfaces.Painted(s);
+                    mr.sharedMaterials = DepthFirst.With(Surfaces.Painted(s));
                     mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                     mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                     SwapFar(go, s, FarMold(i.Kind, v), f.P, Mathf.Max(w, d) * 0.5f);

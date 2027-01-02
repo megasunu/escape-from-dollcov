@@ -4,7 +4,8 @@ Shader "Dollcov/Meadow"
 {
     SubShader
     {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry+10" "IgnoreProjector"="True" }
+        // 바닥 판(Surfaces.Later 의 2~8)보다 먼저 그려, 풀잎에 가려진 바닥을 칠하지 않는다
+        Tags { "RenderType"="Opaque" "Queue"="Geometry+1" "IgnoreProjector"="True" }
         Cull Off
 
         CGINCLUDE

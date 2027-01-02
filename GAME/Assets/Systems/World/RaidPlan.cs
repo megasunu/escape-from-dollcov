@@ -258,7 +258,7 @@ namespace Dollcov.Game
             OccupyRect(center, w + 4, d + 4);
             MapRects.Add(new Rect(b.X0, b.Z0, w, d));
             m_Buildings.Add(new Vector4(center.x, center.z, w, d));
-            Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), look.Floor, true, "바닥"), look.FloorSurf, look.Floor);
+            Floored(Surfaces.Paint(Prim.Box(root, new Vector3(0, 0.05f, 0), new Vector3(w, 0.1f, d), look.Floor, true, "바닥"), look.FloorSurf, look.Floor));
 
             // 칸막이가 바깥벽과 만나는 곳에는 창을 내지 않는다
             m_NoWindow.Clear();
@@ -667,7 +667,7 @@ namespace Dollcov.Game
         {
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Surfaces.Painted(surf);
+            mr.sharedMaterials = DepthFirst.With(Surfaces.Painted(surf));
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
