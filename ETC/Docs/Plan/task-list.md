@@ -68,6 +68,8 @@
 | 42 | 적의 차림새: 지도와 편과 갈래마다 다른 옷과 장비(모자, 조끼, 주머니, 가방, 완장) | `Actors/` 의 적 옷 입히는 코드, 새 파일 | `claude/task-42-enemy-outfits` |
 | 43 | 걷는 은신처의 벽과 바닥과 창, 무너진 방, 방 밖의 풍경 (지금은 까만 허공) | `World/HideoutWalk*.cs`, 새 파일 | `claude/task-43-hideout-walls` |
 | 44 | 지도의 큰 건축물과 이정표: 기중기, 물탱크, 굴뚝, 관제탑, 종탑, 다리, 송전탑, 놀이 기구 | `World/RaidPlan.cs` 의 `Build…` 가운데 그 부분, 새 파일 | `claude/task-44-landmarks` |
+| 45 | 출격 화면을 다시 빠르게: 22~41번으로 13~30% 느려진 것 되돌리기 (생김새는 그대로) | `World/*`, `Common/MeshBatch.cs`, 셰이더 | `claude/task-45-raid-fps` |
+| 46 | 등에 멘 배낭과 입은 방어구와 머리 방어구의 생김새 (지금은 민무늬 상자) | `Actors/DollVisual*.cs` 의 그 부분, 새 파일 | `claude/task-46-worn-gear` |
 
 상태: 14~41번과 43번은 합쳤다.
 
