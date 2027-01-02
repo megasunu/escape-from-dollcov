@@ -174,6 +174,7 @@ namespace Dollcov.Game
             Player.enabled = true;
             gameObject.AddComponent<CrowFlocks>().World = this;
             gameObject.AddComponent<SkyFx>().World = this;
+            gameObject.AddComponent<RaidTracks>().World = this;
             RaidHorizon.Attach(this, cam.Camera);
             gameObject.AddComponent<LivingMap>().World = this;
             gameObject.AddComponent<CritterFlock>().World = this;
