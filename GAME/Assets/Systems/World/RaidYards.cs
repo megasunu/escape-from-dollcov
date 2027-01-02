@@ -156,7 +156,7 @@ namespace Dollcov.Game
                 go.transform.SetParent(g, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Surfaces.Painted(s);
+                mr.sharedMaterials = DepthFirst.With(Surfaces.Painted(s));
                 mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
                 mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             }

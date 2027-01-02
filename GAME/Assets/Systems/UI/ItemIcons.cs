@@ -1,19 +1,112 @@
 using System.Collections.Generic;
+using Dollcov.Core.Icons;
 using Dollcov.Core.Items;
 using UnityEngine;
 
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 물건 종류별 그림 (흰 실루엣). 그림 파일 없이 실행 중에 점을 찍어 만들고, 그릴 때 물건 색을 입힌다.
-    /// 모드로 더한 물건도 종류만 정해 주면 알맞은 그림이 나온다.
+    /// 칸에 보이는 물건 그림을 만들어 두고 내준다. 무엇을 어떻게 그리는지는 규칙의 <see cref="ItemPicture"/> 에 있다 (그림 파일은 없다).
+    /// 보이는 것만, 한 프레임에 정한 시간만큼만 만들고, 차례를 기다리는 물건과 그림이 없는 물건은 갈래의 흰 그림에 물건 색을 입혀 보인다.
+    /// 만든 그림은 출격을 되풀이해도 그대로 쓰고, 기억이 한도를 넘으면 오래 쓰지 않은 것부터 지운다.
     /// </summary>
     public static class ItemIcons
     {
-        static readonly Dictionary<string, Texture2D> s_Cache = new Dictionary<string, Texture2D>();
+        /// <summary>한 프레임에 그림을 만드는 시간(밀리초). 넘으면 나머지는 다음 프레임에 만든다 (적어도 하나는 만든다).</summary>
+        const double FrameBudget = 4.0;
+        /// <summary>그림이 차지하는 기억의 한도. 기본 물건을 모두 만들어도 6MB 가 안 되고, 부착물을 여러 가지로 단 총이 나머지를 쓴다.</summary>
+        const int MemoryLimit = 12 * 1024 * 1024;
 
-        /// <summary>그림의 가로:세로 비율이 정해진 그림을 돌려준다.</summary>
-        public static Texture2D Get(ItemDefinition def)
+        sealed class Picture { public Texture2D Tex; public int Bytes, Used; }
+        sealed class GunKey { public int Version; public string Key; }
+
+        static readonly Dictionary<string, Texture2D> s_Cache = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Picture> s_Pictures = new Dictionary<string, Picture>();
+        static readonly Dictionary<ItemDefinition, string> s_Keys = new Dictionary<ItemDefinition, string>();
+        static readonly Dictionary<ItemInstance, GunKey> s_GunKeys = new Dictionary<ItemInstance, GunKey>();
+        static int s_Bytes, s_Frame = -1;
+        static double s_Spent;
+
+        /// <summary>지금까지 만든 그림의 수와 기억 크기, 만드는 데 든 시간(밀리초)과 가장 오래 걸린 하나.</summary>
+        public static int Count => s_Pictures.Count;
+        public static int Bytes => s_Bytes;
+        public static double TotalMs { get; private set; }
+        public static double WorstMs { get; private set; }
+
+        /// <summary>물건의 그림. painted 가 거짓이면 물건 색을 입혀 그릴 흰 그림이다.</summary>
+        public static Texture2D Get(ItemInstance it, out bool painted)
+        {
+            string key = PictureKey(it);
+            painted = false;
+            if (key == null) return Plain(it.Def);
+            int frame = Time.frameCount;
+            if (s_Pictures.TryGetValue(key, out var p) && p.Tex != null) { p.Used = frame; painted = true; return p.Tex; }
+            if (s_Frame != frame) { s_Frame = frame; s_Spent = 0; }
+            if (s_Spent >= FrameBudget) return Plain(it.Def);
+            double from = Time.realtimeSinceStartupAsDouble;
+            p = Paint(it, frame);
+            double ms = (Time.realtimeSinceStartupAsDouble - from) * 1000.0;
+            s_Spent += ms; TotalMs += ms;
+            if (ms > WorstMs) WorstMs = ms;
+            if (p == null) { s_Keys[it.Def] = null; return Plain(it.Def); }
+            if (s_Pictures.TryGetValue(key, out var lost)) s_Bytes -= lost.Bytes; // 엔진이 지워 버린 것
+            s_Pictures[key] = p;
+            s_Bytes += p.Bytes;
+            if (s_Bytes > MemoryLimit) Trim(frame);
+            painted = true;
+            return p.Tex;
+        }
+
+        static Picture Paint(ItemInstance it, int frame)
+        {
+            IconImage im = null;
+            // 모드가 이상한 값을 적은 물건 하나 때문에 가방 화면이 멈추지 않게 한다
+            try { im = ItemPicture.Make(it.Def, it); }
+            catch (System.Exception e) { Debug.LogWarning("물건 그림을 만들지 못함: " + it.Def.Id + " " + e.Message); }
+            if (im == null) return null;
+            var t = new Texture2D(im.Width, im.Height, TextureFormat.RGBA32, true)
+            {
+                name = "물건 그림 " + it.Def.Id, hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, mipMapBias = -0.35f,
+            };
+            t.SetPixelData(im.Pixels, 0);
+            t.Apply(true, true); // 줄인 그림을 만들고 본디 기억은 놓는다
+            return new Picture { Tex = t, Bytes = im.Pixels.Length * 4 / 3, Used = frame };
+        }
+
+        static string PictureKey(ItemInstance it)
+        {
+            if (it.Attachments != null && it.Def.Weapon != null)
+            {
+                if (!s_GunKeys.TryGetValue(it, out var g))
+                {
+                    if (s_GunKeys.Count > 512) s_GunKeys.Clear();
+                    s_GunKeys[it] = g = new GunKey { Version = it.AttachVersion - 1 };
+                }
+                if (g.Version != it.AttachVersion) { g.Version = it.AttachVersion; g.Key = ItemPicture.KeyOf(it.Def, it); }
+                return g.Key;
+            }
+            if (s_Keys.TryGetValue(it.Def, out var key)) return key;
+            if (s_Keys.Count > 2048) s_Keys.Clear();
+            return s_Keys[it.Def] = ItemPicture.KeyOf(it.Def);
+        }
+
+        /// <summary>한도의 4분의 3이 될 때까지 오래 쓰지 않은 그림을 지운다. 방금 보인 것은 지우지 않는다.</summary>
+        static void Trim(int frame)
+        {
+            var old = new List<KeyValuePair<string, Picture>>(s_Pictures);
+            old.Sort((a, b) => a.Value.Used.CompareTo(b.Value.Used));
+            foreach (var o in old)
+            {
+                if (s_Bytes <= MemoryLimit / 4 * 3 || o.Value.Used >= frame - 2) break;
+                if (o.Value.Tex != null) Object.Destroy(o.Value.Tex);
+                s_Bytes -= o.Value.Bytes;
+                s_Pictures.Remove(o.Key);
+            }
+        }
+
+        // ── 갈래의 흰 그림 ─────────────────────────
+
+        static Texture2D Plain(ItemDefinition def)
         {
             string key = KeyOf(def);
             if (s_Cache.TryGetValue(key, out var t) && t != null) return t;
@@ -311,18 +404,18 @@ namespace Dollcov.Game
             return c.ToTexture();
         }
 
-        /// <summary>물건 칸 안에 그림을 그린다. 돌려 놓은 물건은 그림도 90도 돌린다.</summary>
-        public static void Draw(ItemInstance it, Rect area, Color tint)
+        /// <summary>그림을 area 안에 비율을 지켜 맞춘 자리. side 는 남는 너비를 나누는 비율 (0 왼쪽, 0.5 가운데, 1 오른쪽).</summary>
+        public static Rect Fit(Texture2D tex, bool rot, Rect area, float side = 0.5f)
         {
-            if (Event.current.type != EventType.Repaint || area.width < 8 || area.height < 8) return;
-            var tex = Get(it.Def);
-            bool rot = it.Rotated;
-            float aspect = tex.width / (float)tex.height;
-            // 돌린 물건은 그림을 세로로 세운다
-            float boxW = rot ? area.height : area.width, boxH = rot ? area.width : area.height;
-            float w = boxW, h = w / aspect;
-            if (h > boxH) { h = boxH; w = h * aspect; }
-            var r = new Rect(area.center.x - w / 2f, area.center.y - h / 2f, w, h);
+            float tw = rot ? tex.height : tex.width, th = rot ? tex.width : tex.height;
+            float s = Mathf.Min(area.width / tw, area.height / th);
+            return new Rect(area.x + (area.width - tw * s) * side, area.y + (area.height - th * s) * 0.5f, tw * s, th * s);
+        }
+
+        /// <summary>r 에 꼭 맞게 그린다 (<see cref="Fit"/> 로 구한 자리). 돌려 놓은 물건은 그림도 90도 돌린다.</summary>
+        public static void Draw(Texture2D tex, bool rot, Rect r, Color tint)
+        {
+            if (r.width < 2 || r.height < 2) return;
             if (!rot)
             {
                 GUI.DrawTexture(r, tex, ScaleMode.StretchToFill, true, 0, tint, 0, 0);
@@ -330,9 +423,10 @@ namespace Dollcov.Game
             }
             // 화면 배율이 걸린 GUI.matrix 안에서 돌려야 하므로 직접 곱한다
             var saved = GUI.matrix;
-            Vector3 p = area.center;
+            Vector3 p = r.center;
+            var flat = new Rect(p.x - r.height / 2f, p.y - r.width / 2f, r.height, r.width);
             GUI.matrix = saved * Matrix4x4.TRS(p, Quaternion.Euler(0, 0, -90f), Vector3.one) * Matrix4x4.TRS(-p, Quaternion.identity, Vector3.one);
-            GUI.DrawTexture(r, tex, ScaleMode.StretchToFill, true, 0, tint, 0, 0);
+            GUI.DrawTexture(flat, tex, ScaleMode.StretchToFill, true, 0, tint, 0, 0);
             GUI.matrix = saved;
         }
     }

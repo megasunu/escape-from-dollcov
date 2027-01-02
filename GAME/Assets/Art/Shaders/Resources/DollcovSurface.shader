@@ -25,6 +25,9 @@ Shader "Dollcov/Surface"
 
         CGINCLUDE
         #include "UnityCG.cginc"
+        #ifdef _VEIL
+        #include "DollcovVeil.cginc"
+        #endif
         sampler2D _MainTex, _Noise;
         fixed4 _Color, _MacroA, _MacroB;
         half _Scale, _Gain, _MacroScale, _MacroAmt, _UseVColor, _Grime, _Sway;
@@ -146,6 +149,8 @@ Shader "Dollcov/Surface"
             return smoothstep(0.42, 0.72, m) * _MistFlow.z * lerp(0.6, 1.0, far) * (1.0 - wp.y / _MistFlow.y);
         }
 
+        float _PlainSurf; // 1 이면 둘째 무늬를 읽지 않는다 (화질 낮음, Flow/SceneLighting.cs)
+
         // 무늬 + 큰 얼룩을 입힌 바탕 색
         float3 SurfBase(float3 wp, float3 n, fixed4 vc)
         {
@@ -156,8 +161,13 @@ Shader "Dollcov/Surface"
             float macro = saturate(m1 * 0.65 + m2 * 0.35);
             // 같은 무늬를 다른 크기·자리로 한 번 더 읽어 얼룩에 따라 섞는다 (되풀이 무늬 숨기기)
             float3 t1 = tex2D(_MainTex, uv).rgb;
-            float3 t2 = tex2D(_MainTex, uv * 0.43 + float2(0.37, 0.71)).rgb;
-            float3 t = lerp(t1, t2, smoothstep(0.35, 0.65, m2) * 0.6);
+            float3 t = t1;
+            UNITY_BRANCH
+            if (_PlainSurf < 0.5)
+            {
+                float3 t2 = tex2D(_MainTex, uv * 0.43 + float2(0.37, 0.71)).rgb;
+                t = lerp(t1, t2, smoothstep(0.35, 0.65, m2) * 0.6);
+            }
             t = lerp(float3(1, 1, 1), t * _Gain, v.a);
             float3 tint = lerp(float3(1,1,1), lerp(_MacroA.rgb, _MacroB.rgb, smoothstep(0.2, 0.8, macro)), _MacroAmt * v.a);
             float3 col = _Color.rgb * v.rgb * t * tint;
@@ -179,6 +189,7 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile_local _ _VEIL
             #pragma multi_compile_fog
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
@@ -192,6 +203,7 @@ Shader "Dollcov/Surface"
                 fixed4 vc : TEXCOORD2;
                 SHADOW_COORDS(3)
                 UNITY_FOG_COORDS(4)
+                float3 sky : TEXCOORD5; // 하늘빛 (화소마다 셈하면 본 그림의 거의 1할을 쓴다. 면 안에서 고르게 바뀌므로 꼭짓점에서 셈한다)
             };
 
             v2f vert (appdata v)
@@ -202,6 +214,7 @@ Shader "Dollcov/Surface"
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.vc = v.color;
+                o.sky = ShadeSH9(float4(o.n, 1));
                 TRANSFER_SHADOW(o);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
@@ -209,12 +222,15 @@ Shader "Dollcov/Surface"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 float3 n = normalize(i.n);
                 float3 base = SurfBase(i.wp, n, i.vc);
                 float sh = SHADOW_ATTENUATION(i);
-                float ndl = saturate(dot(n, normalize(_WorldSpaceLightPos0.xyz)));
+                float ndl = saturate(dot(n, _WorldSpaceLightPos0.xyz));
                 if (_CloudFlow.w > 0.001) sh *= CloudShade(i.wp);
-                float3 col = base * (_LightColor0.rgb * ndl * sh + ShadeSH9(float4(n, 1)));
+                float3 col = base * (_LightColor0.rgb * ndl * sh + i.sky);
                 // 잎은 해를 비쳐 보인다: 우러러본 나무 밑면이 까맣게 죽지 않게 아래를 보는 면일수록 누르스름한 빛을 더한다
                 if (_Sway > 0.001) col += base * _LightColor0.rgb * float3(0.44, 0.46, 0.24) * (0.5 - 0.5 * n.y);
                 // 이미 밝은 면에는 덜 더해 하얗게 뜨지 않게 한다
@@ -239,6 +255,7 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd
+            #pragma multi_compile_local _ _VEIL
             #pragma multi_compile_fog
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
@@ -269,6 +286,9 @@ Shader "Dollcov/Surface"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 float3 n = normalize(i.n);
                 float3 base = SurfBase(i.wp, n, i.vc);
                 float3 l = normalize(_WorldSpaceLightPos0.xyz - i.wp * _WorldSpaceLightPos0.w);
@@ -289,20 +309,34 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile_local _ _VEIL
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 sway : TEXCOORD0; };
-            struct v2f { V2F_SHADOW_CASTER; };
+            struct v2f
+            {
+                V2F_SHADOW_CASTER;
+                #ifdef _VEIL
+                float3 wp : TEXCOORD1;
+                #endif
+            };
 
             v2f vert (appdata v)
             {
                 v2f o;
                 v.vertex = Swayed(v.vertex, v.sway.x);
+                #ifdef _VEIL
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                #endif
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                // 그림자는 온전히 드리우고, 카메라의 깊이 그림(빛 치우침이 0)에서만 비운다: 구멍 너머의 바닥이 제 그림자를 받는다
+                if (!any(unity_LightShadowBias)) VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG

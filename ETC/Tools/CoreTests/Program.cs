@@ -40,6 +40,7 @@ static class Program
         NoteTests.Run(Check);
         FurnitureTests.Run(Check);
         GearTests.Run(Check);
+        IconTests.Run(Check);
         MapScreenTests.Run(Check);
         AmbienceTests.Run(Check);
         SkyTests.Run(Check);
@@ -1398,6 +1399,7 @@ static class Program
         ImpactTests.Run(Check);
         FacadeTests.Run(Check);
         HouseTests.Run(Check);
+        SeeThroughTests.Run(Check);
         EnemyOutfitTests.Run(Check);
         WornTests.Run(Check);
         GroundTests.Run(Check);

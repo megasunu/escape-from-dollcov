@@ -66,7 +66,8 @@ namespace Dollcov.Game
             if (k.Look == MarkLook.Turf || k.Look == MarkLook.Sand)
             {
                 bool turf = k.Look == MarkLook.Turf;
-                var fill = turf ? Color.Lerp(m_Look.Grass, new Color(0.46f, 0.66f, 0.3f), 0.6f) : new Color(0.78f, 0.7f, 0.5f);
+                // 골프장의 넓은 잔디만 밝고, 광장의 작은 잔디는 둘레 풀빛에 가깝게
+                var fill = turf ? Color.Lerp(m_Look.Grass, new Color(0.46f, 0.66f, 0.3f), w * d > 260f ? 0.6f : 0.22f) : new Color(0.78f, 0.7f, 0.5f);
                 int form = Mathf.Abs(Mathf.RoundToInt(mid.x * 3f) + Mathf.RoundToInt(mid.z * 7f));
                 m_Worn.Add(new Vector3(mid.x, Mathf.Min(w, d) * 0.5f, mid.z)); // 긴 풀이 덮지 않게
                 m_Kit.At(mid);

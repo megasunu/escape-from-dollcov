@@ -221,6 +221,19 @@ namespace Dollcov.Game
             wall.transform.SetPositionAndRotation(p + Vector3.up * 1.1f, to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : Quaternion.identity);
         }
 
+        /// <summary>개발용 (화면 찍기 도구): 창고를 비우고 등록된 물건을 from 번째부터 하나씩 채운다. "시간" 이면 물건 그림의 수와 만든 시간을 적는다.</summary>
+        public void TestItems(string from)
+        {
+            if (!int.TryParse(from, out int i))
+            {
+                Debug.Log($"돌코프 물건 그림: {ItemIcons.Count}장, {ItemIcons.Bytes / 1024}KB, 만든 시간 {ItemIcons.TotalMs:0.0}ms, 가장 오래 걸린 것 {ItemIcons.WorstMs:0.0}ms");
+                return;
+            }
+            Profile.Stash.Clear();
+            var all = Dollcov.Core.Items.ItemDatabase.All;
+            for (; i < all.Count; i++) Profile.Stash.TryAdd(Dollcov.Core.Items.ItemDatabase.Create(all[i].Id, all[i].MaxStack));
+        }
+
         /// <summary>개발용 (화면 찍기 도구): 1번 칸에 새 총을 들리고 부착물을 달아 탄을 채운다.</summary>
         public void TestEquip(string ids)
         {
@@ -589,6 +602,36 @@ namespace Dollcov.Game
                     Debug.Log(sb.ToString());
                     continue;
                 }
+                if (name == "views")
+                {
+                    // 카메라 안에 드는 것을 겹마다: 그물 수, 그리기 횟수(깊이 먼저 포함), 삼각형 수, 그림자를 드리우는 그물 수
+                    var cam = Camera.main;
+                    if (cam == null || RaidWorld.Current == null) continue;
+                    var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+                    var sum = new System.Collections.Generic.SortedDictionary<string, (int n, int draws, long tris, int casters)>();
+                    void See(string label, Transform t)
+                    {
+                        sum.TryGetValue(label, out var v);
+                        foreach (var r in t.GetComponentsInChildren<Renderer>())
+                        {
+                            if (!r.enabled || r.forceRenderingOff || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                            var m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+                            if (m == null) continue;
+                            if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) v.casters++;
+                            if (r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly) continue;
+                            v.n++;
+                            v.draws += r.sharedMaterials.Length;
+                            for (int i = 0; i < m.subMeshCount; i++) v.tris += m.GetIndexCount(i) / 3;
+                        }
+                        if (v.n + v.casters > 0) sum[label] = v;
+                    }
+                    foreach (Transform c in RaidWorld.Current.transform) if (c.GetComponentInChildren<Actor>() == null) See(c.name, c);
+                    foreach (var a in Actor.All) if (a != null) See("인형", a.transform);
+                    var sb = new System.Text.StringBuilder("돌코프 화면에 드는 것 (그물/그리기/세모/그림자):");
+                    foreach (var kvp in sum) sb.Append($" {kvp.Key} {kvp.Value.n}/{kvp.Value.draws}/{kvp.Value.tris}/{kvp.Value.casters},");
+                    Debug.Log(sb.ToString());
+                    continue;
+                }
                 if (name.StartsWith("cast:"))
                 {
                     string target = name.Substring(5);
@@ -718,6 +761,7 @@ namespace Dollcov.Game
             Notice.Clear();
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
+            m_TopDown.WholeWalls = true;
             m_Walk = new GameObject("걸어 다니는 은신처").AddComponent<HideoutWalk>();
             m_Walk.Begin(this, m_TopDown);
             m_Walk.gameObject.AddComponent<DepthFirst>();

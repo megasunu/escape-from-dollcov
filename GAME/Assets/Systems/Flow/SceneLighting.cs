@@ -38,6 +38,8 @@ namespace Dollcov.Game
         public static void ApplyQuality()
         {
             int g = GameSettings.Graphics;
+            // 낮음: 무늬의 되풀이를 숨기려고 한 번 더 읽는 것을 뺀다 (Dollcov/Surface)
+            Shader.SetGlobalFloat("_PlainSurf", g <= 0 ? 1f : 0f);
             // 카메라가 움직여도 그림자 가장자리가 반짝이지 않게 고정 맞춤
             QualitySettings.shadowProjection = ShadowProjection.StableFit;
             QualitySettings.shadowNearPlaneOffset = 3f;
