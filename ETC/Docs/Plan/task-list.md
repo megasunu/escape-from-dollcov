@@ -81,6 +81,7 @@
 | 55 | 싸움의 흔적: 벽의 탄흔과 그을음, 무너진 담 모서리, 포탄 구덩이와 탄피, 불탄 자리, 끌린 자국, 쓰러진 인형의 조각 (모든 지도) | 새 파일 `World/RaidScars.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-55-battle-scars` |
 | 56 | 지도의 건물 안 빛: 창으로 든 볕 자국, 깨진 천장과 문틈의 빛, 방의 등 아래 빛웅덩이, 밤과 날씨에 따라 달라짐 | 새 파일 `World/RaidInnerLight.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-56-inner-light` |
 | 57 | 지나간 자리: 걷는 동안 남는 발자국(눈, 진흙, 모래, 젖은 바닥), 밟혀 눕는 풀, 흔들리는 덤불, 얕은 물의 물결과 물 튀김 | 새 파일 `World/RaidTracks.cs`, 풀밭 셰이더 | `claude/task-57-tracks` |
+| 58 | 나무의 잎 모양: 공처럼 둥근 가로수와 각진 잎 뭉치를 가지마다 나뉜 잎 무리로, 바닥의 얼룩진 그늘 | 33번의 나무 그물 (`Rules/Nature` 둘레) | `claude/task-58-foliage` |
 
 상태: 14~56번은 합쳤다.
 
