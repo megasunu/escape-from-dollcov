@@ -12,6 +12,10 @@ namespace Dollcov.Core.Progress
         Sit,
         /// <summary>맡은 시설에 다가서서 손으로 만진다.</summary>
         Work,
+        /// <summary>둘러서서 이야기한다.</summary>
+        Talk,
+        /// <summary>벽에 기대어 선다.</summary>
+        Lean,
     }
 
     public sealed partial class RoamArea
@@ -69,7 +73,18 @@ namespace Dollcov.Core.Progress
                 float half = (alongX ? sz : sx) * 0.5f, length = alongX ? sx : sz;
                 foreach (float side in new[] { 1f, -1f })
                     foreach (float off in new[] { 0f, length * 0.2f })
+                    {
+                        int n = Seats.Count;
                         AddSeat(own, alongX ? 0f : side, alongX ? side : 0f, half, off, BedTop);
+                        if (Seats.Count == n) continue;
+                        // 베개의 자리는 HideoutProps.Furniture 와 같다: 가구 기준 왼쪽 끝이거나, 앞뒤로 길면 앞쪽 끝
+                        var s = Seats[n];
+                        bool across = fx != 0f ? alongX : !alongX;
+                        s.HeadX = across ? fx : fz; s.HeadZ = across ? fz : -fx;
+                        float far = length * 0.5f - ShapeInset - 0.26f;
+                        s.Bed = true; s.PillowX = (own.X0 + own.X1) * 0.5f + s.HeadX * far; s.PillowZ = (own.Z0 + own.Z1) * 0.5f + s.HeadZ * far;
+                        Seats[n] = s;
+                    }
             }
         }
 
@@ -179,6 +194,7 @@ namespace Dollcov.Core.Progress
                     foreach (var r in p.Rooms) door |= r.North == side > 0f && Math.Abs(r.DoorX - x) < 1.1f;
                     if (!door) a.AddStop(x, side * 0.9f, x, -side * half, 1f);
                 }
+            a.AddCorridorDay(p);
             return a;
         }
     }
@@ -357,7 +373,9 @@ namespace Dollcov.Core.Progress
         bool ChooseLife(IReadOnlyList<CompanionRoamer> others)
         {
             m_Goal = Goal.None;
-            if (Away) return --m_StrollLeft < 0 && GoDoor(others);
+            if (Away && --m_StrollLeft < 0 && GoDoor(others)) return true;
+            if (ChooseDay(others)) return true;
+            if (Away || Part == DayPart.Night) return false;
             if (m_Door != null && m_OutWait <= 0f && m_Rng.NextDouble() < 0.4 && GoDoor(others)) return true;
             var acts = m_Station != null ? Area.Works : Area.Seats;
             return acts.Count > 0 && m_ActWait <= 0f && m_Rng.NextDouble() < 0.5 && GoAct(acts, others);
@@ -479,7 +497,7 @@ namespace Dollcov.Core.Progress
         bool Perform(float dt, float px, float pz, IReadOnlyList<CompanionRoamer> others)
         {
             float dx = px - X, dz = pz - Z, pd = (float)Math.Sqrt(dx * dx + dz * dz);
-            bool near = pd < (Watching ? WatchRelease : WatchRange);
+            bool near = !Asleep && pd < (Watching ? WatchRelease : WatchRange);
             float hands = 0f, look = 0f;
             switch (m_Phase)
             {
@@ -498,7 +516,7 @@ namespace Dollcov.Core.Progress
                     Turn(m_Act.AtYaw, dt, 5f);
                     if (!Slide(dt)) break;
                     m_Phase = Phase.Hold;
-                    m_Wait = m_Act.Act == RoamAct.Sit ? 14f + 16f * (float)m_Rng.NextDouble() : 6f + 8f * (float)m_Rng.NextDouble();
+                    m_Wait = HoldTime();
                     break;
                 case Phase.Hold:
                     Speed = 0f;
@@ -518,10 +536,11 @@ namespace Dollcov.Core.Progress
                         Turn(m_Act.AtYaw, dt, 4f);
                         if (Math.Abs(Wrap(m_Act.AtYaw - Yaw)) < 10f) hands = 1f;
                     }
+                    else if (m_Act.Act != RoamAct.Sit) Turn(m_Act.AtYaw, dt, 4f);
                     m_Wait -= dt;
                     if (m_Wait > 0f) break;
                     hands = 0f;
-                    if (m_Hands <= 0f) Move(Phase.Out, m_Act.X, m_Act.Z, 0f);
+                    if (m_Hands <= 0f && m_Sleep <= 0f) Move(Phase.Out, m_Act.X, m_Act.Z, 0f);
                     break;
                 case Phase.Out:
                     Watching = false;
@@ -624,6 +643,12 @@ namespace Dollcov.Core.Progress
             Area = area;
             DropPath();
             m_CanWalk = true;
+            if (m_Phase != Phase.None && m_Act.Act != RoamAct.Sit)
+            {
+                // 기대거나 이야기하던 중이면 그 자리에서 그만둔다
+                m_Phase = Phase.None;
+                m_W = m_Hands = 0f;
+            }
             if (m_Phase == Phase.In || m_Phase == Phase.Hold)
             {
                 foreach (var s in area.Seats)

@@ -101,6 +101,7 @@ static class Program
         WeatherTests();
         HideoutBackdropTests.Run(Check);
         HideoutDecorTests.Run(Check);
+        HideoutLifeTests.Run(Check);
         BugHuntTests.Run(Check);
         CombatBugTests.Run(Check);
         EnemyLifeTests.Run(Check);

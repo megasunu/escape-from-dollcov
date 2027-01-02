@@ -26,8 +26,9 @@ namespace Dollcov.Core.Progress
             foreach (var q in panes)
             {
                 Trim(g, f, q.U0 - 0.09f, q.Y0 - 0.09f, q.U1 + 0.09f, q.Y1 + 0.09f, 0.03f, c * 1.3f, 0.5f);
-                // 안에 불이 켜져 있다
-                Put(g, f, q.U0, q.Y0, q.U1, q.Y1, 0.034f, C(0.92f, 0.7f, 0.4f), C(0.78f, 0.52f, 0.28f), 0f);
+                // 안에 불이 켜져 있다 (낮에는 꺼진 유리에 하늘이 비친다)
+                float on = Sky == null ? 1f : Sky.Lamp(RoomUse.Home, m_Base, true);
+                Put(g, f, q.U0, q.Y0, q.U1, q.Y1, 0.034f, Tint.Mix(GlassLow * 0.5f, C(0.92f, 0.7f, 0.4f), on), Tint.Mix(GlassHigh * 0.62f, C(0.78f, 0.52f, 0.28f), on), 0f);
                 float m = (q.U0 + q.U1) * 0.5f; Put(g, f, m - 0.025f, q.Y0, m + 0.025f, q.Y1, 0.038f, c, 0.3f);
                 Trim(g, f, q.U0 - 0.14f, q.Y0 - 0.14f, q.U1 + 0.14f, q.Y0 - 0.09f, 0.09f, c * 1.2f, 0.5f);
             }
@@ -92,10 +93,15 @@ namespace Dollcov.Core.Progress
             return (a + (c - a) * fz) / 1023f;
         }
 
+        /// <summary>이웃집도 불을 켜지 않는 밝은 낮인지.</summary>
+        bool Daylight => Sky != null && Sky.Lamp(RoomUse.Home, false, true) < 0.5f;
+        Tint Snowed(Tint c, float k) => Sky == null || !Sky.Snowy ? c : Sky.Snow(c, k * (1f - 0.72f * Sky.Dark));
+
         /// <summary>멀수록 배경 빛깔에 잠긴다.</summary>
         Tint Far(Tint c, float away)
         {
             float k = Math.Min(1f, Math.Max(0f, (away - 3f) / (YardReach - 6f)));
+            if (Sky != null && !m_Base) return Sky.Outdoors(c, k);
             var haze = m_Roof ? C(0.34f, 0.41f, 0.49f) : m_Base ? C(0.035f, 0.033f, 0.038f) : C(0.055f, 0.055f, 0.07f);
             return Tint.Mix(c * (m_Roof ? 0.8f : 0.46f), haze, m_Roof ? 0.2f + 0.75f * k : 0.15f + 0.85f * k);
         }
@@ -117,7 +123,7 @@ namespace Dollcov.Core.Progress
                         for (float u = q.U0 + 1.2f; u < q.U1 - 1.2f; u += 2.6f)
                             foreach (var f in new[] { new Face(true, q.Y0 + In, -1f), new Face(true, q.Y1 - In, 1f) })
                             {
-                                bool lit = Odds(22); var w = lit ? C(0.66f, 0.46f, 0.24f) : C(0.1f, 0.11f, 0.13f);
+                                bool lit = Odds(22) && !Daylight; var w = lit ? C(0.66f, 0.46f, 0.24f) : C(0.1f, 0.11f, 0.13f);
                                 Put(-1, f, u - 0.45f, h - 1.3f, u + 0.45f, h - 0.5f, 0.02f, w, w, 0f, HideLayer.Scenery);
                             }
                 }
@@ -125,6 +131,7 @@ namespace Dollcov.Core.Progress
             Fence(y);
             Trees(y);
             Neighbours(y);
+            Alive(y);
             if (m_Roof) Barrier(y);
         }
 
@@ -146,7 +153,7 @@ namespace Dollcov.Core.Progress
                 var c = Tint.Mix(C(0.27f, 0.31f, 0.2f), C(0.33f, 0.28f, 0.22f), Math.Min(1f, Math.Max(0f, (n - 0.35f) * 3f)));
                 // 건물 가까이는 밟아 다진 자갈과 벽 그늘
                 if (d < 2.6f) c = Tint.Mix(C(0.3f, 0.29f, 0.27f), c, d / 2.6f);
-                return Far(c * (0.85f + Noise(x, z) * 0.3f), d);
+                return Snowed(Far(c * (0.85f + Noise(x, z) * 0.3f), d), 0.55f + n * 0.6f);
             }
             for (int i = 0; i + 1 < xs.Count; i++)
                 for (int k = 0; k + 1 < zs.Count; k++)
@@ -158,7 +165,7 @@ namespace Dollcov.Core.Progress
             // 디딤돌 길과 웅덩이
             float px = Plan.MaxX + 0.9f;
             for (int i = 0; i < 12; i++) { float x = px + i * 0.85f, z = (float)Math.Sin(i * 0.5f) * 0.7f; Tilted(HideLayer.Scenery, x, z, y + 0.012f, 0.6f, 0.44f, Rnd(-0.3f, 0.3f), Far(C(0.56f, 0.54f, 0.5f) * Rnd(0.8f, 1.1f), Away(x, z)), 0.9f); }
-            for (int i = 0; i < 9; i++) { if (!Free(1.6f, 9f, 1f, out float x, out float z)) continue; Spill(HideLayer.Scenery, x, z, y + 0.01f, Rnd(0.5f, 1.2f), Rnd(0.4f, 0.8f), Far(C(0.3f, 0.36f, 0.44f), 3f), Far(C(0.24f, 0.25f, 0.24f), 3f), 0.1f); }
+            for (int i = 0; i < 9; i++) { if (!Free(1.6f, 9f, 1f, out float x, out float z) || Sky != null && Sky.Snowy) continue; Spill(HideLayer.Scenery, x, z, y + 0.01f, Rnd(0.5f, 1.2f), Rnd(0.4f, 0.8f), Far(C(0.3f, 0.36f, 0.44f), 3f), Far(C(0.24f, 0.25f, 0.24f), 3f), 0.1f); }
         }
 
         readonly List<(float x, float z, float r)> m_Put = new List<(float, float, float)>();
@@ -191,7 +198,7 @@ namespace Dollcov.Core.Progress
                     if (!alongX && line > Plan.MaxX && u < 1.6f && e > -1.6f) continue;   // 드나드는 길
                     var c = Far(C(0.44f, 0.31f, 0.26f) * Rnd(0.85f, 1.1f), d); var cap = Far(C(0.52f, 0.5f, 0.46f), d);
                     void Bar(float a, float b, float w, float y0, float y1, Tint q) { if (alongX) Cube(HideLayer.Scenery, -1, a, y0, line - w, b, y1, line + w, q, 1f); else Cube(HideLayer.Scenery, -1, line - w, y0, a, line + w, y1, b, q, 1f); }
-                    Bar(u, e, 0.13f, y, y + h, c); if (h > 1.5f) Bar(u - 0.02f, e + 0.02f, 0.18f, y + h, y + h + 0.08f, cap);
+                    Bar(u, e, 0.13f, y, y + h, c); if (h > 1.5f) Bar(u - 0.02f, e + 0.02f, 0.18f, y + h, y + h + 0.08f, Snowed(cap, 0.9f)); if (h > 1.5f && d > 4f) m_Perches.Add(alongX ? new HidePoint((u + e) * 0.5f, y + h + 0.08f, line) : new HidePoint(line, y + h + 0.08f, (u + e) * 0.5f));
                     Bar(u - 0.2f, u + 0.2f, 0.2f, y, y + 1.95f, c * 1.1f);
                 }
             }
@@ -234,10 +241,10 @@ namespace Dollcov.Core.Progress
                 for (int i = 0; i < N; i++)
                 {
                     HidePoint a = q[k * N + i], b = q[k * N + (i + 1) % N], e = q[(k + 1) * N + (i + 1) % N], d = q[(k + 1) * N + i]; var m = (a + b + e + d) * 0.25f - new HidePoint(x, y, z);
-                    Tint hi = c * (1.25f - k * 0.24f), lo = c * (1.01f - k * 0.24f);
+                    Tint hi = Snowed(c * (1.25f - k * 0.24f), 0.8f - k * 0.5f), lo = Snowed(c * (1.01f - k * 0.24f), 0.5f - k * 0.5f);
                     m_Pen.Quad(HideLayer.Scenery, -1, a, b, e, d, m, hi, hi, lo, lo, 0.9f);
                 }
-            for (int i = 1; i + 1 < N; i += 2) Quad(HideLayer.Scenery, -1, q[0], q[i], q[i + 1], i + 2 < N ? q[i + 2] : q[i + 1], s_Up, c * 1.35f, 0.9f);
+            for (int i = 1; i + 1 < N; i += 2) Quad(HideLayer.Scenery, -1, q[0], q[i], q[i + 1], i + 2 < N ? q[i + 2] : q[i + 1], s_Up, Snowed(c * 1.35f, 0.9f), 0.9f);
         }
 
         /// <summary>담 너머 이웃집의 벽과 박공지붕. 드물게 창에 불이 켜져 있다.</summary>
@@ -250,7 +257,7 @@ namespace Dollcov.Core.Progress
                 float away = Away(x, z), h = Limit(x, z, r, Plan.Level == 0 ? Rnd(3.2f, 4.2f) : Rnd(5.4f, 7f), y + 2f), ridge = h + Rnd(1.3f, 1.9f);
                 if (h < 2.2f) continue;
                 bool turn = Odds(50); if (turn) (w, d) = (d, w);
-                var wall = Far(Any(C(0.5f, 0.45f, 0.38f), C(0.42f, 0.44f, 0.45f), C(0.5f, 0.36f, 0.3f)), away); var roof = Far(Any(C(0.4f, 0.24f, 0.2f), C(0.26f, 0.29f, 0.33f), C(0.3f, 0.27f, 0.24f)), away);
+                var wall = Far(Any(C(0.5f, 0.45f, 0.38f), C(0.42f, 0.44f, 0.45f), C(0.5f, 0.36f, 0.3f)), away); var roof = Far(Any(C(0.4f, 0.24f, 0.2f), C(0.26f, 0.29f, 0.33f), C(0.3f, 0.27f, 0.24f)), away); roof = Snowed(roof, 0.85f);
                 float x0 = x - w * 0.5f, x1 = x + w * 0.5f, z0 = z - d * 0.5f, z1 = z + d * 0.5f, o = 0.35f; var l = HideLayer.Scenery;
                 Cube(l, -1, x0, y, z0, x1, y + h, z1, wall, 0.7f, 60);
                 HidePoint P(float a, float b, float c) => new HidePoint(a, y + b, c);
@@ -259,9 +266,9 @@ namespace Dollcov.Core.Progress
                     foreach (float s in new[] { -1f, 1f }) { float e = s < 0f ? z0 : z1; Quad(l, -1, P(x0 - o, h - 0.15f, e + s * o), P(x0 - o, ridge, z), P(x1 + o, ridge, z), P(x1 + o, h - 0.15f, e + s * o), new HidePoint(0f, 1f, s), roof * (s < 0f ? 1f : 0.86f), 1f); float g = s < 0f ? x0 : x1; Quad(l, -1, P(g, h, z0), P(g, ridge - 0.1f, z), P(g, h, z1), P(g, h, z1), new HidePoint(s, 0f, 0f), wall, 0.7f); }
                 }
                 else foreach (float s in new[] { -1f, 1f }) { float e = s < 0f ? x0 : x1; Quad(l, -1, P(e + s * o, h - 0.15f, z0 - o), P(x, ridge, z0 - o), P(x, ridge, z1 + o), P(e + s * o, h - 0.15f, z1 + o), new HidePoint(s, 1f, 0f), roof * (s < 0f ? 1f : 0.86f), 1f); float g = s < 0f ? z0 : z1; Quad(l, -1, P(x0, h, g), P(x, ridge - 0.1f, g), P(x1, h, g), P(x1, h, g), new HidePoint(0f, 0f, s), wall, 0.7f); }
-                float cx = x + w * 0.2f, cz = z + d * 0.16f; Cube(l, -1, cx - 0.3f, y + h, cz - 0.3f, cx + 0.3f, y + ridge + 0.1f, cz + 0.3f, wall * 0.8f, 0.9f);
+                float cx = x + w * 0.2f, cz = z + d * 0.16f; Cube(l, -1, cx - 0.3f, y + h, cz - 0.3f, cx + 0.3f, y + ridge + 0.1f, cz + 0.3f, wall * 0.8f, 0.9f); m_Chimneys.Add(new HidePoint(cx, y + ridge + 0.15f, cz));
                 foreach (var f in new[] { new Face(true, z0, -1f), new Face(true, z1, 1f), new Face(false, x0, -1f), new Face(false, x1, 1f) })
-                    for (int k = 0; k < 2; k++) { float u = (f.AlongX ? x : z) + (k == 0 ? -1.1f : 1.1f); bool lit = Odds(20); var c = lit ? Tint.Mix(C(0.8f, 0.56f, 0.28f), wall, 0.35f) : wall * 0.35f; Put(-1, f, u - 0.45f, y + h - 1.6f, u + 0.45f, y + h - 0.65f, 0.02f, c, c, 0f, HideLayer.Scenery); }
+                    for (int k = 0; k < 2; k++) { float u = (f.AlongX ? x : z) + (k == 0 ? -1.1f : 1.1f); bool lit = Odds(Sky != null ? 46 : 20) && !Daylight; var c = lit ? Tint.Mix(C(0.8f, 0.56f, 0.28f), wall, 0.35f) : wall * 0.35f; Put(-1, f, u - 0.45f, y + h - 1.6f, u + 0.45f, y + h - 0.65f, 0.02f, c, c, 0f, HideLayer.Scenery); }
             }
         }
 

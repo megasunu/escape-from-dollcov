@@ -65,6 +65,7 @@ namespace Dollcov.Game
                 Joyful = t < m_JoyUntil,
                 Smiling = t < m_SmileUntil,
                 Weary = m_Weary,
+                Asleep = Sleeping,
             });
         }
 

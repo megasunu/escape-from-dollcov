@@ -23,7 +23,7 @@ static class HideoutDecorTests
             Bits.Add((l, new HidePoint(p.Min(q => q.X), p.Min(q => q.Y), p.Min(q => q.Z)), new HidePoint(p.Max(q => q.X), p.Max(q => q.Y), p.Max(q => q.Z))));
             unchecked { Sum = (Sum ^ (uint)BitConverter.SingleToInt32Bits(a.X + a.Y * 3f + c.Z * 7f + c.X * 11f + ca.R + cc.G)) * 1099511628211UL; }
         }
-        public void Glow(HidePoint at, HidePoint a, HidePoint b, Tint c, float power) => Glows++;
+        public void Glow(HidePoint at, HidePoint a, HidePoint b, Tint c, float power, float fault) => Glows++;
         /// <summary>그리기 횟수: 그물마다 한 번, 그림자를 드리우는 것은 한 번 더, 빛은 두 번.</summary>
         public int Draws => Parts.Count + Parts.Count(k => k.Item1 == HideLayer.Shell || k.Item1 == HideLayer.Things) + (Glows > 0 ? 2 : 0);
     }

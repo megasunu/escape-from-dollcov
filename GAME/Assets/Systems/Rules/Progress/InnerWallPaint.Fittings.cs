@@ -196,6 +196,8 @@ namespace Dollcov.Core.Progress
             {
                 if (torn == side) continue;   // 한쪽이 떨어진 창도 있다
                 float a = side == 0 ? l + 0.03f : q.U1 - w * 0.2f, b = side == 0 ? q.U0 + w * 0.2f : r - 0.03f;
+                // 걷는 은신처에서는 흔들리는 천으로 따로 단다
+                if (Loose != null) { Loose.Add(new LooseCurtain(a, b, foot, rod, side * 1.9f + l, c)); continue; }
                 const int N = 5;
                 for (int k = 0; k < N; k++)
                 {

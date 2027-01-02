@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Dollcov.Core.Progress
 {
@@ -8,6 +9,9 @@ namespace Dollcov.Core.Progress
     /// </summary>
     public sealed partial class InnerWallPaint
     {
+        /// <summary>커튼의 천을 그리는 대신 자리를 적어 둘 곳 (없으면 접힌 천을 바로 그린다).</summary>
+        public List<LooseCurtain> Loose;
+
         /// <summary>지도의 성격 대신 은신처가 정한 빛깔과 낡음으로.</summary>
         public InnerWallPaint(InnerWalls inner, WallMood mood) : this(inner) { m_Mood = mood; }
 
