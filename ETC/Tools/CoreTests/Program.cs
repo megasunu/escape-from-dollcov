@@ -1405,6 +1405,7 @@ static class Program
         EnemyOutfitTests.Run(Check);
         WornTests.Run(Check);
         GroundTests.Run(Check);
+        PavingTests.Run(Check);
         ScarTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);

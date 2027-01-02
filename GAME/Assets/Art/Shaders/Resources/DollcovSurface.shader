@@ -162,6 +162,14 @@ Shader "Dollcov/Surface"
             return smoothstep(0.42, 0.72, m) * _MistFlow.z * lerp(0.6, 1.0, far) * (1.0 - wp.y / _MistFlow.y);
         }
 
+        // 포장의 가는 줄눈 (Rules/Progress/GroundPaint.Yards.cs 의 Thin): 무늬 세기가 0.012 인 꼭짓점은 멀어질수록 바탕빛(rgb)으로 옅어져 번쩍이지 않는다. w 가 0 이면 쓰지 않는 장면
+        float4 _GroundThin;
+        fixed4 Thinned(fixed4 c, float3 wp)
+        {
+            float thin = _GroundThin.w * _UseVColor * step(abs(c.a - 0.012), 0.003);
+            return lerp(c, fixed4(_GroundThin.rgb, 1), thin * smoothstep(24.0, 46.0, distance(_WorldSpaceCameraPos, wp)));
+        }
+
         float _PlainSurf; // 1 이면 둘째 무늬를 읽지 않는다 (화질 낮음, Flow/SceneLighting.cs)
 
         // 무늬 + 큰 얼룩을 입힌 바탕 색
@@ -228,7 +236,7 @@ Shader "Dollcov/Surface"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
-                o.vc = v.color;
+                o.vc = Thinned(v.color, o.wp);
                 o.sky = ShadeSH9(float4(o.n, 1));
                 TRANSFER_SHADOW(o);
                 UNITY_TRANSFER_FOG(o, o.pos);
@@ -293,7 +301,7 @@ Shader "Dollcov/Surface"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.n = UnityObjectToWorldNormal(v.normal);
                 o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
-                o.vc = v.color;
+                o.vc = Thinned(v.color, o.wp);
                 TRANSFER_VERTEX_TO_FRAGMENT(o);
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;

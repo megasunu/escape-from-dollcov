@@ -204,7 +204,7 @@ namespace Dollcov.Core.Progress
                 case MapLayout.Resort: return path ? new Lay { Kind = Laid.Flags, SX = 0.95f, SZ = 0.8f, Gap = 0.05f, Vary = 0.11f, Part = 1f, Worn = 0.015f, Stain = 0.03f, A = new Tint(0.66f, 0.6f, 0.5f), B = new Tint(0.57f, 0.55f, 0.5f) }
                     : new Lay { Kind = Laid.Grid, SX = 1.5f, SZ = 1.5f, Gap = 0.025f, Vary = 0.06f, Part = 0.4f, Worn = 0.015f, Stain = 0.04f, A = new Tint(0.68f, 0.63f, 0.53f), B = p * 0.9f };
                 // 숲과 늪: 이끼 낀 막돌. 늪은 더 어둡고 많이 빠졌다
-                case MapLayout.Woods: return new Lay { Kind = path ? Laid.Flags : Laid.Slabs, SX = 1.1f, SZ = 0.95f, Gap = 0.08f, Vary = 0.13f, Part = path ? 0.94f : 0.4f, Worn = 0.05f, Stain = 0.1f, A = p * 0.98f, B = Tint.Mix(p, s_Moss, 0.3f) };
+                case MapLayout.Woods: return new Lay { Kind = path ? Laid.Flags : Laid.Slabs, SX = path ? 1.1f : 1.5f, SZ = path ? 0.95f : 1.5f, Gap = 0.08f, Vary = 0.13f, Part = path ? 0.94f : 0.4f, Worn = 0.05f, Stain = 0.1f, A = p * 0.98f, B = Tint.Mix(p, s_Moss, 0.3f) };
                 case MapLayout.Marsh: return path ? new Lay { Kind = Laid.Flags, SX = 1.2f, SZ = 1f, Gap = 0.08f, Vary = 0.13f, Part = 0.9f, Worn = 0.07f, Stain = 0.14f, A = p * 0.9f, B = Tint.Mix(p, s_Moss, 0.42f) }
                     : new Lay { Kind = Laid.Slabs, SX = 1.5f, SZ = 1.5f, Gap = 0.05f, Vary = 0.1f, Part = 0.45f, Worn = 0.1f, Stain = 0.08f, A = p * 1.02f, B = Tint.Mix(p, s_Moss, 0.35f) };
                 case MapLayout.Hospital: return path ? new Lay { Kind = Laid.Bricks, SX = 0.75f, SZ = 0.375f, Gap = 0.02f, Vary = 0.08f, Part = 0.6f, Worn = 0.03f, Stain = 0.06f, A = p * 1.05f, B = Tint.Mix(p, new Tint(0.5f, 0.58f, 0.52f), 0.4f) }
@@ -241,12 +241,42 @@ namespace Dollcov.Core.Progress
                 for (int ix = ax; ix <= bx; ix++) fits[(iz - az) * w + ix - ax] = Fit(kind, ix * l.SX + Shift(iz), iz * l.SZ, l.SX, l.SZ);
                 if (iz % 4 == 0) yield return 4;
             }
+            // 넓은 포장은 판마다 갈래를 정해, 여느 판이 아닌 것은 따로 채운다 (GroundPaint.Yards.cs)
+            var paves = kind == Top.Paved ? new Pave[fits.Length] : null;
+            bool[] sure = null;
+            if (paves != null)
+            {
+                sure = new bool[fits.Length];
+                Gather(m_X0, m_Z0, m_X1, m_Z1);
+                for (int iz = az; iz <= bz; iz++)
+                    for (int ix = ax; ix <= bx; ix++)
+                    {
+                        int n = (iz - az) * w + ix - ax; var q = fits[n];
+                        paves[n] = Class(ix, iz, l, zone);
+                        sure[n] = q.X1 - q.X0 > l.SX * 0.99f && q.Z1 - q.Z0 > l.SZ * 0.99f;
+                        if (paves[n] > Pave.Band) fits[n] = default;
+                    }
+                yield return 4;
+                Pave Kind(int ix, int iz) => ix >= ax && ix <= bx && iz >= az && iz <= bz ? paves[(iz - az) * w + ix - ax] : Pave.Slab;
+                int laid = 0;
+                for (int iz = az; iz <= bz; iz++)
+                    for (int ix = ax; ix <= bx; ix++)
+                    {
+                        int n = (iz - az) * w + ix - ax;
+                        if (paves[n] <= Pave.Band || !Mine((ix + 0.5f) * l.SX, (iz + 0.5f) * l.SZ)) continue;
+                        Seed(ix, iz, 161);
+                        PaveTile(paves[n], ix, iz, l, zone, sure[n], Kind, mood);
+                        if (++laid % 12 == 0) yield return 4;
+                    }
+                foreach (int k in Yards()) yield return k;
+            }
             PlanRoad At(int ix, int iz) => ix >= ax && ix <= bx && iz >= az && iz <= bz ? fits[(iz - az) * w + ix - ax] : default;
             bool Fits(int ix, int iz) => At(ix, iz).X1 > At(ix, iz).X0;
             bool Whole(int ix, int iz) { var q = At(ix, iz); return q.X1 - q.X0 > l.SX * 0.99f && q.Z1 - q.Z0 > l.SZ * 0.99f; }
             bool Own(int ix, int iz) => Mine((ix + 0.5f) * l.SX + Shift(iz), (iz + 0.5f) * l.SZ);
             int salt = kind == Top.Slab ? 131 : 151;
             var joint = m_C.Pier * (m_Snow ? 0.62f : 0.5f);
+            const float thin = Thin;
             // 줄눈: 잇닿은 것은 한 줄로 합친다
             if (!flags)
             {
@@ -260,12 +290,12 @@ namespace Dollcov.Core.Progress
                         if (here && !on)
                         {
                             PlanRoad p = At(ix, iz), q = At(ix, iz - 1);
-                            if (p.Z0 - q.Z1 < 0.01f) Rect(Math.Max(p.X0, q.X0), p.Z0 - g, Math.Min(p.X1, q.X1), p.Z0 + g, JointY, joint, 0.5f);
+                            if (p.Z0 - q.Z1 < 0.01f) Rect(Math.Max(p.X0, q.X0), p.Z0 - g, Math.Min(p.X1, q.X1), p.Z0 + g, JointY, joint, thin);
                         }
                         if (on && run == int.MinValue) run = ix;
-                        if (on || run == int.MinValue) continue;
-                        Rect(run * l.SX + Shift(iz), iz * l.SZ - g, ix * l.SX + Shift(iz), iz * l.SZ + g, JointY, joint, 0.5f);
-                        run = int.MinValue;
+                        if (run == int.MinValue || on && ix - run < 6) continue;   // 거리에 따라 옅어지는 정도를 꼭짓점에서 셈하므로 길게 잇지 않는다
+                        Rect(run * l.SX + Shift(iz), iz * l.SZ - g, ix * l.SX + Shift(iz), iz * l.SZ + g, JointY, joint, thin);
+                        run = on ? ix : int.MinValue;
                     }
                 }
                 yield return 4;
@@ -278,13 +308,13 @@ namespace Dollcov.Core.Progress
                         if (here && !on)
                         {
                             PlanRoad p = At(ix, iz), q = At(ix - 1, iz);
-                            if (p.X0 - q.X1 < 0.01f) Rect(p.X0 - g, Math.Max(p.Z0, q.Z0), p.X0 + g, Math.Min(p.Z1, q.Z1), JointY + 0.0004f, joint, 0.5f);
+                            if (p.X0 - q.X1 < 0.01f) Rect(p.X0 - g, Math.Max(p.Z0, q.Z0), p.X0 + g, Math.Min(p.Z1, q.Z1), JointY + 0.0004f, joint, thin);
                         }
-                        if (bricks) { if (on) Rect(ix * l.SX + Shift(iz) - g, iz * l.SZ + g, ix * l.SX + Shift(iz) + g, (iz + 1) * l.SZ - g, JointY, joint, 0.5f); continue; }
+                        if (bricks) { if (on) Rect(ix * l.SX + Shift(iz) - g, iz * l.SZ + g, ix * l.SX + Shift(iz) + g, (iz + 1) * l.SZ - g, JointY, joint, thin); continue; }
                         if (on && run == int.MinValue) run = iz;
-                        if (on || run == int.MinValue) continue;
-                        Rect(ix * l.SX - g, run * l.SZ, ix * l.SX + g, iz * l.SZ, JointY + 0.0004f, joint, 0.5f);
-                        run = int.MinValue;
+                        if (run == int.MinValue || on && iz - run < 6) continue;   // 거리에 따라 옅어지는 정도를 꼭짓점에서 셈하므로 길게 잇지 않는다
+                        Rect(ix * l.SX - g, run * l.SZ, ix * l.SX + g, iz * l.SZ, JointY + 0.0004f, joint, thin);
+                        run = on ? iz : int.MinValue;
                     }
                 }
                 yield return 4;
@@ -319,7 +349,9 @@ namespace Dollcov.Core.Progress
                     else if (broken < l.Worn * 0.5f && l.SX <= 2f && !Painted(cx, cz, l.SX * 0.5f)) Tilted(x0 + g, z0 + g, x1 - g, z1 - g, PatchY, F(0.012f, 0.028f), C(0.5f), c, 1f);
                     else
                     {
-                        if (edgeBand || C(l.Part)) Rect(x0 + g, z0 + g, x1 - g, z1 - g, ToneY, c, 1f);
+                        bool toned = edgeBand || C(l.Part);
+                        if (paves != null && broken >= l.Worn && broken <= 1f - l.Stain && Aged(ix, iz, x0 + g, z0 + g, x1 - g, z1 - g, toned ? c : m_C.Pier, zone)) { }
+                        else if (toned) Rect(x0 + g, z0 + g, x1 - g, z1 - g, ToneY, c, 1f);
                         if (broken < l.Worn) Shattered(cx, cz, l.SX * 0.5f, c, kind);
                         else if (broken > 1f - l.Stain) Blemish(cx, cz, l.SX, c, kind, zone, mood);
                     }
