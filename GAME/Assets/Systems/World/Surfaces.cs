@@ -81,6 +81,8 @@ namespace Dollcov.Game
             if (m == null || !Available || step <= 0) return m;
             if (s_Later.TryGetValue((m, step), out var late) && late != null) return late;
             late = new Material(m) { name = m.name + " 뒤" + step, renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry + step };
+            // 먼 데서는 얇게 얹힌 층들의 깊이가 같아진다. 나중에 그리는 아래층이 위층을 덮지 않게 더 가까울 때만 칠한다
+            late.SetFloat("_DepthTest", (float)UnityEngine.Rendering.CompareFunction.Less);
             if (s_MatSurf.TryGetValue(m, out var s)) s_MatSurf[late] = s;
             return s_Later[(m, step)] = late;
         }

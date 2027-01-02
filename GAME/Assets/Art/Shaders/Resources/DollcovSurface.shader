@@ -18,6 +18,7 @@ Shader "Dollcov/Surface"
         _UseVColor ("정점 색 사용", Float) = 0
         _Grime ("벽 아래 때", Float) = 0.15
         _Sway ("바람에 흔들림 (잎 재질만 1)", Float) = 0
+        [HideInInspector] _DepthTest ("깊이 견주기 (4: 같아도 그린다, 2: 더 가까울 때만)", Float) = 4
     }
     SubShader
     {
@@ -182,6 +183,8 @@ Shader "Dollcov/Surface"
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
+            // 뒤로 미룬 바닥(Surfaces.Later)은 위층부터 그리므로, 멀어서 깊이가 같아진 자리에서 먼저 그린 위층이 남아야 한다
+            ZTest [_DepthTest]
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
