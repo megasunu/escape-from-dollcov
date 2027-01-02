@@ -44,6 +44,7 @@ namespace Dollcov.Game
         readonly LightSheet m_Sheet = new LightSheet();
         readonly List<Vector3> m_V = new List<Vector3>();
         readonly List<Color> m_C = new List<Color>();
+        readonly List<Vector2> m_F = new List<Vector2>();
         Material m_Mat;
         HideoutSky m_Sky;
         int m_Key = int.MinValue;
@@ -103,12 +104,14 @@ namespace Dollcov.Game
             g.Key = m_Key;
             // 등이 켜지는 정도는 가로등(StreetLights)과 같다
             g.Of.Draw(m_Sky, Mathf.Clamp01((m_Sky.Dark - 0.25f) / 0.6f), m_Sheet);
-            m_V.Clear(); m_C.Clear();
+            m_V.Clear(); m_C.Clear(); m_F.Clear();
             foreach (var p in m_Sheet.Points) { m_V.Add(new Vector3(p.x, p.y, p.z)); m_C.Add(new Color(Lift(p.r), Lift(p.g), Lift(p.b), 1f)); }
+            foreach (float bad in m_Sheet.Faults) m_F.Add(new Vector2(bad, 0f));   // 고장 난 가로등의 몫은 셰이더가 등과 함께 깜박인다
             g.Mesh.Clear();
             g.Mesh.indexFormat = m_V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             g.Mesh.SetVertices(m_V);
             g.Mesh.SetColors(m_C);
+            g.Mesh.SetUVs(0, m_F);
             g.Mesh.SetTriangles(m_Sheet.Faces, 0);
             g.Mesh.RecalculateBounds();
         }

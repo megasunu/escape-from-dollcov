@@ -201,19 +201,19 @@ namespace Dollcov.Game
         public static void Impact(Vector3 pos, Vector3 normal, Collider c)
         {
             Surf s;
-            if (!SurfaceOf(c, out s)) s = normal.y > 0.6f ? GroundAt(pos + Vector3.up * 0.05f) : Surf.Concrete;
+            if (!SurfaceOf(c, pos, out s)) s = normal.y > 0.6f ? GroundAt(pos + Vector3.up * 0.05f) : Surf.Concrete;
             int m = HitMat(s);
             Play(HitSnd(m), pos, m == 3 ? 0.8f : 1f);
             if ((m == 0 || m == 1) && Random.value < 0.2f) Play(s_Ricochet, pos, 0.55f);
         }
 
-        /// <summary>물체의 겉면 종류 (적어 둔 것이 없으면 거짓).</summary>
-        internal static bool SurfaceOf(Collider c, out Surf s)
+        /// <summary>물체의 맞은 자리의 겉면 종류 (적어 둔 것이 없으면 거짓).</summary>
+        internal static bool SurfaceOf(Collider c, Vector3 pos, out Surf s)
         {
             s = Surf.Concrete;
             if (c == null) return false;
             var tag = c.GetComponent<SurfaceTag>();
-            if (tag != null) { s = tag.Surf; return true; }
+            if (tag != null) { s = tag.At != null ? tag.At(c.transform.InverseTransformPoint(pos)) : tag.Surf; return true; }
             var r = c.GetComponent<Renderer>();
             return r != null && Surfaces.SurfOf(r.sharedMaterial, out s);
         }
@@ -279,7 +279,7 @@ namespace Dollcov.Game
             {
                 // 바닥보다 높은 데를 디뎠으면 (상자, 차 지붕, 계단) 밟은 물건의 겉면으로 고른다
                 if (feet.y > 0.25f && Physics.Raycast(feet + Vector3.up * 0.2f, Vector3.down, out var hit, 0.6f, Layers.ShotMask, QueryTriggerInteraction.Ignore)
-                    && SurfaceOf(hit.collider, out var on)) return StepSnd(on);
+                    && SurfaceOf(hit.collider, hit.point, out var on)) return StepSnd(on);
                 switch (StepRules.At(w.Map?.Plan, feet.x, feet.z, w.Map != null ? w.Map.Layout : MapLayout.Factory, w.Weather))
                 {
                     case StepOn.Wood: return StepSnd(Surf.Wood);
@@ -371,6 +371,8 @@ namespace Dollcov.Game
     public sealed class SurfaceTag : MonoBehaviour
     {
         public Surf Surf;
+        /// <summary>자리마다 겉면이 다른 것만 적는다 (충돌체 기준의 자리로 묻는다).</summary>
+        public System.Func<Vector3, Surf> At;
         /// <summary>맞은 자리에서 튀는 부스러기의 색 (그물이 다른 물체에 합쳐진 조각만 적는다).</summary>
         public Color? Tint;
     }

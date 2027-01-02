@@ -140,7 +140,7 @@ namespace Dollcov.Game
                     return ImpactStuff.Water;
                 }
             }
-            bool known = Sfx.SurfaceOf(c, out var surf);
+            bool known = Sfx.SurfaceOf(c, pos, out var surf);
             if (h.normal.y > 0.6f && pos.y < 0.13f && tag == null)
             {
                 tint = null;

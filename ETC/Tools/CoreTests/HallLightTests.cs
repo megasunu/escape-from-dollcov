@@ -27,7 +27,7 @@ static class HallLightTests
             float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
             if (Math.Abs(d) < 1e-7f) continue;
             float u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d, v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d, w = 1f - u - v;
-            if (u < 0f || v < 0f || w < 0f) continue;
+            if (u < 1e-3f || v < 1e-3f || w < 1e-3f) continue;   // 두 면이 나눠 쓰는 변을 두 번 세지 않는다
             float L((float x, float y, float z, float r, float g, float b) p) => p.r * 0.3f + p.g * 0.59f + p.b * 0.11f;
             k *= 1f + u * L(a) + v * L(b) + w * L(c);
         }
@@ -81,8 +81,8 @@ static class HallLightTests
                     var t = InnerLight.HallTint(new HideoutSky(12f, Weather.Clear));
                     float more = h.Mean * (t.R * 0.3f + t.G * 0.59f + t.B * 0.11f);
                     check(more >= 0.3f && more <= 0.45f && sum > 0.28f && sum < 0.6f, $"{id} 한낮의 바닥이 더 밝아진 정도 {more:0.00}, 모두 {sum:0.00}");
-                    // 깨진 칸과 창의 볕 자국이 엇갈리면 두 번 곱해진다 (큰 방의 밝음이 없던 때에는 3.4 까지 갔다)
-                    check(most <= 3f, $"{id} 의 가장 밝은 바닥 {most:0.00}");
+                    // 넓은 밝음과 창가의 밝음과 볕 자국이 겹쳐도 눌러 둔다
+                    check(most <= 2.3f, $"{id} 의 가장 밝은 바닥 {most:0.00}");
                     check(dull < sum * 0.75f && wet < dull && dull > 0.1f, $"{id} 흐린 날은 약하게 {dull:0.00}, 비 {wet:0.00}");
                     check(dark < 0.05f, $"{id} 밤에는 없음 {dark:0.00}");
                     check(edges == 0 || cores == 0 || edge / edges < core / cores - 0.08f, $"{id} 벽 밑이 가운데보다 어두움 {edge / Math.Max(1, edges):0.00} {core / Math.Max(1, cores):0.00}");

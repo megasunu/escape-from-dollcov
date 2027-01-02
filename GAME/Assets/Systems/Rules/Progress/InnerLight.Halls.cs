@@ -12,7 +12,7 @@ namespace Dollcov.Core.Progress
         /// <summary>이 넓이(m²)부터 큰 방으로 친다.</summary>
         public const float HallLeast = 200f;
         /// <summary>넓은 밝음의 가장 밝은 곳(바깥의 볕보다 어둡다)과, 볕 자국까지 겹친 바닥이 원래 바닥의 몇 배까지 밝아지는지.</summary>
-        public const float HallMost = 0.46f, HallCap = 2.15f;
+        public const float HallMost = 0.46f, HallCap = 2.1f;
         /// <summary>격자가 건물 하나에 쓰는 칸 수의 어림. 큰 방이 여럿이면 넓이대로 나눈다.</summary>
         const float HallCells = 170f;
 
@@ -123,12 +123,67 @@ namespace Dollcov.Core.Progress
             return n;
         }
 
-        /// <summary>넓은 밝음 위에 겹치는 볕 자국이 하얗게 날아가지 않게 누른다.</summary>
+        // ── 겹침 누르기 ──────────────────────────
+
+        const float SillDeep = 1.3f, DoorDeep = 1.9f;
+        float m_Soft;
+        float SillOf(Pane g) => m_Soft * g.Clean * (g.Y0 > 1.7f ? 0.7f : 1f);
+
+        /// <summary>바닥에 든 볕 자국. 큰 방에서는 넓은 밝음과 창가의 은은한 밝음에 겹쳐도 하얗게 날아가지 않게 누르고, 창가에서는 잘게 나눠 고르게 누른다.</summary>
+        void Beam(P from, P a, P b, P c, P d)
+        {
+            if (m_HallNow <= 0f) { Lay(from, a, b, c, d); return; }
+            const float Fine = 0.3f;
+            int n = 1, m = 1;
+            if (BySill(a, b, c, d))
+            {
+                n = Math.Max(1, (int)Math.Ceiling(Math.Max(Dist(a, b), Dist(d, c)) / Fine));
+                m = Math.Max(1, (int)Math.Ceiling(Math.Max(Dist(a, d), Dist(b, c)) / Fine));
+            }
+            P At(int i, int k) => Over(P.Mix(P.Mix(a, b, i / (float)n), P.Mix(d, c, i / (float)n), k / (float)m));
+            for (int i = 0; i < n; i++) for (int k = 0; k < m; k++) Lay(from, At(i, k), At(i + 1, k), At(i + 1, k + 1), At(i, k + 1));
+        }
+
+        /// <summary>네모가 창가나 문간의 밝음에 닿는지.</summary>
+        bool BySill(P a, P b, P c, P d)
+        {
+            float x0 = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X)), x1 = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+            float z0 = Math.Min(Math.Min(a.Z, b.Z), Math.Min(c.Z, d.Z)), z1 = Math.Max(Math.Max(a.Z, b.Z), Math.Max(c.Z, d.Z));
+            bool Near(bool alongX, float line, float side, float at, float half, float deep)
+            {
+                float u0 = alongX ? x0 : z0, u1 = alongX ? x1 : z1, o0 = ((alongX ? z0 : x0) - line) * side, o1 = ((alongX ? z1 : x1) - line) * side, wide = (half + 0.4f) * 1.25f;
+                return u0 < at + wide && u1 > at - wide && Math.Min(o0, o1) < deep && Math.Max(o0, o1) > 0f;
+            }
+            foreach (var g in m_Panes) if (g.Cells.Count > 0 && Near(g.AlongX, g.Line, g.In, g.U, (g.U1 - g.U0) * 0.5f, SillDeep)) return true;
+            foreach (var q in m_Doors) if (Near(q.alongX, q.line + q.side * Half, q.side, q.at, q.wide * 0.5f - 0.1f, DoorDeep)) return true;
+            return false;
+        }
+
+        /// <summary>그 자리의 바닥을 창가와 문간의 밝음(<see cref="Sill"/>)이 몇 배로 밝히는지.</summary>
+        float Sills(float x, float z)
+        {
+            float all = 1f;
+            void Add(bool alongX, float line, float side, float at, float half, float deep, float power)
+            {
+                float o = ((alongX ? z : x) - line) * side / deep;
+                if (o < 0f || o >= 1f) return;
+                float u = Math.Abs((alongX ? x : z) - at) / (1f + o * 0.25f);
+                if (u >= half + 0.4f) return;
+                float k = o < 0.3f ? 0.8f : o < 0.65f ? 0.8f - 0.48f * (o - 0.3f) / 0.35f : 0.32f * (1f - o) / 0.35f;
+                all *= 1f + power * k * Math.Min(1f, (half + 0.4f - u) / (half * 0.45f + 0.4f));
+            }
+            foreach (var g in m_Panes) if (g.Cells.Count > 0) Add(g.AlongX, g.Line, g.In, g.U, (g.U1 - g.U0) * 0.5f, SillDeep, SillOf(g));
+            foreach (var d in m_Doors) Add(d.alongX, d.line + d.side * Half, d.side, d.at, d.wide * 0.5f - 0.1f, DoorDeep, m_Soft * 0.9f);
+            return all;
+        }
+
+        /// <summary>바닥의 다른 밝음 위에 겹치는 볕이 <see cref="HallCap"/> 배를 넘지 않게 누른다.</summary>
         P Over(P p)
         {
-            if (m_HallNow <= 0f || p.K <= 0f) return p;
+            if (p.K <= 0f) return p;
             var h = HallAt(p.X, p.Z);
-            if (h != null) p.K = Math.Min(p.K, HallCap / (1f + Spread(h, p.X, p.Z) * m_HallNow) - 1f);
+            float wide = h == null ? 1f : 1f + Spread(h, p.X, p.Z) * m_HallNow;
+            p.K = Math.Max(0f, Math.Min(p.K, HallCap / (wide * Sills(p.X, p.Z)) - 1f));
             return p;
         }
     }

@@ -57,7 +57,7 @@ static class HideoutYardTests
         check(two[1].Lift == 0f && two[1].Alpha == 1f && two[0].Lift > 0f && two[0].Lift <= TagLayout.MostLift && TagLayout.Cover(two[0], two[1]) == 0f, "가까운 이름이 제자리를 잡고 먼 이름은 비켜섬");
         var pile = new List<TagItem>(); for (int i = 0; i < 6; i++) pile.Add(Name(300f + i, 200f, 6f - i * 0.5f)); TagLayout.Place(pile);
         check(pile[5].Alpha == 1f && pile.Count(t => t.Alpha > 0f) <= 3 && pile[0].Alpha == 0f, "한곳에 쌓인 먼 이름은 숨김");
-        var graze = new List<TagItem> { Name(300f, 200f, 1.9f), Name(300f, 174f, 2f), Name(425f, 187f, 2.5f) }; TagLayout.Place(graze);
+        var graze = new List<TagItem> { Name(300f, 200f, 1.9f), Name(300f, 174f, 2f), Name(426f, 187f, 2.5f) }; TagLayout.Place(graze);
         check(graze[2].Alpha > 0f, "모서리만 스치는 이름은 남음");
         var keep = new List<TagItem> { Name(300f, 200f, 3f), Name(302f, 200f, 2.8f) }; var held = keep[0]; held.Shown = true; keep[0] = held; TagLayout.Place(keep);
         check(keep[0].Lift == 0f && keep[1].Lift > 0f, "거리가 엇비슷하면 보이던 이름이 자리를 지킴");

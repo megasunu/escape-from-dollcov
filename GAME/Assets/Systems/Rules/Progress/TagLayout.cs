@@ -43,6 +43,8 @@ namespace Dollcov.Core.Progress
         public const float MostLift = 34f, Gap = 2f;
         /// <summary>작은 쪽 넓이의 이만큼까지 걸치면 옅게 남기고, 넘으면 숨긴다.</summary>
         public const float Graze = 0.12f;
+        /// <summary>걸친 깊이(가로와 세로 가운데 짧은 쪽)가 글 높이의 이만큼을 넘어도 숨긴다.</summary>
+        public const float Bite = 0.2f;
         public const float Faint = 0.35f;
         const float Keep = 0.6f;
 
@@ -83,9 +85,9 @@ namespace Dollcov.Core.Progress
                 else if (free <= MostLift) t.Lift = free;
                 else
                 {
-                    float worst = 0f;
-                    foreach (var q in put) worst = Math.Max(worst, Cover(t, q));
-                    t.Alpha = worst <= Graze ? Faint : 0f;
+                    float worst = 0f, bite = 0f;
+                    foreach (var q in put) { worst = Math.Max(worst, Cover(t, q)); bite = Math.Max(bite, Depth(t, q)); }
+                    t.Alpha = worst <= Graze && bite <= Bite ? Faint : 0f;
                 }
                 if (t.Alpha > 0f && !t.Must && !bubble) t.Alpha *= Edge(t);
                 items[i] = t;
@@ -103,6 +105,13 @@ namespace Dollcov.Core.Progress
         {
             float w = Math.Min(a.X + a.W * 0.5f, b.X + b.W * 0.5f) - Math.Max(a.X - a.W * 0.5f, b.X - b.W * 0.5f), h = Math.Min(a.Top + a.H, b.Top + b.H) - Math.Max(a.Top, b.Top);
             return w <= 0f || h <= 0f ? 0f : w * h / Math.Max(1f, Math.Min(a.W * a.H, b.W * b.H));
+        }
+
+        /// <summary>걸친 깊이가 낮은 쪽 글 높이에서 차지하는 몫.</summary>
+        public static float Depth(TagItem a, TagItem b)
+        {
+            float w = Math.Min(a.X + a.W * 0.5f, b.X + b.W * 0.5f) - Math.Max(a.X - a.W * 0.5f, b.X - b.W * 0.5f), h = Math.Min(a.Top + a.H, b.Top + b.H) - Math.Max(a.Top, b.Top);
+            return Math.Max(0f, Math.Min(w, h)) / Math.Max(1f, Math.Min(a.H, b.H));
         }
 
         /// <summary>아무것과도 겹치지 않을 때까지 올린 높이. 늘 위로만 가므로 끝난다.</summary>
