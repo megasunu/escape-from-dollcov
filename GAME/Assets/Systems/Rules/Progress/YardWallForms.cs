@@ -57,6 +57,9 @@ namespace Dollcov.Core.Progress
         /// <summary>면이 cost 만큼 더 남았는지.</summary>
         bool Room(int cost) => m_Trim.Faces + cost <= m_Left;
 
+        /// <summary>모래 자루로 쌓아 총알이 묻히는 담인지 (겉면의 갈래에는 흙이 없어 따로 묻는다).</summary>
+        public static bool Soft(YardLook k) => k == YardLook.Bags;
+
         /// <summary>총알에 맞을 때의 겉면.</summary>
         public static LandSurf SurfOf(YardLook k)
         {
