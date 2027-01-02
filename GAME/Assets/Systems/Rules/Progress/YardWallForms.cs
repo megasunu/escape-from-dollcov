@@ -208,7 +208,12 @@ namespace Dollcov.Core.Progress
                 for (int k = 0; k < n; k++)
                 {
                     float wide = Rnd(0.42f, 0.62f), high = wide * 1.35f;
-                    m.Mark(x, Rnd(0.68f, 0.84f), q * (Face + 0.004f + k * 0.002f), wide, high, Out(q), s_Paper[m_R.Next(4)] * Rnd(0.8f, 1f), P, Rnd(-4f, 4f));
+                    float y = Rnd(0.68f, 0.84f), turn = Rnd(-4f, 4f), z = q * (Face + 0.004f + k * 0.002f);
+                    int paper = m_R.Next(4);
+                    m.Mark(x, y, z, wide, high, Out(q), s_Paper[paper] * Rnd(0.8f, 1f), P, turn);
+                    // 제목 줄과 그림
+                    m.Mark(x, y + high * 0.34f, z + q * 0.001f, wide * 0.8f, high * 0.1f, Out(q), paper == 0 ? Ink * 1.5f : Lime * 0.9f, P, turn);
+                    m.Mark(x, y - high * 0.06f, z + q * 0.001f, wide * 0.6f, high * 0.42f, Out(q), s_Paper[(paper + 1 + k) % 4] * 0.72f, P, turn);
                     x += Rnd(0.5f, 0.85f);
                 }
                 if (Luck(0.55f)) Spray(Rnd(-0.6f, 0.9f), q);
@@ -216,11 +221,27 @@ namespace Dollcov.Core.Progress
             Posts(c * 0.93f, C, Grey * 1.15f, C); Coping(Grey * 1.15f, C, 2); Jagged(c * 0.8f, C);
         }
 
-        /// <summary>뿌리개로 휘갈긴 낙서: 이어진 굵은 획.</summary>
+        static readonly string[] s_Words = { "돌려줘", "여기요", "가지마", "우리집" };
+
+        /// <summary>뿌리개로 쓴 낙서: 짧은 말, 인형 얼굴, 휘갈긴 획.</summary>
         void Spray(float x, int q)
         {
             var c = s_Spray[m_R.Next(3)];
             float z = q * (Face + 0.016f);
+            int kind = m_R.Next(4);
+            if (kind < 2 && q > 0) { m.Text(s_Words[m_R.Next(4)], x, Rnd(0.55f, 0.8f), z, Rnd(0.3f, 0.38f), Out(q), c, P); return; }
+            if (kind < 3)
+            {
+                for (int k = 0; k < 9; k++)
+                {
+                    float g = k * 0.698f, h = g + 0.698f;
+                    Vector3 O(float t, float r) => V(x + (float)Math.Sin(t) * r, 0.72f + (float)Math.Cos(t) * r, z);
+                    m.Quad(O(g, 0.27f), O(g, 0.32f), O(h, 0.32f), O(h, 0.27f), Out(q), c, P, 0f, 0.1f, false);
+                }
+                // 한쪽 눈은 단추, 한쪽은 꿰맨 가위표
+                m.Mark(x - 0.1f, 0.78f, z, 0.07f, 0.07f, Out(q), c, P, 45f); m.Mark(x + 0.1f, 0.78f, z, 0.13f, 0.03f, Out(q), c, P, 45f); m.Mark(x + 0.1f, 0.78f, z, 0.13f, 0.03f, Out(q), c, P, -45f); m.Mark(x, 0.6f, z, 0.2f, 0.035f, Out(q), c, P, 6f);
+                return;
+            }
             var a = V(x - 0.6f, 0.55f, z);
             for (int k = 0; k < 6; k++)
             {
@@ -499,7 +520,7 @@ namespace Dollcov.Core.Progress
                 for (int k = 0; k < (snow ? 2 : damp ? 4 : 3) && Room(6); k++)
                 {
                     float x = Rnd(-1.8f, 1.8f);
-                    if (snow) { float a = Rnd(0.5f, 0.9f); m.Plate(new[] { V(x - a, 0.01f, q * 0.16f), V(x - a * 0.3f, 0.16f, q * 0.16f), V(x + a * 0.5f, 0.12f, q * 0.16f), V(x + a, 0.01f, q * 0.16f), V(x, 0.01f, q * 0.36f) }, V(0, 0.8f, q), Snow, P, 0.1f, false); continue; }
+                    if (snow) { float a = Rnd(0.5f, 0.9f); x *= 0.7f; m.Plate(new[] { V(x - a, 0.01f, q * 0.16f), V(x - a * 0.3f, 0.16f, q * 0.16f), V(x + a * 0.5f, 0.12f, q * 0.16f), V(x + a, 0.01f, q * 0.16f), V(x, 0.01f, q * 0.36f) }, V(0, 0.8f, q), Snow, P, 0.1f, false); continue; }
                     var c = (damp ? Moss : Grass) * Rnd(0.85f, 1.25f);
                     for (int t = -1; t < 2; t++)
                     {
@@ -519,6 +540,7 @@ namespace Dollcov.Core.Progress
             switch (w.Look)
             {
                 case YardLook.Tiled:
+                    if (!Room(42)) break;
                     for (int q = -1; q < 2; q += 2)
                     {
                         for (int k = 1; k < 8; k++) m.Mark(-2f + k * 0.5f, 0.62f, q * (Face + 0.009f), 0.012f, 1.2f, Out(q), Grey * 0.7f);
