@@ -131,11 +131,14 @@ namespace Dollcov.Game
                 LiveTrim(g, i, f, v);
                 if (cover)
                 {
-                    // 밑으로 지나다니는 지붕: 충돌은 없고, 밑에 들어서면 건물 지붕처럼 숨는다
+                    // 밑으로 지나다니는 지붕: 충돌은 없고, 밑에 들어서면 주인공 둘레만 비친다
                     var turned = f.R * new Vector3(w, 0, d);
-                    g.gameObject.AddComponent<Roof>().Area = new Bounds(f.P + Vector3.up * 1.7f, new Vector3(Mathf.Abs(turned.x), 4f, Mathf.Abs(turned.z)));
+                    var over = g.gameObject.AddComponent<Roof>();
+                    over.Open = true;
+                    over.Area = new Bounds(f.P + Vector3.up * 1.7f, new Vector3(Mathf.Abs(turned.x), 4f, Mathf.Abs(turned.z)));
                     return true;
                 }
+                if (h > 4f) g.GetComponent<Occluder>().Tower();
                 if (Skeletal(i.Kind)) FootBlock(g, new Vector3(w, 0.5f, d));
                 else if (i.Kind == PlanProp.GiantDoll)
                 {

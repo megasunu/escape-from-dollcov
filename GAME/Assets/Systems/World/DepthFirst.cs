@@ -33,6 +33,9 @@ namespace Dollcov.Game
             }
         }
 
+        /// <summary>깊이만 그리는 재질인지.</summary>
+        internal static bool Is(Material m) => s_Mat != null && m == s_Mat;
+
         static readonly Dictionary<Material, Material[]> s_With = new Dictionary<Material, Material[]>();
 
         /// <summary>깊이를 먼저 그리는 재질을 덧붙인 재질 목록 (셰이더가 없으면 원래 재질만).</summary>
@@ -40,7 +43,7 @@ namespace Dollcov.Game
         {
             if (m == null) return new[] { m };
             // 출격 지도는 벽과 물건마다 부르므로 같은 목록을 돌려쓴다 (엔진이 받을 때 베낀다)
-            if (!s_With.TryGetValue(m, out var list)) s_With[m] = list = Mat != null ? new[] { m, Mat } : new[] { m };
+            if (!s_With.TryGetValue(m, out var list)) s_With[m] = list = Mat != null ? new[] { m, Veils.IsTwin(m) ? Veils.Of(Mat) : Mat } : new[] { m };
             return list;
         }
 

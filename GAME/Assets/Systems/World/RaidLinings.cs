@@ -8,7 +8,7 @@ namespace Dollcov.Game
     /// 건물 안의 벽·문·창 꾸밈: 벽지와 타일과 칠, 걸레받이와 몰딩, 문틀과 열린 문짝, 커튼과 가림막, 벽에 단 것, 벽 윗면.
     /// 무엇을 어디에 그릴지는 규칙(<see cref="InnerWalls"/>, <see cref="InnerWallPaint"/>)이 정하고 여기서는 그물에 담아 벽마다 하나씩 붙인다.
     /// 지도를 짓는 동안에는 벽을 적어 두기만 하고, 그물은 주인공이 다가가는 건물부터 조금씩 만든다(준비 시간이 늘지 않는다).
-    /// 안이 보이는 건물만 그리며, 벽이 숨으면(<see cref="Occluder"/>) 그 벽의 꾸밈도 같은 장면에 함께 숨는다. 충돌체는 없다.
+    /// 안이 보이는 건물만 그리며, 벽이 비치면(<see cref="Occluder"/>) 그 벽의 꾸밈도 똑같이 비친다. 충돌체는 없다.
     /// </summary>
     public partial class RaidWorld
     {
@@ -69,7 +69,7 @@ namespace Dollcov.Game
                 var r = go.GetComponent<MeshRenderer>();
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.enabled = h.Shown;
-                r.forceRenderingOff = hide.Hidden;
+                hide.Follow(r);
                 h.Made.Add((r, hide));
                 yield return true;
             }
@@ -181,14 +181,8 @@ namespace Dollcov.Game
             foreach (var h in m_Live)
             {
                 float away = h.Away(at);
-                bool show = h.Roof == null || h.Roof.Hidden || away < Porch || low && away < Peek && h.Open(at);
+                bool show = h.Roof == null || h.Roof.Clear || away < Porch || low && away < Peek && h.Open(at);
                 if (show != h.Shown) { h.Shown = show; foreach (var (r, _) in h.Made) r.enabled = show; }
-                if (!show) continue;
-                foreach (var (r, hide) in h.Made)
-                {
-                    bool off = hide != null && hide.Hidden;
-                    if (r.forceRenderingOff != off) r.forceRenderingOff = off;
-                }
             }
         }
 

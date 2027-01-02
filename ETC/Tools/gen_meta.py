@@ -25,6 +25,8 @@ def meta_for(rel, is_dir):
     if ext == ".shader":
         return (f"fileFormatVersion: 2\nguid: {g}\nShaderImporter:\n  externalObjects: {{}}\n  defaultTextures: []\n"
                 "  nonModifiableTextures: []\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n")
+    if ext == ".cginc":
+        return f"fileFormatVersion: 2\nguid: {g}\nShaderIncludeImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
     return None  # 그 밖의 파일은 유니티가 만들게 둔다
 
 made = 0
