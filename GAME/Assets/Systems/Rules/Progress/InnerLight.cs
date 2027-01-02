@@ -138,7 +138,7 @@ namespace Dollcov.Core.Progress
             if (site.Street != null) foreach (var l in site.Street)
             {
                 float off = ((w.AlongX ? l.z : l.x) - g.Line) * -g.In, along = (w.AlongX ? l.x : l.z) - g.U, far = (float)Math.Sqrt(off * off + along * along);
-                if (off < 1.5f || Math.Abs(along) > off * 1.6f || l.y < q.Y1 + 0.8f || far >= best) continue;
+                if (off < 1.5f || Math.Abs(along) > off * 1.6f || l.y < q.Y1 + 1.6f || far >= best) continue;
                 best = far; g.Lamp = l;
             }
             return g;
