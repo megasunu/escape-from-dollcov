@@ -42,8 +42,8 @@ namespace Dollcov.Game
         /// <summary>손목에서 손바닥 가운데까지 (손 기준 -y).</summary>
         const float PalmDrop = 0.032f;
 
-        static readonly HashSet<string> s_LowerParts = new HashSet<string> { "골반", "엉덩이", "치마", "치맛단" };
-        static readonly HashSet<string> s_FootParts = new HashSet<string> { "구두", "복사뼈", "발뒤꿈치", "발가락", "발등", "인형 발" };
+        static readonly HashSet<string> s_LowerParts = new HashSet<string> { "골반", "엉덩이", "치마", "치맛단", "바지 골반", "웃옷 자락", "작은 가방", "작은 가방 덮개", "권총집", "칼집" };
+        static readonly HashSet<string> s_FootParts = new HashSet<string> { "구두", "복사뼈", "발뒤꿈치", "발가락", "발등", "인형 발", "신발", "신발 밑창" };
 
         /// <summary>만든 조각을 아래몸·윗몸 관절로 옮기고 발목 관절을 만든다 (모양은 그대로).</summary>
         void BuildRig(Skeleton sk)
@@ -57,7 +57,7 @@ namespace Dollcov.Game
                 if (c != m_Hips && c != m_Spine) kids.Add(c);
             foreach (var c in kids)
             {
-                bool lower = c == m_LegL || c == m_LegR || s_LowerParts.Contains(c.name);
+                bool lower = c == m_LegL || c == m_LegR || s_LowerParts.Contains(c.name) || c.name.EndsWith("허리띠"); // 허리띠에 단 것들
                 var hb = c.GetComponent<Hitbox>();
                 if (hb != null) lower = hb.Part == BodyPartType.Stomach;
                 Rehang(c, lower ? m_Hips : m_Spine);
@@ -198,11 +198,11 @@ namespace Dollcov.Game
             {
                 // 낮춰 든 자세: 총구를 왼쪽 앞아래로, 개머리는 오른 겨드랑이 밑
                 lowRot = Quaternion.Euler(25f + 8f * m_RunW - 4f * m_Crouch, -50f, 0f);
-                lowPos = new Vector3(0.06f * m_Sk.Width, sh.y - 0.14f - 0.03f * m_RunW + bob, 0.13f);
+                lowPos = new Vector3(0.06f * m_Sk.Width, sh.y - 0.14f - 0.03f * m_RunW + bob, 0.13f + m_Cloth + m_ChestGear);
                 // 견착: 개머리 끝이 오른 어깨 안쪽 가슴 앞면(어깨 오목한 곳)에 닿는다. 앞면보다 뒤(몸속)에 대면
                 // 손잡이가 어깨에 너무 가까워 오른 팔꿈치가 많이 접힌다. 완성형 외형은 옷까지 두꺼워 앞면이 더 앞에 있다
                 // 웅크리면 윗몸이 숙어 손잡이가 어깨 쪽으로 올라오므로 조금 더 낮게 댄다
-                float front = m_Avatar != null ? m_Avatar.FrontChest * 0.85f : 0.05f;
+                float front = m_Avatar != null ? m_Avatar.FrontChest * 0.85f : 0.05f + m_Cloth * 0.7f + m_ChestGear;
                 var butt = new Vector3(sh.x * 0.6f, sh.y - 0.08f - 0.03f * m_Crouch, sh.z + front);
                 aimPos = butt + aimRot * new Vector3(0, -0.015f, m_StockLen);
             }
