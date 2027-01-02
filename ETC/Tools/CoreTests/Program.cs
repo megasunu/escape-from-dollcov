@@ -40,6 +40,7 @@ static class Program
         NoteTests.Run(Check);
         FurnitureTests.Run(Check);
         GearTests.Run(Check);
+        IconTests.Run(Check);
         MapScreenTests.Run(Check);
         AmbienceTests.Run(Check);
         SkyTests.Run(Check);
