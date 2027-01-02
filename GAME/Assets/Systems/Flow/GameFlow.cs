@@ -178,6 +178,7 @@ namespace Dollcov.Game
             if (!at.HasValue) { Debug.LogError("돌코프 TestEnemyLife: 자리를 찾지 못함 " + what); return; }
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             TestTeleport(at.Value.x.ToString(inv) + "," + at.Value.z.ToString(inv));
+            if (TopDownCamera.Active != null) TopDownCamera.Active.SnapTo(EnemyAI.TestFacing);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 까마귀 한 떼를 내려앉힌다.</summary>
@@ -207,6 +208,7 @@ namespace Dollcov.Game
             if (parts.Length > 1) int.TryParse(parts[1], out shots);
             var stand = RaidImpacts.Test(parts[0], shots);
             if (stand.HasValue) TestTeleport(System.FormattableString.Invariant($"{stand.Value.x},{stand.Value.z}"));
+            if (TopDownCamera.Active != null) TopDownCamera.Active.SnapTo(RaidImpacts.TestFacing);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 화면 자리의 땅에 주인공을 향한 시멘트 벽을 세운다 (맞은 자리 효과 확인용).</summary>

@@ -497,6 +497,7 @@ namespace Dollcov.Game
         /// </summary>
         public static Vector3? Test(string what, int shots)
         {
+            TestFacing = 0f;
             var me = Now;
             if (me == null || me.m_World.Player == null) return null;
             var p = me.m_World.Player.transform.position;
@@ -534,8 +535,12 @@ namespace Dollcov.Game
                 if (hit) Bullet(h, -n, Ballistics.SurfaceColor(h.collider));
                 Passed(from, hit ? h.point : from - n * 3f, -n);
             }
+            TestFacing = Quaternion.LookRotation(new Vector3(-n.x, 0f, -n.z)).eulerAngles.y;
             return aim + n * 2.5f;
         }
+
+        /// <summary>방금 세운 것이 화면 위쪽에 오는 카메라 방향 (도).</summary>
+        public static float TestFacing { get; private set; }
 
         void TestRow(Vector3 p)
         {

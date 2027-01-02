@@ -334,6 +334,7 @@ namespace Dollcov.Game
         /// </summary>
         public static Vector3? TestScene(string what)
         {
+            TestFacing = 0f;
             var player = RaidWorld.Current != null ? RaidWorld.Current.Player : null;
             if (player == null) return null;
             TestCalm = ShowTacticLabels = player.TestInvulnerable = true;
@@ -358,6 +359,7 @@ namespace Dollcov.Game
                         if (e == null) continue;
                         e.m_TestWish = wish;
                         e.m_TestSpot = q;
+                        TestFacing = Quaternion.LookRotation(-dir).eulerAngles.y;
                         return on.position + dir * 3f;
                     }
                 }
@@ -376,6 +378,7 @@ namespace Dollcov.Game
                 if (best == null) return null;
                 var e = TestSpawn(best.transform.position + best.transform.forward * 1.6f);
                 if (e != null) e.m_TestWish = LifeAct.Check;
+                TestFacing = best.transform.eulerAngles.y + 180f;
                 return best.transform.position + best.transform.forward * 3f;
             }
             var fwd = Vector3.forward;
@@ -393,6 +396,9 @@ namespace Dollcov.Game
             }
             return stand;
         }
+
+        /// <summary>방금 만든 장면이 화면 위쪽에 오는 카메라 방향 (도).</summary>
+        public static float TestFacing { get; private set; }
 
         // ── 하기 ─────────────────────────────
 
