@@ -1413,6 +1413,7 @@ static class Program
         CellSealTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);
+        HallLightTests.Run(Check);
         RoofTopTests.Run(Check);
         HallTests.Run(Check);
         HallBugTests.Run(Check);

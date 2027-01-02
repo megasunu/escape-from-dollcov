@@ -65,6 +65,7 @@ namespace Dollcov.Game
             foreach (var p in m_Made) if (p.Key.Light != p.Value.Of) m_Gone.Add(p.Key);
             foreach (var h in m_Gone) { Drop(m_Made[h]); m_Made.Remove(h); }
             m_Gone.Clear();
+            LiftHall();
             bool drawn = false;
             foreach (var h in Linings.Live)
             {
@@ -115,6 +116,36 @@ namespace Dollcov.Game
         /// <summary>밝히는 정도를 셰이더가 곱할 값으로. 정점 색은 저절로 바뀌지 않으므로 어느 색 공간에서든 같은 밝기로 맞춘다.</summary>
         float Lift(float k) => Mathf.Clamp01(0.5f * (m_Linear ? Mathf.Pow(1f + k, 2.2f) : 1f + k));
 
+        static readonly int s_HallBox = Shader.PropertyToID("_HallBox"), s_HallLift = Shader.PropertyToID("_HallLift");
+        InnerLight.Hall m_Hall;
+        float m_HallTop, m_HallIn;
+
+        /// <summary>
+        /// 주인공이 든 큰 방의 물건도 바닥만큼 밝힌다 (셰이더 Dollcov/Surface 가 그 방의 네모 안에서만 밝히므로 바깥 풍경은 그대로다).
+        /// 드나들 때는 1초 남짓에 걸쳐 바뀐다.
+        /// </summary>
+        void LiftHall()
+        {
+            InnerLight.Hall now = null; float top = 0f;
+            if (World.Player != null)
+            {
+                var at = World.Player.transform.position;
+                foreach (var h in Linings.Live)
+                {
+                    if (h.Light == null || h.Away(at) > 0f) continue;
+                    foreach (var w in h.Light.Wide) if (w.Room.Holds(at.x, at.z, 0f)) { now = w; top = h.Of.Height; }
+                }
+            }
+            if (now != m_Hall && m_HallIn <= 0f) { m_Hall = now; m_HallTop = top; }
+            if (m_Hall == null) return;
+            m_HallIn = Mathf.MoveTowards(m_HallIn, now == m_Hall ? 1f : 0f, Time.deltaTime / 1.2f);
+            float k = m_Hall.Mean * InnerLight.HallDay(m_Sky) * Mathf.SmoothStep(0f, 1f, m_HallIn);
+            var t = InnerLight.HallTint(m_Sky);
+            float More(float c) => m_Linear ? Mathf.Pow(1f + k * c, 2.2f) - 1f : k * c;
+            Shader.SetGlobalVector(s_HallBox, new Vector4(m_Hall.X0, m_Hall.Z0, m_Hall.X1, m_Hall.Z1));
+            Shader.SetGlobalVector(s_HallLift, new Vector4(More(t.R), More(t.G), More(t.B), m_HallTop));
+        }
+
         static void Drop(Glow g)
         {
             if (g.Mesh != null) Destroy(g.Mesh);
@@ -123,6 +154,7 @@ namespace Dollcov.Game
 
         void OnDestroy()
         {
+            Shader.SetGlobalVector(s_HallLift, Vector4.zero);
             foreach (var g in m_Made.Values) Drop(g);
             if (m_Mat != null) Destroy(m_Mat);
         }

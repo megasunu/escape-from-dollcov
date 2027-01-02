@@ -135,6 +135,17 @@ Shader "Dollcov/Surface"
             return tint * (lerp(side, top, up) * fade * _LampArea.y);
         }
 
+        // 주인공이 든 큰 방 (World/RaidInnerLight.cs 가 건다): 네모는 x0 z0 x1 z1, 밝히는 몫 rgb 와 지붕 높이
+        float4 _HallBox, _HallLift;
+
+        // 바닥은 빛 자국의 그물이 밝히므로 그 위로 솟은 것만. 벽과 지붕으로 갈수록 옅어지고 방 밖은 0 이다
+        float3 HallLift(float3 wp)
+        {
+            float2 a = wp.xz - _HallBox.xy, b = _HallBox.zw - wp.xz;
+            float up = smoothstep(0.12, 0.3, wp.y) * (1.0 - smoothstep(_HallLift.w - 0.8, _HallLift.w - 0.2, wp.y));
+            return _HallLift.rgb * (up * smoothstep(0.0, 2.2, min(min(a.x, a.y), min(b.x, b.y))));
+        }
+
         // 하늘의 흐름 (World/SkyFx.cs 가 건다): 세기가 0 이면 아무것도 읽지 않는다
         sampler2D _SkyNoise;
         float4 _CloudFlow; // xy: 구름이 흘러간 거리(m), z: 1 / 구름 무늬 크기, w: 그림자 짙기
@@ -256,6 +267,7 @@ Shader "Dollcov/Surface"
                 float3 col = base * (_LightColor0.rgb * ndl * sh + i.sky);
                 // 잎은 해를 비쳐 보인다: 우러러본 나무 밑면이 까맣게 죽지 않게 아래를 보는 면일수록 누르스름한 빛을 더한다
                 if (_Sway > 0.001) col += base * _LightColor0.rgb * float3(0.44, 0.46, 0.24) * (0.5 - 0.5 * n.y);
+                if (_HallLift.g > 0.001) col += col * HallLift(i.wp) * (1.0 - ndl * sh) * (1.0 - saturate(col));
                 // 이미 밝은 면에는 덜 더해 하얗게 뜨지 않게 한다
                 if (_LampArea.y > 0.001) col += base * LampWash(i.wp, n) * (1.0 - saturate(col));
                 // 먼 번개: 그쪽을 바라보는 면만 푸르스름하게 드러난다

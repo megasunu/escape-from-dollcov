@@ -25,7 +25,7 @@ namespace Dollcov.Core.Progress
     /// 해의 방향과 빛깔은 은신처와 같은 셈(<see cref="HideoutSky"/>)이다. 설계도를 읽기만 하며 충돌과 적의 눈은 이것을 모른다.
     /// 바깥문으로 드는 볕은 해의 그림자가 이미 그려 주므로 여기서는 하늘빛만 더한다.
     /// </summary>
-    public sealed class InnerLight
+    public sealed partial class InnerLight
     {
         /// <summary>바닥에 얹는 높이(바닥 꾸밈보다 위)와 벽에서 띄우는 거리(창틀과 아래 띠보다 앞).</summary>
         public const float FloorY = 0.12f, WallO = 0.056f;
@@ -109,6 +109,7 @@ namespace Dollcov.Core.Progress
             if (site.Rooms != null) foreach (var l in site.Rooms) if (l.x > b.X0 && l.x < b.X1 && l.z > b.Z0 && l.z < b.Z1) m_Lamps.Add(l);
             if (site.Skylights) Skylights(); else Cracks(rooms);
             foreach (var r in rooms) Corners(r);
+            Open(rooms, site.Skylights);
         }
 
         Pane Glass(InnerPiece p, InnerSpan s, FacadeRect q, InnerWallPaint paint, bool strip, InnerLightSite site)
@@ -217,6 +218,7 @@ namespace Dollcov.Core.Progress
                 P Arc(double a) => new P(x + sx * R * (float)Math.Cos(a), FloorY, z + sz * R * (float)Math.Sin(a), 0f);
                 for (int i = 0; i < 3; i++) Lay(new P(x + sx * R * 0.2f, FloorY, z + sz * R * 0.2f, 0f), new P(x, FloorY, z, k), Arc(Math.PI / 6.0 * i), Arc(Math.PI / 6.0 * (i + 1)));
             }
+            Halls(sky);
             foreach (var g in m_Panes)
             {
                 m_Tint = sky.Soft;
@@ -244,10 +246,10 @@ namespace Dollcov.Core.Progress
             {
                 float x = (q[0].X + q[2].X) * 0.5f, z = (q[0].Z + q[2].Z) * 0.5f;
                 m_Tint = sky.Soft;
-                if (!night) Disc(x, z, 0.8f, soft * 0.4f * (1f - Smooth(0.3f, 0.5f, sky.Dark)), 8);   // 해가 지는 순간 뚝 꺼지지 않게 미리 옅어진다
+                if (!night && HallAt(x, z) == null) Disc(x, z, 0.8f, soft * 0.4f * (1f - Smooth(0.3f, 0.5f, sky.Dark)), 8);   // 해가 지는 순간 뚝 꺼지지 않게 미리 옅어진다
                 if (beam > 0.03f) { m_Tint = sky.Beam; Shaft(q, sky, null, beam * 0.9f); }
             }
-            if (lamps > 0.03f) foreach (var l in m_Lamps) { m_Tint = new Tint(1f, 0.78f, 0.5f); Disc(l.x, l.z, 1.9f, 0.34f * lamps, 12); }
+            if (lamps > 0.03f) foreach (var l in m_Lamps) { m_Tint = new Tint(1f, 0.78f, 0.5f); var h = HallAt(l.x, l.z); Disc(l.x, l.z, h == null ? 1.9f : h.Pool, 0.34f * lamps, h == null ? 12 : 20); }
             m_Out = null;
         }
 
@@ -318,7 +320,7 @@ namespace Dollcov.Core.Progress
             // 가는 길 (가로등은 자리마다 방향이 다르다)
             (float x, float y, float z) Way(P p) => lamp is var (lx, ly, lz) ? (p.X - lx, p.Y - ly, p.Z - lz) : (sky.SunX * sky.Slant, -1f, sky.SunZ * sky.Slant);
             P Lit(P p, P at) { at.K = p.K * power * (1f - Smooth(FadeFrom, FadeTo, (float)Math.Sqrt((at.X - p.X) * (at.X - p.X) + (at.Z - p.Z) * (at.Z - p.Z)))); return at; }
-            P Down(P p) { var (x, y, z) = Way(p); float t = (FloorY - p.Y) / y; return Lit(p, new P(p.X + x * t, FloorY, p.Z + z * t, 0f)); }
+            P Down(P p) { var (x, y, z) = Way(p); float t = (FloorY - p.Y) / y; return Over(Lit(p, new P(p.X + x * t, FloorY, p.Z + z * t, 0f))); }
             Cast(Down, null);
             var go = Way(mid);
             float run = (float)Math.Sqrt(go.x * go.x + go.z * go.z) / -go.y;
