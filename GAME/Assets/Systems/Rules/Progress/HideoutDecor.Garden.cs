@@ -55,14 +55,14 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>풀포기: 밑동에서 벌어지는 잎 몇 장.</summary>
-        void Tuft(float x, float z, float y, float h, float wide, int blades, Tint c)
+        void Tuft(float x, float z, float y, float h, float wide, int blades, Tint c, float thick = 0.016f, HideLayer l = HideLayer.Trifles)
         {
             float turn = Rnd(0f, 6.28f);
             for (int i = 0; i < blades; i++)
             {
                 double a = turn + i * 6.283 / blades; float dx = (float)Math.Cos(a), dz = (float)Math.Sin(a), r = wide * Rnd(0.5f, 1f);
-                HidePoint p = new HidePoint(x - dz * 0.016f, y, z + dx * 0.016f), q = new HidePoint(x + dz * 0.016f, y, z - dx * 0.016f), tip = new HidePoint(x + dx * r, y + h * Rnd(0.75f, 1f), z + dz * r);
-                Quad(HideLayer.Trifles, -1, p, tip, q, q, s_Up, c * (0.86f + i % 2 * 0.24f), 0.2f);
+                HidePoint p = new HidePoint(x - dz * thick, y, z + dx * thick), q = new HidePoint(x + dz * thick, y, z - dx * thick), tip = new HidePoint(x + dx * r, y + h * Rnd(0.75f, 1f), z + dz * r);
+                Quad(l, -1, p, tip, q, q, s_Up, c * (0.86f + i % 2 * 0.24f), 0.2f);
             }
         }
     }

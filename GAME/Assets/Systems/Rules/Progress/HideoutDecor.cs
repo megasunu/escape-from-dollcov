@@ -43,6 +43,9 @@ namespace Dollcov.Core.Progress
     {
         /// <summary>네모 하나 (면 2, c 와 d 가 같으면 1). facing 쪽을 본다. group 은 벽 묶음의 번호 (벽이 아니면 -1).</summary>
         void Quad(HideLayer layer, int group, HidePoint a, HidePoint b, HidePoint c, HidePoint d, HidePoint facing, Tint ca, Tint cb, Tint cc, Tint cd, float tex);
+        /// <summary>잎과 가지의 세모 하나. 꼭짓점마다 법선이 달라 둥글게 비친다. 벽이 아닌 갈래에만 쓴다. 따로 받지 않으면 평평한 세모로 그린다.</summary>
+        void Leaf(HideLayer layer, HidePoint a, HidePoint b, HidePoint c, HidePoint na, HidePoint nb, HidePoint nc, Tint ca, Tint cb, Tint cc, float tex)
+            => Quad(layer, -1, a, b, c, c, HidePoint.Cross(b - a, c - a), ca, cb, cc, cc, tex);
         /// <summary>바닥에 깔린 빛: 가운데와 반너비 벡터 둘, 세기. fault 가 0 보다 크면 이따금 끊기는 고장 난 등이다.</summary>
         void Glow(HidePoint at, HidePoint a, HidePoint b, Tint c, float power, float fault);
     }

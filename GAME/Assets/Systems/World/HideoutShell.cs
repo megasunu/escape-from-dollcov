@@ -84,6 +84,12 @@ namespace Dollcov.Game
                 m.Blend(At(a), At(b), At(c), At(d), At(f), Paint(ca), Paint(cb), Paint(cc), Paint(cd), tex);
             }
 
+            public void Leaf(HideLayer layer, HidePoint a, HidePoint b, HidePoint c, HidePoint na, HidePoint nb, HidePoint nc, Tint ca, Tint cb, Tint cc, float tex)
+            {
+                if (!Parts.TryGetValue((layer, -1), out var m)) Parts[(layer, -1)] = m = new SurfMesh();
+                m.Leaf(At(a), At(b), At(c), At(na), At(nb), At(nc), Paint(ca), Paint(cb), Paint(cc), tex);
+            }
+
             public void Glow(HidePoint at, HidePoint a, HidePoint b, Tint tint, float power, float fault)
             {
                 var col = Paint(tint);
@@ -115,6 +121,18 @@ namespace Dollcov.Game
                 r.lightProbeUsage = LightProbeUsage.Off;
                 r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             }
+        }
+    }
+
+    public sealed partial class SurfMesh
+    {
+        /// <summary>꼭짓점마다 법선과 빛깔이 다른 세모 (시계 방향이 앞면).</summary>
+        public void Leaf(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc, float tex)
+        {
+            Room(3, 3);
+            int i = m_Vn;
+            Vert(a, na, Lin(ca, tex)); Vert(b, nb, Lin(cb, tex)); Vert(c, nc, Lin(cc, tex));
+            Face(i, i + 1, i + 2);
         }
     }
 

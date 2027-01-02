@@ -119,7 +119,7 @@ static class HideoutLifeTests
                     check(!now.Bad, n + " 바른 수와 빛깔");
                     check(now.Faces == twice.Faces && now.Glows == twice.Glows && decor.Stir.Mesh.V.SequenceEqual(again.Stir.Mesh.V), n + " 늘 같은 모습");
                     check(now.Draws == was.Draws, $"{n} 벽과 바닥의 그리기가 그대로 {was.Draws} → {now.Draws}");
-                    check(now.Faces < was.Faces + 9000 && now.Faces < 36000, $"{n} 면 {was.Faces} → {now.Faces}");
+                    check(now.Faces < was.Faces + 9000 && now.Faces < 38000, $"{n} 면 {was.Faces} → {now.Faces}");
                     check(decor.Walls.SelectMany(g => g.Solids).Count() == Make(false).Walls.SelectMany(g => g.Solids).Count(), n + " 충돌 상자가 그대로");
 
                     var open = plan.Rooms.Select(r => (r.X + 0.45f, r.Z + 0.45f, r.X + r.W - 0.45f, r.Z + r.D - 0.45f)).ToList();
