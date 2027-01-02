@@ -65,8 +65,8 @@ namespace Dollcov.Game
         }
 
         KitPen m_KitPen;
-        FurnitureForms m_KitForms;
-        readonly Dictionary<int, List<(Surf surf, Mesh mesh)>> m_Furnished = new Dictionary<int, List<(Surf, Mesh)>>();
+        FurnitureForms m_KitForms, m_FarForms;
+        readonly Dictionary<int, List<(Surf surf, Mesh mesh)>> m_Furnished = new Dictionary<int, List<(Surf, Mesh)>>(), m_FarFurnished = new Dictionary<int, List<(Surf, Mesh)>>();
 
         FurnitureLook LookOf(PlanItem i)
         {
@@ -74,18 +74,18 @@ namespace Dollcov.Game
             return FurnitureLook.Of(i, null);
         }
 
-        FurnitureForms KitForms(PropKit kit, Fr f, bool plain)
+        FurnitureForms KitForms(PropKit kit, Fr f, bool plain, bool far = false)
         {
-            if (m_KitForms == null) m_KitForms = new FurnitureForms(m_KitPen = new KitPen());
+            if (m_KitForms == null) { m_KitForms = new FurnitureForms(m_KitPen = new KitPen()); m_FarForms = new FurnitureForms(new FarPen(m_KitPen)); }
             m_KitPen.Kit = kit; m_KitPen.F = f; m_KitPen.Plain = plain;
-            return m_KitForms;
+            return far ? m_FarForms : m_KitForms;
         }
 
         /// <summary>낮은 가구를 소품 그물에 담는다. 가구가 아니면 거짓.</summary>
         bool Furnish(Fr f, PlanItem i)
         {
             SkipOldDraws(i.Kind);
-            return KitForms(m_Kit, f, false).Body(i.Kind, LookOf(i));
+            return PlaceFurniture(f, i.Kind, LookOf(i));
         }
 
         /// <summary>키 큰 가구의 그물을 뿌리에 붙인다. 가구가 아니면 거짓.</summary>
@@ -99,20 +99,17 @@ namespace Dollcov.Game
             {
                 var pen = new MeshPen();
                 new FurnitureForms(pen).Body(i.Kind, look);
-                m_Furnished[key] = list = new List<(Surf, Mesh)>();
-                foreach (var kv in pen.Parts)
-                {
-                    var mesh = kv.Value.Bake("가구 " + i.Kind);
-                    mesh.UploadMeshData(true);
-                    m_Meshes.Add(mesh);
-                    list.Add((kv.Key, mesh));
-                }
+                m_Furnished[key] = list = BakeParts(pen.Parts, "가구 " + i.Kind);
+                var far = new MeshPen();
+                new FurnitureForms(new FarPen(far)).Body(i.Kind, look);
+                m_FarFurnished[key] = BakeParts(far.Parts, "먼 가구 " + i.Kind);
             }
             foreach (var (surf, mesh) in list)
             {
                 var go = new GameObject(surf.ToString());
                 go.transform.SetParent(g, false);
                 Skin(go, mesh, surf);
+                SwapFar(go, surf, m_FarFurnished[key], f.P, 1f);
             }
             return true;
         }

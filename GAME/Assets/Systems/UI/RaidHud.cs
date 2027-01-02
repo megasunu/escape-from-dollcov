@@ -122,12 +122,14 @@ namespace Dollcov.Game
                 if (m_SettingsOpen) m_SettingsOpen = SettingsWindow.Back();
                 else if (m_InventoryOpen) CloseInventory();
                 else if (m_Reading != null) CloseNote();
+                else if (m_MapOpen && !m_Paused && !Player.IsDead) m_MapOpen = false;
                 else SetPaused(!m_Paused);
             }
             if (m_Paused) return;
 
             if (GameInput.Help) { m_ShowHelp = !(m_ShowHelp && Time.unscaledTime < m_HelpUntil); m_HelpUntil = Time.unscaledTime + 30f; }
-            if (GameInput.Map) m_MapOpen = !m_MapOpen;
+            // 가방을 보는 동안에는 지도가 그려지지 않으므로 받지 않는다 (받으면 가방을 닫을 때 느닷없이 펴진다)
+            if (GameInput.Map && !m_InventoryOpen) m_MapOpen = !m_MapOpen;
             GameInput.MapShown = m_MapOpen && !m_InventoryOpen;
             if (GameInput.MapShown) m_Map.TickShown();
             if (!Player.IsDead && GameInput.ToggleInventory)

@@ -109,7 +109,8 @@ namespace Dollcov.Game
         /// <summary>프레임마다: 밑그림을 조금 그리고, 걸은 자리를 적는다.</summary>
         public void Tick()
         {
-            if (!GameInput.MapShown) m_Pressing = false;   // 누른 채 지도를 접으면 없던 일로
+            // 누른 채 지도를 접거나 멈춤 화면을 열면 없던 일로 (멈춘 동안 뗀 것을 이어 할 때 누른 것으로 쳐 표시가 남았다)
+            if (!GameInput.MapShown || Time.timeScale <= 0f) m_Pressing = false;
             if (m_Prep != null)
             {
                 // 한 프레임에 천분의 2초, 이미 펴 놓고 기다리는 중이면 천분의 8초까지

@@ -449,6 +449,7 @@ namespace Dollcov.Game
             float dt = Time.deltaTime;
             Health.Tick(dt);
             if (Health.IsDead) { CheckDeathFromTick(); return; }
+            StickToGround(dt);
             if (TestHealPose)
             {
                 if (m_Agent.isOnNavMesh) m_Agent.isStopped = true;

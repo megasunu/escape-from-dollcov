@@ -403,7 +403,7 @@ namespace Dollcov.Core.Progress
                         Tint near = even ? dirt : r.B * 0.8f, rim = even ? r.A : r.B * 0.95f;
                         float v0 = u0 + side * d0, v1 = u0 + side * d1;
                         if (w.AlongX) Quad(a, u0, e, u0, e, v1, a, v0, DustY - 0.0003f, near, near, rim, rim, tex);
-                        else Quad(u0, a, u0, e, v1, e, v0, a, DustY - 0.0003f, near, near, rim, rim, tex);
+                        else Quad(u0, a, u0, e, v1, e, v0, a, DustY - 0.0006f, near, near, rim, rim, tex);
                         if (r.Kind != FloorKind.Cement || r.Area < 90f || !w.Outer || Hash01(Floor(w.Line), k, 197) < 0.25f) continue;
                         float y0 = w.Line + side * 1.25f, y1 = y0 + side * 0.1f, a1 = Math.Max(a, from + 1.25f), e1 = Math.Min(e, to - 1.25f) - 0.1f - 0.5f * Hash01(k, Floor(w.Line), 198);
                         if (e1 - a1 < 0.3f || !r.Holds(w.AlongX ? a1 : y1, w.AlongX ? y1 : a1, 0.1f) || !r.Holds(w.AlongX ? e1 : y1, w.AlongX ? y1 : e1, 0.1f)) continue;
@@ -438,7 +438,7 @@ namespace Dollcov.Core.Progress
                     float tex = Grain(r.Kind);
                     var mud = m_Snow ? s_Snow * 0.9f : Tint.Mix(m_C.Dirt * 0.8f, r.A, 0.25f);
                     float bx = x + ix * 0.85f, bz = z + iz * 0.85f;
-                    if (r.Holds(bx, bz, 0.5f) && Even(r.Kind)) Blot(bx, bz, w.AlongX ? h * 0.8f : 0.6f, w.AlongX ? 0.6f : h * 0.8f, 0f, 11, DustY + 0.0002f, Tint.Mix(mud, r.A, 0.3f), r.A, 0.7f, tex);
+                    if (r.Holds(bx, bz, 0.5f) && Even(r.Kind)) Blot(bx, bz, w.AlongX ? h * 0.8f : 0.6f, w.AlongX ? 0.6f : h * 0.8f, 0f, 11, DustY + 0.0006f, Tint.Mix(mud, r.A, 0.3f), r.A, 0.7f, tex);
                     float yaw = (float)Math.Atan2(iz, ix) + F(-0.3f, 0.3f), px = x + ix * 0.9f, pz = z + iz * 0.9f;
                     int steps = N(5, 10);
                     for (int k = 0; k < steps; k++)
@@ -447,8 +447,8 @@ namespace Dollcov.Core.Progress
                         if (!r.Holds(qx, qz, 0.25f)) break;
                         // 걸을수록 옅어진다
                         var f = Tint.Mix(mud * (m_Snow ? 1f : 0.7f), r.A, k / (float)steps);
-                        Spot(qx + dx * 0.05f, qz + dz * 0.05f, 0.08f, 0.048f, yaw, 6, 0.06f, DustY + 0.0005f, f, tex);
-                        Plate(qx - dx * 0.09f, qz - dz * 0.09f, 0.038f, 0.038f, yaw, DustY + 0.0005f, f, tex);
+                        Spot(qx + dx * 0.05f, qz + dz * 0.05f, 0.08f, 0.048f, yaw, 6, 0.06f, DustY + 0.0009f, f, tex);
+                        Plate(qx - dx * 0.09f, qz - dz * 0.09f, 0.038f, 0.038f, yaw, DustY + 0.0009f, f, tex);
                         px += dx * 0.38f; pz += dz * 0.38f; yaw += F(-0.12f, 0.12f);
                     }
                 }

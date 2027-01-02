@@ -139,7 +139,8 @@ namespace Dollcov.Game
                 var mesh = kv.Value.Bake("소품 " + SurfOf(kv.Key));
                 kv.Value.Drop();
                 meshes.Add(mesh);
-                Hang(mesh, m_Root, SurfOf(kv.Key), kv.Key % 2 == 1);
+                var drawn = Hang(mesh, m_Root, SurfOf(kv.Key), kv.Key % 2 == 1);
+                if (Baked != null) (Baked[kv.Key / 64] ??= new List<MeshRenderer>()).Add(drawn);
             }
             Forget();
         }
@@ -173,7 +174,7 @@ namespace Dollcov.Game
         }
 
         /// <summary>구운 그물을 under 밑에 단다.</summary>
-        public static void Hang(Mesh mesh, Transform under, Surf surf, bool shadow)
+        public static MeshRenderer Hang(Mesh mesh, Transform under, Surf surf, bool shadow)
         {
             var go = new GameObject(mesh.name);
             go.transform.SetParent(under, false);
@@ -185,6 +186,7 @@ namespace Dollcov.Game
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             // 그래픽 장치에 지금 올려 둔다. 첫 장면에서 한꺼번에 올리면 그때 멈춘다 (다시 고칠 일이 없어 원본은 버린다)
             mesh.UploadMeshData(true);
+            return mr;
         }
     }
 
@@ -900,7 +902,8 @@ namespace Dollcov.Game
             foreach (var c in crates) c.enabled = true;
             Step("모양을 다듬는 중");
             foreach (float k in BakeBushes()) yield return Mathf.Lerp(0.8f, 0.82f, k);
-            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.82f, 0.92f, k);
+            foreach (float k in m_Kit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.82f, 0.9f, k);
+            if (m_FarKit != null) foreach (float k in m_FarKit.BakeSteps(m_Meshes)) yield return Mathf.Lerp(0.9f, 0.92f, k);
             foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires()).Wash(Map.Plan, HalfSize * 2f + 20f, Snowy, Darkness);
         }
