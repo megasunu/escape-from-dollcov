@@ -163,9 +163,11 @@ namespace Dollcov.Game
             FootBlock(g, new Vector3(3.6f, 0.5f, 1.4f));
         }
 
-        void BuildStatue(Transform root, Fr f)
+        void BuildStatue(Transform root, Fr f, PlanItem i)
         {
-            var g = Landmark(root, f, PlanProp.Statue, "인형 추모상");
+            Transform g;
+            if (ExhibitOf(i) >= 0) RaiseExhibit(g = Group(root, f, "전시품"), f, i);
+            else g = Landmark(root, f, PlanProp.Statue, "인형 추모상");
             var stone = new Color(0.62f, 0.64f, 0.61f);
             Bar(g, new Vector3(0, 0.2f, 0), new Vector3(2f, 0.4f, 2f), stone * 0.8f, Surf.Rock);
             Bar(g, new Vector3(0, 0.8f, 0), new Vector3(1.2f, 0.8f, 1.2f), stone * 0.9f, Surf.Rock);

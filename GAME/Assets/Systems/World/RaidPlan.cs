@@ -509,7 +509,7 @@ namespace Dollcov.Game
                 case PlanProp.Boxcar: BuildBoxcar(root, f); return;
                 case PlanProp.Forklift: BuildForklift(root, f); Placed(p, 1.5f); return;
                 case PlanProp.Rug: BuildRug(f, i); return;
-                case PlanProp.Statue: BuildStatue(root, f); Placed(p, 1.4f); return;
+                case PlanProp.Statue: BuildStatue(root, f, i); Placed(p, 1.4f); return;
             }
 
             // 낮은 물건: 소품 그물에 합친다
