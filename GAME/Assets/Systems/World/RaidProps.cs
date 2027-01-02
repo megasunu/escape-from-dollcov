@@ -10,7 +10,7 @@ namespace Dollcov.Game
     /// (물체 수백 개 대신 칸 수 × 겉면 수만큼만 그린다). 충돌체는 따로 둔다.
     /// 질감 셰이더가 없으면 색별로 합치는 MeshBatch 로 그린다.
     /// </summary>
-    public sealed class PropKit
+    public sealed partial class PropKit
     {
         public const float Cell = 50f;
         /// <summary>한 변의 칸 수 (홀수라야 가운데 칸이 원점을 감싸 작은 방이 한 칸에 들어간다). 15칸이면 750m.</summary>
