@@ -150,7 +150,9 @@ namespace Dollcov.Game
             if (drawn || plan == null) return plain;   // 벽처럼 제 그물이 있는 것은 겉면이 곧 재질이다
             m_Finder ??= new ImpactRules.Finder(plan);
             if (!m_Finder.Find(pos.x, pos.y, pos.z, out var kind, out float lx, out float lz)) return plain;
-            var stuff = ImpactRules.OfProp(kind, lx, pos.y, lz, h.normal.y > 0.6f, plain);
+            bool top = h.normal.y > 0.6f;
+            // 전시관에서는 어항과 석상 자리에 다른 것이 서 있다 (RaidHalls)
+            var stuff = m_Finder.Exhibit >= 0 && Surfaces.Available ? ImpactRules.OfExhibit(kind, m_Finder.Exhibit, pos.y, top, plain) : ImpactRules.OfProp(kind, lx, pos.y, lz, top, plain);
             if (stuff != plain && stuff != ImpactStuff.Cloth && stuff != ImpactStuff.Doll) tint = null;
             return stuff;
         }

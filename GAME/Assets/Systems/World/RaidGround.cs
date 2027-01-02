@@ -14,6 +14,11 @@ namespace Dollcov.Game
     {
         static readonly Surf[] s_GroundSurfs = { Surf.Asphalt, Surf.Concrete, Surf.Dirt, Surf.Wood };
 
+        static readonly int s_GroundThin = Shader.PropertyToID("_GroundThin");
+
+        /// <summary>전역 값이라 지도를 떠나면 비운다: 은신처와 다음 지도가 앞 지도의 포장 빛깔을 물려받지 않게.</summary>
+        void ClearThin() { if (Current == this || Current == null) Shader.SetGlobalVector(s_GroundThin, Vector4.zero); }
+
         GroundPaint m_GroundPaint;
         GroundPen m_GroundPen;
 
@@ -58,7 +63,7 @@ namespace Dollcov.Game
                 m_GroundPen = new GroundPen();
                 // 포장의 가는 줄눈은 멀어질수록 이 바탕빛으로 옅어진다 (DollcovSurface 의 _GroundThin)
                 var far = QualitySettings.activeColorSpace == ColorSpace.Linear ? m_Look.Pier.linear : m_Look.Pier;
-                Shader.SetGlobalVector("_GroundThin", new Vector4(far.r, far.g, far.b, 1f));
+                Shader.SetGlobalVector(s_GroundThin, new Vector4(far.r, far.g, far.b, 1f));
                 yield return 0.05f;
             }
             var box = PropKit.CellBounds(cell);

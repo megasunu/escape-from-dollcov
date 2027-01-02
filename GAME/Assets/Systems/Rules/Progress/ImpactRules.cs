@@ -110,6 +110,29 @@ namespace Dollcov.Core.Progress
             }
         }
 
+        /// <summary>넓은 공공 건물의 전시품(<see cref="HallForms"/> 의 v 번째 모습)을 맞혔을 때의 재질. 막는 자리는 예전 물건의 것이지만 보이는 것은 다르다.</summary>
+        public static ImpactStuff OfExhibit(PlanProp kind, int v, float y, bool top, ImpactStuff plain)
+        {
+            switch (kind)
+            {
+                case PlanProp.Statue:
+                    if (y < 1.21f) return plain;   // 밑단과 받침대
+                    switch (v)
+                    {
+                        case 1: case 7: return ImpactStuff.Ceramic;
+                        case 2: case 3: return ImpactStuff.Metal;
+                        case 4: case 5: return ImpactStuff.Glass;
+                        case 6: return ImpactStuff.Cloth;
+                        default: return plain;
+                    }
+                case PlanProp.Capsule: return !top && y > 0.46f && y < 2f ? ImpactStuff.Glass : v % 3 == 0 ? ImpactStuff.Wood : ImpactStuff.Metal;
+                // 물이 든 어항이 아니라 그림, 천을 씌운 것, 유리 상자다
+                case PlanProp.Aquarium: return y < 0.8f || v == 3 ? ImpactStuff.Wood : v == 6 ? ImpactStuff.Cloth : ImpactStuff.Glass;
+                case PlanProp.Mannequin: return v == 5 ? ImpactStuff.Cloth : ImpactStuff.Doll;
+                default: return plain;
+            }
+        }
+
         /// <summary>맞은 땅자리의 바닥. 다리와 실내가 물보다 먼저다.</summary>
         public static ImpactGround GroundAt(MapPlan plan, float x, float z)
         {
@@ -199,11 +222,17 @@ namespace Dollcov.Core.Progress
             const float Slack = 0.12f;
             readonly Dictionary<long, List<PlanItem>> m_Cells = new Dictionary<long, List<PlanItem>>();
 
+            /// <summary>전시품으로 바꿔 그린 물건과 그 모습의 번호.</summary>
+            readonly Dictionary<(PlanProp, float, float), int> m_Exhibits = new Dictionary<(PlanProp, float, float), int>();
+            /// <summary>방금 <see cref="Find"/> 로 찾은 물건이 전시품이면 그 모습의 번호, 아니면 -1.</summary>
+            public int Exhibit { get; private set; } = -1;
+
             static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
             static int At(float v) => (int)Math.Floor(v / Cell);
 
             public Finder(MapPlan plan)
             {
+                foreach (var (i, theme, turn) in HallShow.Pieces(plan)) if (HallShow.Shows(theme) && HallForms.Kinds(i.Kind) > 0) m_Exhibits[(i.Kind, i.X, i.Z)] = HallForms.Pick(i.Kind, theme, turn);
                 foreach (var i in plan.Items)
                 {
                     var (w, h, d) = PlanItem.SizeOf(i.Kind);
@@ -221,7 +250,7 @@ namespace Dollcov.Core.Progress
             /// <summary>그 자리의 물건과 물건 기준 좌표. 겹치면 작은 물건을 고른다.</summary>
             public bool Find(float x, float y, float z, out PlanProp kind, out float lx, out float lz)
             {
-                kind = default; lx = lz = 0f;
+                kind = default; lx = lz = 0f; Exhibit = -1;
                 if (!m_Cells.TryGetValue(Key(At(x), At(z)), out var l)) return false;
                 float best = float.MaxValue;
                 foreach (var i in l)
@@ -232,7 +261,7 @@ namespace Dollcov.Core.Progress
                     float dx = x - i.X, dz = z - i.Z;
                     float px = (float)(dx * cos - dz * sin), pz = (float)(dx * sin + dz * cos);
                     if (Math.Abs(px) > w * 0.5f + Slack || Math.Abs(pz) > d * 0.5f + Slack) continue;
-                    best = w * d; kind = i.Kind; lx = px; lz = pz;
+                    best = w * d; kind = i.Kind; lx = px; lz = pz; Exhibit = m_Exhibits.TryGetValue((i.Kind, i.X, i.Z), out int v) ? v : -1;
                 }
                 return best < float.MaxValue;
             }
