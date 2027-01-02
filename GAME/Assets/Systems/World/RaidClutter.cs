@@ -385,6 +385,7 @@ namespace Dollcov.Game
                     m_Verdicts = c.Rooms[n] ??= new List<bool>();
                     m_Verdict = 0;
                     c.AtWalls.Clear();
+                    foreach (int _ in KeepRooms(plan.Buildings[n])) yield return 0.2f;
                     foreach (int _ in LitterRooms(plan, plan.Buildings[n], c.AtWalls)) yield return 0.3f;
                     DressSteps(plan, plan.Buildings[n]);
                     yield return 0.4f;

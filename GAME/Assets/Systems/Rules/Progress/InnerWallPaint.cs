@@ -166,6 +166,7 @@ namespace Dollcov.Core.Progress
                 foreach (var q in s.Panes) Window(q);
                 Hall();
                 Fittings();
+                RoomNotice();
             }
             pen.Turn(1f);
             if (p.Spans.Count > 0) Ends(p);
