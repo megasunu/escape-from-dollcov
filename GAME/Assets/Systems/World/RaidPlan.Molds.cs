@@ -92,7 +92,7 @@ namespace Dollcov.Game
             {
                 var mold = new Mold { Kit = m_Kit, F = f, V = v, Zone = LayoutAt(f.P) };
                 m_Kit.At(f.P);
-                Shape(mold, i.Kind);
+                if (!Furnish(f, i)) Shape(mold, i.Kind);
                 if (Skeletal(i.Kind)) m_Kit.Solid(f.W(0, 0.25f, 0), new Vector3(w, 0.5f, d), f.R, surf);
                 else m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             }
@@ -113,7 +113,7 @@ namespace Dollcov.Game
                     spin.Seed = v * 3.7f + i.X * 0.1f;
                     if (i.Kind == PlanProp.FerrisWheel) spin.Upright = Cabins(wheel);
                 }
-                foreach (var (s, mesh, moving) in PartsOf(i.Kind, v, hub.HasValue))
+                if (!Dress(g, f, i)) foreach (var (s, mesh, moving) in PartsOf(i.Kind, v, hub.HasValue))
                 {
                     var go = new GameObject(s.ToString());
                     go.transform.SetParent(moving ? wheel : g, false);
@@ -251,35 +251,6 @@ namespace Dollcov.Game
             var paint = Pick(Rgb(0.62f, 0.24f, 0.2f), Rgb(0.24f, 0.42f, 0.52f), Rgb(0.7f, 0.58f, 0.26f), Rgb(0.32f, 0.46f, 0.34f));
             switch (kind)
             {
-                case PlanProp.Machine:
-                {
-                    var body = Pick(Rgb(0.36f, 0.48f, 0.46f), Rgb(0.55f, 0.56f, 0.52f), Rgb(0.33f, 0.4f, 0.5f), Rgb(0.56f, 0.47f, 0.3f));
-                    m.B(0, 0.1f, 0, 2f, 0.2f, 1.4f, iron, Surf.Concrete);
-                    if (m.V % 2 == 0)
-                    {
-                        // 선반(깎는 기계): 침대 위에 물림대와 이송대
-                        m.B(0, 0.5f, 0.1f, 1.9f, 0.6f, 0.9f, body);
-                        m.B(-0.68f, 1.05f, 0.1f, 0.55f, 0.55f, 0.8f, body * 1.1f);
-                        m.C(-0.32f, 1.08f, 0.1f, 0.2f, 0.2f, 0.2f, steel, Surf.Metal, 0, 90);
-                        m.C(0.15f, 1.08f, 0.1f, 0.9f, 0.06f, 0.06f, steel * 1.2f, Surf.Metal, 0, 90, 8);
-                        m.B(0.75f, 1.0f, 0.1f, 0.3f, 0.4f, 0.45f, body * 0.85f);
-                        m.B(0.2f, 0.88f, 0.1f, 0.4f, 0.16f, 0.95f, steel * 0.8f);
-                        m.C(0.2f, 0.72f, -0.4f, 0.06f, 0.14f, 0.14f, iron, Surf.Metal, 90);
-                    }
-                    else
-                    {
-                        // 제어 상자와 펌프
-                        m.B(-0.45f, 0.75f, 0.15f, 1f, 1.1f, 0.95f, body);
-                        m.B(-0.45f, 1.36f, 0.05f, 0.9f, 0.14f, 0.7f, body * 0.8f, Surf.Metal, -14);
-                        for (int k = 0; k < 3; k++) m.C(-0.75f + k * 0.3f, 1f, -0.34f, 0.04f, 0.09f, 0.09f, s_China, Surf.Plaster, 90, 0, 9);
-                        m.B(-0.45f, 0.62f, -0.33f, 0.7f, 0.2f, 0.03f, Rgb(0.72f, 0.58f, 0.2f));
-                        m.C(0.55f, 0.6f, 0.1f, 0.8f, 0.34f, 0.34f, body * 0.85f, Surf.Metal, 90, 0, 12);
-                        m.C(0.55f, 0.6f, 0.1f, 0.12f, 0.4f, 0.4f, iron, Surf.Metal, 90, 0, 12);
-                        m.C(0.55f, 1.15f, 0.25f, 0.7f, 0.08f, 0.08f, steel * 0.8f);
-                        m.B(0.2f, 1.42f, 0.25f, 0.8f, 0.12f, 0.12f, steel * 0.8f);
-                    }
-                    break;
-                }
                 case PlanProp.Tank:
                 {
                     var body = Pick(Rgb(0.5f, 0.33f, 0.25f), Rgb(0.62f, 0.63f, 0.58f), Rgb(0.36f, 0.45f, 0.42f), Rgb(0.58f, 0.5f, 0.34f));
@@ -570,25 +541,6 @@ namespace Dollcov.Game
 
 
                 // ── 집 안 ──
-                case PlanProp.Toilet:
-                    m.C(0, 0.2f, -0.1f, 0.4f, 0.16f, 0.22f, s_China, Surf.Plaster); m.C(0, 0.42f, -0.12f, 0.06f, 0.26f, 0.26f, s_China * 1.04f, Surf.Plaster, 0, 0, 14); m.C(0, 0.455f, -0.12f, 0.02f, 0.17f, 0.17f, Rgb(0.35f, 0.45f, 0.46f), Surf.Plaster, 0, 0, 12);
-                    m.B(0, 0.62f, 0.27f, 0.48f, 0.42f, 0.22f, s_China, Surf.Plaster); m.B(0, 0.85f, 0.27f, 0.52f, 0.05f, 0.25f, s_China * 0.95f, Surf.Plaster); m.B(0, 0.68f, 0.17f, 0.42f, 0.44f, 0.04f, s_China * 0.92f, Surf.Plaster, -8);
-                    break;
-                case PlanProp.Sink:
-                    m.B(0, 0.42f, 0.03f, 1.36f, 0.78f, 0.48f, Rgb(0.56f, 0.5f, 0.42f), Surf.Wood); m.B(0, 0.84f, 0, 1.4f, 0.08f, 0.54f, s_China, Surf.Plaster);
-                    m.C(0, 0.885f, -0.03f, 0.02f, 0.2f, 0.2f, Rgb(0.6f, 0.66f, 0.66f), Surf.Plaster, 0, 0, 12); m.C(0, 0.98f, 0.17f, 0.2f, 0.025f, 0.025f, steel, Surf.Metal, 0, 0, 6); m.B(0, 1.07f, 0.1f, 0.04f, 0.03f, 0.18f, steel);
-                    m.B(0, 1.1f, 0.25f, 1f, 0.4f, 0.03f, Rgb(0.55f, 0.66f, 0.68f), Surf.Metal, 0, 0, 0, 0f); m.C(0.45f, 0.95f, 0.05f, 0.14f, 0.05f, 0.04f, paint, Surf.Plaster);
-                    break;
-                case PlanProp.Bathtub:
-                    m.B(0, 0.3f, 0, 1f, 0.6f, 2f, s_China, Surf.Plaster); m.B(0, 0.6f, 0, 1.04f, 0.06f, 2.04f, s_China * 1.04f, Surf.Plaster);
-                    m.B(0, 0.632f, 0, 0.74f, 0.01f, 1.72f, m.V % 2 == 0 ? Rgb(0.42f, 0.55f, 0.55f) : Rgb(0.66f, 0.66f, 0.62f), Surf.Plaster, tex: 0.2f); m.C(0, 0.74f, 0.9f, 0.24f, 0.03f, 0.03f, steel, Surf.Metal, 0, 0, 6); m.B(0, 0.84f, 0.8f, 0.05f, 0.04f, 0.24f, steel);
-                    if (m.V == 1) m.S(0.1f, 0.66f, -0.5f, 0.16f, 0.13f, 0.2f, Rgb(0.82f, 0.68f, 0.24f));
-                    break;
-                case PlanProp.Washer:
-                    m.B(0, 0.47f, 0, 0.74f, 0.92f, 0.66f, s_China, Surf.Metal); m.B(0, 0.85f, -0.34f, 0.7f, 0.12f, 0.02f, Rgb(0.6f, 0.62f, 0.62f));
-                    m.C(0, 0.45f, -0.34f, 0.04f, 0.25f, 0.25f, steel, Surf.Metal, 90, 0, 16); m.C(0, 0.45f, -0.35f, 0.04f, 0.19f, 0.19f, s_Glass, Surf.Metal, 90, 0, 16); m.C(0.24f, 0.86f, -0.35f, 0.04f, 0.045f, 0.045f, iron, Surf.Metal, 90, 0, 8);
-                    if (m.V % 2 == 0) { m.B(-0.1f, 1f, 0, 0.45f, 0.14f, 0.4f, Rgb(0.62f, 0.7f, 0.72f), Surf.Plaster, 0, 12); }
-                    break;
                 case PlanProp.Piano:
                 {
                     var c = Pick(Rgb(0.13f, 0.11f, 0.11f), Rgb(0.34f, 0.2f, 0.13f));
@@ -597,21 +549,6 @@ namespace Dollcov.Game
                     foreach (float x in new[] { -0.72f, 0.72f }) m.B(x, 0.32f, -0.24f, 0.09f, 0.64f, 0.09f, c, Surf.Wood); m.B(0, 1f, -0.04f, 0.5f, 0.3f, 0.02f, s_Linen, Surf.Plaster, -12);
                     break;
                 }
-                case PlanProp.Television:
-                    m.B(0, 0.25f, 0, 1.6f, 0.5f, 0.48f, wood, Surf.Wood); m.B(0, 0.25f, -0.245f, 0.02f, 0.42f, 0.01f, wood * 0.6f, Surf.Wood);
-                    m.B(0, 0.85f, 0.03f, 0.95f, 0.66f, 0.4f, Rgb(0.16f, 0.15f, 0.15f)); m.B(-0.08f, 0.86f, -0.18f, 0.68f, 0.5f, 0.03f, Rgb(0.2f, 0.27f, 0.28f), Surf.Metal, 0, 0, 0, 0f); m.C(0.37f, 0.95f, -0.18f, 0.03f, 0.05f, 0.05f, steel, Surf.Metal, 90, 0, 8);
-                    m.B(-0.1f, 1.3f, 0.05f, 0.02f, 0.4f, 0.02f, steel, Surf.Metal, 0, 0, 28); m.B(0.1f, 1.3f, 0.05f, 0.02f, 0.4f, 0.02f, steel, Surf.Metal, 0, 0, -28);
-                    break;
-                case PlanProp.SchoolDesk:
-                    m.B(0, 0.72f, -0.22f, 0.74f, 0.05f, 0.5f, wood * 1.4f, Surf.Wood); m.Legs(0.32f, 0.18f, 0.7f, 0.04f, iron, Surf.Metal);
-                    m.B(0, 0.44f, 0.32f, 0.42f, 0.04f, 0.38f, wood * 1.3f, Surf.Wood); m.B(0, 0.68f, 0.5f, 0.42f, 0.26f, 0.04f, wood * 1.3f, Surf.Wood); foreach (float x in new[] { -0.18f, 0.18f }) { m.B(x, 0.4f, 0.5f, 0.03f, 0.8f, 0.03f, iron); m.B(x, 0.22f, 0.16f, 0.03f, 0.44f, 0.03f, iron); }
-                    if (m.V < 2) m.B(0.1f, 0.755f, -0.22f, 0.24f, 0.02f, 0.3f, paint, Surf.Plaster, 0, 14);
-                    break;
-                case PlanProp.ServerRack:
-                    m.B(0, 1.05f, 0, 0.88f, 2.1f, 0.88f, Rgb(0.14f, 0.15f, 0.17f));
-                    for (int k = 0; k < 9; k++) { m.B(0, 0.3f + k * 0.2f, -0.445f, 0.74f, 0.15f, 0.02f, Rgb(0.26f, 0.28f, 0.3f)); for (int q = 0; q < 3; q++) m.B(-0.3f + q * 0.07f, 0.3f + k * 0.2f, -0.46f, 0.03f, 0.03f, 0.01f, (k * 2 + q + m.V) % 4 == 0 ? Rgb(0.95f, 0.45f, 0.2f) : Rgb(0.3f, 0.85f, 0.5f), Surf.Plaster, tex: 0f); }
-                    m.B(0.25f, 2.14f, 0, 0.2f, 0.1f, 0.6f, iron);
-                    break;
                 case PlanProp.Billiard:
                     m.B(0, 0.62f, 0, 1.4f, 0.3f, 2.7f, wood * 0.8f, Surf.Wood); m.Legs(0.6f, 1.2f, 0.6f, 0.16f, wood * 0.7f, Surf.Wood); m.B(0, 0.8f, 0, 1.36f, 0.05f, 2.62f, Rgb(0.16f, 0.4f, 0.28f), Surf.Plaster);
                     foreach (float x in new[] { -0.74f, 0.74f }) m.B(x, 0.83f, 0, 0.13f, 0.12f, 2.9f, wood, Surf.Wood); foreach (float z in new[] { -1.39f, 1.39f }) m.B(0, 0.83f, z, 1.4f, 0.12f, 0.13f, wood, Surf.Wood);
@@ -622,10 +559,6 @@ namespace Dollcov.Game
                     m.B(0, 0.5f, 0.05f, 0.76f, 1f, 0.75f, paint, Surf.Wood); m.B(0, 1.35f, 0.18f, 0.76f, 0.9f, 0.5f, paint, Surf.Wood); m.B(0, 1.02f, -0.2f, 0.74f, 0.08f, 0.46f, Rgb(0.12f, 0.12f, 0.14f), Surf.Metal, -10);
                     m.B(0, 1.34f, -0.09f, 0.6f, 0.5f, 0.03f, Rgb(0.18f, 0.32f, 0.4f), Surf.Metal, -10, 0, 0, 0f); m.B(0, 1.7f, -0.1f, 0.74f, 0.18f, 0.06f, Rgb(0.85f, 0.74f, 0.4f), Surf.Plaster, tex: 0f);
                     m.C(-0.2f, 1.13f, -0.24f, 0.14f, 0.015f, 0.015f, iron, Surf.Metal, 0, 0, 5); m.S(-0.2f, 1.21f, -0.24f, 0.07f, 0.07f, 0.07f, Rgb(0.7f, 0.15f, 0.12f)); foreach (float x in new[] { 0.08f, 0.2f }) m.C(x, 1.08f, -0.26f, 0.03f, 0.035f, 0.035f, Rgb(0.8f, 0.7f, 0.2f), Surf.Plaster, 0, 0, 7);
-                    break;
-                case PlanProp.CashDesk:
-                    m.B(0, 0.45f, 0, 1.8f, 0.9f, 0.75f, paint * 0.85f, Surf.Wood); m.B(0, 0.93f, 0, 1.86f, 0.06f, 0.8f, wood * 1.2f, Surf.Wood);
-                    m.B(-0.45f, 1.04f, 0.02f, 0.46f, 0.16f, 0.44f, Rgb(0.26f, 0.27f, 0.28f)); m.B(-0.45f, 1.17f, 0.1f, 0.4f, 0.16f, 0.12f, Rgb(0.5f, 0.6f, 0.5f), Surf.Metal, 20); m.B(0.5f, 0.98f, 0, 0.3f, 0.05f, 0.22f, s_Linen, Surf.Plaster, 0, 15);
                     break;
                 case PlanProp.Mannequin:
                     m.C(0, 0.04f, 0, 0.08f, 0.27f, 0.25f, iron, Surf.Metal, 0, 0, 12); m.C(0, 0.5f, 0, 0.9f, 0.03f, 0.03f, steel, Surf.Metal, 0, 0, 6);
@@ -651,19 +584,6 @@ namespace Dollcov.Game
                     m.C(0, 1.76f, -0.19f, 0.02f, 0.2f, 0.2f, s_China, Surf.Plaster, 90, 0, 16); m.B(0, 1.82f, -0.21f, 0.02f, 0.14f, 0.01f, Rgb(0.05f, 0.05f, 0.05f)); m.B(0.04f, 1.76f, -0.21f, 0.1f, 0.02f, 0.01f, Rgb(0.05f, 0.05f, 0.05f));
                     m.B(0, 0.95f, -0.155f, 0.28f, 0.9f, 0.01f, s_Glass); m.C(0, 0.75f, -0.165f, 0.01f, 0.08f, 0.08f, Rgb(0.78f, 0.62f, 0.28f), Surf.Metal, 90, 0, 10);
                     break;
-                case PlanProp.Workbench:
-                    m.B(0, 0.86f, 0, 2.2f, 0.1f, 0.8f, wood * 1.1f, Surf.Wood); m.Legs(1f, 0.32f, 0.82f, 0.12f, wood * 0.8f, Surf.Wood); m.B(0, 0.3f, 0, 2f, 0.05f, 0.66f, wood * 0.9f, Surf.Wood);
-                    m.B(0.8f, 1f, -0.25f, 0.24f, 0.18f, 0.3f, iron); m.B(0.8f, 1.05f, -0.42f, 0.16f, 0.12f, 0.06f, steel); m.B(-0.6f, 1.02f, 0.1f, 0.5f, 0.22f, 0.26f, Rgb(0.6f, 0.2f, 0.16f)); m.B(-0.6f, 1.15f, 0.1f, 0.3f, 0.04f, 0.04f, steel);
-                    m.B(0.1f, 0.93f, -0.1f, 0.05f, 0.03f, 0.36f, wood * 1.5f, Surf.Wood, 0, 40); m.B(0.22f, 0.94f, 0.04f, 0.16f, 0.06f, 0.06f, steel, Surf.Metal, 0, 40); m.B(-0.4f, 0.44f, 0, 0.6f, 0.26f, 0.45f, Rgb(0.6f, 0.48f, 0.34f), Surf.Plaster); m.C(0.4f, 0.46f, 0, 0.28f, 0.14f, 0.14f, paint);
-                    break;
-                case PlanProp.BunkBed:
-                    m.Legs(0.46f, 1f, 1.8f, 0.07f, steel * 0.8f);
-                    foreach (float y in new[] { 0.42f, 1.32f })
-                    {
-                        m.B(0, y - 0.1f, 0, 0.98f, 0.07f, 2.05f, steel * 0.7f); m.B(0, y, 0, 0.9f, 0.14f, 1.95f, s_Linen * 0.92f, Surf.Plaster); m.B(0, y + 0.09f, -0.3f, 0.93f, 0.05f, 1.2f, y < 1 ? paint * 0.8f : Rgb(0.42f, 0.48f, 0.4f), Surf.Plaster, 0, 2); m.B(0, y + 0.12f, 0.75f, 0.6f, 0.1f, 0.34f, s_Linen, Surf.Plaster);
-                    }
-                    foreach (float x in new[] { -0.46f, 0.46f }) m.B(x, 1.6f, 0.3f, 0.04f, 0.04f, 1.4f, steel * 0.8f); for (int k = 0; k < 5; k++) m.B(-0.5f, 0.25f + k * 0.28f, -0.8f, 0.04f, 0.04f, 0.36f, steel); break;
-
                 // ── 비행장과 눈밭 ──
                 case PlanProp.Airliner:
                 {

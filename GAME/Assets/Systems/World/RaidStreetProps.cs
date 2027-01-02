@@ -427,7 +427,10 @@ namespace Dollcov.Game
         {
             switch (i.Kind)
             {
-                case PlanProp.Bench: Bench(Pen(f), LayoutAt(f.P), !Map.Plan.Indoors(i.X, i.Z, 0f)); return true;
+                case PlanProp.Bench:
+                    if (Map.Plan.Indoors(i.X, i.Z, 0f)) return false;   // 방 안의 것은 가구다 (RaidFurniture.cs)
+                    Bench(Pen(f), LayoutAt(f.P));
+                    return true;
                 case PlanProp.GardenWall: GardenWall(Pen(f), LayoutAt(f.P)); return true;
                 case PlanProp.Tent: Tent(Pen(f), PickD(s_TentCloth)); return true;
                 default: return false;
@@ -436,10 +439,10 @@ namespace Dollcov.Game
 
         static readonly Color[] s_TentCloth = { new Color(0.42f, 0.45f, 0.3f), new Color(0.62f, 0.42f, 0.23f), new Color(0.32f, 0.43f, 0.49f) };
 
-        /// <summary>벤치: 앉는 면 0.49m, 등받이는 +z 쪽 (적과 쪽지가 그 높이를 쓴다).</summary>
-        static void Bench(StreetPen p, MapLayout zone, bool outdoor)
+        /// <summary>바깥 벤치: 앉는 면 0.49m, 등받이는 +z 쪽 (적과 쪽지가 그 높이를 쓴다).</summary>
+        static void Bench(StreetPen p, MapLayout zone)
         {
-            if (outdoor && Wild(zone))
+            if (Wild(zone))
             {
                 // 반으로 켠 통나무와 그루터기 다리
                 Color bark = Bark * p.Next(0.9f, 1.15f), cut = EndGrain * p.Next(0.82f, 1f);
@@ -448,10 +451,10 @@ namespace Dollcov.Game
                 p.Ease(0, 0.79f, 0.27f, 2.34f, 0.24f, 0.07f, 0.02f, cut * 0.92f, Surf.Wood, 6f, tex: 0.7f);
                 return;
             }
-            bool yard = Yard(zone) || !outdoor;
+            bool yard = Yard(zone);
             var slat = yard ? p.Pick(new[] { Rgb(0.5f, 0.42f, 0.33f), Rgb(0.44f, 0.5f, 0.47f) }) : p.Pick(new[] { Rgb(0.56f, 0.38f, 0.24f), Rgb(0.5f, 0.4f, 0.3f), Rgb(0.34f, 0.46f, 0.36f) });
             var iron = yard ? Rgb(0.42f, 0.44f, 0.45f) : Rgb(0.17f, 0.19f, 0.18f);
-            int gone = outdoor && p.Roll(0.22f) ? (int)p.Next(0, 6) : -1;
+            int gone = p.Roll(0.22f) ? (int)p.Next(0, 6) : -1;
             for (int k = 0; k < 4; k++) if (k != gone) p.Ease(0, 0.465f, -0.225f + k * 0.14f, 2.4f, 0.05f, 0.12f, 0.012f, slat * p.Next(0.9f, 1.08f), Surf.Wood);
             for (int k = 0; k < 2; k++)
                 if (k + 4 != gone) p.Ease(0, 0.66f + k * 0.18f, 0.25f + k * 0.03f, 2.4f, 0.14f, 0.04f, 0.012f, slat * p.Next(0.9f, 1.08f), Surf.Wood, 9f);

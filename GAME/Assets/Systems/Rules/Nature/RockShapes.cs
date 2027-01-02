@@ -14,7 +14,7 @@ namespace Dollcov.Core.Nature
 
         /// <param name="moss">이끼가 덮인 정도 (0 없음 … 1 윗면이 거의 이끼).</param>
         /// <param name="cracked">두 쪽으로 갈라졌는가.</param>
-        public static PlantMesh Boulder(int seed, Vector3 stone, Vector3 mossCol, float moss, bool cracked, int faces = 15)
+        public static PlantMesh Boulder(int seed, Vector3 stone, Vector3 mossCol, float moss, bool cracked, int faces = 22)
         {
             var mesh = new PlantMesh();
             var rng = new Random(seed * 7919 + 31);
@@ -34,7 +34,7 @@ namespace Dollcov.Core.Nature
             }
             if (!cracked) { Carve(mesh, cuts, seed, stone, mossCol, moss, Vector3.Zero); return mesh; }
             var split = Vector3.Normalize(new Vector3(D(-1, 1), D(-0.3f, 0.3f), D(-1, 1)) + new Vector3(0.01f, 0, 0));
-            float off = D(-0.12f, 0.12f), gap = D(0.018f, 0.032f);
+            float off = D(-0.12f, 0.12f), gap = D(0.006f, 0.012f);
             foreach (float s in new[] { 1f, -1f })
             {
                 var half = new List<Cut>(cuts) { new Cut(split * s, off * s, true) };
@@ -76,11 +76,11 @@ namespace Dollcov.Core.Nature
                 float tone = 0.9f + 0.2f * PlantMesh.Hash(f, seed + 3);
                 Vector3 Paint(Vector3 p, float more)
                 {
-                    if (cut.Inner) return stone * (p.Y > 0.15f ? 0.5f : 0.3f);
+                    if (cut.Inner) return stone * (p.Y > 0.15f ? 0.66f : 0.45f);
                     // 아래로 갈수록 어둡고, 모서리는 닳아 조금 밝다
                     var s = stone * tone * (0.78f + 0.3f * Math.Clamp(p.Y + 0.5f, 0f, 1f)) * (1f + more * 0.06f);
                     float m = Math.Clamp((cut.N.Y * 0.9f + p.Y * 0.6f - 0.75f + moss * 1.1f + (PlantMesh.Hash((int)(p.X * 40f) * 57 + (int)(p.Z * 40f), seed) - 0.5f) * 0.5f) * 2.2f, 0f, 1f);
-                    return Vector3.Lerp(s, mossCol * (0.9f + 0.2f * tone - 0.1f), moss <= 0f ? 0f : m * 0.9f);
+                    return Vector3.Lerp(s, mossCol * (0.9f + 0.2f * tone - 0.1f), moss <= 0f ? 0f : m * 0.72f);
                 }
                 int at = mesh.V.Count;
                 mesh.Vert(mid + move, cut.N, Paint(mid, -1f), 0f, 1f);

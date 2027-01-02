@@ -335,6 +335,7 @@ namespace Dollcov.Game
                     if (++done % 8 == 0) yield return 0.1f;
                     var i = plan.Items[n];
                     var home = c.Home[n];
+                    TrimFurniture(i, home);
                     bool sides = c.SideAt[n] < (n + 1 < c.SideAt.Length ? c.SideAt[n + 1] : c.Sides.Count);
                     if (!sides && !s_Tops.ContainsKey(i.Kind)) continue;
                     SeedBits(i.X, i.Z, 1);
