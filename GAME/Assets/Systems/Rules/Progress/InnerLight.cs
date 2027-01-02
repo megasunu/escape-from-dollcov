@@ -14,7 +14,7 @@ namespace Dollcov.Core.Progress
     /// <summary>빛을 가르는 건물의 사정: 지붕의 갈래, 둘레의 가로등, 밤에 켜지는 방의 등.</summary>
     public struct InnerLightSite
     {
-        /// <summary>채광창이 있는 평지붕인지 (RaidWorld.MakeRoof 와 같은 값).</summary>
+        /// <summary>채광창이 있는 평지붕인지 (채광창의 자리는 RoofTop 이 정한다).</summary>
         public bool Skylights;
         /// <summary>둘레의 가로등 머리와 건물 안 등의 자리.</summary>
         public List<(float x, float y, float z)> Street, Rooms;
@@ -144,23 +144,18 @@ namespace Dollcov.Core.Progress
             return g;
         }
 
-        /// <summary>평지붕의 채광창 가운데 유리가 깨져 나간 칸. 자리와 깨진 칸을 고르는 셈은 RaidWorld.MakeRoof 와 Skylight 와 같다.</summary>
+        /// <summary>평지붕의 채광창 가운데 유리가 깨져 나간 칸. 자리와 깨진 칸은 지붕을 짓는 쪽과 똑같이 <see cref="RoofTop.LightsOf"/> 에서 가져온다.</summary>
         void Skylights()
         {
-            float w = m_B.X1 - m_B.X0 + 0.6f, d = m_B.Z1 - m_B.Z0 + 0.6f, cx = (m_B.X0 + m_B.X1) * 0.5f, cz = (m_B.Z0 + m_B.Z1) * 0.5f, len = d * 0.6f, y = m_B.Height + 0.5f;
-            int rows = Math.Max(1, (int)Math.Floor(w / 7f)), n = Math.Max(2, (int)Math.Round(len / 1.25f));
-            float step = len / n;
-            for (int i = 0; i < rows; i++)
-            {
-                float x = -w * 0.5f + w * (i + 0.5f) / rows;
-                for (int k = 0; k < n; k++)
+            float cx = (m_B.X0 + m_B.X1) * 0.5f, cz = (m_B.Z0 + m_B.Z1) * 0.5f, y = m_B.Height + 0.5f;
+            foreach (var l in RoofTop.LightsOf(m_B, out _))
+                for (int k = 0; k < l.Cells; k++)
                     foreach (float side in new[] { -1f, 1f })
                     {
-                        if (Math.Abs((int)Math.Round(x * 13f) + k * 37 + (side > 0f ? 17 : 0) + n * 5) % 23 != 0) continue;
-                        float a = cz - len * 0.5f + step * k + 0.05f, x0 = cx + x + side * 0.06f, x1 = cx + x + side * 0.68f;
-                        m_Gaps.Add(new[] { new P(x0, y, a, 1f), new P(x0, y, a + step - 0.1f, 1f), new P(x1, y, a + step - 0.1f, 1f), new P(x1, y, a, 1f) });
+                        if (!l.Glazed(side) || l.State(k, side) != 0) continue;
+                        float a = cz + l.Z(k) + 0.05f, b = a + l.Step - 0.1f, x0 = cx + l.X + l.Ridge + side * 0.06f, x1 = cx + l.X + side * (RoofLight.Half - 0.02f);
+                        m_Gaps.Add(new[] { new P(x0, y, a, 1f), new P(x0, y, b, 1f), new P(x1, y, b, 1f), new P(x1, y, a, 1f) });
                     }
-            }
         }
 
         /// <summary>기와지붕의 틈: 셋에 하나쯤의 낡은 집에서 기왓장이 빠진 가는 틈 두셋이 나란히 난다. 난수는 집의 자리로만 정한다.</summary>

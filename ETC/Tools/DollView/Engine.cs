@@ -28,7 +28,7 @@ namespace UnityEngine
     }
 
     public struct Vector2
-    {
+    { public Vector2 normalized { get { float l = (float)Math.Sqrt(x * x + y * y); return l < 1e-5f ? new Vector2(0f, 0f) : new Vector2(x / l, y / l); } }
         public static Vector2 operator /(Vector2 a, float k) => new Vector2(a.x / k, a.y / k);
         public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; }
         public float magnitude => Mathf.Sqrt(x * x + y * y); public float sqrMagnitude => x * x + y * y;

@@ -1150,6 +1150,8 @@ namespace Dollcov.Game
             public bool Metal;
             public Surf Surf = Surf.RoofTile;
             public Color Color, Eave, Edge;
+            /// <summary>평지붕의 갈래와 채광창의 자리 (설계도 건물만).</summary>
+            public RoofTop Top;
         }
 
         struct HouseLook
@@ -1234,29 +1236,33 @@ namespace Dollcov.Game
         /// 채광창: 가운데가 솟은 유리 지붕. 유리 칸마다 밝기가 다르고 드문드문 깨지거나 판자로 막혔다.
         /// 칸 모양은 자리로 정해, 지붕을 꾸미는 난수의 순서를 바꾸지 않는다.
         /// </summary>
-        static void Skylight(SurfMesh sm, Vector3 c, float wide, float len, Color bar)
+        static void Skylight(SurfMesh sm, Vector3 c, RoofLight l, Color bar)
         {
-            const float rise = 0.34f;
-            int n = Mathf.Max(2, Mathf.RoundToInt(len / 1.25f));
-            float step = len / n, hw = wide * 0.5f, z0 = c.z - len * 0.5f, z1 = c.z + len * 0.5f;
+            const float hw = RoofLight.Half;
+            float rise = l.Rise, len = l.Len, step = l.Step, ridge = c.x + l.Ridge, z0 = c.z - len * 0.5f, z1 = c.z + len * 0.5f;
+            int n = l.Cells;
             var glass = new Color(0.3f, 0.41f, 0.47f);
             for (int i = 0; i < n; i++)
                 foreach (float side in new[] { -1f, 1f })
                 {
                     float a = z0 + step * i, b = a + step;
-                    int h = Mathf.Abs(Mathf.RoundToInt(c.x * 13f) + i * 37 + (side > 0f ? 17 : 0) + n * 5) % 23;
+                    int h = l.State(i, side);
                     var col = h == 0 ? new Color(0.05f, 0.06f, 0.07f) : h == 1 ? new Color(0.42f, 0.33f, 0.23f) : glass * (0.8f + h * 0.022f) * (side > 0f ? 1.1f : 0.86f);
+                    // 톱니 지붕의 등은 골판이고, 군데군데 녹슨 판이 섞였다
+                    if (!l.Glazed(side)) col = h < 3 ? new Color(0.43f, 0.35f, 0.29f) : new Color(0.44f, 0.46f, 0.46f) * (0.88f + h * 0.01f);
                     col.a = 1f;
-                    sm.Quad(new Vector3(c.x + side * hw, c.y, a), new Vector3(c.x + side * hw, c.y, b), new Vector3(c.x, c.y + rise, b), new Vector3(c.x, c.y + rise, a), new Vector3(side, 1f, 0f), col, h == 1 ? 0.8f : 0f);
+                    sm.Quad(new Vector3(c.x + side * hw, c.y, a), new Vector3(c.x + side * hw, c.y, b), new Vector3(ridge, c.y + rise, b), new Vector3(ridge, c.y + rise, a), new Vector3(side, 1f, 0f), col, h == 1 || !l.Glazed(side) ? 0.8f : 0f);
                 }
             // 창살과 용마루, 양 끝 막음
-            float slope = Mathf.Sqrt(hw * hw + rise * rise), tilt = Mathf.Atan2(rise, hw) * Mathf.Rad2Deg;
-            for (int i = 0; i <= n; i++)
-                foreach (float side in new[] { -1f, 1f })
-                    sm.Box(new Vector3(c.x + side * hw * 0.5f, c.y + rise * 0.5f + 0.015f, z0 + step * i), new Vector3(slope, 0.05f, 0.07f), Quaternion.Euler(0, 0, -side * tilt), bar, 0.4f);
-            sm.Box(new Vector3(c.x, c.y + rise + 0.02f, c.z), new Vector3(0.12f, 0.07f, len + 0.1f), bar, 0.4f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float run = hw - side * l.Ridge, slope = Mathf.Sqrt(run * run + rise * rise), tilt = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
+                for (int i = 0; i <= n; i++)
+                    sm.Box(new Vector3((ridge + c.x + side * hw) * 0.5f, c.y + rise * 0.5f + 0.015f, z0 + step * i), new Vector3(slope, 0.05f, 0.07f), Quaternion.Euler(0, 0, -side * tilt), bar, 0.4f);
+            }
+            sm.Box(new Vector3(ridge, c.y + rise + 0.02f, c.z), new Vector3(0.12f, 0.07f, len + 0.1f), bar, 0.4f);
             foreach (float z in new[] { z0, z1 })
-                sm.Quad(new Vector3(c.x - hw, c.y, z), new Vector3(c.x + hw, c.y, z), new Vector3(c.x, c.y + rise, z), new Vector3(c.x, c.y + rise, z), new Vector3(0, 0, z < c.z ? -1f : 1f), bar * 0.8f, 0.4f);
+                sm.Quad(new Vector3(c.x - hw, c.y, z), new Vector3(c.x + hw, c.y, z), new Vector3(ridge, c.y + rise, z), new Vector3(ridge, c.y + rise, z), new Vector3(0, 0, z < c.z ? -1f : 1f), bar * 0.8f, 0.4f);
         }
 
         /// <summary>지붕. 기와는 네 면이 기운 모임지붕, 철판은 난간·채광창·환기구가 있는 평지붕. 셰이더가 없으면 예전 상자.</summary>
@@ -1287,13 +1293,18 @@ namespace Dollcov.Game
                 sm.Box(new Vector3(0, py, -d * 0.5f + pw * 0.5f), new Vector3(w, ph, pw), rs.Edge, 0.8f);
                 sm.Box(new Vector3(w * 0.5f - pw * 0.5f, py, 0), new Vector3(pw, ph, d - pw * 2f), rs.Edge, 0.8f);
                 sm.Box(new Vector3(-w * 0.5f + pw * 0.5f, py, 0), new Vector3(pw, ph, d - pw * 2f), rs.Edge, 0.8f);
-                // 채광창 줄
-                int n = Mathf.Max(1, Mathf.FloorToInt(w / 7f));
-                for (int i = 0; i < n; i++)
+                // 채광창 줄. 자리는 RoofTop 이 정하고 건물 안의 빛도 같은 것을 쓴다
+                var lights = rs.Top?.Lights;
+                if (lights == null)
                 {
-                    float x = -w * 0.5f + w * (i + 0.5f) / n;
-                    sm.Box(new Vector3(x, top + 0.04f, 0), new Vector3(1.6f, 0.1f, d * 0.6f + 0.2f), rs.Eave, 0.3f);
-                    Skylight(sm, new Vector3(x, top + 0.09f, 0), 1.4f, d * 0.6f, rs.Edge * 0.62f);
+                    lights = new List<RoofLight>();
+                    int n = Mathf.Max(1, Mathf.FloorToInt(w / 7f));
+                    for (int i = 0; i < n; i++) lights.Add(new RoofLight { X = -w * 0.5f + w * (i + 0.5f) / n, Len = d * 0.6f });
+                }
+                foreach (var l in lights)
+                {
+                    sm.Box(new Vector3(l.X, top + 0.04f, 0), new Vector3(RoofLight.Half * 2f + 0.2f, 0.1f, l.Len + 0.2f), rs.Eave, 0.3f);
+                    Skylight(sm, new Vector3(l.X, top + 0.09f, 0), l, rs.Edge * 0.62f);
                 }
                 // 환기구
                 int vents = r.Next(2, 5);
