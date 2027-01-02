@@ -577,17 +577,7 @@ namespace Dollcov.Game
                     m_Kit.Box(f.W(0, 0.03f, 0), new Vector3(0.8f, 0.04f, 0.8f), f.R, new Color(0.12f, 0.11f, 0.1f), Surf.Dirt);
                     for (int k = 0; k < 3; k++) m_Kit.Cyl(f.W(0, 0.16f, 0), f.R * Quaternion.Euler(80, k * 60f, 0), 0.8f, 0.06f, 0.05f, 6, new Color(0.2f, 0.15f, 0.12f), Surf.Bark);
                     break;
-                case PlanProp.Boat:
-                {
-                    var hull = PickD(new[] { new Color(0.35f, 0.48f, 0.52f), new Color(0.6f, 0.36f, 0.26f), new Color(0.7f, 0.68f, 0.6f) });
-                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x, 0.4f, -0.5f), new Vector3(0.16f, 0.75f, 4.6f), f.R, hull, Surf.Wood, 0.6f);
-                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x * 0.5f, 0.42f, 2.3f), new Vector3(0.16f, 0.75f, 1.6f), f.R * Quaternion.Euler(0, -x * 40f, 0), hull, Surf.Wood, 0.6f);
-                    m_Kit.Box(f.W(0, 0.4f, -2.75f), new Vector3(2.1f, 0.75f, 0.16f), f.R, hull * 0.85f, Surf.Wood, 0.6f);
-                    m_Kit.Box(f.W(0, 0.16f, -0.4f), new Vector3(1.9f, 0.1f, 4.6f), f.R, s_Timber, Surf.Wood);
-                    foreach (float z in new[] { -1.6f, 0.4f }) m_Kit.Box(f.W(0, 0.5f, z), new Vector3(1.9f, 0.08f, 0.4f), f.R, s_Timber * 1.25f, Surf.Wood);
-                    m_Kit.Box(f.W(0, 0.75f, -3f), new Vector3(0.36f, 0.6f, 0.34f), f.R, new Color(0.2f, 0.21f, 0.22f), Surf.Metal, 0.3f);
-                    break;
-                }
+                case PlanProp.Boat: BuildBoat(f); break;
                 case PlanProp.Bollard:
                     m_Kit.Cyl(f.W(0, 0.28f, 0), f.R, 0.56f, 0.2f, 0.16f, 10, new Color(0.22f, 0.22f, 0.24f), Surf.Metal, 0.5f);
                     m_Kit.Cyl(f.W(0, 0.6f, 0), f.R, 0.16f, 0.25f, 0.25f, 10, new Color(0.55f, 0.36f, 0.22f), Surf.Metal, 0.5f);
@@ -916,33 +906,6 @@ namespace Dollcov.Game
             Part(g, new Vector3(0, h, 0), new Vector3(2.1f, 0.35f, 2.1f), brick * 0.7f, Surf.Brick, false);
         }
 
-        void BuildBoxcar(Transform root, Fr f)
-        {
-            var g = Group(root, f, "화물 열차");
-            var c = PickD(new[] { new Color(0.5f, 0.28f, 0.22f), new Color(0.3f, 0.4f, 0.36f) });
-            Part(g, new Vector3(0, 2.2f, 0), new Vector3(2.8f, 2.5f, 9.6f), c, Surf.Metal, true);
-            Part(g, new Vector3(0, 3.5f, 0), new Vector3(2.9f, 0.16f, 9.8f), c * 0.7f, Surf.Metal, false);
-            Part(g, new Vector3(0, 0.8f, 0), new Vector3(2.4f, 0.4f, 10f), new Color(0.2f, 0.2f, 0.21f), Surf.Metal, true);
-            foreach (float z in new[] { -3.4f, 3.4f }) Part(g, new Vector3(0, 0.42f, z), new Vector3(1.8f, 0.7f, 2f), new Color(0.15f, 0.15f, 0.16f), Surf.Metal, true);
-            foreach (float x in new[] { -1.42f, 1.42f }) Part(g, new Vector3(x, 2.15f, 0.2f), new Vector3(0.06f, 2.2f, 2.4f), c * 1.2f, Surf.Metal, false);
-        }
-
-        void BuildForklift(Transform root, Fr f)
-        {
-            var g = Group(root, f, "지게차");
-            var yellow = new Color(0.78f, 0.6f, 0.18f);
-            var dark = new Color(0.17f, 0.18f, 0.19f);
-            Part(g, new Vector3(0, 0.65f, -0.45f), new Vector3(1.2f, 0.8f, 1.6f), yellow, Surf.Metal, true);
-            Part(g, new Vector3(0, 1.15f, -0.3f), new Vector3(0.55f, 0.25f, 0.5f), dark, Surf.Metal, false);
-            foreach (float x in new[] { -0.52f, 0.52f })
-                foreach (float z in new[] { -1f, 0.25f }) Part(g, new Vector3(x, 1.55f, z), new Vector3(0.07f, 1f, 0.07f), dark, Surf.Metal, false);
-            Part(g, new Vector3(0, 2.05f, -0.4f), new Vector3(1.2f, 0.08f, 1.5f), yellow * 0.9f, Surf.Metal, false);
-            Part(g, new Vector3(0, 1.05f, 0.45f), new Vector3(0.9f, 1.9f, 0.12f), dark, Surf.Metal, true);
-            foreach (float x in new[] { -0.28f, 0.28f }) Part(g, new Vector3(x, 0.14f, 0.9f), new Vector3(0.14f, 0.06f, 0.9f), s_Steel, Surf.Metal, false);
-            foreach (float x in new[] { -0.55f, 0.55f })
-                foreach (float z in new[] { -0.95f, 0.15f }) Part(g, new Vector3(x, 0.27f, z), new Vector3(0.2f, 0.54f, 0.54f), Rubber, Surf.Metal, false);
-        }
-
         /// <summary>사냥꾼 망루: 판자로 막은 밑동은 엄폐물이 되고, 위에 지붕 얹은 발판이 있다.</summary>
         void BuildWatchTower(Transform root, Fr f)
         {
@@ -975,42 +938,6 @@ namespace Dollcov.Game
             foreach (float x in new[] { -0.55f, 0.55f }) Part(g, new Vector3(x, 1.2f, -0.35f), new Vector3(0.1f, 1.6f, 0.1f), s_Steel, Surf.Metal, false);
             Part(g, new Vector3(0, 2.15f, 0), new Vector3(1.3f, 0.3f, 1.2f), s_Steel * 0.8f, Surf.Metal, true);
             Part(g, new Vector3(0.4f, 2.15f, -0.61f), new Vector3(0.16f, 0.1f, 0.03f), new Color(0.85f, 0.25f, 0.2f), Surf.Plaster, false);
-        }
-
-        /// <summary>멈춰 선 화물선. 뱃머리는 동쪽(+x), 선교는 서쪽.</summary>
-        void BuildShip(Transform root, Fr f)
-        {
-            var g = Group(root, f, "화물선");
-            var hull = new Color(0.24f, 0.28f, 0.33f);
-            var rust = new Color(0.5f, 0.26f, 0.18f);
-            var white = new Color(0.78f, 0.77f, 0.71f);
-            Part(g, new Vector3(-2.5f, 0.5f, 0), new Vector3(39f, 1f, 9.8f), rust, Surf.Metal, true);
-            Part(g, new Vector3(-2.5f, 2.2f, 0), new Vector3(39f, 2.5f, 10f), hull, Surf.Metal, true);
-            // 뱃머리: 모로 돌린 상자의 앞 모서리
-            foreach (var (y, h, s, c) in new[] { (0.5f, 1f, 6.7f, rust), (2.35f, 2.8f, 7f, hull) })
-            {
-                Part(g, new Vector3(17f, y, 0), new Vector3(s, h, s), c, Surf.Metal, true, Quaternion.Euler(0, 45, 0));
-            }
-            Part(g, new Vector3(-2.5f, 3.47f, 0), new Vector3(38.6f, 0.06f, 9.6f), new Color(0.42f, 0.33f, 0.28f), Surf.Metal, false);
-            foreach (float z in new[] { -4.9f, 4.9f }) Part(g, new Vector3(-2.5f, 3.75f, z), new Vector3(39f, 0.55f, 0.14f), white * 0.85f, Surf.Metal, false);
-            // 선교와 굴뚝
-            Part(g, new Vector3(-17f, 5f, 0), new Vector3(7f, 3f, 8f), white, Surf.Metal, true);
-            Part(g, new Vector3(-16.6f, 7.4f, 0), new Vector3(5f, 1.9f, 9.4f), white, Surf.Metal, true);
-            Part(g, new Vector3(-14.05f, 7.6f, 0), new Vector3(0.1f, 0.8f, 8.8f), new Color(0.12f, 0.17f, 0.2f), Surf.Metal, false);
-            foreach (float z in new[] { -4.02f, 4.02f })
-                for (int k = 0; k < 3; k++) Part(g, new Vector3(-19f + k * 2f, 5.4f, z), new Vector3(0.8f, 0.8f, 0.08f), new Color(0.12f, 0.17f, 0.2f), Surf.Metal, false);
-            Part(g, new Vector3(-19.6f, 8.2f, 0), new Vector3(1.6f, 2.6f, 2f), rust, Surf.Metal, false);
-            Part(g, new Vector3(-19.6f, 9f, 0), new Vector3(1.66f, 0.5f, 2.06f), white, Surf.Metal, false);
-            // 갑판의 짐과 돛대
-            for (int k = 0; k < 6; k++)
-                foreach (float z in new[] { -2.4f })
-                {
-                    if (k == 3) continue;
-                    Part(g, new Vector3(-10.5f + k * 3.6f, 4.8f, z), new Vector3(2.45f, 2.6f, 4.6f), PickD(s_PortCargo), Surf.Metal, true);
-                    if (DC(0.6f)) Part(g, new Vector3(-10.5f + k * 3.6f, 4.8f, 2.4f), new Vector3(2.45f, 2.6f, 4.6f), PickD(s_PortCargo), Surf.Metal, true);
-                }
-            Part(g, new Vector3(12.6f, 6f, 0), new Vector3(0.3f, 5f, 0.3f), rust, Surf.Metal, false);
-            Part(g, new Vector3(12.6f, 7.4f, 0), new Vector3(0.18f, 0.18f, 5f), rust, Surf.Metal, false);
         }
 
         /// <summary>부두 크레인. 팔은 바다(-z) 쪽으로 뻗는다.</summary>
@@ -1146,23 +1073,6 @@ namespace Dollcov.Game
             m_Kit.Box(f.W(0, 0.116f, 0), new Vector3(w - 0.3f, 0.016f, d - 0.3f), f.R, red, Surf.Plaster, 0.6f);
             m_Kit.Box(f.W(0, 0.122f, 0), new Vector3(w * 0.5f, 0.016f, d * 0.45f), f.R, red * 1.35f, Surf.Plaster, 0.6f);
             m_Kit.Shadow = true;
-        }
-
-        void BuildAmbulance(Transform root, Fr f)
-        {
-            var g = Group(root, f, "구급차");
-            var white = new Color(0.84f, 0.85f, 0.82f);
-            var red = new Color(0.68f, 0.17f, 0.14f);
-            Part(g, new Vector3(0, 1.4f, -0.8f), new Vector3(2.2f, 2.1f, 3.6f), white, Surf.Metal, true);          // 짐칸
-            Part(g, new Vector3(0, 0.8f, 1.8f), new Vector3(2.1f, 0.9f, 1.6f), white, Surf.Metal, true);           // 앞머리
-            Part(g, new Vector3(0, 1.55f, 1.35f), new Vector3(1.95f, 0.7f, 0.8f), new Color(0.12f, 0.16f, 0.19f), Surf.Metal, true); // 앞유리
-            Part(g, new Vector3(0, 1.1f, -0.8f), new Vector3(2.24f, 0.28f, 3.62f), red, Surf.Metal, false);
-            Part(g, new Vector3(0, 2.46f, -0.8f), new Vector3(1.3f, 0.03f, 0.4f), red, Surf.Metal, false);
-            Part(g, new Vector3(0, 2.46f, -0.8f), new Vector3(0.4f, 0.03f, 1.3f), red, Surf.Metal, false);
-            Part(g, new Vector3(0, 2.52f, 0.8f), new Vector3(1.4f, 0.14f, 0.25f), new Color(0.3f, 0.42f, 0.62f), Surf.Metal, false);
-            foreach (float x in new[] { -0.98f, 0.98f })
-                foreach (float z in new[] { -1.7f, 1.7f })
-                    Part(g, new Vector3(x, 0.36f, z), new Vector3(0.28f, 0.72f, 0.72f), Rubber, Surf.Metal, false);
         }
 
         void BuildStatue(Transform root, Fr f)
