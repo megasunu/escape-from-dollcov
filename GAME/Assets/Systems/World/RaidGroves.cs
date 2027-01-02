@@ -155,7 +155,9 @@ namespace Dollcov.Game
                 int key = (int)kind * 16 + (v + i) % BushShapes.Variants;
                 if (!m_BushShapes.TryGetValue(key, out var shape)) m_BushShapes[key] = shape = BushShapes.Make(kind, (v + i) % BushShapes.Variants);
                 float s = size * (0.9f + 0.2f * H(5 + i));
-                batch.Add(shape, p + along * ((i - (n - 1) * 0.5f) * size * 0.85f), Quaternion.Euler(0, yaw + H(9 + i) * 360f, 0), new Vector3(s, s * (0.85f + 0.3f * H(13 + i)), s), 0.88f + 0.24f * H(17 + i));
+                var spot = p + along * ((i - (n - 1) * 0.5f) * size * 0.85f);
+                BushSpots.Add(new Vector4(spot.x, spot.z, s * 0.5f, (int)kind));
+                batch.Add(shape, spot, Quaternion.Euler(0, yaw + H(9 + i) * 360f, 0), new Vector3(s, s * (0.85f + 0.3f * H(13 + i)), s), 0.88f + 0.24f * H(17 + i));
             }
             return true;
         }

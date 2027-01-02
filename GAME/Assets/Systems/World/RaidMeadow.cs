@@ -154,9 +154,7 @@ namespace Dollcov.Game
             var at = cam.transform.position;
             var look = cam.transform.forward;
             if (look.y < -0.05f) at += look * (at.y / -look.y);
-            var walker = World.Player.transform.position;
             m_Mat.SetVector("_Center", new Vector4(at.x, 0, at.z, Span));
-            m_Mat.SetVector("_Walker", new Vector4(walker.x, 0, walker.z, 0));
             int groups = GameSettings.Graphics <= 0 ? 1 : GameSettings.Graphics == 1 ? 2 : Groups;
             for (int g = 0; g < groups; g++)
                 Graphics.DrawMesh(m_Mesh[g], Matrix4x4.identity, m_Mat, 0, null, 0, null, UnityEngine.Rendering.ShadowCastingMode.Off, true);

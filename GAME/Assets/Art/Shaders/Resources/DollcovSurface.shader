@@ -35,6 +35,9 @@ Shader "Dollcov/Surface"
 
         // 바람 (World/RaidGroves.cs 의 GroveView 가 건다): xz 는 밀리는 쪽과 거리(m). 잎 재질이 아니거나 바람이 없으면 그대로다
         float4 _TreeWind;
+        // 지나가는 인형 (World/RaidTracks.cs 가 건다): xy 자리, z 눌린 정도, w 지나간 뒤의 시간(지금 서 있는 인형은 -1)
+        float4 _Tread[16];
+        float _TreadCount;
 
         // w: 흔들리는 정도 (줄기 0, 잎 끝 1). 깊이·그림자 패스도 같은 자리를 쓰도록 물체 좌표로 돌려준다
         float4 Swayed(float4 v, float w)
@@ -46,6 +49,15 @@ Shader "Dollcov/Surface"
             float gust = 0.35 + 0.65 * sin(t * 0.8 + p.x * 0.09 + p.z * 0.06);
             float flutter = sin(t * 2.1 + p.x * 0.7 + p.z * 0.5) * 0.5 + sin(t * 4.3 + p.x * 2.3 + p.z * 1.9 + p.y * 1.7) * 0.25;
             float2 push = _TreeWind.xz * (gust + flutter) * w * _Sway;
+            // 덤불: 인형이 헤치면 옆으로 밀리고, 지나간 뒤에는 떨다가 멎는다 (키 큰 나무의 잎은 그대로)
+            int treads = p.y < 1.9 ? (int)_TreadCount : 0;
+            for (int n = 0; n < treads; n++)
+            {
+                float4 k = _Tread[n];
+                float2 away = p.xz - k.xy;
+                float d = length(away), shove = saturate(1.0 - d / 0.95) * k.z * w * _Sway;
+                push += away / max(d, 0.05) * shove * (k.w < 0.0 ? 0.24 : 0.1 * sin(k.w * 15.0) * k.z);
+            }
             p.xz += push;
             p.y -= dot(push, push) * 1.5;
             return mul(unity_WorldToObject, float4(p, 1.0));
