@@ -43,6 +43,7 @@ namespace Dollcov.Game
                 return m_V.Count - 1;
             }
 
+            public bool Any => m_T.Count > 0;
             public void Face(int a, int b, int c) { if (Off) return; m_T.Add(a); m_T.Add(b); m_T.Add(c); }
 
             /// <summary>

@@ -80,8 +80,9 @@
 | 54 | 45·46·48~50·52번으로 새로 들어온 것의 버그 찾기: 그리는 차례, 비쳐 보이기, 탈출 지점, 물건 그림, 걸친 장비 | `World/Veils.cs`, `Occluder.cs`, `RaidExits.cs`, `UI/ItemIcons.cs`, `Actors/DollVisual.Worn*.cs` | `claude/task-54-bug-hunt` |
 | 55 | 싸움의 흔적: 벽의 탄흔과 그을음, 무너진 담 모서리, 포탄 구덩이와 탄피, 불탄 자리, 끌린 자국, 쓰러진 인형의 조각 (모든 지도) | 새 파일 `World/RaidScars.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-55-battle-scars` |
 | 56 | 지도의 건물 안 빛: 창으로 든 볕 자국, 깨진 천장과 문틈의 빛, 방의 등 아래 빛웅덩이, 밤과 날씨에 따라 달라짐 | 새 파일 `World/RaidInnerLight.cs`, `Rules/Progress` 의 새 규칙 | `claude/task-56-inner-light` |
+| 57 | 지나간 자리: 걷는 동안 남는 발자국(눈, 진흙, 모래, 젖은 바닥), 밟혀 눕는 풀, 흔들리는 덤불, 얕은 물의 물결과 물 튀김 | 새 파일 `World/RaidTracks.cs`, 풀밭 셰이더 | `claude/task-57-tracks` |
 
-상태: 14~52번과 54번은 합쳤다.
+상태: 14~55번은 합쳤다.
 
 사용자의 지시: 작업이 끝날 때마다 현재 시각을 보고 새 작업을 찾아 시작한다. 기한은 한국 시각 2027년 1월 4일 오전 10시. 그 전에 모두 합쳐 게시하고 확인까지 마치도록 마지막 묶음은 일찍 끊는다.
 

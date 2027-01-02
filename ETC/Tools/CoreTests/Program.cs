@@ -1400,9 +1400,11 @@ static class Program
         FacadeTests.Run(Check);
         HouseTests.Run(Check);
         SeeThroughTests.Run(Check);
+        HorizonTests.Run(Check);
         EnemyOutfitTests.Run(Check);
         WornTests.Run(Check);
         GroundTests.Run(Check);
+        ScarTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);
         FarTests.Ground(Check);
