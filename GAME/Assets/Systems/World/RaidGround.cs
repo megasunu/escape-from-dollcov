@@ -38,6 +38,9 @@ namespace Dollcov.Game
             {
                 m_GroundPaint = new GroundPaint(Map.Plan, Map.Layout, TintsOfGround());
                 m_GroundPen = new GroundPen();
+                // 포장의 가는 줄눈은 멀어질수록 이 바탕빛으로 옅어진다 (DollcovSurface 의 _GroundThin)
+                var far = QualitySettings.activeColorSpace == ColorSpace.Linear ? m_Look.Pier.linear : m_Look.Pier;
+                Shader.SetGlobalVector("_GroundThin", new Vector4(far.r, far.g, far.b, 1f));
                 yield return 0.05f;
             }
             var box = PropKit.CellBounds(cell);
