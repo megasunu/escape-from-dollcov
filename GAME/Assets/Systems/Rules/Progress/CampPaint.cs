@@ -481,8 +481,12 @@ namespace Dollcov.Core.Progress
             for (int i = 0; i < 5; i++) Flat(-0.3f + i * 0.03f, 0.003f, p.Hz - 0.05f, 0.004f, 0.035f, Cream * 0.85f);
         }
 
+        /// <summary>그린 등불의 자리 (유리의 가운데). 밤의 불빛(<see cref="NightGlow"/>)이 쓴다.</summary>
+        public readonly List<(float X, float Y, float Z)> Lamps = new List<(float, float, float)>();
+
         void Lantern(float x, float z)
         {
+            Lamps.Add((p.X + x * m_Cos + z * m_Sin, m_Base + 0.075f, p.Z - x * m_Sin + z * m_Cos));
             Cyl(x, 0f, z, 0.06f, 0.055f, 0.03f, 8, Marsh ? Brass * 0.8f : Steel * 1.3f, Steel);
             Cyl(x, 0.03f, z, 0.042f, 0.042f, 0.09f, 8, Amber, Amber);
             for (int i = 0; i < 4; i++) { float a = i * 1.5708f + 0.4f; Beam(x + Cos(a) * 0.05f, 0.03f, z + Sin(a) * 0.05f, x + Cos(a) * 0.05f, 0.12f, z + Sin(a) * 0.05f, 0.005f, Steel); }

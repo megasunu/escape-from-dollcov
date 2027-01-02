@@ -916,6 +916,7 @@ namespace Dollcov.Game
             HangOverhead();
             foreach (float k in PlaceClutter(Map.Plan)) yield return Mathf.Lerp(0.92f, 1f, k);
             StreetLights.Create(transform, m_LampHeads, m_RoomLamps, SmallFires()).Wash(Map.Plan, HalfSize * 2f + 20f, Snowy, Darkness);
+            HangNightGlow();
         }
 
         /// <summary>길가: 가로등과 전봇대·전선.</summary>

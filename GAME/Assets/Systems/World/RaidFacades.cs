@@ -46,6 +46,7 @@ namespace Dollcov.Game
             float skin = FaceHouse(wall, w, pen, line, st);
             var marks = FacadeRules.Lay(w, m_FacadeState);
             NoteWall(line, (from + to) * 0.5f, side, w, marks);
+            NoteSigns(line, (from + to) * 0.5f, side, w, marks, skin);
             if (marks.Count > 0)
             {
                 pen.Half += skin;

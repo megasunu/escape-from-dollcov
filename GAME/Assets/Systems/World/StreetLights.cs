@@ -14,7 +14,7 @@ namespace Dollcov.Game
     {
         static readonly Color Warm = new Color(1f, 0.8f, 0.52f);
         static readonly Color Fire = new Color(1f, 0.56f, 0.24f);
-        const float PoolRadius = 6.5f;
+        const float PoolRadius = NightGlow.StreetRadius;
         const float CheckEvery = 0.25f;
 
         readonly List<Vector3> m_Heads = new List<Vector3>();
@@ -35,7 +35,7 @@ namespace Dollcov.Game
         MeshRenderer m_Renderer;
         /// <summary>불빛 세기 (0 꺼짐, 1 한밤).</summary>
         float m_Level = -1f;
-        const float PoolMul = 1.5f, PoolAdd = 0.09f, HaloAdd = 0.9f, HeadLight = 1.3f, RoomLight = 1.2f;
+        const float PoolMul = NightGlow.StreetPool, PoolAdd = NightGlow.StreetAdd, HaloAdd = NightGlow.StreetHalo, HeadLight = 1.3f, RoomLight = 1.2f;
 
         /// <summary>가로등 머리(전구)와 건물 안 전등 자리 목록으로 만든다. 셰이더가 없으면 점 조명만 쓴다.</summary>
         public static StreetLights Create(Transform parent, List<Vector3> heads, List<Vector4> rooms, List<Vector4> fires = null)
