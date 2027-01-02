@@ -15,6 +15,7 @@ namespace Dollcov.Game
             s_Fade = Shader.PropertyToID("_VeilFade"), s_Jut = Shader.PropertyToID("_VeilJut"), s_Box = Shader.PropertyToID("_VeilBox");
         static readonly Dictionary<Material, Material> s_Twin = new Dictionary<Material, Material>(), s_Plain = new Dictionary<Material, Material>();
         static MaterialPropertyBlock s_Block;
+        static readonly int s_Hung = Shader.PropertyToID("_VeilHung");
         static Vector3 s_Cam, s_Chest;
 
         /// <summary>구멍이 열린 정도 0~1.</summary>
@@ -29,6 +30,9 @@ namespace Dollcov.Game
             Shader.SetGlobalVector(s_Ring, new Vector4(SeeThrough.Inner, SeeThrough.Outer, SeeThrough.Most, SeeThrough.Chest));
             Shader.SetGlobalVector(s_Foot, new Vector4(SeeThrough.FootLow, SeeThrough.FootHigh, SeeThrough.JutOut, SeeThrough.JutUp));
         }
+
+        /// <summary>머리 위의 줄과 거기 걸린 것(<see cref="OverheadView"/>)에 늘 열어 두는 구멍. 충돌체가 없어 가렸는지 따로 재지 않는다.</summary>
+        public static void AimHung(float strength) => Shader.SetGlobalFloat(s_Hung, strength);
 
         static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
 

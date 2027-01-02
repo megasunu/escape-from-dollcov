@@ -17,7 +17,8 @@ namespace Dollcov.Game
 
         static readonly int s_Low = Shader.PropertyToID("_Low"), s_High = Shader.PropertyToID("_High"), s_Lit = Shader.PropertyToID("_Lit"),
             s_OrbCol = Shader.PropertyToID("_OrbCol"), s_Glow = Shader.PropertyToID("_Glow"), s_CloudCol = Shader.PropertyToID("_CloudCol"),
-            s_Mood = Shader.PropertyToID("_Mood"), s_Orb = Shader.PropertyToID("_Orb"), s_Cloud = Shader.PropertyToID("_Cloud");
+            s_Mood = Shader.PropertyToID("_Mood"), s_Orb = Shader.PropertyToID("_Orb"), s_Cloud = Shader.PropertyToID("_Cloud"),
+            s_Under = Shader.PropertyToID("_Under"), s_Band = Shader.PropertyToID("_Band"), s_Puff = Shader.PropertyToID("_Puff");
 
         public RaidWorld World;
 
@@ -91,6 +92,7 @@ namespace Dollcov.Game
             if (m_Go == null || cam != m_Cam) return;
             float show = HorizonRules.Show(World.Weather);
             float pitch = -Mathf.Asin(Mathf.Clamp(cam.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            SceneLighting.EyeView = SkyPaint.Eye(pitch);   // 맑은 날 눈높이의 안개. 지평선의 빛깔을 읽기 앞에 맞춘다
             bool on = show > 0f && RenderSettings.fog && HorizonRules.InView(pitch, cam.fieldOfView);
             if (m_Go.activeSelf != on) m_Go.SetActive(on);
             if (on) Tint(cam, show);
@@ -102,25 +104,26 @@ namespace Dollcov.Game
             var w = World.Weather;
             float dark = World.Darkness, glow = DayClock.Glow(World.Hour) * SkyRules.GlowThrough(w);
             Color low = cam.backgroundColor, sky = RenderSettings.ambientSkyColor;
-            var high = Color.Lerp(low, sky * HorizonRules.ZenithGain(dark), 0.35f + 0.65f * show);
             var sun = m_Sun != null ? m_Sun.color : Color.white;
             float power = m_Sun != null ? m_Sun.intensity : 0f;
             m_Mat.SetColor(s_Low, Solid(low));
-            m_Mat.SetColor(s_High, Solid(high));
+            var p = SkyPaint.Of(w, dark, glow, ToTint(low), ToTint(sky), ToTint(sun));
+            m_Mat.SetColor(s_High, ToColor(p.High));
             // 밤의 실루엣은 하늘보다 어둡다
             m_Mat.SetColor(s_Lit, Solid((RenderSettings.ambientEquatorColor + sun * (power * 0.5f)) * Mathf.Lerp(1f, 0.32f, dark)));
             m_Mat.SetColor(s_OrbCol, Solid(dark > 0.5f ? new Color(0.72f, 0.76f, 0.8f) : Color.Lerp(Color.white, sun, 0.6f) * 0.8f));
-            m_Mat.SetColor(s_Glow, Solid(dark > 0.5f ? new Color(0.06f, 0.07f, 0.1f) : sun * (0.1f + 0.2f * glow)));
-            // 구름: 낮에는 희고, 해 질 녘에는 노을을 받고, 밤에는 하늘보다 조금 밝다
-            var cloud = Color.Lerp(Color.Lerp(low, Color.white, w == Weather.Clear ? 0.55f : 0.15f), sun, glow * 0.45f);
-            m_Mat.SetColor(s_CloudCol, Solid(Color.Lerp(cloud, low * 1.5f, dark)));
+            m_Mat.SetColor(s_Glow, Solid(dark > 0.5f ? new Color(0.06f, 0.07f, 0.1f) : sun * p.Glow));
+            m_Mat.SetColor(s_CloudCol, ToColor(p.Cloud));
+            m_Mat.SetColor(s_Under, ToColor(p.Under));
+            m_Mat.SetVector(s_Band, new Vector4(p.Band.R, p.Band.G, p.Band.B, p.Scale));
+            m_Mat.SetVector(s_Puff, new Vector4(p.Edge, p.Shade, p.Reach, p.Rise));
             // 배율을 올려도 별은 화면에서 비슷한 크기로 남는다
             float fine = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / 360f;
             m_Mat.SetVector(s_Mood, new Vector4(show, HorizonRules.Stars(w, dark), HorizonRules.Orb(w, dark), fine * 1.7f));
             var to = m_Sun != null ? -m_Sun.transform.forward : Vector3.up;
             m_Mat.SetVector(s_Orb, new Vector4(to.x, to.y, to.z, dark > 0.5f ? 0.02f : 0.024f));
             float drift = Time.time * 0.0012f * SkyRules.Wind(w);
-            m_Mat.SetVector(s_Cloud, new Vector4(HorizonRules.CloudInk(w), HorizonRules.CloudFrom(w), -SkyRules.WindX * drift, -SkyRules.WindZ * drift));
+            m_Mat.SetVector(s_Cloud, new Vector4(p.Ink, p.From, -SkyRules.WindX * drift, -SkyRules.WindZ * drift));
         }
 
         static Light FindSun()
@@ -129,6 +132,8 @@ namespace Dollcov.Game
             return null;
         }
 
+        static Tint ToTint(Color c) => new Tint(c.r, c.g, c.b);
+        static Color ToColor(Tint c) => new Color(c.R, c.G, c.B, 1f);
         static Color Solid(Color c) { c.a = 1f; return c; }
     }
 }

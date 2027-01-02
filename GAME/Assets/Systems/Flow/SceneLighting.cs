@@ -156,14 +156,30 @@ namespace Dollcov.Game
             }
         }
 
+        static float s_EyeView, s_Dark, s_Glow;
+
+        /// <summary>눈높이로 보는 정도 (<see cref="SkyPaint.Eye"/>). 맑은 낮의 안개만 이만큼 멀고 푸르게 물러난다. 겉모습뿐이라 적의 눈은 바뀌지 않는다.</summary>
+        public static float EyeView
+        {
+            set
+            {
+                if (s_Cam == null || Mathf.Approximately(s_EyeView, value)) return;
+                s_EyeView = value;
+                Flash(s_FlashNow);
+                ApplyFog();
+            }
+        }
+
         static void ApplyFog()
         {
             if (s_Cam == null) return;
             float breath = SkyRules.Breath(s_Weather, Time.time);
-            RenderSettings.fogStartDistance = s_FogStart * s_FogClear * breath;
-            RenderSettings.fogEndDistance = s_FogEnd * s_FogClear * breath;
+            float start = s_FogStart * s_FogClear * breath, end = s_FogEnd * s_FogClear * breath;
+            SkyPaint.Push(ref start, ref end, SkyPaint.Thin(s_Weather, s_Dark, s_EyeView));
+            RenderSettings.fogStartDistance = start;
+            RenderSettings.fogEndDistance = end;
             // 안개가 다 덮는 거리 너머는 그리지 않는다 (큰 지도에서 보이지 않는 물체를 거른다)
-            s_Cam.farClipPlane = s_FogEnd * s_FogClear * breath + 40f;
+            s_Cam.farClipPlane = s_FogEnd * s_FogClear * breath + SkyPaint.FarMargin;
         }
 
         /// <summary>출격 지역 조명을 그 시각으로 맞춘다. 흐르는 시간은 <see cref="SetHour"/> 가 이어 간다.</summary>
@@ -173,6 +189,7 @@ namespace Dollcov.Game
             s_SnowField = map.Layout == MapLayout.Snow;
             s_Cam = cam;
             s_FogClear = 1f;
+            s_EyeView = 0f;
             s_FlashNow = s_FarNow = 0f;
             s_Weather = Weather.Clear;   // 전장이 지어지기 시작하면 SetWeather 가 정한다
             Apply(s_Day, sun, cam);
@@ -216,6 +233,7 @@ namespace Dollcov.Game
             float high = Mathf.Sin(path * Mathf.PI), yaw = Mathf.Lerp(-100f, 100f, path), blue = SkyRules.BlueHour(hour);
             bool dawn = hour < 12f;
             glow *= SkyRules.GlowThrough(s_Weather);
+            s_Dark = dark; s_Glow = glow;
             if (night)
             {
                 s_Sun.transform.rotation = Quaternion.Euler(32f + 26f * high, yaw, 0f);
@@ -262,7 +280,8 @@ namespace Dollcov.Game
             RenderSettings.ambientEquatorColor = Color.Lerp(s_SideNow, white * 0.8f, k);
             if (s_Sun != null) s_Sun.intensity = s_SunNow + k * 1.3f;
             // 비안개도 번개를 받아 희끗해진다
-            var fog = Color.Lerp(s_FogNow, white * 0.7f, Mathf.Max(k * 0.35f, s_FarNow * 0.3f));
+            var haze = SkyPaint.Fog(new Tint(s_FogNow.r, s_FogNow.g, s_FogNow.b), SkyPaint.Thin(s_Weather, s_Dark, s_EyeView), s_Glow);
+            var fog = Color.Lerp(new Color(haze.R, haze.G, haze.B), white * 0.7f, Mathf.Max(k * 0.35f, s_FarNow * 0.3f));
             fog.a = 1f;
             RenderSettings.fogColor = fog;
             s_Cam.backgroundColor = fog;
