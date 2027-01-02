@@ -76,11 +76,12 @@ namespace Dollcov.Game
         /// <summary>갈래는 자리로 정한다 (<see cref="BuildMolded"/> 와 같은 식).</summary>
         static int LandForm(Vector3 p) => Mathf.Abs(Mathf.RoundToInt(p.x * 7f) * 31 + Mathf.RoundToInt(p.z * 7f) * 17) % 4;
 
-        /// <summary>충돌체를 따로 세우는 건축물의 뿌리. 사람을 가리면 통째로 숨는다.</summary>
+        /// <summary>충돌체를 따로 세우는 건축물의 뿌리. 사람을 가리면 그 둘레만 비친다.</summary>
         Transform Landmark(Transform root, Fr f, PlanProp kind, string name)
         {
             var g = Group(root, f, name);
             Raise(g, null, f, kind, LandForm(f.P));
+            if (kind == PlanProp.Crane || PlanItem.SizeOf(kind).h > 4f) g.GetComponent<Occluder>().Tower();
             return g;
         }
 

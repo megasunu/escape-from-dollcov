@@ -15,10 +15,25 @@ Shader "Dollcov/DepthFirst"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // 주인공을 가려 비치는 동안에만 켠다: 본 그림과 똑같이 잘라 내야 구멍 너머가 보인다
+            #pragma multi_compile_local _ _VEIL
             #include "UnityCG.cginc"
 
+            #ifdef _VEIL
+            #include "DollcovVeil.cginc"
+            struct v2f { float4 pos : SV_POSITION; float3 wp : TEXCOORD0; };
+            v2f vert (float4 vertex : POSITION)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(vertex);
+                o.wp = mul(unity_ObjectToWorld, vertex).xyz;
+                return o;
+            }
+            fixed4 frag (v2f i) : SV_Target { VeilClip(i.wp, i.pos.xy, 0.01); return 0; }
+            #else
             float4 vert (float4 vertex : POSITION) : SV_POSITION { return UnityObjectToClipPos(vertex); }
             fixed4 frag () : SV_Target { return 0; }
+            #endif
             ENDCG
         }
     }

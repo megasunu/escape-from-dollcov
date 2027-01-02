@@ -25,6 +25,9 @@ Shader "Dollcov/Surface"
 
         CGINCLUDE
         #include "UnityCG.cginc"
+        #ifdef _VEIL
+        #include "DollcovVeil.cginc"
+        #endif
         sampler2D _MainTex, _Noise;
         fixed4 _Color, _MacroA, _MacroB;
         half _Scale, _Gain, _MacroScale, _MacroAmt, _UseVColor, _Grime, _Sway;
@@ -186,6 +189,7 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
+            #pragma multi_compile_local _ _VEIL
             #pragma multi_compile_fog
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
@@ -218,6 +222,9 @@ Shader "Dollcov/Surface"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 float3 n = normalize(i.n);
                 float3 base = SurfBase(i.wp, n, i.vc);
                 float sh = SHADOW_ATTENUATION(i);
@@ -248,6 +255,7 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd
+            #pragma multi_compile_local _ _VEIL
             #pragma multi_compile_fog
             #include "Lighting.cginc"
             #include "AutoLight.cginc"
@@ -278,6 +286,9 @@ Shader "Dollcov/Surface"
 
             fixed4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 float3 n = normalize(i.n);
                 float3 base = SurfBase(i.wp, n, i.vc);
                 float3 l = normalize(_WorldSpaceLightPos0.xyz - i.wp * _WorldSpaceLightPos0.w);
@@ -298,20 +309,34 @@ Shader "Dollcov/Surface"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma multi_compile_local _ _VEIL
 
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 sway : TEXCOORD0; };
-            struct v2f { V2F_SHADOW_CASTER; };
+            struct v2f
+            {
+                V2F_SHADOW_CASTER;
+                #ifdef _VEIL
+                float3 wp : TEXCOORD1;
+                #endif
+            };
 
             v2f vert (appdata v)
             {
                 v2f o;
                 v.vertex = Swayed(v.vertex, v.sway.x);
+                #ifdef _VEIL
+                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                #endif
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                #ifdef _VEIL
+                // 그림자는 온전히 드리우고, 카메라의 깊이 그림(빛 치우침이 0)에서만 비운다: 구멍 너머의 바닥이 제 그림자를 받는다
+                if (!any(unity_LightShadowBias)) VeilClip(i.wp, i.pos.xy, 0.0);
+                #endif
                 SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG

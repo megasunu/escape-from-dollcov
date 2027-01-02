@@ -335,8 +335,11 @@ namespace Dollcov.Game
                 v.Of.Shown = null;
             }
             v.Of = wall;
-            v.Hider = wall.T.GetComponent<Occluder>();
+            if (v.Hider != null) v.Hider.Leave(v.Renderer);
             v.Filter.transform.SetPositionAndRotation(wall.T.position, wall.T.rotation);
+            // 벽이 비치거나 숨으면 유리도 똑같이 비치고 숨는다
+            v.Hider = wall.T.GetComponent<Occluder>();
+            if (v.Hider != null) v.Hider.Follow(v.Renderer);
             return v;
         }
 
@@ -478,7 +481,7 @@ namespace Dollcov.Game
             }
             foreach (var v in m_Views)
             {
-                bool show = v.Of.T != null && (v.Hider == null || !v.Hider.Hidden) && Near(v.Of.At, GlassRange);
+                bool show = v.Of.T != null && Near(v.Of.At, GlassRange);
                 if (v.Renderer.enabled != show) v.Renderer.enabled = show;
             }
         }
