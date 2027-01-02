@@ -164,6 +164,7 @@ namespace Dollcov.Core.Progress
                 Molding(Floor);
                 Jambs();
                 foreach (var q in s.Panes) Window(q);
+                Hall();
                 Fittings();
             }
             pen.Turn(1f);

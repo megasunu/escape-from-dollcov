@@ -96,7 +96,7 @@ namespace Dollcov.Game
             {
                 var mold = new Mold { Kit = m_Kit, F = f, V = v, Zone = LayoutAt(f.P) };
                 m_Kit.At(f.P);
-                if (!Furnish(f, i)) Shape(mold, i.Kind);
+                if (!PourExhibit(f, i) && !Furnish(f, i)) Shape(mold, i.Kind);
                 if (Skeletal(i.Kind)) m_Kit.Solid(f.W(0, 0.25f, 0), new Vector3(w, 0.5f, d), f.R, surf);
                 else m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             }
