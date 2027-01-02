@@ -128,6 +128,8 @@ namespace Dollcov.Game
         /// <summary>개발용: 동료에게 몸짓을 시키고 보이는 자리에 선다. what 은 sit·work·out, index 는 몇 번째 자리나 동료.</summary>
         public void TestLife(string what, int index)
         {
+            if (what == "day") { TestDayLife(index); return; }
+            m_AllHome = true;   // 때와 상관없이 제 방에 있게 한다
             GoTo(Floor.Ground, null);
             var can = new List<Resident>();
             foreach (var r in m_Residents)
@@ -202,7 +204,8 @@ namespace Dollcov.Game
             // 발소리 바닥: 지하·옥상은 콘크리트, 나머지 층은 나무 마루
             Sfx.DefaultGround = floor == Floor.Basement || floor == Floor.Roof ? Surf.Concrete : Surf.Wood;
             m_FloorRoot = new GameObject(FloorName(floor));
-            SfxAmbience.AttachHideout(m_FloorRoot, floor, P.WorldHour); // 층을 떠나면 물체와 함께 사라진다
+            ReadSky();
+            SfxAmbience.AttachHideout(m_FloorRoot, floor, Hour, m_Sky.Weather); // 층을 떠나면 물체와 함께 사라진다
             m_FloorRoot.transform.SetParent(transform, false);
             BuildFloor();
             HideoutLayout.Arrival(m_Plan, from, out float x, out float z);
@@ -216,42 +219,6 @@ namespace Dollcov.Game
                 Notice.Show(FloorName(floor), UiStyle.Accent, 2f);
                 Sfx.Play2D(Sfx.Tab);
             }
-        }
-
-        void ApplyLight()
-        {
-            var sun = m_Flow.Sun;
-            sun.transform.rotation = Quaternion.Euler(58f, -28f, 0f);
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.8f;
-            sun.color = new Color(1f, 0.92f, 0.82f);
-            SceneLighting.SetShadowRange(40f, 0);
-            RenderSettings.fog = false;
-            var cam = m_Cam.Camera;
-            // 위는 밝고 아래는 어두운 세 방향 주변광: 점 조명 없이도 입체감이 난다
-            switch (m_Floor)
-            {
-                case Floor.Basement:
-                    sun.intensity = 0.4f;
-                    RenderSettings.ambientLight = new Color(0.24f, 0.24f, 0.3f);
-                    cam.backgroundColor = new Color(0.03f, 0.03f, 0.04f);
-                    break;
-                case Floor.Roof:
-                    sun.intensity = 1.1f;
-                    RenderSettings.ambientLight = new Color(0.5f, 0.52f, 0.58f);
-                    cam.backgroundColor = new Color(0.55f, 0.66f, 0.8f);
-                    break;
-                default:
-                    sun.intensity = 0.85f;
-                    RenderSettings.ambientLight = new Color(0.4f, 0.38f, 0.42f);
-                    cam.backgroundColor = new Color(0.07f, 0.065f, 0.08f);
-                    break;
-            }
-            var amb = RenderSettings.ambientLight;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = amb * 1.25f + new Color(0.02f, 0.02f, 0.05f);
-            RenderSettings.ambientEquatorColor = amb * new Color(1.05f, 0.95f, 0.85f);
-            RenderSettings.ambientGroundColor = amb * 0.45f;
         }
 
         // ── 짓기 ──────────────────────────────
@@ -277,7 +244,9 @@ namespace Dollcov.Game
             props.Bake(root, "가구");
             m_Furniture.Bake(new List<Mesh>());
             m_Furniture = null;
+            RefreshLife();
             StartRoaming();
+            StartDay();
         }
 
         /// <summary>지금 층에서 걸음을 막는 충돌체의 자리.</summary>
@@ -356,6 +325,7 @@ namespace Dollcov.Game
                 else r.Visual.SetMoveSpeed(speed);
                 r.Visual.SetSitting(r.Roam.SitWeight, r.Roam.ActHeight, r.Roam.ActReach, r.Roam.LookYaw);
                 r.Visual.SetWorking(r.Roam.WorkWeight, r.Roam.ActHeight, r.Roam.ActReach);
+                ShowDay(r);
                 if (speed > 0.3f)
                 {
                     r.StepTimer -= dt;
@@ -371,9 +341,10 @@ namespace Dollcov.Game
                 if (dist < 3f && r.Line == null && r.Def != null)
                 {
                     var lines = r.Def.Lines;
-                    r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
+                    if (r.Roam.Asleep) r.Line = "(고이 잠들어 있다)";
+                    else r.Line = lines.Count > 0 ? lines[m_Rng.Next(lines.Count)] : r.Def.JoinLine;
                     r.LineAt = Time.unscaledTime;
-                    r.Visual.Smile(4f);
+                    if (!r.Roam.Asleep) r.Visual.Smile(4f);
                 }
                 else if (dist > 4.5f) r.Line = null;
             }
@@ -472,7 +443,7 @@ namespace Dollcov.Game
             // 개인 방이 없는 동료는 맡은 시설 앞에서 시작해 작업 마당을 돌아다닌다
             foreach (var c in CompanionDatabase.All)
             {
-                if (!CompanionLogic.IsJoined(P, c.Id) || DwellingLogic.RoomOfCompanion(P, c.Id) != null) continue;
+                if (!CompanionLogic.IsJoined(P, c.Id) || DwellingLogic.RoomOfCompanion(P, c.Id) != null && !m_OnDuty.Contains(c.Id)) continue;
                 StationPlot sp = null;
                 foreach (var s in p.Stations) if (s.Type == c.Station) { sp = s; break; }
                 if (sp == null) continue;
@@ -521,7 +492,7 @@ namespace Dollcov.Game
             {
                 if (kv.Key != room.Id) continue;
                 var c = CompanionDatabase.Get(kv.Value);
-                if (c == null || !CompanionLogic.IsJoined(P, c.Id)) continue;
+                if (c == null || !CompanionLogic.IsJoined(P, c.Id) || m_OnDuty.Contains(c.Id)) continue;
                 HideoutLayout.StandSpot(r, idx++, out float sx, out float sz);
                 AddResident(c, new Vector3(sx, 0, sz), r.North ? 180f : 0f, r);
             }

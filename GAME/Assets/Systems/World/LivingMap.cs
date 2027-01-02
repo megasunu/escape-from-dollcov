@@ -55,7 +55,7 @@ namespace Dollcov.Game
         static NVec N(Vector3 v) => new NVec(v.x, v.y, v.z);
 
         /// <summary>규칙이 만든 그물을 유니티 그물로 굽는다.</summary>
-        internal static Mesh StirBake(StirMesh m, string name)
+        internal static Mesh StirBake(StirMesh m, string name, bool keep = false)
         {
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
             int n = m.V.Count;
@@ -77,7 +77,8 @@ namespace Dollcov.Game
             mesh.RecalculateBounds();
             // 나부껴 나간 자락이 화면 가장자리에서 사라지지 않게
             var box = mesh.bounds; box.Expand(1.2f); mesh.bounds = box;
-            mesh.UploadMeshData(true);
+            // keep: 세모를 나중에 골라 뺄 그물은 원본을 남긴다 (은신처의 커튼)
+            mesh.UploadMeshData(!keep);
             return mesh;
         }
 

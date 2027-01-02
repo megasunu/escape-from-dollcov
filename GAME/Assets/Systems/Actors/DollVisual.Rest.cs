@@ -44,7 +44,7 @@ namespace Dollcov.Game
         {
             if (m_SitW <= 0f && m_WorkW <= 0f && m_SkirtParts == null) return;
             if (m_RestPhase < 0f) m_RestPhase = Random.value * 20f;
-            PoseSitting(Smooth01(m_SitW));
+            PoseSitting(Smooth01(m_SitW) * (1f - Smooth01(m_LieW)));
             if (m_WorkW > 0f) PoseWorking(Smooth01(m_WorkW));
         }
 

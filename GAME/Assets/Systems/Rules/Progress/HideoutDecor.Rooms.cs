@@ -193,12 +193,16 @@ namespace Dollcov.Core.Progress
                     panes.Add(new FacadeRect(wx - 0.48f, 1.145f, wx + 0.48f, 1.955f));
                     // 창에서 바닥으로 비껴 드는 빛
                     float reach = Plan.Level >= 1 ? 1.35f : 1.1f;
-                    m_Pen.Glow(new HidePoint(wx + 0.35f, 0.03f, zb - inw * (0.5f + reach)), new HidePoint(0.85f, 0f, 0f), new HidePoint(0.45f, 0f, -inw * reach * 1.15f), Plan.Level >= 2 ? C(1f, 0.86f, 0.62f) : s_Day, 0.5f);
+                    if (Sky != null) WindowLight(wx, zb, 0f, -inw, 0.48f, 1.145f, 1.955f, new FacadeRect(x0, z0, x1, z1));
+                    else m_Pen.Glow(new HidePoint(wx + 0.35f, 0.03f, zb - inw * (0.5f + reach)), new HidePoint(0.85f, 0f, 0f), new HidePoint(0.45f, 0f, -inw * reach * 1.15f), Plan.Level >= 2 ? C(1f, 0.86f, 0.62f) : s_Day, 0.5f, 0f);
                 }
             }
             Line(g, d, true, bz, -inw, x0, x1, WallH, 0f, panes, null, panes.Count == 0 ? 0 : 1, true);
-            Line(g, d, false, r.X + T * 0.5f, 1f, z0, z1, WallH, 0f, null, null, d.Use == RoomUse.Home || d.Use == RoomUse.Hall ? 2 : d.Use == RoomUse.Bed ? 1 : 0, true);
-            Line(g, d, false, r.X + r.W - T * 0.5f, -1f, z0, z1, WallH, 0f, null, null, d.Use == RoomUse.Home || d.Use == RoomUse.Hall ? 2 : 0, true);
+            // 모은 것을 거는 자리를 먼저 정하고, 나머지 벽을 액자와 살림으로 채운다
+            var left = new List<FacadeRect>(); var right = new List<FacadeRect>();
+            Exhibits(r, g, d.Use, x0, z0, x1, z1, left, right);
+            Line(g, d, false, r.X + T * 0.5f, 1f, z0, z1, WallH, 0f, null, left, d.Use == RoomUse.Home || d.Use == RoomUse.Hall ? 2 : d.Use == RoomUse.Bed ? 1 : 0, true);
+            Line(g, d, false, r.X + r.W - T * 0.5f, -1f, z0, z1, WallH, 0f, null, right, d.Use == RoomUse.Home || d.Use == RoomUse.Hall ? 2 : 0, true);
             Crown(g, true, zb + inw * T * 0.5f, r.X, r.X + r.W); Crown(g, false, r.X + T * 0.5f, z0, z1); Crown(g, false, r.X + r.W - T * 0.5f, z0, z1);
             // 지하의 벽등
             if (m_Base)
@@ -207,7 +211,7 @@ namespace Dollcov.Core.Progress
                     var f = new Face(true, zb, -inw); float u = r.X + r.W * k;
                     Trim(g, f, u - 0.1f, 1.9f, u + 0.1f, 2.18f, 0.05f, s_Metal, 0.2f); Trim(g, f, u - 0.07f, 1.94f, u + 0.07f, 2.13f, 0.12f, s_Bulb, 0f);
                     foreach (float s in new[] { -0.045f, 0f, 0.045f }) Put(g, f, u + s - 0.006f, 1.93f, u + s + 0.006f, 2.14f, 0.124f, s_Metal * 0.6f, 0f);
-                    m_Pen.Glow(new HidePoint(u, 0.03f, zb - inw * 0.95f), new HidePoint(1.3f, 0f, 0f), new HidePoint(0f, 0f, 1.1f), s_Warm, 0.55f);
+                    m_Pen.Glow(new HidePoint(u, 0.03f, zb - inw * 0.95f), new HidePoint(1.3f, 0f, 0f), new HidePoint(0f, 0f, 1.1f), s_Warm, 0.55f * LampOn(d.Use, false), FaultOf(u, zb));
                 }
             Lamp(g, x0, x1, cx, (z0 + z1) * 0.5f, d.Use);
         }
@@ -235,17 +239,18 @@ namespace Dollcov.Core.Progress
         void Hang(int g, float x, float y, float z, RoomUse use)
         {
             var l = HideLayer.Lining; var wire = C(0.1f, 0.09f, 0.09f);
+            bool corridor = use == RoomUse.Hotel || use == RoomUse.Guard; float on = LampOn(use, corridor); var bulb = Sky == null ? s_Bulb : Bulb(on);
             bool plain = m_Base || use == RoomUse.Works || use == RoomUse.Store || use == RoomUse.Lab || use == RoomUse.Kitchen;
             Cube(l, g, x - 0.008f, y - 0.3f, z - 0.008f, x + 0.008f, y, z + 0.008f, wire, 0f, 60);
-            if (Grade == 1) { Drum(l, g, x, y - 0.35f, y - 0.29f, z, 0.03f, 0.022f, 6, s_Metal, s_Metal, 0.1f); Drum(l, g, x, y - 0.46f, y - 0.35f, z, 0.05f, 0.05f, 6, s_Bulb, s_Bulb, 0f); }
-            else if (plain || Grade == 2) { var c = plain ? C(0.28f, 0.38f, 0.36f) : C(0.62f, 0.58f, 0.5f); Drum(l, g, x, y - 0.42f, y - 0.28f, z, 0.19f, 0.045f, 10, c, c * 1.1f, 0.2f); Drum(l, g, x, y - 0.46f, y - 0.42f, z, 0.07f, 0.1f, 6, s_Bulb, s_Bulb, 0f); }
+            if (Grade == 1) { Drum(l, g, x, y - 0.35f, y - 0.29f, z, 0.03f, 0.022f, 6, s_Metal, s_Metal, 0.1f); Drum(l, g, x, y - 0.46f, y - 0.35f, z, 0.05f, 0.05f, 6, bulb, bulb, 0f); }
+            else if (plain || Grade == 2) { var c = plain ? C(0.28f, 0.38f, 0.36f) : C(0.62f, 0.58f, 0.5f); Drum(l, g, x, y - 0.42f, y - 0.28f, z, 0.19f, 0.045f, 10, c, c * 1.1f, 0.2f); Drum(l, g, x, y - 0.46f, y - 0.42f, z, 0.07f, 0.1f, 6, bulb, bulb, 0f); }
             else
             {
                 var c = Plan.Level >= 2 ? C(0.72f, 0.5f, 0.32f) : C(0.86f, 0.76f, 0.58f);
-                Drum(l, g, x, y - 0.5f, y - 0.28f, z, 0.21f, 0.12f, 12, c, s_Bulb, 0.3f); Drum(l, g, x, y - 0.515f, y - 0.49f, z, 0.215f, 0.215f, 12, c * 0.6f, c * 0.6f, 0.2f, false);
+                Drum(l, g, x, y - 0.5f, y - 0.28f, z, 0.21f, 0.12f, 12, c, bulb, 0.3f); Drum(l, g, x, y - 0.515f, y - 0.49f, z, 0.215f, 0.215f, 12, c * 0.6f, c * 0.6f, 0.2f, false);
                 if (Grade >= 5) Drum(l, g, x, y - 0.29f, y - 0.265f, z, 0.125f, 0.125f, 12, s_Gold, s_Gold, 0.1f, false);
             }
-            m_Pen.Glow(new HidePoint(x, 0.035f, z), new HidePoint(2.1f, 0f, 0f), new HidePoint(0f, 0f, 2.1f), s_Warm, m_Base ? 0.6f : 0.34f);
+            Shine(x, y, z, on);
         }
 
         /// <summary>가는 줄: 위에서 보이는 면과 옆에서 보이는 면 하나씩.</summary>
@@ -280,6 +285,7 @@ namespace Dollcov.Core.Progress
         void Parapet(RoomPlot r, Jag j, int g, float x0, float z0, float x1, float z1)
         {
             Course(g, new Face(true, r.North ? z1 : z0, -r.Inward), x0, x1, j.Back[0], true); Course(g, new Face(false, x0, 1f), z0, z1, j.Left, true); Course(g, new Face(false, x1, -1f), z0, z1, j.Right, true);
+            Pinwheels(g, r.X, r.X + r.W, Back(r) - r.Inward * T * 0.5f, r.Inward);
             Crown(g, true, Back(r) - r.Inward * T * 0.5f, r.X, r.X + r.W); Crown(g, false, r.X + T * 0.5f, z0, z1); Crown(g, false, r.X + r.W - T * 0.5f, z0, z1);
         }
 
@@ -439,7 +445,8 @@ namespace Dollcov.Core.Progress
             var panes = m_Base ? null : new List<FacadeRect> { new FacadeRect(-0.48f, 1.145f, 0.48f, 1.955f) };
             Line(3, d, false, x + T * 0.5f, -1f, -Half, Half, WallH, 0f, panes, null, m_Base ? 0 : 1, true);
             if (m_Base) return;
-            m_Pen.Glow(new HidePoint(x - 1.5f, 0.03f, 0.2f), new HidePoint(-1.4f, 0f, 0.3f), new HidePoint(0f, 0f, 0.8f), s_Day, 0.5f);
+            if (Sky != null) WindowLight(x, 0f, -1f, 0f, 0.48f, 1.145f, 1.955f, new FacadeRect(p.CorridorX0, -Half, x, Half));
+            else m_Pen.Glow(new HidePoint(x - 1.5f, 0.03f, 0.2f), new HidePoint(-1.4f, 0f, 0.3f), new HidePoint(0f, 0f, 0.8f), s_Day, 0.5f, 0f);
             Siding(3, new Face(false, x + T, 1f), -z, z, WallH, new List<FacadeRect> { panes[0] });
         }
 
@@ -488,12 +495,17 @@ namespace Dollcov.Core.Progress
                 }
                 Line(G, d, true, s * (hz + T * 0.5f), -s, x0, x1, WallH, 0f, panes, taken, 0, true);
                 Siding(G, new Face(true, s * (hz + T), s), x0 - T, x1 + T, WallH, panes);
-                foreach (var q in panes) m_Pen.Glow(new HidePoint((q.U0 + q.U1) * 0.5f + 0.2f, 0.03f, s * (hz - 1.3f)), new HidePoint(0.5f, 0f, 0f), new HidePoint(0.3f, 0f, -s * 1.1f), s_Day, 0.34f);
+                foreach (var q in panes)
+                    if (Sky != null) WindowLight((q.U0 + q.U1) * 0.5f, s * hz, 0f, -s, 0.25f, q.Y0, q.Y1, new FacadeRect(x0, -hz, x1, hz));
+                    else m_Pen.Glow(new HidePoint((q.U0 + q.U1) * 0.5f + 0.2f, 0.03f, s * (hz - 1.3f)), new HidePoint(0.5f, 0f, 0f), new HidePoint(0.3f, 0f, -s * 1.1f), s_Day, 0.34f, 0f);
                 Line(G, d, false, x0 - T * 0.5f, 1f, Math.Min(s * (Half + T + 0.03f), s * hz), Math.Max(s * (Half + T + 0.03f), s * hz), WallH, 0f, null, null, 0, true);
             }
-            Line(G, d, false, x1 + T * 0.5f, -1f, -hz, hz, WallH, 0f, new List<FacadeRect> { new FacadeRect(-0.6f, 1.145f, 0.6f, 1.955f) }, null, 0, true);
+            Line(G, d, false, x1 + T * 0.5f, -1f, -hz, hz, WallH, 0f, new List<FacadeRect> { new FacadeRect(-0.6f, 1.145f, 0.6f, 1.955f) }, Stir == null ? null : new List<FacadeRect> { new FacadeRect(1.36f, 1.5f, 2.04f, 2.2f) }, 0, true);
             Siding(G, new Face(false, x1 + T, 1f), -hz - T, hz + T, WallH, new List<FacadeRect> { new FacadeRect(-0.6f, 1.145f, 0.6f, 1.955f) });
-            m_Pen.Glow(new HidePoint(x1 - 1.8f, 0.03f, 0.3f), new HidePoint(-1.6f, 0f, 0.3f), new HidePoint(0f, 0f, 0.95f), s_Day, 0.5f);
+            if (Sky != null) WindowLight(x1, 0f, -1f, 0f, 0.6f, 1.145f, 1.955f, new FacadeRect(x0, -hz, x1, hz));
+            else m_Pen.Glow(new HidePoint(x1 - 1.8f, 0.03f, 0.3f), new HidePoint(-1.6f, 0f, 0.3f), new HidePoint(0f, 0f, 0.95f), s_Day, 0.5f, 0f);
+            WallClock(G, new Face(false, x1, -1f), 1.7f, 1.86f, 0.25f);
+            if (LevelOf != null) foreach (var st in p.Stations) Around(st, LevelOf(st.Type), hz);
             // 마당을 가로지르는 전선과 등 셋
             float y = WallH - 0.05f; int n = Math.Max(2, (int)Math.Round((x1 - x0) / 5f));
             for (int i = 0; i < n; i++)

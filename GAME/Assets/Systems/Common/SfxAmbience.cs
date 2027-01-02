@@ -60,10 +60,10 @@ namespace Dollcov.Game
         }
 
         /// <summary>은신처의 환경음을 붙인다 (층마다 다르다).</summary>
-        public static SfxAmbience AttachHideout(GameObject host, Floor floor, float hour)
+        public static SfxAmbience AttachHideout(GameObject host, Floor floor, float hour, Weather weather = Weather.Clear)
         {
             var a = host.AddComponent<SfxAmbience>();
-            a.Setup(AmbienceRules.Hideout(floor, DayClock.IsNight(hour)));
+            a.Setup(AmbienceRules.Hideout(floor, DayClock.IsNight(hour), weather));
             return a;
         }
 
