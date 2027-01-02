@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Dollcov.Game
 {
     /// <summary>
-    /// 고정 지도의 길 꾸미기: 인도와 연석, 차선, 횡단보도와 정지선, 맨홀·빗물받이·금 간 자국, 흙길 바퀴 자국, 풀이 파고든 길섶, 물가.
+    /// 고정 지도의 길 꾸미기: 인도와 연석, 차선, 횡단보도와 정지선, 풀이 파고든 길섶, 물가.
+    /// 금과 때운 자리, 맨홀, 보도블록, 바퀴 자국처럼 가까이에서 보는 것은 RaidGround 가 칸마다 따로 얹는다.
     /// 모두 겉모습뿐이라 충돌도 길찾기도 바뀌지 않는다. 자기 난수를 따로 써서 다른 소품 자리도 건드리지 않는다.
     /// </summary>
     public partial class RaidWorld
@@ -276,22 +277,6 @@ namespace Dollcov.Game
                         else GrassEdge(alongX, s, len, edge, side);
                     }
             }
-
-            // 닳은 자국: 맨홀, 빗물받이, 때운 자리, 금, 기름, 바퀴 자국
-            for (float s = s0 + Rd(2f, 9f); s < s1; s += Rd(4f, 11f))
-            {
-                float u = Rd(u0 + 0.9f, u1 - 0.9f), roll = Rd(0, 1);
-                var p = On(alongX, s, u, 0);
-                if (Mathf.Abs(p.x) > HalfSize || Mathf.Abs(p.z) > HalfSize) continue;
-                bool town = Town(LayoutAt(p));
-                if (roll < 0.13f && town) Manhole(p);
-                else if (roll < 0.25f && town) Drain(alongX, s, RdC(0.5f) ? u0 + 0.28f : u1 - 0.28f);
-                else if (roll < 0.4f) Mended(alongX, p);
-                else if (roll < 0.72f) Crack(p);
-                else if (roll < 0.84f) Stain(p, m_Look.Asphalt * 0.62f, Rd(0.35f, 1.1f));
-                else if (roll < 0.92f) Skid(alongX, p);
-                else for (int i = m_Road.Next(3, 9); i > 0; i--) Litter(On(alongX, s + Rd(-1.6f, 1.6f), u + Rd(-1f, 1f), MarkY + 0.012f), town);
-            }
         }
 
         /// <summary>좁은 보행로: 풀이 가장자리를 파고들고, 판 사이가 벌어져 있다.</summary>
@@ -306,7 +291,6 @@ namespace Dollcov.Game
                 foreach (var span in OpenSpans(plan, index, alongX, s0, s1, edge - 0.3f, edge + 0.3f, 0.4f, false))
                     if (!OnPaving(On(alongX, (span.x + span.y) * 0.5f, edge + side * 0.6f, 0))) GrassEdge(alongX, span.x, span.y - span.x, edge + side * 0.25f, side);
             }
-            if (u1 - u0 > 6f) for (int i = (int)((s1 - s0) * (u1 - u0) / 90f); i > 0; i--) Crack(On(alongX, Rd(s0 + 1f, s1 - 1f), Rd(u0 + 1f, u1 - 1f), 0));
         }
 
         void Mark(bool alongX, float s, float u, float len, float wide, Color col)
@@ -316,7 +300,7 @@ namespace Dollcov.Game
             m_Kit.Box(c, Dims(alongX, len, wide, 0.01f), Quaternion.identity, col, Surf.Asphalt, 0.7f);
         }
 
-        /// <summary>인도 한 토막: 보도 판, 길 쪽 연석, 판 사이 이음매.</summary>
+        /// <summary>인도 한 토막: 보도 판과 길 쪽 연석.</summary>
         void Walk(bool alongX, float s, float len, float edge, float side)
         {
             var slab = m_Look.Concrete * Rd(0.84f, 0.96f);
@@ -325,14 +309,7 @@ namespace Dollcov.Game
             m_Kit.At(c);
             m_Kit.Box(c, Dims(alongX, len, WalkWidth - 0.2f, WalkTop), Quaternion.identity, slab, Surf.Concrete);
             m_Kit.Box(On(alongX, s, edge + side * 0.1f, 0.045f), Dims(alongX, len, 0.2f, 0.09f), Quaternion.identity, m_Look.Concrete * 1.14f, Surf.Concrete);
-            for (float q = -len * 0.5f + 1.5f; q < len * 0.5f; q += 1.5f)
-                m_Kit.Box(On(alongX, s + q, edge + side * (WalkWidth * 0.5f + 0.1f), WalkTop), Dims(alongX, 0.035f, WalkWidth - 0.2f, 0.004f), Quaternion.identity, slab * 0.68f, Surf.Concrete, 0.4f);
-            // 틈새로 올라온 풀과 내려앉은 자리
-            if (RdC(0.3f))
-            {
-                var p = On(alongX, s + Rd(-len * 0.4f, len * 0.4f), edge + side * Rd(1.2f, WalkWidth), WalkTop + 0.004f);
-                m_Kit.Patch(p, Rd(0.3f, 0.9f), Rd(0.2f, 0.45f), alongX ? 0f : 90f, 8, 0.35f, m_Look.Grass * 0.92f, Surf.Grass, 1f, m_Road.Next(99999));
-            }
+            // 블록의 무늬와 틈의 풀은 RaidGround 가 얹는다
             if (RdC(0.18f)) for (int i = m_Road.Next(2, 6); i > 0; i--) Litter(On(alongX, s + Rd(-2f, 2f), edge + side * Rd(0.4f, 1.8f), WalkTop + 0.01f), true);
         }
 
@@ -350,63 +327,12 @@ namespace Dollcov.Game
             }
         }
 
-        void Manhole(Vector3 p)
-        {
-            m_Kit.At(p);
-            var iron = new Color(0.3f, 0.29f, 0.28f);
-            m_Kit.Patch(p + Vector3.up * 0.045f, 0.5f, 0.5f, 0, 14, 0f, m_Look.Concrete * 0.75f, Surf.Concrete, 0.6f, 1);
-            m_Kit.Patch(p + Vector3.up * 0.049f, 0.41f, 0.41f, 0, 14, 0f, iron, Surf.Metal, 0.8f, 1);
-            for (int i = -1; i <= 1; i++) m_Kit.Box(p + new Vector3(i * 0.2f, 0.05f, 0), new Vector3(0.05f, 0.006f, 0.5f - Mathf.Abs(i) * 0.14f), Quaternion.identity, iron * 0.6f, Surf.Metal, 0f);
-        }
-
         void Drain(bool alongX, float s, float u)
         {
             var c = On(alongX, s, u, 0.044f);
             m_Kit.At(c);
             m_Kit.Box(c, Dims(alongX, 0.9f, 0.42f, 0.01f), Quaternion.identity, new Color(0.12f, 0.12f, 0.13f), Surf.Metal, 0.2f);
             for (int i = 0; i < 6; i++) m_Kit.Box(On(alongX, s - 0.375f + i * 0.15f, u, 0.051f), Dims(alongX, 0.05f, 0.4f, 0.008f), Quaternion.identity, new Color(0.4f, 0.39f, 0.37f), Surf.Metal, 0.3f);
-        }
-
-        void Mended(bool alongX, Vector3 p)
-        {
-            m_Kit.At(p);
-            m_Kit.Box(p + Vector3.up * 0.04f, Dims(alongX, Rd(1.2f, 4.5f), Rd(0.7f, 1.8f), 0.008f), Quaternion.identity, m_Look.Asphalt * (RdC(0.6f) ? 0.78f : 1.2f), Surf.Asphalt);
-        }
-
-        /// <summary>꺾이며 이어지는 금. 틈으로 풀이 올라오기도 한다.</summary>
-        void Crack(Vector3 p)
-        {
-            // 물 위로는 금이 가지 않는다
-            if (Map.Plan != null && Map.Plan.Waters.Exists(q => q.Contains(p.x, p.z, 2.5f))) return;
-            m_Kit.At(p);
-            float yaw = Rd(0, 360);
-            var at = p + Vector3.up * 0.0445f;
-            // 콘크리트 위에서는 덜 까맣게: 전선처럼 보이지 않도록
-            var dark = OnPaving(p) ? m_Look.Concrete * 0.52f : m_Look.Asphalt * 0.55f;
-            for (int i = m_Road.Next(4, 9); i > 0; i--)
-            {
-                float len = Rd(0.22f, 0.6f);
-                var rot = Quaternion.Euler(0, yaw, 0);
-                m_Kit.Box(at + rot * new Vector3(0, 0, len * 0.5f), new Vector3(Rd(0.02f, 0.05f), 0.006f, len + 0.02f), rot, dark, Surf.Asphalt, 0.2f);
-                at += rot * new Vector3(0, 0, len);
-                if (RdC(0.25f)) m_Kit.Patch(at + Vector3.up * 0.006f, Rd(0.1f, 0.3f), Rd(0.08f, 0.16f), yaw, 6, 0.4f, m_Look.Grass, Surf.Grass, 1f, i);
-                yaw += Rd(-55f, 55f);
-            }
-        }
-
-        void Stain(Vector3 p, Color col, float r)
-        {
-            m_Kit.At(p);
-            m_Kit.Patch(p + Vector3.up * 0.046f, r, r * Rd(0.6f, 1f), Rd(0, 360), 11, 0.28f, col, Surf.Asphalt, 0.5f, m_Road.Next(99999));
-        }
-
-        void Skid(bool alongX, Vector3 p)
-        {
-            m_Kit.At(p);
-            float len = Rd(2.5f, 6f);
-            var rot = Quaternion.Euler(0, (alongX ? 90f : 0f) + Rd(-9f, 9f), 0);
-            foreach (float x in new[] { -0.75f, 0.75f })
-                m_Kit.Box(p + Vector3.up * 0.0435f + rot * new Vector3(x, 0, Rd(-0.3f, 0.3f)), new Vector3(0.18f, 0.005f, len), rot, m_Look.Asphalt * 0.62f, Surf.Asphalt, 0.6f);
         }
 
         /// <summary>종잇조각과 가랑잎.</summary>
@@ -444,7 +370,7 @@ namespace Dollcov.Game
             Mark(alongX, from + side * 3.9f, mid + lane * half * -0.5f, 0.35f, half - 0.7f, Color.Lerp(white, m_Look.Asphalt, wear));
         }
 
-        /// <summary>주차장: 차 대는 줄(가로 3.4m 간격, 세로 10.5m 간격 — 설계도의 차 자리와 같다)과 기름 얼룩.</summary>
+        /// <summary>주차장: 차 대는 줄(가로 3.4m 간격, 세로 10.5m 간격 — 설계도의 차 자리와 같다).</summary>
         void DressLot(PlanRoad r)
         {
             var white = new Color(0.8f, 0.79f, 0.74f);
@@ -454,13 +380,10 @@ namespace Dollcov.Game
                 for (float x = r.X0 + 0.7f; x < r.X1 - 0.4f; x += 3.4f)
                 {
                     if (!RdC(0.1f)) Mark(false, z, x, 4.9f, 0.12f, Color.Lerp(white, m_Look.Asphalt, Rd(0.05f, 0.5f)));
-                    if (RdC(0.2f)) Stain(new Vector3(x + 1.7f, 0, z + Rd(-1f, 1f)), m_Look.Asphalt * 0.6f, Rd(0.3f, 0.8f));
                 }
-            for (int i = (int)((r.X1 - r.X0) * (r.Z1 - r.Z0) / 130f); i > 0; i--)
-                Crack(new Vector3(Rd(r.X0 + 2f, r.X1 - 2f), 0, Rd(r.Z0 + 2f, r.Z1 - 2f)));
         }
 
-        /// <summary>흙길: 들쭉날쭉한 가장자리, 가운데 풀, 바퀴 자국, 웅덩이.</summary>
+        /// <summary>흙길: 들쭉날쭉한 가장자리, 가운데 풀, 웅덩이.</summary>
         void DressTrail(MapPlan plan, int index)
         {
             var r = plan.Roads[index];
@@ -480,20 +403,12 @@ namespace Dollcov.Game
                         m_Kit.Patch(p, Rd(0.9f, 2f), Rd(0.45f, 0.95f), alongX ? 0f : 90f, 9, 0.35f, grass ? m_Look.Grass : m_Look.Dirt, grass ? Surf.Grass : Surf.Dirt, 1f, m_Road.Next(99999));
                     }
             }
-            // 바퀴 자국은 길에만 (맨땅 마당과 좁은 샛길에는 없다)
+            // 가운데 풀과 웅덩이는 길에만 (맨땅 마당과 좁은 샛길에는 없다). 바퀴 자국은 RaidGround 가 얹는다
             if (u1 - u0 < 4f || s1 - s0 < 40f) return;
             foreach (var span in OpenSpans(plan, index, alongX, s0, s1, u0, u1, 0.5f, false))
                 for (float s = span.x; s < span.y; s += Rd(3f, 6f))
                 {
-                    float len = Rd(3f, 7f), roll = Rd(0, 1);
-                    len = Mathf.Min(len, span.y - s);
-                    foreach (float x in new[] { -0.8f, 0.8f })
-                    {
-                        if (RdC(0.15f)) continue;
-                        var c = On(alongX, s + len * 0.5f, mid + x, 0.047f);
-                        m_Kit.At(c);
-                        m_Kit.Patch(c, len * 0.55f, Rd(0.14f, 0.24f), (alongX ? 0f : 90f) + Rd(-1.5f, 1.5f), 10, 0.15f, m_Look.Dirt * 0.82f, Surf.Dirt, 1f, m_Road.Next(99999));
-                    }
+                    float roll = Rd(0, 1);
                     var q = On(alongX, s, mid + Rd(-0.25f, 0.25f), 0.049f);
                     m_Kit.At(q);
                     if (roll < 0.4f) m_Kit.Patch(q, Rd(0.6f, 1.8f), Rd(0.15f, 0.35f), alongX ? 0f : 90f, 8, 0.35f, Color.Lerp(m_Look.Grass, m_Look.Dirt, 0.2f), Surf.Grass, 1f, m_Road.Next(99999));

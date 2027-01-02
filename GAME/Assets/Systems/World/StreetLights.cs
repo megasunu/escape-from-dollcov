@@ -65,7 +65,8 @@ namespace Dollcov.Game
                 float y = 0f;
                 if (Physics.Raycast(new Vector3(h.x, h.y - 2.5f, h.z), Vector3.down, out var hit, 8f, Layers.ShotMask, QueryTriggerInteraction.Ignore))
                     y = hit.point.y;
-                Disc(v, c, uv, pool, new Vector3(h.x, y + 0.03f, h.z), PoolRadius, A(Warm, 1f));
+                Disc(v, c, uv, pool, new Vector3(h.x, y + 0.07f, h.z), PoolRadius, A(Warm, 1f));
+                // (길과 인도의 꾸밈은 0.065 까지 올라온다)
                 // 등 밑의 빛무리 (위에서 비스듬히 내려다보면 등이 환하게 보인다)
                 Disc(v, c, uv, halo, new Vector3(h.x, h.y - 0.12f, h.z), 1.1f, A(Warm, 1f));
             }
