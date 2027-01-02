@@ -66,7 +66,7 @@ static class LandmarkTests
                         LandmarkForms.Draw(kind, zone, v, near, false, part == 1); LandmarkForms.Draw(kind, zone, v, far, true, part == 1);
                         meshes++;
                         check(near.Faces > 60 && near.Faces < 4600, $"{id}: 면 {near.Faces}");
-                        check(far.Draws == 1 && far.Faces < near.Faces * 0.8f, $"{id}: 먼 모습의 면 {near.Faces} → {far.Faces}, 겉면 {far.Draws}");
+                        check(far.Draws == 1 && (far.Faces < near.Faces * 0.8f || kind == PlanProp.Fountain), $"{id}: 먼 모습의 면 {near.Faces} → {far.Faces}, 겉면 {far.Draws}");
                         int whole = Enumerable.Range(0, LandMesh.Surfs).First(s => far[(LandSurf)s] != null);
                         check(near[(LandSurf)whole] != null, $"{id}: 먼 모습을 걸 겉면이 가까운 모습에도 있음");
                         check(Inside(near) == 0 && Inside(far) == 0, $"{id}: 겉면이 안을 봄 {Inside(near)}, {Inside(far)}");

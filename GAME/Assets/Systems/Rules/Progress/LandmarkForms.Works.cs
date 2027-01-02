@@ -344,6 +344,7 @@ namespace Dollcov.Core.Progress
                 m.Place();
                 m.Box(0, 2.56f, z * 1.7f, 1.1f, 0.24f, 1.1f, Iron, M); m.Hoop(V3(0.8f, 2.55f, z * 1.7f), Right, 0.24f, 0.03f, 8, Red);
             }
+            m.Quad(V3(-2.4f, 5.75f, -3.4f), V3(-2.4f, 5.75f, 3.4f), V3(2.4f, 5.75f, 3.4f), V3(2.4f, 5.75f, -3.4f), Up, coal * 1.2f, R, 1.2f, 1f);
             m.Ball(0, 6.05f, 0.3f, 4.7f, 1.5f, 6.5f, coal, R, 4, 9); m.Ball(0, 0.05f, -1.5f, 2.6f, 1.5f, 2.4f, coal, R, 4, 8); m.Ball(0.3f, 0, 1.6f, 2f, 0.9f, 2f, coal * 1.3f, R, 4, 8);
             if (!Far) for (int k = 0; k < 8; k++) { float a = k * 0.8f + V; m.Ball((float)Math.Cos(a) * 1.6f, 0.06f, -0.4f + (float)Math.Sin(a) * 2.6f, 0.26f, 0.2f, 0.24f, coal * 1.5f, R, 3, 5); }
             m.Ladder(V3(-2.68f, 2.5f, 2f), V3(-2.68f, 7.2f, 2f), V3(0, 0, 0.2f), Left, false, Steel * 0.6f);
