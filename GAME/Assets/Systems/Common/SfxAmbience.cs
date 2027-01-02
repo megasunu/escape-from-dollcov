@@ -52,6 +52,7 @@ namespace Dollcov.Game
             if (w != null && w.Map?.Plan != null)
             {
                 a.m_Spots = SpotsOf(w.Map.Plan);
+                a.m_Spots.OtherFires(w.DrumFires);
                 if (a.m_Spots.HasWater) a.m_Water = new Near { Name = a.m_Spots.Sea ? "amb.waves" : "amb.lap" };
                 if (a.m_Spots.Fires.Count > 0) a.m_Fire = new Near { Name = "amb.fire" };
             }

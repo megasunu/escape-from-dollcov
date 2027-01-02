@@ -198,7 +198,11 @@ namespace Dollcov.Core.Progress
             if (plan == null) return;
             foreach (var i in plan.Items)
                 if (i.Kind == PlanProp.Campfire && FireLit(i.X, i.Z)) m_Fires.Add(new PlanPoint(i.X, i.Z));
+            m_OfPlan = m_Fires.Count;
         }
+
+        /// <summary>설계도에 있는 불의 수 (목록의 앞쪽).</summary>
+        readonly int m_OfPlan;
 
         public IReadOnlyList<PlanPoint> Fires => m_Fires;
         /// <summary>이 지도의 물이 파도치는 바다인지.</summary>
@@ -249,9 +253,15 @@ namespace Dollcov.Core.Progress
             return Fall(best, 1.5f, FireReach);
         }
 
-        /// <summary>모닥불이 타는 정도: 해 질 녘에 불빛과 함께 살아나고 비가 오면 작아진다 (가로등의 켜지는 때와 같다).</summary>
-        public static float FireLevel(float darkness, Weather w)
-            => Math.Max(0f, Math.Min(1f, (darkness - 0.25f) / 0.6f)) * (w == Weather.Rain ? 0.5f : 1f);
+        /// <summary>지도를 지으며 불을 피운 드럼통처럼 설계도에 없는 불. 출격마다 새로 바꿔 넣으므로 쌓이지 않는다.</summary>
+        public void OtherFires(IEnumerable<PlanPoint> fires)
+        {
+            m_Fires.RemoveRange(m_OfPlan, m_Fires.Count - m_OfPlan);
+            m_Fires.AddRange(fires);
+        }
+
+        /// <summary>모닥불이 타는 정도: 낮에는 불씨만 나직이 타닥거리고, 해 질 녘에 불빛과 함께 살아나며, 비가 오면 작아진다. 보이는 불꽃과 같은 셈이다.</summary>
+        public static float FireLevel(float darkness, Weather w) => LivingRules.Burn(darkness, w);
     }
 
     /// <summary>바닥 상자만으로 알 수 없는 발밑.</summary>
