@@ -64,6 +64,8 @@
 | 38 | 총과 손에 드는 물건의 생김새: 정조준할 때의 총, 인형이 든 총, 부착물, 칼과 수류탄 | `Actors/FirstPersonGun.cs`, `Actors/DollVisual.Gun.cs`, 새 파일 | `claude/task-38-guns` |
 | 39 | 건물 안의 벽과 문과 창: 벽지, 걸레받이, 문틀과 문짝, 창틀과 커튼, 벽에 걸린 것, 천장 등 | 벽·문·창 만드는 코드, 새 파일 | `claude/task-39-inner-walls` |
 | 40 | 30·33~36번으로 새로 들어온 것의 버그와 무게: 지도 화면, 나무, 탈것, 가구, 길과 바닥 | `UI/RaidMapScreen.cs`, `World/RaidGroves.cs`, `World/Vehicle*.cs`, `World/RaidFurniture.cs`, `World/RaidGround.cs` | `claude/task-40-new-bugs` |
+| 41 | 지도의 불과 연기와 움직이는 것: 낮에도 살아 있는 모닥불, 굴뚝 연기, 깃발과 천, 물결, 작은 짐승 | `World/SmallFires` 둘레, `World/StreetLights.cs`, 새 파일 | `claude/task-41-living-map` |
+| 42 | 적의 차림새: 지도와 편과 갈래마다 다른 옷과 장비(모자, 조끼, 주머니, 가방, 완장) | `Actors/` 의 적 옷 입히는 코드, 새 파일 | `claude/task-42-enemy-outfits` |
 
 상태: 14~38번은 합쳤다.
 
