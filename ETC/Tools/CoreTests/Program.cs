@@ -1410,6 +1410,7 @@ static class Program
         InnerLightTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
+        YardWallTests.Run(Check);
         ExitTests.Run(Check);
         NatureTests.Run(Check);
         // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다

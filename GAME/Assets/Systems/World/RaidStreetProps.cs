@@ -104,6 +104,7 @@ namespace Dollcov.Game
             for (int k = 0; k < 4; k++)
                 if (k != slid) Bag(-0.93f + k * 0.62f, 0.855f, p.Next(-0.03f, 0.03f), 0.66f, 0.42f, 0f);
                 else Bag(-0.93f + k * 0.62f, 0.83f, 0.2f, 0.64f, 0.4f, 24f);
+            if (zone == MapLayout.Snow) for (int k = 0; k < 4; k++) if (k != slid) p.Taper(-0.93f + k * 0.62f, 1.005f, 0, 0.5f, 0.05f, 0.3f, 0.8f, 0.6f, Rgb(0.88f, 0.91f, 0.95f), Surf.Plaster);
         }
 
         static void WireCoil(StreetPen p, MapLayout zone)
@@ -431,7 +432,7 @@ namespace Dollcov.Game
                     if (Map.Plan.Indoors(i.X, i.Z, 0f)) return false;   // 방 안의 것은 가구다 (RaidFurniture.cs)
                     Bench(Pen(f), LayoutAt(f.P));
                     return true;
-                case PlanProp.GardenWall: GardenWall(Pen(f), LayoutAt(f.P)); return true;
+                case PlanProp.GardenWall: BuildYardWall(i, f); return true;
                 case PlanProp.Tent: Tent(Pen(f), PickD(s_TentCloth)); return true;
                 default: return false;
             }
@@ -467,40 +468,6 @@ namespace Dollcov.Game
             }
         }
 
-        /// <summary>마당 담 한 토막 (길이 4m, 높이 1.36m): 양 끝의 기둥과 이어 얹은 갓돌.</summary>
-        static void GardenWall(StreetPen p, MapLayout zone)
-        {
-            bool stone = Wild(zone) || zone == MapLayout.Resort, block = Yard(zone);
-            var surf = stone ? Surf.Rock : block ? Surf.Concrete : Surf.Brick;
-            var c = stone ? Rgb(0.56f, 0.55f, 0.5f) : block ? Rgb(0.62f, 0.61f, 0.57f) : Rgb(0.62f, 0.42f, 0.34f);
-            Color cap = stone ? Rgb(0.64f, 0.62f, 0.56f) : Rgb(0.74f, 0.71f, 0.66f), foot = Rgb(0.5f, 0.48f, 0.45f);
-            p.Box(0, 0.62f, 0, 4f, 1.24f, 0.21f, c, surf, tex: 1f);
-            p.Ease(0, 0.12f, 0, 4f, 0.24f, 0.29f, 0.03f, foot, Surf.Concrete);
-            foreach (float s in new[] { -1f, 1f }) p.Box(s * 1.86f, 0.64f, 0, 0.28f, 1.28f, 0.28f, c * 0.95f, surf, tex: 1f);
-            int chip = p.Roll(0.3f) ? (int)p.Next(0, 5) : -1;
-            for (int k = 0; k < 5; k++)
-            {
-                float t = p.Next(0.92f, 1.06f);
-                // 이가 빠진 갓돌은 짧고 비뚤다
-                if (k == chip) p.Ease(-1.6f + k * 0.8f - 0.12f, 1.3f, 0.01f, 0.5f, 0.12f, 0.27f, 0.03f, cap * t * 0.94f, Surf.Concrete, 0, 5f);
-                else p.Ease(-1.6f + k * 0.8f, 1.3f, 0, 0.785f, 0.12f, 0.3f, 0.03f, cap * t, Surf.Concrete);
-            }
-            foreach (float z in new[] { -1f, 1f })
-            {
-                var n = new Vector3(0, 0, z);
-                if (stone)
-                    for (int k = 0; k < 7; k++) p.Blot(p.Next(-1.6f, 1.6f), p.Next(0.36f, 1.1f), z * 0.109f, p.Next(0.3f, 0.5f), p.Next(0.16f, 0.26f), n, c * p.Next(0.78f, 1.2f), Surf.Rock, 0.9f);
-                else if (!block)
-                {
-                    for (int k = 0; k < 5; k++) p.Mark(p.Next(-1.6f, 1.6f), 0.3f + 0.15f * (int)p.Next(0, 6), z * 0.109f, 0.3f, 0.075f, n, c * (k < 2 ? 0.55f : p.Next(0.75f, 1.25f)), Surf.Brick, 0f, 0.2f);
-                    if (p.Roll(0.4f)) p.Blot(p.Next(-1.2f, 1.2f), 0.62f, z * 0.1085f, 1.1f, 0.6f, n, Rgb(0.74f, 0.69f, 0.6f), Surf.Plaster, 0.9f);
-                }
-                else { p.Mark(0, 0.78f, z * 0.1085f, 0.03f, 0.95f, n, c * 0.55f, Surf.Concrete); p.Blot(p.Next(-1.4f, 1.4f), 0.95f, z * 0.1085f, 0.3f, 0.5f, n, c * 0.74f, Surf.Concrete); }
-                // 밑동의 이끼와 때
-                if (!Yard(zone)) p.Blot(p.Next(-1.3f, 1.3f), 0.34f, z * 0.1095f, p.Next(0.7f, 1.3f), 0.28f, n, Rgb(0.33f, 0.38f, 0.24f), Surf.Rock, 0.8f);
-            }
-        }
-
         static void Tent(StreetPen p, Color cloth)
         {
             bool open = p.Roll(0.6f);
@@ -533,6 +500,8 @@ namespace Dollcov.Game
 
         // ── 길가의 기둥과 방호벽, 흩어진 물건 (RaidProps.cs 가 충돌체를 놓고 부른다) ─────────────────────────────
 
+        static readonly Color[] s_SprayInk = { new Color(0.78f, 0.34f, 0.42f), new Color(0.3f, 0.6f, 0.62f), new Color(0.85f, 0.72f, 0.28f) };
+
         /// <summary>뉴저지 방호벽: 한 덩이로 빚은 옆모습. 윗면은 1.04m.</summary>
         static void Barrier(StreetPen p, MapLayout zone, float turn, bool striped)
         {
@@ -555,6 +524,15 @@ namespace Dollcov.Game
                 p.Blot(p.Next(-0.9f, 0.9f), 0.62f, z * 0.166f, p.Next(0.12f, 0.24f), 0.5f, n, con * 0.72f, Surf.Concrete);
                 if (p.Roll(0.5f)) p.Blot((p.Roll(0.5f) ? 1f : -1f) * p.Next(0.8f, 1.05f), 0.88f, z * 0.15f, 0.28f, 0.24f, n, con * 1.22f, Surf.Rock, 1f);
                 if (p.Roll(0.3f)) p.Blot(p.Next(-0.7f, 0.7f), 0.5f, z * 0.176f, 0.22f, 0.34f, n, Color.Lerp(con, s_Rot, 0.55f), Surf.Concrete);
+            }
+            // 구역마다의 모습: 눈밭은 윗면에 쌓인 눈, 숲과 늪은 번진 이끼, 도심지는 휘갈긴 낙서
+            if (zone == MapLayout.Snow) p.Taper(0, 1.06f, 0, L - 0.06f, 0.05f, 0.27f, 0.97f, 0.6f, Rgb(0.88f, 0.91f, 0.95f), Surf.Concrete);
+            else if (Wild(zone)) foreach (float z in new[] { -1f, 1f }) p.Blot(p.Next(-0.7f, 0.7f), 0.3f, z * 0.215f, p.Next(0.8f, 1.3f), 0.3f, new Vector3(0, 0.55f, z).normalized, Rgb(0.32f, 0.38f, 0.2f), Surf.Concrete, 0.8f);
+            else if (zone == MapLayout.Downtown && !striped && p.Roll(0.5f))
+            {
+                float side = p.Roll(0.5f) ? 1f : -1f, x = p.Next(-0.6f, 0.2f);
+                var ink = p.Pick(s_SprayInk);
+                for (int k = 0; k < 4; k++) p.Mark(x + k * 0.14f, 0.74f, side * 0.17f, 0.05f, 0.38f, new Vector3(0, 0.07f, side).normalized, ink, Surf.Concrete, k % 2 == 0 ? 24f : -24f, 0.1f);
             }
             // 이어 거는 쇠고리
             foreach (float s in new[] { -1f, 1f }) { p.Rod(new Vector3(s * 1.19f, 0.3f, 0), new Vector3(s * 1.25f, 0.3f, 0), 0.05f, s_Rusty, Surf.Metal, 6); p.Box(s * 1.215f, 0.72f, 0, 0.05f, 0.05f, 0.1f, s_Rusty); }

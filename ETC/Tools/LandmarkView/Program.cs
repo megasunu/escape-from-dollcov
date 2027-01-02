@@ -7,7 +7,7 @@ using System.Text;
 using Dollcov.Core.Progress;
 
 // 큰 건축물의 그물을 엔진 없이 뽑는다 (그리는 것은 view.js).
-// 적는 법: 물건[:구역[:갈래]][@far]   예: Crane:Port:1  FerrisWheel:Downtown:0  Belfry:Marsh  Parapet:Resort:2
+// 적는 법: 물건[:구역[:갈래]][@far]   예: Crane:Port:1  FerrisWheel:Downtown:0  Belfry:Marsh  Parapet:Resort:2  Wall:Downtown:1:5  Ruin:Marsh:3
 static class Program
 {
     static void Main(string[] args)
@@ -21,6 +21,15 @@ static class Program
             var l = new List<(LandMesh m, float x, float y)>();
             var m = new LandMesh(); l.Add((m, 0, 0));
             if (q[0] == "Belfry") LandmarkForms.Belfry(m, zone, 1.2f, far);
+            else if (q[0] == "Ruin") YardWallForms.Ruin(zone, v, m, far);
+            else if (q[0] == "Wall")
+            {
+                // 담은 구역에 어울리는 생김새의 차례(갈래), 씨앗은 네 번째 칸
+                var looks = YardWalls.LooksOf(zone); int seed = q.Length > 3 ? int.Parse(q[3]) : 5;
+                var wall = new YardWall { Zone = zone, Look = looks[v % looks.Length], Seed = seed, Left = seed % 2 == 0 ? YardEnd.Free : YardEnd.Joined, Right = seed % 3 == 0 ? YardEnd.Fallen : YardEnd.Corner, Hit = seed % 5 == 0 ? -1 : 0, Lean = -1 };
+                YardWallForms.Body(wall, m); var t = new LandMesh(); YardWallForms.Trim(wall, t); l.Add((t, 0, 0));
+                Console.WriteLine($"{wall.Look}: 몸 {m.Faces}, 잔손질 {t.Faces}");
+            }
             else if (q[0] == "Parapet") LandmarkForms.Parapet(m, zone, 9f, v);
             else
             {
