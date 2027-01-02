@@ -16,7 +16,9 @@ namespace Dollcov.Game
         float m_WrapTime;
         GameObject m_WrapRoll, m_WrapBand, m_WrapStrip;
 
-        const float WrapRollDia = 0.09f, WrapBandDia = 0.09f;
+        const float WrapRollDia = 0.09f;
+        /// <summary>감은 붕대의 지름. 두꺼운 소매 위에서는 그만큼 굵다.</summary>
+        float WrapBandDia => 0.09f + m_SleeveCloth * 2f;
 
         float HealGunW => Smooth01(m_HealW * 2f);
         float HealHandW => Smooth01(m_HealW * 2f - 1f);

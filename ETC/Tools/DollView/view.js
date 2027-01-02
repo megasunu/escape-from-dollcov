@@ -28,9 +28,9 @@ function draw([dolls, view, W, H, COLS, DIST]) {
   dolls.forEach((g, i) => {
     const x = (i % COLS) * W, y = (rows - 1 - Math.floor(i / COLS)) * H; gl.viewport(x, y, W, H); gl.scissor(x, y, W, H);
     gl.clearColor(...((i + Math.floor(i / COLS)) % 2 ? [.60, .64, .62] : [.66, .69, .67]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const lying = g.name.includes('fall'), close = view.startsWith('head');
+    const lying = g.name.includes('fall'), tall = /boss|elite/.test(g.name), close = view.startsWith('head');
     const V = { front: [0, .12, 1], back: [0, .12, -1], left: [-1, .1, 0], right: [1, .1, 0], angle: [.62, .3, .85], angleback: [-.62, .3, -.85], game: [.25, 1.25, 1], gameback: [.25, 1.25, -1], head: [.5, .2, 1], headback: [-.5, .35, -1], headside: [1, .1, .1] }[view];
-    const at = close ? [0, 1.45, 0] : lying ? [0, .3, 0] : [0, .86, 0], d = (close ? 1.5 : lying ? 5.2 : 4.3) * DIST, f = unit(V.map(a => -a)), eye = at.map((a, k) => a - f[k] * d);
+    const at = close ? [0, 1.45, 0] : lying ? [0, .3, 0] : [0, tall ? 1.08 : .86, 0], d = (close ? 1.5 : lying ? 5.2 : tall ? 5.3 : 4.3) * DIST, f = unit(V.map(a => -a)), eye = at.map((a, k) => a - f[k] * d);
     // 유니티는 왼손 좌표라 오른쪽 벡터를 거꾸로 셈한다
     const r = unit(cross([0, 1, 0], f)), u = cross(f, r), t = 1 / Math.tan(13 * Math.PI / 180), A = W / H, n = .1, z = 400;
     const VP = [], row = [[...r.map(a => a * t / A), -dot(r, eye) * t / A], [...u.map(a => a * t), -dot(u, eye) * t], [...f.map(a => a * (z + n) / (z - n)), -dot(f, eye) * (z + n) / (z - n) - 2 * z * n / (z - n)], [...f, -dot(f, eye)]];

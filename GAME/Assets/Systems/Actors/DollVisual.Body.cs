@@ -139,13 +139,18 @@ namespace Dollcov.Game
             }
             m_SkinColor.a = 1f;
 
-            BuildTorso(b, p, sk);
-            for (int side = 0; side < 2; side++)
+            if (p.Dress != null) BuildDressed(b, sk);
+            else
             {
-                BuildArm(b, p, sk, side);
-                BuildLeg(b, p, sk, side);
+                BuildTorso(b, p, sk);
+                for (int side = 0; side < 2; side++)
+                {
+                    BuildArm(b, p, sk, side);
+                    BuildLeg(b, p, sk, side);
+                }
             }
             BuildHead(b, p);
+            if (p.Dress != null) DressHead();
             BuildJoints(b, p, sk);
             BuildMarks(b, p, sk);
         }
@@ -1157,6 +1162,7 @@ namespace Dollcov.Game
                 case BodyPartType.LeftLeg: parent = m_LegL; at = new Vector3(0, -0.2f, 0.062f); r = 0.035f; break;
                 default: parent = m_LegR; at = new Vector3(0, -0.2f, 0.062f); r = 0.035f; break;
             }
+            WoundOnCloth(part, ref at);
             if (m_Avatar != null)
                 at.z = part == BodyPartType.Head ? m_Avatar.FrontHead : part == BodyPartType.Chest ? m_Avatar.FrontChest : part == BodyPartType.Stomach ? m_Avatar.FrontStomach
                     : part == BodyPartType.LeftArm || part == BodyPartType.RightArm ? m_Avatar.FrontArm - m_Avatar.ShoulderZ : m_Avatar.FrontLeg;

@@ -28,6 +28,8 @@ namespace Dollcov.Game
             public OutfitSet Wear;
             /// <summary>의상 대신 기본 몸 덮개만 입힌다 (꾸미기 화면에서 몸 모양 확인용).</summary>
             public bool Bare;
+            /// <summary>적의 차림 (Core.Enemies.EnemyWardrobe). 있으면 의상 대신 이것을 입는다 (DollVisual.Dress.cs).</summary>
+            public Dollcov.Core.Enemies.EnemyOutfit Dress;
         }
         // 색 목록은 Data/Appearance 에 있다 (모드로 더할 수 있음). 화면에서 자주 읽으므로 바뀔 때만 다시 만든다.
         static int s_LookVersion = -1;
@@ -97,6 +99,8 @@ namespace Dollcov.Game
         public Transform Muzzle { get; private set; }
         /// <summary>머리 뼈 (꾸미기 화면 카메라가 얼굴을 비출 때 쓴다).</summary>
         public Transform Head => m_Head;
+        /// <summary>윗몸 관절 (등짐을 단다).</summary>
+        public Transform Back => m_Spine;
         public Transform HandLeft => m_WristL;
         public Transform HandRight => m_WristR;
         public readonly List<Hitbox> Hitboxes = new List<Hitbox>();
