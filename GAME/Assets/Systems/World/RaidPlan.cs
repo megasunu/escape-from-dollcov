@@ -514,7 +514,7 @@ namespace Dollcov.Game
 
             // 낮은 물건: 소품 그물에 합친다
             var surf = i.Kind == PlanProp.Grave ? Surf.Rock : i.Kind == PlanProp.Bench || i.Kind == PlanProp.Desk || i.Kind == PlanProp.Counter || i.Kind == PlanProp.Table || i.Kind == PlanProp.Sofa || i.Kind == PlanProp.Boxes ? Surf.Wood
-                : i.Kind == PlanProp.Kitchen ? Surf.Wood : i.Kind == PlanProp.LogPile || i.Kind == PlanProp.FallenTree ? Surf.Bark : i.Kind == PlanProp.Tent ? Surf.Plaster : i.Kind == PlanProp.Campfire ? Surf.Rock : i.Kind == PlanProp.GardenWall ? Surf.Brick : i.Kind == PlanProp.Hedge ? Surf.Leaf
+                : i.Kind == PlanProp.Kitchen ? Surf.Wood : i.Kind == PlanProp.LogPile || i.Kind == PlanProp.FallenTree ? Surf.Bark : i.Kind == PlanProp.Tent ? Surf.Plaster : i.Kind == PlanProp.Campfire ? Surf.Rock : i.Kind == PlanProp.GardenWall ? s_LandSurfs[(int)YardWallForms.SurfOf(YardWallOf(i).Look)] : i.Kind == PlanProp.Hedge ? Surf.Leaf
                 : i.Kind == PlanProp.Planter || i.Kind == PlanProp.Fountain ? Surf.Concrete : Surf.Metal;
             m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             m_Kit.At(p);

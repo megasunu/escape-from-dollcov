@@ -1411,6 +1411,7 @@ static class Program
         InnerLightTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
+        YardWallTests.Run(Check);
         ExitTests.Run(Check);
         NatureTests.Run(Check);
         FoliageTests.Run(Check);

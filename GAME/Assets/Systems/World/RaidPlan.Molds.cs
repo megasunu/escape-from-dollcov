@@ -87,8 +87,9 @@ namespace Dollcov.Game
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
             // 이어 세운 울타리와 모래주머니, 허물어진 벽은 한 장소 안에서 빛깔이 섞이지 않게, 가장 가까운 장소로 갈래를 정한다
             if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge || i.Kind == PlanProp.Sandbags) v = PlaceHash(i) % 4;
+            if (i.Kind == PlanProp.PicketFence && (Wild(LayoutAt(f.P)) || LayoutAt(f.P) == MapLayout.Snow)) v = 2 + v % 2;   // 마을의 흰 울짱은 숲과 늪과 눈밭에 어울리지 않는다
             if (i.Kind == PlanProp.BrokenWall) v += PlaceHash(i) / 4 % 2 * 4;   // 무너진 모양(0~3)은 토막마다, 벽돌인지 돌인지(+4)는 장소마다
-            var surf = MoldSurf(i.Kind);
+            var surf = i.Kind == PlanProp.BrokenWall ? s_LandSurfs[(int)YardWallForms.RuinSurf(LayoutAt(f.P))] : MoldSurf(i.Kind);
             bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
             if (!tall)
@@ -115,7 +116,8 @@ namespace Dollcov.Game
                     spin.Speed = i.Kind == PlanProp.Windmill ? 26f : i.Kind == PlanProp.Carousel ? 9f : 4f;
                     spin.Seed = v * 3.7f + i.X * 0.1f;
                 }
-                if (!Dress(g, f, i) && !Raise(g, wheel, f, i.Kind, v)) foreach (var (s, mesh) in MeshesOf(i.Kind, v))
+                if (i.Kind == PlanProp.BrokenWall) HangRuin(g, f, v);
+                else if (!Dress(g, f, i) && !Raise(g, wheel, f, i.Kind, v)) foreach (var (s, mesh) in MeshesOf(i.Kind, v))
                 {
                     var go = new GameObject(s.ToString());
                     go.transform.SetParent(g, false);
