@@ -87,6 +87,8 @@
 | 61 | 걷는 은신처의 마당과 이름표: 각진 공 같은 나무와 덤불, 민무늬 흙마당을 다듬고, 사람이 몰릴 때 이름표와 말풍선이 겹치지 않게 | `HideoutWalk.cs`, `HideoutShell.cs`, 58번의 잎 모양 | `claude/task-61-hideout-yard` |
 | 62 | 55~58번과 60번으로 새로 들어온 것의 버그 찾기: 싸움의 흔적, 건물 안의 빛, 발자국과 눕는 풀, 잎, 담 | 그 작업들의 파일 | `claude/task-62-bugs` |
 | 63 | 정조준할 때 멀리 보이는 나무: 48m 밖에서 둥근 알 몇 개로 보이는 먼 모양을 58번의 가까운 모양과 닮게 | `Rules/Nature/TreeShapes.cs` 의 먼 모양 | `claude/task-63-far-trees` |
+| 64 | 땅과 땅의 경계: 포장과 풀밭이 톱니처럼 만나는 곳, 풀밭에서 뚝 끊기는 길 끝, 흙길의 어귀 | `GroundPaint*.cs`, `RaidGround.cs` | `claude/task-64-ground-edges` |
+| 65 | 큰 공공 건물의 안: 도심지 박물관처럼 같은 진열대가 줄지어 선 넓은 방을 구역마다 다르게 | 12·35번의 살림과 안벽 | `claude/task-65-halls` |
 
 상태: 14~61번은 합쳤다.
 
