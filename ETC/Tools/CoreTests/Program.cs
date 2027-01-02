@@ -1404,6 +1404,7 @@ static class Program
         WornTests.Run(Check);
         GroundTests.Run(Check);
         InnerWallTests.Run(Check);
+        InnerLightTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
         ExitTests.Run(Check);

@@ -307,7 +307,7 @@ namespace Dollcov.Game
             roof.AddComponent<Occluder>();
             RaiseBelfry(roof, b, w + 0.6f, d + 0.6f);
             roof.AddComponent<Roof>().Area = new Bounds(center + Vector3.up * h * 0.5f, new Vector3(w, h + 1f, d));
-            KeepInnerRoof(b, roof, look.Wall);
+            KeepInnerRoof(b, roof, look.Wall, look.Roof.Metal);
             SealShell();
             m_House = null;
         }

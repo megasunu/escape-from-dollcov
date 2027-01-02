@@ -33,12 +33,16 @@ namespace Dollcov.Game
         }
 
         /// <summary>건물을 다 세운 뒤에 부른다.</summary>
-        void KeepInnerRoof(PlanBuilding b, GameObject roof, WallStyle st)
+        void KeepInnerRoof(PlanBuilding b, GameObject roof, WallStyle st, bool flat)
         {
             if (m_Lined == null || m_Lined.Of != b) return;
             m_Lined.Look = new InnerLook { BandH = st.BandH, Windows = st.Windows };
-            m_Lined.Roof = roof.GetComponent<Occluder>();
-            if (m_Linings == null) { m_Linings = gameObject.AddComponent<RaidLinings>(); m_Linings.World = this; }
+            m_Lined.Roof = roof.GetComponent<Occluder>(); m_Lined.Flat = flat;
+            if (m_Linings == null)
+            {
+                m_Linings = gameObject.AddComponent<RaidLinings>(); m_Linings.World = this;
+                var glow = gameObject.AddComponent<RaidInnerLight>(); glow.World = this; glow.Linings = m_Linings;
+            }
             m_Linings.Houses.Add(m_Lined);
             m_Lined = null;
         }
@@ -73,6 +77,7 @@ namespace Dollcov.Game
                 h.Made.Add((r, hide));
                 yield return true;
             }
+            h.Light = LightHouse(h, inner, paint);
         }
 
         internal bool LiningReady => m_GroundPaint != null && Player != null;
@@ -86,7 +91,7 @@ namespace Dollcov.Game
                 m_Meshes.Remove(mesh); Destroy(mesh);
             }
             if (h.Root != null) Destroy(h.Root.gameObject);
-            h.Made.Clear(); h.Root = null; h.Now = null; h.Done = false;
+            h.Made.Clear(); h.Root = null; h.Now = null; h.Done = false; h.Light = null;
         }
 
         /// <summary>벽 기준의 네모를 벽 그물의 좌표로 옮긴다.</summary>
@@ -135,6 +140,9 @@ namespace Dollcov.Game
             public PlanBuilding Of;
             public InnerLook Look;
             public Occluder Roof;
+            /// <summary>채광창이 있는 평지붕인지, 다 만든 뒤의 빛 자국 (<see cref="RaidInnerLight"/> 가 그린다).</summary>
+            public bool Flat;
+            public InnerLight Light;
             public readonly List<(PlanWall line, float from, bool lintel, Occluder hide)> Walls = new List<(PlanWall, float, bool, Occluder)>();
             public readonly List<(PlanWall wall, float side, float at)> Hung = new List<(PlanWall, float, float)>();
             public readonly List<(MeshRenderer view, Occluder hide)> Made = new List<(MeshRenderer, Occluder)>();
@@ -165,6 +173,8 @@ namespace Dollcov.Game
         public RaidWorld World;
         public readonly List<House> Houses = new List<House>();
         readonly List<House> m_Live = new List<House>();
+        /// <summary>안벽을 만들었거나 만드는 중인 건물.</summary>
+        internal List<House> Live => m_Live;
         readonly System.Diagnostics.Stopwatch m_Watch = new System.Diagnostics.Stopwatch();
         House m_Next;
         Camera m_Cam;
