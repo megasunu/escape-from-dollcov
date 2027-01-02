@@ -14,7 +14,17 @@ namespace Dollcov.Game
         public int Cost;
         /// <summary>배낭을 메고는 지나갈 수 없다.</summary>
         public bool NoBackpack;
-        GameObject m_Beacon;
+        GameObject m_Beacon, m_Pole;
+        ExitView m_View;
+
+        /// <summary>이름에 맞는 모습(<see cref="ExitView"/>)을 단다. 예전의 기둥은 막는 자리만 남고 깃발은 새 그림이 대신한다.</summary>
+        internal void Dress(ExitView view)
+        {
+            m_View = view;
+            m_Pole.GetComponent<Renderer>().enabled = false;
+            m_Beacon.SetActive(false);
+            view.Show(Active);
+        }
 
         public bool Conditional => Cost > 0 || NoBackpack;
 
@@ -34,7 +44,7 @@ namespace Dollcov.Game
             var e = go.AddComponent<ExtractionPoint>();
             e.DisplayName = name;
             e.MakeRing();
-            Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(e.Radius - 0.3f, 1.5f, 0), new Vector3(0.12f, 1.5f, 0.12f), new Color(0.8f, 0.8f, 0.8f), true, "깃대");
+            e.m_Pole = Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(e.Radius - 0.3f, 1.5f, 0), new Vector3(0.12f, 1.5f, 0.12f), new Color(0.8f, 0.8f, 0.8f), true, "깃대");
             e.m_Beacon = Prim.Box(go.transform, new Vector3(e.Radius - 0.3f + 0.35f, 2.7f, 0), new Vector3(0.6f, 0.4f, 0.03f), new Color(0.2f, 0.9f, 0.3f), false, "깃발");
             var lightGo = new GameObject("불빛");
             lightGo.transform.SetParent(go.transform, false);
@@ -139,6 +149,7 @@ namespace Dollcov.Game
         public void SetActive(bool active)
         {
             Active = active;
+            if (m_View != null) m_View.Show(active);
             var col = !active ? new Color(0.6f, 0.2f, 0.2f) : Conditional ? new Color(1f, 0.8f, 0.2f) : new Color(0.2f, 0.9f, 0.3f);
             if (m_Beacon != null) m_Beacon.GetComponent<Renderer>().sharedMaterial = Mats.Get(col);
             if (m_Ring != null) m_Ring.sharedMaterial = Mats.Get(active ? col : new Color(0.4f, 0.15f, 0.13f));

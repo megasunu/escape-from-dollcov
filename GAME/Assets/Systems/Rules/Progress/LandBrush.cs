@@ -99,7 +99,10 @@ namespace Dollcov.Core.Progress
             return !Moving && p.Y < 0.7f ? Tint.Mix(c, m_Wear.Soil, (0.7f - Math.Max(0f, p.Y)) * 0.5f * (0.4f + a)) : c;
         }
 
-        LandMesh.Part Of(LandSurf s) => m_Mesh.Of(Far ? Whole : s);
+        /// <summary>가까이에서도 이 겉면의 조각을 다른 겉면의 그물에 담는다 (그리는 횟수를 줄인다). 낡은 빛깔은 제 겉면의 것을 쓴다.</summary>
+        public Func<LandSurf, LandSurf> Merge;
+
+        LandMesh.Part Of(LandSurf s) => m_Mesh.Of(Far ? Whole : Merge != null ? Merge(s) : s);
 
         int Vert(LandMesh.Part m, LandSurf s, Vector3 p, Vector3 n, Tint c, float tex, bool worn = true)
         {
