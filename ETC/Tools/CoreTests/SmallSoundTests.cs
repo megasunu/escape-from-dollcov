@@ -71,7 +71,8 @@ static class SmallSoundTests
         var plan = map.Plan;
         string seal = MapPlan.Seal(plan.Save());
         var s = new SmallSounds(plan);
-        foreach (var l in OverheadTests.Lay(map, out var walls).Lines) s.Line(l);
+        var lines = OverheadTests.Lay(map, out var walls).Lines;
+        foreach (var l in lines) s.Line(l);
         var glow = new NightGlow(plan, Weather.Clear, false);
         int lit = 0;
         foreach (var (wall, mid, side, f, marks) in walls)
