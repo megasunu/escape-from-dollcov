@@ -452,7 +452,7 @@ namespace Dollcov.Game
     /// 정점 색으로 칠한 상자들을 그물 하나로 모은다 (벽·창문·지붕 테두리를 한 번에 그리기 위해).
     /// 정점 색 알파는 무늬 세기 (유리·창틀은 낮게).
     /// </summary>
-    public sealed class SurfMesh
+    public sealed partial class SurfMesh
     {
         // 지도 하나에 수백만 정점을 담으므로 목록 대신 배열에 바로 적는다
         Vector3[] m_V = new Vector3[96], m_N = new Vector3[96];

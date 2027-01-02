@@ -96,6 +96,23 @@ namespace Dollcov.Game
         {
             if (RemoveWhenEmpty && Grid != null && Grid.Items.Count == 0) { Destroy(gameObject); return; }
             UpdateMarker();
+            if (Searched && m_Leaves != null && m_Open < 1f) ShowOpen(Mathf.Min(1f, m_Open + Time.deltaTime * 2.6f));
+        }
+
+        /// <summary>뚜껑이나 문 (없으면 null)과 열린 정도. 한번 뒤진 상자는 열린 채로 남아 멀리서도 가려 볼 수 있다.</summary>
+        internal LootShapes.Leaf[] m_Leaves;
+        float m_Open;
+
+        void ShowOpen(float open)
+        {
+            m_Open = open;
+            if (m_Leaves == null) return;
+            float k = 1f - (1f - open) * (1f - open);
+            foreach (var l in m_Leaves)
+            {
+                l.T.localPosition = l.Shut + l.Slide * k;
+                l.T.localRotation = Quaternion.Euler(l.Turn * k);
+            }
         }
 
         /// <summary>
@@ -147,32 +164,40 @@ namespace Dollcov.Game
             var go = new GameObject(LootTable.KindName(kind));
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
+            var leaves = LootShapes.Build(go.transform, kind);
+            if (leaves == null) Plain(go.transform, kind);
+            var c = go.AddComponent<LootContainer>();
+            c.Init(kind, rng, richness);
+            c.m_Leaves = leaves;
+            go.AddComponent<Occluder>();
+            return c;
+        }
+
+        /// <summary>질감 셰이더가 없을 때의 단색 모양.</summary>
+        static void Plain(Transform root, ContainerKind kind)
+        {
             var body = BodySize(kind);
             switch (kind)
             {
                 case ContainerKind.Weapons:
-                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.28f, 0.34f, 0.24f));
-                    Prim.Box(go.transform, new Vector3(0, 0.61f, 0), new Vector3(1.3f, 0.04f, 0.6f), new Color(0.2f, 0.25f, 0.18f), false);
+                    Prim.Box(root, Vector3.up * body.y * 0.5f, body, new Color(0.28f, 0.34f, 0.24f));
+                    Prim.Box(root, new Vector3(0, 0.61f, 0), new Vector3(1.3f, 0.04f, 0.6f), new Color(0.2f, 0.25f, 0.18f), false);
                     break;
                 case ContainerKind.Medical:
-                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.92f, 0.92f, 0.9f));
-                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.3f, 0.09f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
-                    Prim.Box(go.transform, new Vector3(0, 0.45f, 0.255f), new Vector3(0.09f, 0.3f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
+                    Prim.Box(root, Vector3.up * body.y * 0.5f, body, new Color(0.92f, 0.92f, 0.9f));
+                    Prim.Box(root, new Vector3(0, 0.45f, 0.255f), new Vector3(0.3f, 0.09f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
+                    Prim.Box(root, new Vector3(0, 0.45f, 0.255f), new Vector3(0.09f, 0.3f, 0.01f), new Color(0.85f, 0.1f, 0.1f), false);
                     break;
                 case ContainerKind.Safe:
-                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.25f, 0.27f, 0.3f));
-                    Prim.Make(PrimitiveType.Cylinder, go.transform, new Vector3(0, 0.5f, 0.36f), new Vector3(0.18f, 0.02f, 0.18f), new Color(0.7f, 0.65f, 0.4f), false)
+                    Prim.Box(root, Vector3.up * body.y * 0.5f, body, new Color(0.25f, 0.27f, 0.3f));
+                    Prim.Make(PrimitiveType.Cylinder, root, new Vector3(0, 0.5f, 0.36f), new Vector3(0.18f, 0.02f, 0.18f), new Color(0.7f, 0.65f, 0.4f), false)
                         .transform.localRotation = Quaternion.Euler(90, 0, 0);
                     break;
                 default:
-                    Prim.Box(go.transform, Vector3.up * body.y * 0.5f, body, new Color(0.55f, 0.42f, 0.26f));
-                    Prim.Box(go.transform, new Vector3(0, 0.35f, 0), new Vector3(0.94f, 0.08f, 0.94f), new Color(0.4f, 0.3f, 0.18f), false);
+                    Prim.Box(root, Vector3.up * body.y * 0.5f, body, new Color(0.55f, 0.42f, 0.26f));
+                    Prim.Box(root, new Vector3(0, 0.35f, 0), new Vector3(0.94f, 0.08f, 0.94f), new Color(0.4f, 0.3f, 0.18f), false);
                     break;
             }
-            var c = go.AddComponent<LootContainer>();
-            c.Init(kind, rng, richness);
-            go.AddComponent<Occluder>();
-            return c;
         }
 
         /// <summary>열쇠로 여는 보급고. 좋은 물건이 잔뜩 들어 있다.</summary>
@@ -181,9 +206,13 @@ namespace Dollcov.Game
             var go = new GameObject("잠긴 보급고");
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0, yaw, 0));
-            Prim.Box(go.transform, new Vector3(0, 0.6f, 0), new Vector3(1.2f, 1.2f, 0.8f), new Color(0.45f, 0.15f, 0.12f));
-            Prim.Box(go.transform, new Vector3(0, 0.6f, 0.405f), new Vector3(0.02f, 1.1f, 0.01f), new Color(0.15f, 0.05f, 0.05f), false);
-            Prim.Box(go.transform, new Vector3(0.15f, 0.65f, 0.42f), new Vector3(0.14f, 0.18f, 0.06f), new Color(0.85f, 0.7f, 0.3f), false, "자물쇠");
+            var leaves = LootShapes.BuildCache(go.transform);
+            if (leaves == null)
+            {
+                Prim.Box(go.transform, new Vector3(0, 0.6f, 0), new Vector3(1.2f, 1.2f, 0.8f), new Color(0.45f, 0.15f, 0.12f));
+                Prim.Box(go.transform, new Vector3(0, 0.6f, 0.405f), new Vector3(0.02f, 1.1f, 0.01f), new Color(0.15f, 0.05f, 0.05f), false);
+                Prim.Box(go.transform, new Vector3(0.15f, 0.65f, 0.42f), new Vector3(0.14f, 0.18f, 0.06f), new Color(0.85f, 0.7f, 0.3f), false, "자물쇠");
+            }
             var c = go.AddComponent<LootContainer>();
             c.Kind = ContainerKind.Weapons;
             c.DisplayName = "잠긴 보급고";
@@ -192,6 +221,7 @@ namespace Dollcov.Game
             LootTable.Fill(c.Grid, ContainerKind.Safe, rng, richness);
             LootTable.Fill(c.Grid, ContainerKind.Medical, rng, richness);
             c.RequiredKey = "key_cache";
+            c.m_Leaves = leaves;
             go.AddComponent<Occluder>();
             return c;
         }
@@ -226,7 +256,7 @@ namespace Dollcov.Game
             var go = new GameObject("떨어진 물건");
             go.transform.position = pos;
             if (RaidWorld.Current != null) go.transform.SetParent(RaidWorld.Current.transform, true);
-            Prim.Box(go.transform, new Vector3(0, 0.12f, 0), new Vector3(0.45f, 0.24f, 0.35f), new Color(0.35f, 0.32f, 0.25f), false);
+            if (!LootShapes.BuildBundle(go.transform)) Prim.Box(go.transform, new Vector3(0, 0.12f, 0), new Vector3(0.45f, 0.24f, 0.35f), new Color(0.35f, 0.32f, 0.25f), false);
             var c = go.AddComponent<LootContainer>();
             c.Kind = ContainerKind.Junk;
             c.DisplayName = "떨어진 물건";

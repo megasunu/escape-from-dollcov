@@ -28,8 +28,12 @@ namespace Dollcov.Game
             var a = go.AddComponent<Airdrop>();
             a.m_Ground = ground;
 
-            Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(1.3f, 0.9f, 1.3f), new Color(0.25f, 0.32f, 0.5f));
-            Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(1.34f, 0.12f, 1.34f), new Color(0.85f, 0.85f, 0.85f), false);
+            var leaves = LootShapes.BuildDrop(go.transform);
+            if (leaves == null)
+            {
+                Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(1.3f, 0.9f, 1.3f), new Color(0.25f, 0.32f, 0.5f));
+                Prim.Box(go.transform, new Vector3(0, 0.45f, 0), new Vector3(1.34f, 0.12f, 1.34f), new Color(0.85f, 0.85f, 0.85f), false);
+            }
             a.m_Chute = new GameObject("낙하산");
             a.m_Chute.transform.SetParent(go.transform, false);
             Prim.Make(PrimitiveType.Sphere, a.m_Chute.transform, new Vector3(0, 4.2f, 0), new Vector3(4.5f, 1.4f, 4.5f), new Color(0.9f, 0.45f, 0.2f), false);
@@ -44,6 +48,7 @@ namespace Dollcov.Game
             var c = go.AddComponent<LootContainer>();
             c.Kind = ContainerKind.Weapons;
             c.DisplayName = "보급품 상자";
+            c.m_Leaves = leaves;
             c.Grid = new GridInventory(6, 5, c.DisplayName);
             LootTable.Fill(c.Grid, ContainerKind.Weapons, rng, richness);
             LootTable.Fill(c.Grid, ContainerKind.Medical, rng, richness);
