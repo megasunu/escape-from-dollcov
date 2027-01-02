@@ -843,6 +843,8 @@ namespace Dollcov.Game
         /// <summary>던진 클릭으로 총이 바로 쏘지 않게, 버튼을 뗄 때까지 사격을 막는다.</summary>
         bool m_HoldFireUntilRelease;
         bool m_NadeAimShown;
+        /// <summary>궤적과 떨어질 곳의 재질. 출격마다 새로 만들면 쌓인다.</summary>
+        static Material s_ArcMat, s_ArcMarkMat;
         LineRenderer m_ArcLine;
         GameObject m_ArcMark;
         readonly Vector3[] m_ArcPoints = new Vector3[90];
@@ -895,7 +897,8 @@ namespace Dollcov.Game
                 var go = new GameObject("투척 궤적");
                 go.transform.SetParent(transform.parent, false);
                 m_ArcLine = go.AddComponent<LineRenderer>();
-                m_ArcLine.sharedMaterial = new Material(Mats.Unlit);
+                if (s_ArcMat == null) s_ArcMat = new Material(Mats.Unlit);
+                m_ArcLine.sharedMaterial = s_ArcMat;
                 m_ArcLine.startColor = new Color(1f, 0.9f, 0.4f, 0.9f);
                 m_ArcLine.endColor = new Color(1f, 0.6f, 0.3f, 0.5f);
                 m_ArcLine.startWidth = 0.05f;
@@ -906,7 +909,8 @@ namespace Dollcov.Game
                 m_ArcMark.name = "떨어질 곳";
                 m_ArcMark.transform.SetParent(transform.parent, false);
                 var mr = m_ArcMark.GetComponent<Renderer>();
-                mr.sharedMaterial = new Material(Mats.Unlit) { color = new Color(1f, 0.5f, 0.2f, 0.28f) };
+                if (s_ArcMarkMat == null) s_ArcMarkMat = new Material(Mats.Unlit) { color = new Color(1f, 0.5f, 0.2f, 0.28f) };
+                mr.sharedMaterial = s_ArcMarkMat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var target = AimPoint;

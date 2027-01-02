@@ -76,7 +76,7 @@ namespace Dollcov.Game
 
     /// <summary>
     /// 탈출 지점 하나의 그림: 가까이에서는 온전한 그물(겉면 넷까지), 멀면 그물 하나, 아주 멀면 그리지 않는다.
-    /// 켜진 등의 빛무리는 그물 하나에 모아 늘 카메라를 보게 돌린다. 카메라와 주인공 사이에 들면 그림자만 남기고 숨는다.
+    /// 켜진 등의 빛무리는 그물 하나에 모아 늘 카메라를 보게 돌린다. 카메라와 주인공 사이에 들면 주인공 둘레만 비친다 (<see cref="Occluder"/>).
     /// </summary>
     public sealed class ExitView : MonoBehaviour
     {
@@ -99,7 +99,7 @@ namespace Dollcov.Game
         readonly Look[] m_Looks = new Look[2];
         Look m_Now;
         int m_Shown = -1;
-        bool m_Hidden;
+        Occluder m_Occ;
         float m_Next;
         Mesh m_Glow;
         MeshRenderer m_GlowDraw;
@@ -113,10 +113,17 @@ namespace Dollcov.Game
             if (m_Now != null) { Turn(m_Now.Near, false); Turn(m_Now.Far, false); foreach (var p in m_Now.Plumes) World.Plumes.Remove(p); }
             var look = m_Now = m_Looks[open ? 1 : 0] ??= Make(open);
             World.Plumes.AddRange(look.Plumes);
+            World.PlumeTurn++;
             m_Tall.Clear();
             foreach (var (lo, hi) in look.Draw.Tall) { var b = new Bounds(); b.SetMinMax(V(lo), V(hi)); m_Tall.Add(b); }
-            m_Shown = -1; m_Hidden = false; m_Next = 0f;
+            m_Shown = -1; m_Next = 0f;
             MakeGlow(look.Draw.Lamps);
+            // 나중에 만든 모습과 빛무리도 함께 비치고 함께 돌아오게 한다
+            if (m_Occ == null) m_Occ = gameObject.AddComponent<Occluder>();
+            foreach (var r in look.Near) m_Occ.Follow(r);
+            foreach (var r in look.Far) m_Occ.Follow(r);
+            if (m_GlowDraw != null) m_Occ.Follow(m_GlowDraw);
+            m_Occ.Tower(m_Tall);
             // 그리기 목록에 실을지는 거리를 잰 뒤에 정한다
             Apply(1);
         }
@@ -143,14 +150,6 @@ namespace Dollcov.Game
             Turn(m_Now.Near, level == 0);
             Turn(m_Now.Far, level == 1);
             if (m_GlowDraw != null) m_GlowDraw.enabled = level < 2 && m_Now.Draw.Lamps.Count > 0;
-            Cover(m_Hidden);
-        }
-
-        void Cover(bool hidden)
-        {
-            m_Hidden = hidden;
-            foreach (var r in m_Shown == 0 ? m_Now.Near : m_Now.Far) r.shadowCastingMode = hidden ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
-            if (m_GlowDraw != null) m_GlowDraw.forceRenderingOff = hidden;
         }
 
         // ── 등의 빛무리 ──────────────────────────────
@@ -225,23 +224,8 @@ namespace Dollcov.Game
                 Apply(d < near ? 0 : d < Gone + (m_Shown < 2 ? 6f : 0f) ? 1 : 2);
                 // 낮에는 등만 환하고, 어두워질수록 빛무리가 번진다
                 if (s_Halo != null) s_Halo.SetFloat(s_Add, Mathf.Lerp(0.3f, 0.95f, World.Darkness));
-                bool hide = m_Shown < 2 && Between(cam.position);
-                if (hide != m_Hidden) Cover(hide);
             }
-            if (m_GlowDraw != null && m_GlowDraw.enabled && !m_Hidden && m_GlowDraw.isVisible) Face(cam);
-        }
-
-        /// <summary>그림의 높은 덩이가 카메라와 주인공 사이를 가리는지. 눈높이로 볼 때는 감추지 않는다.</summary>
-        bool Between(Vector3 eye)
-        {
-            if (World.Player == null) return false;
-            var head = World.Player.transform.position + Vector3.up * 1.2f;
-            if ((head - transform.position).sqrMagnitude > 45f * 45f || (head - eye).sqrMagnitude < 36f) return false;
-            Vector3 a = transform.InverseTransformPoint(eye), b = transform.InverseTransformPoint(head);
-            float len = (b - a).magnitude;
-            var ray = new Ray(a, b - a);
-            foreach (var box in m_Tall) if (box.IntersectRay(ray, out float d) && d < len) return true;
-            return false;
+            if (m_GlowDraw != null && m_GlowDraw.enabled && m_GlowDraw.isVisible) Face(cam);
         }
 
         void OnDestroy() { if (m_Glow != null) Destroy(m_Glow); }

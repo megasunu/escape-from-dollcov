@@ -48,7 +48,13 @@ namespace Dollcov.Game
             double ms = (Time.realtimeSinceStartupAsDouble - from) * 1000.0;
             s_Spent += ms; TotalMs += ms;
             if (ms > WorstMs) WorstMs = ms;
-            if (p == null) { s_Keys[it.Def] = null; return Plain(it.Def); }
+            if (p == null)
+            {
+                // 만들지 못한 물건은 다시 만들지 않는다 (총은 열쇠를 따로 두므로 거기서도 지운다: 안 그러면 프레임마다 다시 만든다)
+                if (it.Def.Weapon != null && s_GunKeys.TryGetValue(it, out var gun)) gun.Key = null;
+                else s_Keys[it.Def] = null;
+                return Plain(it.Def);
+            }
             if (s_Pictures.TryGetValue(key, out var lost)) s_Bytes -= lost.Bytes; // 엔진이 지워 버린 것
             s_Pictures[key] = p;
             s_Bytes += p.Bytes;
