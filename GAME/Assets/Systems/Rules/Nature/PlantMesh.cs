@@ -118,46 +118,20 @@ namespace Dollcov.Core.Nature
         }
 
         /// <summary>
-        /// 잎 뭉치: 어두운 속 둘레에 잎 조각이 기와처럼 겹쳐 가장자리가 들쭉날쭉하다. leaves 가 0 이면 먼 모양 (속만 조금 크게).
-        /// </summary>
-        public void Clump(Vector3 c, Vector3 r, Vector3 col, int seed, int leaves, float leaf, float sway, float shade = 0.5f)
-        {
-            var under = col * shade;
-            if (leaves <= 0) { Puff(c, r * 1.1f, col * 0.97f, under, seed, 3, 6, 0.2f, sway); return; }
-            Puff(c, r * 0.86f, col * 0.7f, under * 0.75f, seed, 4, 6, 0.16f, sway * 0.7f);
-            for (int i = 0; i < leaves; i++)
-            {
-                // 공 위에 고르게 퍼뜨리고 밑바닥은 비운다
-                float h = Hash(i, seed + 11), h2 = Hash(i, seed + 23), h3 = Hash(i, seed + 37);
-                float y = Math.Clamp(1f - (i + 0.5f) / leaves * 1.5f + (h3 - 0.5f) * 0.12f, -1f, 1f), q = MathF.Sqrt(MathF.Max(0f, 1f - y * y));
-                float ph = i * 2.39996f + seed + h * 0.5f;
-                var d = new Vector3(MathF.Cos(ph) * q, y, MathF.Sin(ph) * q);
-                var round = Unit(new Vector3(-d.Z, 0.001f, d.X));
-                // 면을 따라 아래로 누웠다가 끝만 들린다
-                var fall = Unit(Vector3.Cross(round, d)); if (fall.Y > 0f) fall = -fall;
-                var along = Unit(fall * 0.9f + round * (h - 0.5f) * 1.7f + d * (0.25f + 0.4f * h2));
-                float len = leaf * (1.25f + 0.75f * h);
-                var side = Unit(Vector3.Cross(along, d)) * leaf * (0.42f + 0.22f * h2);
-                var tone = Vector3.Lerp(under, col, Math.Clamp(y * 0.6f + 0.66f, 0f, 1f)) * (0.84f + 0.34f * h3);
-                Spray(c + d * r * 0.9f - along * len * 0.3f, along, side, len, Unit(d / r + d * 0.2f), tone, tone * 1.18f, sway);
-            }
-        }
-
-        /// <summary>
         /// 바늘잎나무의 가지 층: 가운데에서 뻗은 가지들이 끝에서 뾰족하게 처진다. 위는 밝고 밑은 어둡다. tip 은 가지 끝의 빛깔.
         /// </summary>
         public void Skirt(Vector3 top, float r, float drop, int spokes, float yaw, Vector3 col, Vector3 tip, int seed, float sway, bool under)
         {
             int at = V.Count, n = spokes * 2;
-            Vert(top, Vector3.UnitY, col * 0.8f, sway * 0.4f, 0.8f);
+            Vert(top, Vector3.UnitY, col * 0.66f, sway * 0.4f, 0.8f);
             for (int i = 0; i < n; i++)
             {
                 bool valley = i % 2 == 1;
                 float h = Hash(i, seed);
-                float k = valley ? 0.6f + 0.12f * h : 0.88f + 0.24f * h;
+                float k = valley ? 0.5f + 0.2f * h : 0.76f + 0.36f * h;
                 float a = (yaw + i * 360f / n + (h - 0.5f) * 10f) * Rad;
                 var d = new Vector3(MathF.Cos(a), 0f, MathF.Sin(a));
-                var p = top + d * r * k - Vector3.UnitY * drop * (valley ? 0.55f : 0.95f + 0.2f * h);
+                var p = top + d * r * k - Vector3.UnitY * drop * (valley ? 0.55f : 0.85f + 0.35f * h);
                 Vert(p, Unit(d * drop + Vector3.UnitY * r * 0.9f), valley ? col * 0.72f : tip * (0.92f + 0.16f * h), sway * (valley ? 0.7f : 1f), 0.8f);
             }
             for (int i = 0; i < n; i++) Face(at, at + 1 + i, at + 1 + (i + 1) % n, Vector3.UnitY);
