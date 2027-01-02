@@ -21,7 +21,7 @@ namespace Dollcov.Game
             var sh = Shader.Find("Dollcov/Gear");
             if (sh == null) return Mats.Toon(Color.white, 0.0024f, 0.15f, vcolor: true, line: new Color(0.07f, 0.07f, 0.08f));
             var m = new Material(sh);
-            m.SetColor("_ShadeColor", Mats.ShadeCloth);
+            m.SetColor("_ShadeColor", new Color(0.68f, 0.69f, 0.76f)); // 옷의 그늘빛(보라)을 쓰면 쇠가 보랏빛으로 보인다
             m.SetFloat("_Upright", i);
             return s_Mats[i] = m;
         }
