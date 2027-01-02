@@ -83,8 +83,8 @@ namespace Dollcov.Game
             m_Walker = HideoutWalker.Spawn(transform, Vector3.zero, 90f, P);
             m_Walker.Cam = cam;
             cam.Target = m_Walker.transform;
-            m_Ring = Prim.Make(PrimitiveType.Cylinder, transform, Vector3.zero, new Vector3(1.2f, 0.005f, 1.2f), Color.white, false, "고리").transform;
-            m_RingMat = new Material(Mats.Unlit) { color = new Color(1f, 0.85f, 0.4f, 0.45f) };
+            m_Ring = RingMark(transform);
+            m_RingMat = new Material(Mats.Unlit) { color = new Color(1f, 0.88f, 0.55f, 0.5f) };
             var ringR = m_Ring.GetComponent<Renderer>();
             ringR.sharedMaterial = m_RingMat;
             ringR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -167,6 +167,7 @@ namespace Dollcov.Game
         {
             if (m_FloorRoot != null) MeshBatch.DestroyMeshes(m_FloorRoot);
             if (m_RingMat != null) Destroy(m_RingMat);
+            if (m_RingMesh != null) Destroy(m_RingMesh);
             if (m_PlateMat != null) Destroy(m_PlateMat);
             if (m_RedMat != null) Destroy(m_RedMat);
         }
@@ -574,7 +575,7 @@ namespace Dollcov.Game
                 if (!m_Ring.gameObject.activeSelf) m_Ring.gameObject.SetActive(true);
                 float pulse = 1f + Mathf.Sin(Time.time * 4f) * 0.08f;
                 m_Ring.position = m_Spots[m_Focus].Pos + Vector3.up * 0.02f;
-                m_Ring.localScale = new Vector3(1.2f * pulse, 0.005f, 1.2f * pulse);
+                m_Ring.localScale = new Vector3(1.2f * pulse, 1f, 1.2f * pulse);
             }
             else if (m_Ring.gameObject.activeSelf) m_Ring.gameObject.SetActive(false);
         }

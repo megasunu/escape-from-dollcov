@@ -267,8 +267,10 @@ namespace Dollcov.Core.Progress
         /// <summary>옥상 정원의 잔디와 디딤돌.</summary>
         void Turf(float x0, float z0, float x1, float z1)
         {
-            var c = C(0.34f, 0.48f, 0.27f);
+            // 빛 바랜 풀빛 바탕에 흙과 마른 풀이 얼룩진다
+            var c = C(0.33f, 0.37f, 0.23f); var soil = C(0.31f, 0.24f, 0.17f);
             Ground(HideLayer.Bare, x0, z0, x1, z1, c, 0f, 0.6f, 0.7f);
+            Lawn(x0, z0, x1, z1, c, soil);
             for (int i = 0; i < 9; i++) { float x = Rnd(x0 + 0.6f, x1 - 0.6f), z = Rnd(z0 + 0.5f, z1 - 0.5f); Spill(HideLayer.Bare, x, z, 0.003f, Rnd(0.4f, 0.9f), Rnd(0.3f, 0.6f), c * Rnd(0.84f, 1.22f), c, 1f); }
             float cx = (x0 + x1) * 0.5f;
             for (float z = z0 + 0.35f; z < z1 - 0.3f; z += 0.62f) Tilted(HideLayer.Bare, cx + Rnd(-0.1f, 0.1f), z, 0.008f, 0.6f, 0.42f, Rnd(-0.15f, 0.15f), C(0.6f, 0.59f, 0.55f) * Rnd(0.85f, 1.1f), 1f);
