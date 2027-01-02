@@ -356,6 +356,8 @@ namespace Dollcov.Game
                 return;
             }
 
+            // 콘크리트 지붕은 겉면이 다른 설비도 지붕 그물에 함께 담아 그리는 횟수를 줄인다
+            if (look.Roof.Top != null && look.Roof.Top.Masonry && m_Shell == roof) m.All = m_ShellMesh;
             // 평지붕: 채광창(가운데 0.6) 양쪽 띠에 설비를 늘어놓는다
             float lane = d * 0.4f + 0.1f, room = d * 0.2f - 0.7f;
             var used = m_RoofVents;

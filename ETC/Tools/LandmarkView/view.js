@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const dir = process.argv[2], views = (process.argv[3] || 'front').split(',');
 const W = +(process.env.W || 640), H = +(process.env.H || 640), COLS = +(process.env.COLS || 3);
-function page(list, view, W, H, COLS) {
+function page(list, view, W, H, COLS, ZOOM) {
   const rows = Math.ceil(list.length / COLS), cv = document.createElement('canvas'); cv.width = W * COLS; cv.height = H * rows; document.body.style.margin = 0; document.body.appendChild(cv);
   const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
@@ -18,8 +18,8 @@ function page(list, view, W, H, COLS) {
     gl.viewport(i % COLS * W, (rows - 1 - Math.floor(i / COLS)) * H, W, H);
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; g.v.forEach((x, k) => { const q = k % 3 == 2 ? -x : x; lo[k % 3] = Math.min(lo[k % 3], q); hi[k % 3] = Math.max(hi[k % 3], q); });
     let at = lo.map((a, k) => (a + hi[k]) / 2); const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-    const d = unit({ front: [-.55, .28, 1], back: [.6, .35, -1], top: [-.15, 1, .55], near: [-.5, .02, 1] }[view]); let r = size * 1.5; if (view == 'near') { at = [at[0], 1.5, at[2]]; r = Math.max(hi[0] - lo[0], 3) * .9 + 2; }
-    const e = at.map((a, k) => a + d[k] * r), f = unit(at.map((a, k) => a - e[k])), s = unit(cross(f, [0, 1, 0])), u = cross(s, f), t = 1 / Math.tan((view == 'near' ? 30 : 20) * Math.PI / 180), n = .1, z = 300;
+    const d = unit({ front: [-.55, .28, 1], back: [.6, .35, -1], top: [-.15, 1, .55], over: [0, 1, .35], near: [-.5, .02, 1] }[view]); let r = size * (+ZOOM || 1.5); if (view == 'near') { at = [at[0], 1.5, at[2]]; r = Math.max(hi[0] - lo[0], 3) * .9 + 2; }
+    const e = at.map((a, k) => a + d[k] * r), f = unit(at.map((a, k) => a - e[k])), s = unit(cross(f, [0, 1, 0])), u = cross(s, f), t = 1 / Math.tan((view == 'near' ? 30 : 20) * Math.PI / 180), n = Math.max(.1, r * .2), z = Math.max(300, r * 3);
     const V = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1], P = [t * H / W, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0], M = Array(16).fill(0);
     for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) M[b * 4 + a] += P[c * 4 + a] * V[b * 4 + c];
     gl.bindVertexArray(gl.createVertexArray());
@@ -33,7 +33,7 @@ function page(list, view, W, H, COLS) {
   const list = JSON.parse(fs.readFileSync(path.join(dir, 'landmarks.json'), 'utf8')), b = await chromium.launch(), rows = Math.ceil(list.length / COLS);
   for (const v of views) {
     const q = await b.newPage({ viewport: { width: W * COLS, height: H * rows } });
-    await q.evaluate(`(${page})(${JSON.stringify(list)}, ${JSON.stringify(v)}, ${W}, ${H}, ${COLS})`);
+    await q.evaluate(`(${page})(${JSON.stringify(list)}, ${JSON.stringify(v)}, ${W}, ${H}, ${COLS}, ${+(process.env.ZOOM || 0)})`);
     await q.screenshot({ path: path.join(dir, (process.env.NAME || 'landmark') + '_' + v + '.png') });
   }
   await b.close();
