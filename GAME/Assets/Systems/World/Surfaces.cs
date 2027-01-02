@@ -90,6 +90,9 @@ namespace Dollcov.Game
         /// <summary>바닥에 깔린 판의 그리는 차례 (<see cref="Later"/>): 윗면이 낮을수록 뒤. 길과 바닥 꾸밈이 2, 땅 빛깔이 3, 건물 바닥이 4 이다.</summary>
         public static int LaterStep(float top) => top <= 0.001f ? 8 : top < 0.015f ? 7 : top < 0.03f ? 6 : 5;
 
+        /// <summary>twin 을 m 과 같은 겉면으로 적는다 (맞은 자리와 발소리가 달라지지 않게).</summary>
+        internal static void SameSurf(Material m, Material twin) { if (s_MatSurf.TryGetValue(m, out var s)) s_MatSurf[twin] = s; }
+
         /// <summary>질감 재질이면 그 겉면 종류 (맞은 자리 소리용).</summary>
         public static bool SurfOf(Material m, out Surf s)
         {

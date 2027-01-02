@@ -52,7 +52,7 @@ namespace Dollcov.Game
                 bool shadow = layer == HideLayer.Shell || layer == HideLayer.Things;
                 // 벽의 몸은 벽 묶음 아래에 두어 함께 숨고, 꾸밈은 따로 두어 그림자 없이 따라 숨는다
                 var r = PropKit.Hang(kv.Value.Bake("은신처 " + layer), layer == HideLayer.Shell ? walls[group].transform : root, surf, shadow);
-                if (layer == HideLayer.Lining) drapes.Made.Add((r, walls[group]));
+                if (layer == HideLayer.Lining) walls[group].Follow(r);
             }
             pen.HangGlow(root, drapes);
         }
@@ -109,19 +109,10 @@ namespace Dollcov.Game
         }
     }
 
-    /// <summary>벽이 주인공을 가려 숨으면 그 벽의 꾸밈도 같은 장면에 함께 숨긴다. 카메라가 벽을 숨긴 뒤에 돈다.</summary>
-    [DefaultExecutionOrder(1000)]
+    /// <summary>층을 떠날 때 바닥에 드는 빛의 재질을 지운다.</summary>
     public sealed class HideoutDrapes : MonoBehaviour
     {
-        public readonly List<(MeshRenderer view, Occluder wall)> Made = new List<(MeshRenderer, Occluder)>();
-        /// <summary>바닥에 드는 빛의 재질 (층을 떠날 때 지운다).</summary>
         public Material Light;
-
-        void LateUpdate()
-        {
-            foreach (var (view, wall) in Made)
-                if (view != null && wall != null && view.forceRenderingOff != wall.Hidden) view.forceRenderingOff = wall.Hidden;
-        }
 
         void OnDestroy() { if (Light != null) Destroy(Light); }
     }

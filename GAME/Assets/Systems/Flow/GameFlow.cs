@@ -758,6 +758,7 @@ namespace Dollcov.Game
             Notice.Clear();
             m_Cam.fieldOfView = 50f;
             m_TopDown = m_Cam.gameObject.AddComponent<TopDownCamera>();
+            m_TopDown.WholeWalls = true;
             m_Walk = new GameObject("걸어 다니는 은신처").AddComponent<HideoutWalk>();
             m_Walk.Begin(this, m_TopDown);
             m_Walk.gameObject.AddComponent<DepthFirst>();

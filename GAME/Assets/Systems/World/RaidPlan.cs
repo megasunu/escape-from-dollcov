@@ -672,7 +672,7 @@ namespace Dollcov.Game
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
 
-        /// <summary>여러 상자로 된 키 큰 물건의 뿌리. 사람을 가리면 통째로 숨는다.</summary>
+        /// <summary>여러 상자로 된 키 큰 물건의 뿌리. 사람을 가리면 그 둘레만 비친다.</summary>
         Transform Group(Transform root, Fr f, string name)
         {
             SealGroup();

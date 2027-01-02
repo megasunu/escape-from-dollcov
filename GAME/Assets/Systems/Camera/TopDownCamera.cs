@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -40,7 +41,8 @@ namespace Dollcov.Game
 
         readonly HashSet<Occluder> m_Hidden = new HashSet<Occluder>();
         readonly HashSet<Occluder> m_ThisFrame = new HashSet<Occluder>();
-        static readonly RaycastHit[] s_Hits = new RaycastHit[32];
+        readonly HashSet<Occluder> m_Blocking = new HashSet<Occluder>();
+        static readonly RaycastHit[] s_Hits = new RaycastHit[192];
 
         /// <summary>0 = 가장 가까움, 1 = 가장 멂.</summary>
         public float Zoom => m_Zoom;
@@ -69,6 +71,7 @@ namespace Dollcov.Game
             if (m_AimOn) { m_AimOn = false; GameInput.LockMouse(false); }
             m_AimBlend = m_ScopeBlend = 0f;
             RestoreLens();
+            RestoreHidden();
             if (Camera != null) Camera.nearClipPlane = k_Near;
         }
 
@@ -174,44 +177,107 @@ namespace Dollcov.Game
             UpdateOcclusion(pos);
         }
 
+        /// <summary>가리는 것을 통째로 걷는다 (걸어 다니는 은신처: 방이 좁아 벽이 남으면 방 안이 보이지 않는다).</summary>
+        public bool WholeWalls;
+        /// <summary>구멍이 열린 정도 0~1.</summary>
+        float m_Open;
+
+        void Mark(Occluder o, bool hole, bool block, in Ray ray, float len)
+        {
+            if (o == null || !m_ThisFrame.Add(o)) return;
+            o.Hole(hole, block, ray, len);
+            o.Whole(WholeWalls && block);
+            o.Trim(false, default);
+        }
+
         void UpdateOcclusion(Vector3 camPos)
         {
             m_ThisFrame.Clear();
-            Vector3 head = Target.position + Vector3.up * 1.3f;
-            Vector3 dir = head - camPos;
+            m_Blocking.Clear();
+            Vector3 feet = Target.position, head = feet + Vector3.up * 1.3f;
+            Vector3 dir = head - camPos, low = feet + Vector3.up * 0.1f - camPos;
             float len = dir.magnitude;
-            // 1인칭에서는 벽과 지붕을 감추지 않는다
-            bool eye = m_AimBlend > 0.6f;
-            if (m_Zoom >= 0.3f && !eye)
+            Ray ray = new Ray(camPos, dir / len), lowRay = new Ray(camPos, low.normalized);
+            // 1인칭과 눈높이 시점에서는 벽과 지붕을 감추지 않는다
+            bool eye = m_AimBlend > 0.6f, allowed = SeeThrough.Allowed(m_Zoom, eye), blocked = false;
+
+            // 줄에 정말로 걸린 것이 있어야 구멍이 열린다
+            if (allowed)
             {
-                int n = Physics.SphereCastNonAlloc(camPos, 0.6f, dir / len, s_Hits, len - 0.4f, Layers.ShotMask, QueryTriggerInteraction.Ignore);
+                int n = Physics.SphereCastNonAlloc(ray, 0.6f, s_Hits, len - 0.4f, Layers.ShotMask, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < n; i++)
                 {
                     var occ = s_Hits[i].collider.GetComponentInParent<Occluder>();
-                    if (occ != null && occ.GetComponent<Roof>() == null) m_ThisFrame.Add(occ);
+                    if (occ != null && occ.GetComponent<Roof>() == null) m_Blocking.Add(occ);
                 }
+                foreach (var o in Occluder.Tall)
+                    if (o.Seen.IntersectRay(ray, out float d) && d < len) m_Blocking.Add(o);
+                blocked = m_Blocking.Count > 0;
             }
-
             foreach (var roof in Roof.All)
             {
-                bool hide = !eye && roof.Contains(Target.position);
-                if (!hide && !eye && m_Zoom >= 0.3f)
+                bool lift = SeeThrough.Lift(roof.Contains(feet), m_Zoom, eye, camPos.y, roof.Ceiling);
+                // 높은 건물 바로 뒤에 서면 머리는 보여도 몸이 지붕에 가린다: 발까지도 본다
+                bool over = lift || allowed && (roof.Area.IntersectRay(ray, out float d) && d < len || roof.Area.IntersectRay(lowRay, out d) && d < low.magnitude);
+                if (!over) continue;
+                if (lift && !roof.Open)
                 {
-                    var ray = new Ray(camPos, dir / len);
-                    if (roof.Area.IntersectRay(ray, out float d) && d < len) hide = true;
-                    // 높은 건물 바로 뒤에 서면 머리는 보여도 몸이 지붕에 가린다: 발까지도 본다
-                    Vector3 low = Target.position + Vector3.up * 0.1f - camPos;
-                    if (!hide && roof.Area.IntersectRay(new Ray(camPos, low.normalized), out d) && d < low.magnitude) hide = true;
+                    m_ThisFrame.Add(roof.Occ);
+                    roof.Occ.Hole(false, false, ray, len);
+                    roof.Occ.Whole(true);
                 }
-                if (m_Zoom < 0.3f && !roof.Contains(Target.position)) hide = false;
-                roof.SetHidden(hide);
+                else { blocked = true; m_Blocking.Add(roof.Occ); }
             }
 
+            float dt = Time.unscaledDeltaTime;
+            m_Open = eye ? 0f : SeeThrough.Step(m_Open, blocked && !WholeWalls, dt);
+            Veils.Aim(camPos, feet, m_Open);
+            foreach (var o in m_Blocking) Mark(o, !WholeWalls, true, ray, len);
+            if (m_Open > 0f)
+            {
+                // 구멍에 걸치는 것은 모두 함께 비친다: 이웃한 벽 토막의 경계에서 구멍이 끊기지 않는다
+                int n = Physics.SphereCastNonAlloc(ray, SeeThrough.Outer, s_Hits, len, Layers.ShotMask, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++) Mark(s_Hits[i].collider.GetComponentInParent<Occluder>(), true, false, ray, len);
+                foreach (var o in Occluder.Tall) if (Near(o.Seen, ray, len)) Mark(o, true, false, ray, len);
+                foreach (var roof in Roof.All) if (Near(roof.Area, ray, len)) Mark(roof.Occ, true, false, ray, len);
+            }
+            // 지붕이 걷히는 건물은 현관 지붕과 차양도 함께 걷힌다 (그 벽에 구멍이 나 있을 수도 있다)
+            foreach (var roof in Roof.All)
+            {
+                if (roof.Open || !roof.Contains(feet) || !SeeThrough.Lift(true, m_Zoom, eye, camPos.y, roof.Ceiling)) continue;
+                foreach (var o in roof.Juts)
+                {
+                    if (o == null) continue;
+                    if (m_ThisFrame.Add(o)) { o.Hole(false, false, ray, len); o.Whole(false); }
+                    o.Trim(true, roof.Box);
+                }
+            }
+
+            // 정조준에 다 들어갔으면 기다리지 않고 온전히 세운다
+            bool snap = FirstPerson;
             foreach (var o in m_Hidden)
-                if (o != null && !m_ThisFrame.Contains(o)) o.SetHidden(false);
-            foreach (var o in m_ThisFrame) o.SetHidden(true);
+            {
+                if (o == null || m_ThisFrame.Contains(o)) continue;
+                o.Hole(false, false, ray, len); o.Whole(false); o.Trim(false, default);
+                m_ThisFrame.Add(o);
+            }
             m_Hidden.Clear();
-            foreach (var o in m_ThisFrame) m_Hidden.Add(o);
+            foreach (var o in m_ThisFrame) if (o.Tick(eye ? dt * 2f : dt, snap)) m_Hidden.Add(o);
+        }
+
+        static bool Near(Bounds b, in Ray ray, float len)
+        {
+            b.Expand(SeeThrough.Outer * 2f);
+            return b.IntersectRay(ray, out float d) && d < len;
+        }
+
+        /// <summary>카메라가 꺼질 때 비치던 것을 모두 되돌린다.</summary>
+        void RestoreHidden()
+        {
+            foreach (var o in m_Hidden) if (o != null) o.Restore();
+            m_Hidden.Clear();
+            m_Open = 0f;
+            Veils.Aim(Vector3.zero, Vector3.zero, 0f);
         }
     }
 }

@@ -650,7 +650,7 @@ namespace Dollcov.Game
             ref var d = ref m_D[i];
             if (d.Life <= 0f || d.Age >= d.Life) return false;
             var o = m_DOwner[i];
-            return ReferenceEquals(o, null) || (o != null && !o.Hidden);
+            return ReferenceEquals(o, null) || (o != null && !o.Hides(d.Pos));
         }
 
         void Quad(ref P p, int q, Vector3 camPos, Vector3 R, Vector3 U)
