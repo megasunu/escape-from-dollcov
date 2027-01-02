@@ -237,6 +237,8 @@ namespace Dollcov.Game
                 else Debug.LogError("돌코프 TestEquip: 달 수 없음 " + parts[i]);
             }
             gun.LoadedAmmo = gun.Weapon.MagazineSize;
+            // 총을 하나씩 바꿔 가며 찍는 동안 지나가던 적에게 쓰러지지 않게 한다
+            pl.TestInvulnerable = true;
             // 재장전하는 모습도 볼 수 있게 같은 탄을 조금 지닌다
             string ammo = Dollcov.Core.Items.AmmoLogic.LoadedId(gun);
             if (!string.IsNullOrEmpty(ammo) && pl.Loadout.CountCarried(ammo) < 30) pl.Loadout.TryAddCarried(Dollcov.Core.Items.ItemDatabase.Create(ammo, 30));
