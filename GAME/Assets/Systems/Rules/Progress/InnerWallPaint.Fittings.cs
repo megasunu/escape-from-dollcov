@@ -132,6 +132,7 @@ namespace Dollcov.Core.Progress
             if (q.Y1 + 0.18f < m_Top) Box((l + r) * 0.5f, q.Y1 + 0.135f, r - l + 0.02f, 0.09f, 0f, 0.055f, m_Trim, 0.4f);
             if (strip)
             {
+                Open(q, q.U0, q.Y0, q.U1, q.Y1, tall);
                 // 높은 창: 여닫는 쇠줄과 벽으로 흘러내린 물때
                 Streaks(mid, q.Y0 - 0.1f, w * 0.8f, Math.Min(1.1f, q.Y0 - Math.Max(m_Band, 0.1f) - 0.2f), m_S.Use == RoomUse.Works || m_S.Use == RoomUse.Store ? s_Rust : m_A * 0.55f, 4);
                 if (q.Y0 > 1.7f && !Hits(new FacadeRect(q.U1 - 0.16f, 0f, q.U1 - 0.02f, q.Y0 - 0.4f))) Line(q.U1 - 0.1f, q.Y0 - 0.02f, q.U1 - 0.08f, Math.Max(1.3f, m_Band + 0.1f), 0.016f, 0.016f, 0.095f, s_Iron * 1.5f);
@@ -143,8 +144,8 @@ namespace Dollcov.Core.Progress
             Box((l + r) * 0.5f, q.Y0 - 0.055f, r - l + 0.06f, 0.04f, 0f, near ? 0.056f : cloth ? 0.115f : 0.15f, m_Trim * 1.05f, 0.4f);
             Box((l + r) * 0.5f, q.Y0 - 0.13f, r - l - 0.04f, 0.1f, 0f, 0.056f, m_Trim * 0.9f, 0.4f);
             if (!cloth && !near && Odds(45)) Trinket(Rnd(q.U0 + 0.1f, q.U1 - 0.1f), q.Y0 - 0.035f, 0.1f, 0.05f);
-            if (behind) return;
-            if (cloth) Curtain(q, tall);
+            if (behind) { Open(q, q.U0, q.Y0, q.U1, q.Y1, tall); return; }
+            if (cloth) { Curtain(q, tall); Open(q, q.U0 + w * 0.2f, q.Y0, q.U1 - w * 0.2f, q.Y1, tall); }
             else if ((roll -= m_Mood.Curtains) < m_Mood.Blinds)
             {
                 Tell("가림살");
@@ -154,11 +155,13 @@ namespace Dollcov.Core.Progress
                 for (int k = 0; k < n; k++) Panel(mid, q.Y1 - 0.045f - k * 0.075f, w - 0.02f, 0.052f, 0.06f + k % 2 * 0.004f, c * (k % 2 == 0 ? 1f : 0.88f), k == broken ? 0.09f : 0f);
                 Panel(mid, q.Y1 - 0.045f - n * 0.075f, w - 0.02f, 0.03f, 0.066f, c * 0.7f);
                 Line(q.U1 - 0.08f, q.Y1, q.U1 - 0.08f, Math.Max(tall, q.Y0 + 0.3f), 0.01f, 0.01f, 0.075f, s_White);
+                Open(q, q.U0, q.Y0, q.U1, q.Y1 - 0.06f - n * 0.075f, tall);
             }
             else if ((roll -= m_Mood.Blinds) < m_Mood.Boards)
             {
                 Tell("판자");
                 int n = Any(2, 2, 3);
+                for (int k = 0; k <= n; k++) Open(q, q.U0, k == 0 ? q.Y0 : q.Y0 + h * (k - 0.5f) / n + 0.09f, q.U1, k == n ? q.Y1 : q.Y0 + h * (k + 0.5f) / n - 0.09f, tall);
                 for (int k = 0; k < n; k++)
                 {
                     float y = q.Y0 + h * (k + 0.5f) / n + Rnd(-0.05f, 0.05f), lean = Rnd(-0.12f, 0.12f), wide = Math.Min(w + 0.28f, 2f * Math.Min(mid - m_S.U0, m_S.U1 - mid) - 0.02f);
@@ -173,6 +176,7 @@ namespace Dollcov.Core.Progress
                 // 테이프로 붙인 신문지
                 Tell("신문지");
                 bool high = near || Odds(50);
+                Open(q, q.U0, high ? q.Y0 : q.Y0 + 0.48f, q.U1, high ? q.Y1 - 0.45f : q.Y1, tall);
                 for (int k = 0; k < 2; k++)
                 {
                     float u = q.U0 + w * (k == 0 ? 0.27f : 0.72f), y = high ? q.Y1 - 0.24f : q.Y0 + 0.24f + k * 0.05f, lean = Rnd(-0.08f, 0.08f);
@@ -180,6 +184,7 @@ namespace Dollcov.Core.Progress
                     for (int i = 0; i < 4; i++) Panel(u, y + 0.13f - i * 0.085f, w * 0.32f, i == 0 ? 0.045f : 0.02f, 0.046f + k * 0.003f, s_Iron * 1.8f, lean);
                 }
             }
+            else Open(q, q.U0, q.Y0, q.U1, q.Y1, tall);
         }
 
         void Curtain(FacadeRect q, float tall)
