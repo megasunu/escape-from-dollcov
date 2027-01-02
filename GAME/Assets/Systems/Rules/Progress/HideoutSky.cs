@@ -109,7 +109,8 @@ namespace Dollcov.Core.Progress
             float path = DayClock.SkyPath(Hour);
             bool night = DayClock.IsNight(Hour);
             yaw = -100f + 200f * path;
-            if (floor == Floor.Basement) { pitch = 58f; yaw = -28f; color = C(1f, 0.92f, 0.82f); power = 0.4f; shadow = 0.8f; ambient = C(0.24f, 0.24f, 0.3f); return; }
+            // 지하에는 해가 들지 않으니 천장 등이 고루 비춘다
+            if (floor == Floor.Basement) { pitch = 66f; yaw = -28f; color = C(1f, 0.85f, 0.64f); power = Asleep ? 0.46f : 0.66f; shadow = 0.55f; ambient = Asleep ? C(0.28f, 0.27f, 0.32f) : C(0.35f, 0.33f, 0.35f); return; }
             float shine = Math.Abs(1f - 2f * Dark), dull = 0.62f + 0.38f * Fair;
             if (floor == Floor.Roof)
             {
