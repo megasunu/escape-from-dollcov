@@ -265,7 +265,8 @@ namespace Dollcov.Core.Progress
         {
             var flat = new Vector2(l.B.X - l.A.X, l.B.Z - l.A.Z);
             float len = flat.Length();
-            int n = (int)MathF.Ceiling(len / 0.3f);
+            // 짧은 줄은 칸이 0.3m 보다 좁다: 칸마다 가운데까지 두 번은 보아야 건너뛰는 칸이 없다
+            int n = Math.Max(OverheadLine.Slots * 2, (int)MathF.Ceiling(len / 0.3f));
             Array.Clear(l.Bare, 0, l.Bare.Length);
             for (int i = 0; i <= n; i++)
             {

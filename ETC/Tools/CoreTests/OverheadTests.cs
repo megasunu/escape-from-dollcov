@@ -110,6 +110,12 @@ static class OverheadTests
                 }
                 Must(held, id + " 벽에 닿지 않음");
             }
+            // 길 한가운데와 상자 위의 칸은 하나도 빠짐없이 비운다 (짧은 줄에서 칸을 건너뛰었다)
+            for (int i = 0; i < OverheadLine.Slots; i++)
+            {
+                var p = l.Chord((i + 0.5f) / OverheadLine.Slots);
+                if (!l.Bare[i]) Must(!plan.OnRoad(p.X, p.Z, -OverheadRules.RoadEdge - 0.05f) && !plan.Crates.Any(c => Math.Abs(c.X - p.X) < 2f && Math.Abs(c.Z - p.Z) < 2f), id + $" 비워야 할 칸 {i} 을 놓침");
+            }
             // 모양
             var mesh = new StirMesh(); OverheadShapes.Draw(mesh, l);
             faces += mesh.Faces; worst = Math.Max(worst, mesh.Faces);
