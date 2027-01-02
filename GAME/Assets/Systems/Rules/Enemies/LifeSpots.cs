@@ -101,14 +101,15 @@ namespace Dollcov.Core.Enemies
             {
                 if (i.Kind == PlanProp.Campfire)
                 {
+                    // 꺼진 불에는 손을 쬐지 않는다. 켜진 불은 낮에도 불씨와 낮은 불꽃이 보인다 (World/LivingMap.cs)
+                    if (!FireLit(i.X, i.Z)) continue;
                     // 둘러놓은 돌의 네 면마다 둘씩, 불을 마주 본다
-                    bool lit = FireLit(i.X, i.Z);
                     for (int k = 0; k < 8; k++)
                     {
                         float off = k % 2 == 0 ? 0.5f : -0.5f, away = 0.7f + Stand + 0.05f;
                         float lx = k < 2 ? off : k < 4 ? away : k < 6 ? -off : -away, lz = k < 2 ? away : k < 4 ? -off : k < 6 ? -away : off;
                         Turn(i, lx, lz, out float x, out float z);
-                        Add(i, LifeAct.Warm, lx, lz, lx, lz, YawTo(i.X - x, i.Z - z), 0.5f, 0.38f, lit);
+                        Add(i, LifeAct.Warm, lx, lz, lx, lz, YawTo(i.X - x, i.Z - z), 0.5f, 0.38f, true);
                     }
                     continue;
                 }

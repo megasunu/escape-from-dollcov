@@ -369,6 +369,7 @@ namespace Dollcov.Game
                 m.B(x, top + 0.5f, z, 2f, 0.9f, 1.3f, s_UnitWhite); m.B(x, top + 0.98f, z, 2.06f, 0.06f, 1.36f, s_PipeGray);
                 foreach (float s in new[] { -0.5f, 0.5f }) { m.C(x + s, top + 1.04f, z, 0.08f, 0.42f, 0.42f, s_DarkIron, Surf.Metal, 0, 0, 12); m.B(x + s, top + 1.1f, z, 0.76f, 0.03f, 0.09f, s_PipeGray); m.B(x + s, top + 1.1f, z, 0.09f, 0.03f, 0.76f, s_PipeGray); }
                 m.B(x, top + 0.12f, z - 0.8f, 0.14f, 0.14f, 0.9f, s_DarkIron);
+                foreach (float s in new[] { -0.5f, 0.5f }) m_RoofFans.Add(new Vector4(x + s, top + 1.13f, z, 0.37f));
             }
             int units = Mathf.Clamp(Mathf.RoundToInt(w / 14f), 1, 5);
             for (int i = 0; i < units; i++)
@@ -377,10 +378,11 @@ namespace Dollcov.Game
                 switch (Works(b.Look) ? r.Next(3) : 3 + r.Next(4))
                 {
                     case 0: // 회전 환기통
-                        for (int k = -1; k < 2; k++) { m.C(x + k * 0.95f, top + 0.4f, z, 0.8f, 0.22f, 0.22f, s_PipeGray); m.S(x + k * 0.95f, top + 1f, z, 0.78f, 0.66f, 0.78f, new Color(0.62f, 0.64f, 0.65f), Surf.Metal); }
+                        for (int k = -1; k < 2; k++) { m.C(x + k * 0.95f, top + 0.4f, z, 0.8f, 0.22f, 0.22f, s_PipeGray); m.S(x + k * 0.95f, top + 1f, z, 0.78f, 0.66f, 0.78f, new Color(0.62f, 0.64f, 0.65f), Surf.Metal); m_RoofFans.Add(new Vector4(x + k * 0.95f, top + 1f, z, -0.4f)); }
                         break;
                     case 1: // 굽은 굴뚝
                         m.C(x, top + 1.1f, z, 2.2f, 0.4f, 0.36f, new Color(0.48f, 0.4f, 0.34f), Surf.Metal, 0, 0, 12); m.C(x, top + 2.24f, z, 0.12f, 0.48f, 0.48f, s_DarkIron, Surf.Metal, 0, 0, 12); m.B(x + 0.9f, top + 0.4f, z, 1.4f, 0.5f, 0.6f, s_PipeGray);
+                        LiveFlue(roof, b, new Vector3(x, top + 2.3f, z));
                         break;
                     case 2: case 3: Cooler(x, z); break;
                     case 4: // 물탱크
@@ -415,6 +417,7 @@ namespace Dollcov.Game
                 if (s > 0.9f) { m.B(0, top + 0.03f, z, s, 0.03f, s * 0.34f, new Color(0.24f, 0.55f, 0.46f), Surf.Plaster); m.B(0, top + 0.031f, z, s * 0.34f, 0.03f, s, new Color(0.24f, 0.55f, 0.46f), Surf.Plaster); }
             }
             if (m.Parts.Count > 0) Attach(m, roof.transform);
+            LiveRoof(roof);
         }
     }
 }

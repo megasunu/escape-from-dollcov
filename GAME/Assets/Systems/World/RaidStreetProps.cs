@@ -636,12 +636,12 @@ namespace Dollcov.Game
         }
 
         /// <summary>드럼통 하나: 몸에 두른 마디와 안으로 들어간 뚜껑. turn 으로 눕힌다. 선 것의 높이는 0.9m.</summary>
-        static void DrumShape(StreetPen p, Color c, bool lying)
+        static void DrumShape(StreetPen p, Color c, bool lying, bool fire = false)
         {
             var turn = lying ? Quaternion.Euler(0, 0, 90) : Quaternion.identity;
             float x = lying ? 0.45f : 0f, y = lying ? 0.29f : 0f, roll = p.Next(), yaw = p.Next(0f, 360f);
-            bool open = !lying && roll < 0.14f;
-            var body = Color.Lerp(c, s_Rot, roll > 0.7f ? 0.35f : 0.06f);
+            bool open = !lying && (roll < 0.14f || fire);
+            var body = Color.Lerp(c, s_Rot, fire ? 0.7f : roll > 0.7f ? 0.35f : 0.06f);   // 불을 피운 통은 칠이 탔다
             var full = turn * Quaternion.Euler(0, yaw, 0);
             p.Turned(x, y, 0, Pro(0.285f, 0f, 0.285f, 0.27f, 0.302f, 0.295f, 0.285f, 0.32f, 0.285f, 0.57f, 0.302f, 0.595f, 0.285f, 0.62f, 0.285f, 0.86f, 0.3f, 0.9f, 0.262f, 0.9f, 0.262f, open ? 0.7f : 0.865f), 11, body, Surf.Metal, open ? Rgb(0.12f, 0.15f, 0.15f) : body * 0.82f, full, 0.45f);
             if (lying) p.Disc(0.452f, 0.29f, 0, 0.28f, 11, Vector3.right, body * 0.75f, Surf.Metal);

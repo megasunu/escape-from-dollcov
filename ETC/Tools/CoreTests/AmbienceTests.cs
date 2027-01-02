@@ -44,7 +44,7 @@ static class AmbienceTests
         check(edge > away && away > 0f && s.Water(45f, 10f, out _) == 0f && at.X == 20f && at.Z == 10f, "환경음: 물소리는 기슭에서 나고 멀수록 작음");
         check(s.Water(103f, 0.6f, out _) < edge && s.Water(107f, 0.6f, out _) == 0f, "환경음: 작은 분수는 작고 가까이에서만 들림");
         check(s.Fire(51f, 50f, out var fire) == 1f && fire.X == 50.2f && s.Fire(58f, 50f, out _) < 0.5f && s.Fire(66f, 50f, out _) == 0f, "환경음: 모닥불은 곁에서 크고 멀면 안 들림");
-        check(SoundSpots.FireLevel(0f, Weather.Clear) == 0f && SoundSpots.FireLevel(1f, Weather.Clear) == 1f && SoundSpots.FireLevel(1f, Weather.Rain) < 1f, "환경음: 모닥불은 어두워지면 타고 비가 오면 작아짐");
+        check(SoundSpots.FireLevel(0f, Weather.Clear) == LivingRules.Embers && SoundSpots.FireLevel(1f, Weather.Clear) == 1f && SoundSpots.FireLevel(1f, Weather.Rain) < 1f, "환경음: 모닥불은 낮에 불씨만 남고 어두워지면 타며 비가 오면 작아짐");
         check(new SoundSpots(null).Water(0f, 0f, out _) == 0f && new SoundSpots(null).Fire(0f, 0f, out _) == 0f, "환경음: 설계도가 없어도 됨");
 
         // 발밑

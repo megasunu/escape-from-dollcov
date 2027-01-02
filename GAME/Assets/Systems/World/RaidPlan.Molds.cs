@@ -120,6 +120,7 @@ namespace Dollcov.Game
                     var go = new GameObject(s.ToString());
                     go.transform.SetParent(moving ? wheel : g, false);
                     if (moving) go.transform.localPosition = -hub.Value;
+                    if (LiveCloth(go, i, f, v, s)) continue;   // 깃발과 빨래는 바람에 나부낀다
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     var mr = go.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = Surfaces.Painted(s);
@@ -128,6 +129,7 @@ namespace Dollcov.Game
                     SwapFar(go, s, FarMold(i.Kind, v), f.P, Mathf.Max(w, d) * 0.5f);
                 }
                 RaidImpacts.Hang(g, i.Kind);
+                LiveTrim(g, i, f, v);
                 if (cover)
                 {
                     // 밑으로 지나다니는 지붕: 충돌은 없고, 밑에 들어서면 건물 지붕처럼 숨는다

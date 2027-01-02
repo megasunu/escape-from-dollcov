@@ -20,13 +20,20 @@ Shader "Dollcov/Glow"
         CGINCLUDE
         #include "UnityCG.cginc"
         float _Mul, _Add;
-        struct appdata { float4 vertex : POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
+        struct appdata { float4 vertex : POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; float2 fault : TEXCOORD1; };
+        // 고장 난 가로등(fault.x 가 0 보다 크다)은 이따금 툭툭 끊긴다 (Rules/Progress/LivingRules.cs 의 Flicker 와 같은 셈)
+        float Flicker (float t, float seed)
+        {
+            if (seed <= 0.0 || sin(t * 0.61 + seed * 5.1) < 0.35) return 1.0;
+            return sin(t * 19.0 + seed * 3.0) * sin(t * 7.3 + seed) > 0.22 ? 0.12 : 1.0;
+        }
         struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
         v2f vert (appdata v)
         {
             v2f o;
             o.pos = UnityObjectToClipPos(v.vertex);
             o.color = v.color;
+            o.color.rgb *= Flicker(_Time.y, v.fault.x);
             o.uv = v.uv;
             return o;
         }

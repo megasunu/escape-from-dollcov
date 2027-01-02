@@ -25,6 +25,7 @@ namespace Dollcov.Game
                 Damp = layout == MapLayout.Woods || layout == MapLayout.Marsh, Leaves = layout == MapLayout.Woods || layout == MapLayout.Marsh ? s_WoodLeaves : s_TownLeaves,
             };
             if (look.Roof.Metal) old.Flat(); else old.Tiled();
+            LiveFlue(roof, b, old.Flue);
         }
 
         /// <summary>지붕 하나를 낡게 만드는 붓. 좌표는 지붕 가운데가 원점이고, 지붕판 윗면의 높이가 Top 이다.</summary>
@@ -39,6 +40,8 @@ namespace Dollcov.Game
             public List<Vector3> Taken;
             public bool Snow, Damp;
             public Color[] Leaves;
+            /// <summary>굴뚝이나 연통의 끝 (연기가 나는 자리). 없으면 비어 있다.</summary>
+            public Vector3? Flue;
 
             float Rnd(float a, float b) => a + (float)R.NextDouble() * (b - a);
             bool Luck(float p) => R.NextDouble() < p;
@@ -176,6 +179,7 @@ namespace Dollcov.Game
                     foreach (float s in new[] { -0.16f, 0.16f }) Pipe(new Vector3(c.x + (m_AlongX ? s : 0f), y, c.z + (m_AlongX ? 0f : s)), Rnd(0.22f, 0.36f), 0.13f, 0.1f, Var(s_Clay, 0.12f), 8, s_Soot);
                     Box(new Vector3(c.x, Top + m_Rise + 0.44f, c.z), 0.68f, 0.07f, 0.68f, new Color(0.46f, 0.3f, 0.25f));
                     if (!Snow) Soot(c);
+                    Flue = new Vector3(c.x, y + 0.3f, c.z);
                 }
                 else if (Kind != PlanLook.Chapel && Find(0.5f, 0.55f, 0.8f, out float a, out float f, out float up))
                 {
@@ -187,6 +191,7 @@ namespace Dollcov.Game
                     Pipe(p + Vector3.up * 1.12f, 0.16f, 0.24f, 0.03f, iron * 0.85f);
                     Rod(p + Vector3.up * 0.9f, On(a + 0.7f, f + 0.03f, up, 0f), 0.02f, s_DarkIron);
                     if (!Snow) Soot(p);
+                    Flue = p + Vector3.up * 1.2f;
                 }
                 if (Kind == PlanLook.Manor && m_Run > 1.5f)
                 {

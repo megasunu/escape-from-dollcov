@@ -54,6 +54,9 @@ namespace Dollcov.Core.Progress
         Random m_R;
         float U0, U1, Y0, Y1;
 
+        /// <summary>참이면 바람에 움직이는 것(도는 날개, 늘어뜨린 천)은 그리지 않는다.</summary>
+        public bool Live;
+
         public FacadeShapes(IFacadePen pen, FacadeWall wall, Tint body) { m_Pen = pen; m_Wall = wall; m_Body = body; }
 
         float Rnd(float a, float b) => a + (float)m_R.NextDouble() * (b - a);
@@ -493,7 +496,8 @@ namespace Dollcov.Core.Progress
                 float s = Math.Min(m.W - 0.06f, h);
                 Box(m.U, y, 0.06f, s, s, 0.1f, c); Flat(m.U, y, s - 0.08f, s - 0.08f, 0.112f, Ink * 0.7f);
                 float turn = Rnd(0f, 2f);
-                for (int i = 0; i < 3; i++) { double a = turn + i * Math.PI * 2 / 3; Line(m.U, y, m.U + (float)Math.Cos(a) * s * 0.38f, y + (float)Math.Sin(a) * s * 0.38f, 0.05f, 0.13f, 0.118f, c * 0.8f); }
+                if (!Live || !LivingRules.FanTurns(m.Seed))   // 도는 날개는 게임이 따로 단다 (World/LivingMap.cs)
+                    for (int i = 0; i < 3; i++) { double a = turn + i * Math.PI * 2 / 3; Line(m.U, y, m.U + (float)Math.Cos(a) * s * 0.38f, y + (float)Math.Sin(a) * s * 0.38f, 0.05f, 0.13f, 0.118f, c * 0.8f); }
                 Flat(m.U, y, 0.08f, 0.08f, 0.124f, Iron);
             }
             // 위로 밴 그을음
@@ -597,6 +601,7 @@ namespace Dollcov.Core.Progress
         {
             var c = Any(s_Cloth);
             Box(m.U, Y1 - 0.04f, 0.08f, m.W, 0.045f, 0.045f, new Tint(0.55f, 0.43f, 0.22f)); foreach (float s in new[] { -0.3f, 0.3f }) Box(m.U + s, Y1 - 0.04f, 0.03f, 0.04f, 0.04f, 0.06f, Iron);
+            if (Live) return;   // 천은 나부끼는 그물로 따로 단다 (World/LivingMap.cs)
             const float w = 0.28f, o = 0.08f;
             float foot = Y0 + 0.2f, torn = Luck(0.35f) ? Rnd(0.1f, 0.3f) : 0f;
             WallPoint P(float u, float y, float lift = 0f) => new WallPoint(m.U + u, y, o + lift);

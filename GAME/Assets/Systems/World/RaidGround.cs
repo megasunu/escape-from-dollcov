@@ -37,6 +37,8 @@ namespace Dollcov.Game
             }
             var box = PropKit.CellBounds(cell);
             foreach (int _ in m_GroundPaint.Draw(m_GroundPen, box.min.x, box.min.z, box.max.x, box.max.z)) yield return 0.5f;
+            foreach (var (x, z) in m_GroundPaint.Lids) LiveLid(x, z);
+            m_GroundPaint.Lids.Clear();
             for (int i = 0; i < s_GroundSurfs.Length; i++)
             {
                 var mesh = m_GroundPen.Parts[i].Bake("길과 바닥");

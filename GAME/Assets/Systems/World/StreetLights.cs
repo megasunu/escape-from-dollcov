@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dollcov.Core.Progress;
 using UnityEngine;
 
 namespace Dollcov.Game
@@ -57,6 +58,7 @@ namespace Dollcov.Game
             var v = new List<Vector3>();
             var c = new List<Color32>();
             var uv = new List<Vector2>();
+            var fault = new List<Vector2>();
             var pool = new List<int>();
             var halo = new List<int>();
             foreach (var h in m_Heads)
@@ -69,6 +71,8 @@ namespace Dollcov.Game
                 // (길과 인도의 꾸밈은 0.065 까지 올라온다)
                 // 등 밑의 빛무리 (위에서 비스듬히 내려다보면 등이 환하게 보인다)
                 Disc(v, c, uv, halo, new Vector3(h.x, h.y - 0.12f, h.z), 1.1f, A(Warm, 1f));
+                // 고장 난 등은 웅덩이와 빛무리가 함께 깜박인다 (셰이더가 셈한다)
+                for (float bad = LivingRules.Faulty(h.x, h.z); fault.Count < v.Count;) fault.Add(new Vector2(bad, 0f));
             }
             foreach (var f in m_Fires)
             {
@@ -77,11 +81,13 @@ namespace Dollcov.Game
                 Disc(v, c, uv, pool, new Vector3(f.x, 0.125f, f.z), Mathf.Abs(f.w), tint);
                 Disc(v, c, uv, halo, new Vector3(f.x, f.y + 0.1f, f.z), f.w < 0f ? 0.95f : 0.6f, tint);
             }
+            while (fault.Count < v.Count) fault.Add(Vector2.zero);
             m_Mesh = new Mesh { name = "가로등 빛 웅덩이" };
             if (v.Count > 65000) m_Mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             m_Mesh.SetVertices(v);
             m_Mesh.SetColors(c);
             m_Mesh.SetUVs(0, uv);
+            m_Mesh.SetUVs(1, fault);
             m_Mesh.subMeshCount = 2;
             m_Mesh.SetTriangles(pool, 0);
             m_Mesh.SetTriangles(halo, 1);
@@ -171,6 +177,10 @@ namespace Dollcov.Game
             if (m_WashSteps != null) PaintWash(WashBudget);
             // 모닥불은 일렁인다
             if (m_Flicker && m_FireLight != null) m_FireLight.intensity = HeadLight * m_Level * (0.8f + 0.35f * Mathf.PerlinNoise(Time.time * 5f, 0.3f));
+            // 고장 난 가로등에 켠 진짜 조명도 같은 때에 끊긴다
+            if (m_Level > 0f && m_Lights != null)
+                foreach (var l in m_Lights)
+                    if (l.enabled) l.intensity = HeadLight * m_Level * LivingRules.Flicker(Time.timeSinceLevelLoad, LivingRules.Faulty(l.transform.position.x, l.transform.position.z));
             if (m_Lights == null || Time.time < m_NextCheck) return;
             m_NextCheck = Time.time + CheckEvery;
             var world = RaidWorld.Current;

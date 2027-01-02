@@ -174,6 +174,8 @@ namespace Dollcov.Game
             Player.enabled = true;
             gameObject.AddComponent<CrowFlocks>().World = this;
             gameObject.AddComponent<SkyFx>().World = this;
+            gameObject.AddComponent<LivingMap>().World = this;
+            gameObject.AddComponent<CritterFlock>().World = this;
             Ready = true;
             Step("");
             Debug.Log("[돌코프] 출격 준비 " + m_StepLog);
