@@ -102,6 +102,7 @@ namespace Dollcov.Core.Progress
                 case PlanProp.Boxes: return ImpactStuff.Paper;
                 case PlanProp.Bookshelf: return y > 0.15f && !top ? ImpactStuff.Paper : ImpactStuff.Wood;
                 case PlanProp.Sandbags: case PlanProp.Sandbox: return ImpactStuff.Sand;
+                case PlanProp.GardenWall: return plain == ImpactStuff.Dirt ? ImpactStuff.Sand : plain;   // 모래 자루로 쌓은 담
                 case PlanProp.SnowPile: case PlanProp.Snowman: return ImpactStuff.Snow;
                 case PlanProp.Toilet: case PlanProp.Sink: case PlanProp.Bathtub: return ImpactStuff.Ceramic;
                 case PlanProp.Fountain: return top && y > 0.5f ? ImpactStuff.Water : ImpactStuff.Stone;

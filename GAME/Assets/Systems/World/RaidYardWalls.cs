@@ -17,6 +17,13 @@ namespace Dollcov.Game
             return (m_YardWalls ??= new YardWalls(Map.Plan, Map.Layout, Scars))[i];
         }
 
+        /// <summary>담의 겉면 (총알 소리와 파편).</summary>
+        Surf YardWallSurf(PlanItem i)
+        {
+            var look = YardWallOf(i).Look;
+            return YardWallForms.Soft(look) ? Surf.Dirt : s_LandSurfs[(int)YardWallForms.SurfOf(look)];
+        }
+
         void BuildYardWall(PlanItem i, Fr f)
         {
             if (!Surfaces.Available)

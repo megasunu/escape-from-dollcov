@@ -227,13 +227,15 @@ namespace Dollcov.Core.Progress
                 m_Tint = sky.Soft;
                 if (g.Cells.Count > 0) Sill(g.AlongX, g.Line, g.In, g.U, (g.U1 - g.U0) * 0.5f, 1.3f, soft * g.Clean * (g.Y0 > 1.7f ? 0.7f : 1f));
                 float into = g.AlongX ? sky.SunZ * g.In : sky.SunX * g.In, open = beam * g.Clean * Smooth(0.1f, 0.35f, into);
-                if (lamps > 0.05f && g.Lamp != null)
+                if (g.Lamp != null)
                 {
+                    // 가로등이 밝아지는 만큼 볕이 물러난다 (등이 켜지는 순간 볕이 한꺼번에 꺼지지 않게). 해가 지면 가로등만 남는다
+                    open *= night ? 0f : 1f - Smooth(0.25f, 0.5f, sky.Dark);
                     // 먼지 앉은 유리를 지난 가로등 빛은 빛깔이 바래 차갑고 옅다
                     m_Tint = new Tint(0.78f, 0.82f, 0.9f);
                     foreach (var c in g.Cells) Shaft(Cell(g, c), null, g.Lamp, 0.3f * lamps * g.Clean);
                 }
-                else if (open > 0.03f)
+                if (open > 0.03f)
                 {
                     var mid = g.At(g.U, (g.Y0 + g.Y1) * 0.5f);
                     open *= Unshaded(mid, sky);
@@ -247,7 +249,7 @@ namespace Dollcov.Core.Progress
             {
                 float x = (q[0].X + q[2].X) * 0.5f, z = (q[0].Z + q[2].Z) * 0.5f;
                 m_Tint = sky.Soft;
-                if (!night) Disc(x, z, 0.8f, soft * 0.4f, 8);
+                if (!night) Disc(x, z, 0.8f, soft * 0.4f * (1f - Smooth(0.3f, 0.5f, sky.Dark)), 8);   // 해가 지는 순간 뚝 꺼지지 않게 미리 옅어진다
                 if (beam > 0.03f) { m_Tint = sky.Beam; Shaft(q, sky, null, beam * 0.9f); }
             }
             if (lamps > 0.03f) foreach (var l in m_Lamps) { m_Tint = new Tint(1f, 0.78f, 0.5f); Disc(l.x, l.z, 1.9f, 0.34f * lamps, 12); }
