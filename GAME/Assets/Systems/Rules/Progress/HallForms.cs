@@ -6,7 +6,7 @@ namespace Dollcov.Core.Progress
     /// 넓은 공공 건물의 전시품과, 가구 위에 얹는 잔손질. 충돌체는 예전 물건의 것을 그대로 쓰므로 모양은 그 둘레를 벗어나지 않고,
     /// 막는 자리에는 늘 무언가 보이게 한다 (빈 진열장에도 금 간 유리와 뒤판이 남아 있다). 겉면은 한 가지라 그리기가 한 번이다.
     /// </summary>
-    public sealed class HallForms
+    public sealed partial class HallForms
     {
         static readonly Tint Bone = new Tint(0.78f, 0.74f, 0.63f), Stone = new Tint(0.6f, 0.6f, 0.56f), Dark = new Tint(0.13f, 0.13f, 0.14f), Brass = new Tint(0.66f, 0.51f, 0.26f), Steel = new Tint(0.5f, 0.54f, 0.56f),
             Oak = new Tint(0.4f, 0.28f, 0.19f), Cloth = new Tint(0.7f, 0.68f, 0.61f), Skin = new Tint(0.86f, 0.76f, 0.69f), Sheen = new Tint(0.72f, 0.79f, 0.79f), Paper = new Tint(0.8f, 0.77f, 0.68f);
@@ -308,6 +308,7 @@ namespace Dollcov.Core.Progress
             int v = turn % 5;
             if (y <= 0f || v == 4) return false;
             var (w, _, d) = PlanItem.SizeOf(kind);
+            if (theme > HallTheme.Ballroom && (v != 0 && v != 3 || y < 1.5f)) return Ware(kind, theme, turn, v, y, w, d);
             var flag = HallShow.Colors(theme).Flag; var dye = s_Dyes[(turn + (int)theme) % 6];
             if (kind == PlanProp.Bench || kind == PlanProp.Table || kind == PlanProp.Workbench || kind == PlanProp.PalletStack || kind == PlanProp.Boxes)
             {
