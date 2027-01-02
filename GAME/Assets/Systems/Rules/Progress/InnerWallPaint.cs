@@ -193,8 +193,8 @@ namespace Dollcov.Core.Progress
 
         static readonly WallPoint s_Front = new WallPoint(0f, 0f, 1f);
 
-        /// <summary>바닥에 가까울수록 살짝 어둡다: 고른 빛 아래에서도 벽이 서 보인다.</summary>
-        static Tint Dim(Tint c, float y) => c * (y >= 1.5f ? 1f : 0.84f + 0.16f * Math.Max(0f, y) / 1.5f);
+        /// <summary>바닥에 가까울수록 살짝 어둡다: 고른 빛 아래에서도 벽이 서 보인다. 높이에 고르게 비례해야 네모를 어떻게 잘라도 층이 지지 않는다.</summary>
+        Tint Dim(Tint c, float y) => c * (0.87f + 0.13f * Math.Max(0f, y) / m_H);
 
         void Put(float u0, float y0, float u1, float y1, float o, Tint c, float tex)
         {
