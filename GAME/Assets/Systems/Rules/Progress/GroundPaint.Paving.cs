@@ -62,14 +62,16 @@ namespace Dollcov.Core.Progress
                         w.At(s + len * 0.5f, edge + side * WalkWidth * 0.5f, out float x, out float z);
                         if (!Mine(x, z) || Math.Abs(x) > m_Plan.Half || Math.Abs(z) > m_Plan.Half || !Town(Zone(x, z))) continue;
                         Seed(i * 2 + (side > 0f ? 1 : 0), (int)Math.Round(s), 111);
-                        Blocks(w, s, len, edge, side, Zone(x, z), MoodAt(x, z));
+                        Blocks(w, s, len, edge, side, Zone(x, z), MoodAt(x, z), i % 2 == 1);
                     }
             }
         }
 
         /// <summary>인도 한 토막의 블록들. 동네마다 까는 모양이 다르다.</summary>
-        void Blocks(Way w, float s, float len, float edge, float side, MapLayout zone, Mood mood)
+        void Blocks(Way w, float s, float len, float edge, float side, MapLayout zone, Mood mood, bool over)
         {
+            // 나란하거나 만나는 두 길의 인도가 겹친 자리에서는 번호가 홀수인 길의 것이 위로 온다
+            float stoneY = StoneY + (over ? 0.0003f : 0f), markY = WalkMarkY + (over ? 0.0003f : 0f);
             var stone = m_C.Concrete;
             // 길을 따라 ds, 연석에서 바깥으로 du
             void Put(float s0, float s1, float u0, float u1, float y, Tint c, float tex)
@@ -96,7 +98,7 @@ namespace Dollcov.Core.Progress
             }
             int rows = (int)Math.Round((WalkWidth - 0.2f) / su), first = Floor(s / sx) - 1, last = Floor((s + len) / sx) + 1;
             bool guide = zone == MapLayout.Downtown;
-            if (guide) for (int n = 0; n < 4; n++) Put(s, s + len, 0.2f + su + 0.08f + n * 0.13f, 0.2f + su + 0.12f + n * 0.13f, WalkMarkY, Tint.Mix(s_Yellow, stone, 0.3f) * 1.14f, 0.5f);
+            if (guide) for (int n = 0; n < 4; n++) Put(s, s + len, 0.2f + su + 0.08f + n * 0.13f, 0.2f + su + 0.12f + n * 0.13f, markY, Tint.Mix(s_Yellow, stone, 0.3f) * 1.14f, 0.5f);
             for (int r = 0; r < rows; r++)
             {
                 float u0 = 0.2f + r * su, u1 = u0 + su;
@@ -111,7 +113,7 @@ namespace Dollcov.Core.Progress
                     {
                         // 노란 판 (위의 도드라진 줄은 토막마다 한꺼번에 그었다)
                         var y = Tint.Mix(s_Yellow, stone, 0.18f + 0.4f * Hash01(id, k, 123)) * tone;
-                        Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, StoneY, y, 0.9f);
+                        Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, stoneY, y, 0.9f);
                         continue;
                     }
                     var c = (zone == MapLayout.Residential ? (h < 0.5f ? a : b) : zone == MapLayout.Downtown ? ((k + r) % 2 == 0 ? a : b) : h < 0.7f ? a : b) * tone;
@@ -122,21 +124,21 @@ namespace Dollcov.Core.Progress
                     if (whole && broken < (sx > 1f ? 0.03f : 0.012f))
                     {
                         // 빠진 자리: 흙과 풀, 곁에 놓인 조각
-                        Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, StoneY - 0.0004f, m_C.Dirt * 0.72f, 0.8f);
+                        Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, stoneY - 0.0004f, m_C.Dirt * 0.72f, 0.8f);
                         Sprout(x, z, WalkY, N(3, 8), F(0.1f, 0.24f));
                         Grit(x, z, WalkY, N(2, 5), su * 0.3f, 0.05f, stone * 0.8f);
                         continue;
                     }
                     if (whole && broken > 0.965f) { Lifted(w, q0 + gap, q1 - gap, edge + side * (u0 + gap), edge + side * (u1 - gap), c, F(0.014f, 0.03f), C(0.5f)); continue; }
-                    Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, StoneY, c, 1f);
-                    if (whole && broken > 0.93f) Crack(x - (w.X ? sx * 0.4f : 0f), z - (w.X ? 0f : sx * 0.4f), (w.X ? 0f : 1.5708f) + F(-0.4f, 0.4f), 3, sx * 0.25f, 0.016f, WalkMarkY, c * 0.5f, Top.Other, 0f, 1);
+                    Put(q0 + gap, q1 - gap, u0 + gap, u1 - gap, stoneY, c, 1f);
+                    if (whole && broken > 0.93f) Crack(x - (w.X ? sx * 0.4f : 0f), z - (w.X ? 0f : sx * 0.4f), (w.X ? 0f : 1.5708f) + F(-0.4f, 0.4f), 3, sx * 0.25f, 0.016f, markY, c * 0.5f, Top.Other, 0f, 1);
                     if (broken > 0.4f && broken < 0.4f + mood.Weed * 0.12f) Sprout(x + (w.X ? sx * 0.5f : 0f), z + (w.X ? 0f : sx * 0.5f), WalkY, N(3, 6), F(0.07f, 0.18f));
                 }
             }
             // 벽돌길의 얼룩과 쌓인 것
             w.At(s + F(0.2f, 0.8f) * len, edge + side * F(0.6f, 1.6f), out float px, out float pz);
-            if (C(mood.Leaf * 1.2f)) Leafy(px, pz, N(4, 12), 0.6f, mood, WalkMarkY + 0.001f);
-            if (C(0.22f)) Spot(px, pz, F(0.05f, 0.16f), F(0.05f, 0.12f), F(0f, 3f), 7, 0.25f, WalkMarkY + 0.0004f, stone * 0.45f, 0.6f);
+            if (C(mood.Leaf * 1.2f)) Leafy(px, pz, N(4, 12), 0.6f, mood, markY + 0.001f);
+            if (C(0.22f)) Spot(px, pz, F(0.05f, 0.16f), F(0.05f, 0.12f), F(0f, 3f), 7, 0.25f, markY + 0.0004f, stone * 0.45f, 0.6f);
         }
 
         /// <summary>한쪽이 들뜬 판: 기운 윗면과 드러난 어두운 옆면.</summary>
@@ -322,7 +324,7 @@ namespace Dollcov.Core.Progress
                         else if (broken > 1f - l.Stain) Blemish(cx, cz, l.SX, c, kind, zone, mood);
                     }
                     if (C(mood.Weed * (small ? 0.08f : 0.3f))) Sprout(C(0.5f) ? x0 : cx, C(0.5f) ? z0 : cz, 0.035f, N(3, 8), F(0.08f, 0.24f));
-                    if (m_Snow && C(0.05f)) Blot(cx, cz, F(0.5f, 1.2f), F(0.3f, 0.6f), F(0f, 3.14f), 9, StainY, s_Snow * 0.95f, m_C.Pier, 0.5f);
+                    if (m_Snow && C(0.05f)) Blot(cx, cz, F(0.5f, 1.2f), F(0.3f, 0.6f), F(0f, 3.14f), 9, StainY + 0.0004f, s_Snow * 0.95f, m_C.Pier, 0.5f);
                     float area = l.SX * l.SZ;
                     if (C(mood.Leaf * 0.06f * area)) Leaves(cx, cz, N(3, 10), 0.9f, mood, kind);
                     if (C(mood.Paper * 0.035f * area)) Papers(cx, cz, N(1, 4), 0.9f, kind);

@@ -125,7 +125,7 @@ namespace Dollcov.Core.Progress
             }
             uint keep = m_R;
             Blot(x, z, r * 1.25f, rz * 1.25f, yaw, 11, ChipY, Tint.Mix(road, s_Grit, 0.25f), road, 1f);
-            m_R = keep; Spot(x, z, r * 0.86f, rz * 0.86f, yaw, 11, 0.2f, CrackY + 0.0008f, road * 0.42f, 0.4f);
+            m_R = keep; Spot(x, z, r * 0.86f, rz * 0.86f, yaw, 11, 0.2f, CrackY + 0.0002f, road * 0.42f, 0.4f);
             m_R = keep; Spot(x + 0.02f, z - 0.03f, r * 0.74f, rz * 0.74f, yaw, 11, 0.2f, PitY, m_Snow ? s_Snow * 0.82f : Tint.Mix(m_C.Dirt, road, 0.35f) * 0.85f, 1f);
             if (!m_Snow && C(0.45f)) Spot(x + F(-0.05f, 0.05f), z, r * 0.5f, rz * 0.46f, yaw, 10, 0.18f, PitY + 0.0012f, s_Puddle, 0f);
             Grit(x, z, PitY, N(5, 10), r * 0.8f, 0.09f, s_Grit);
@@ -290,7 +290,7 @@ namespace Dollcov.Core.Progress
                         if (s0 >= w.S1) continue;
                         float U(float s) => w.U0 + (n + 0.5f) * lane + side + Wave(i * 31 + n, s * 0.045f) * 0.28f;
                         float K(float s) => Clamp(0.55f + Wave(i * 17 + n + (side > 0 ? 400 : 0), s * 0.06f) * 0.75f);
-                        Ribbon(w, Top.Asphalt, s0, s1, U(s0), U(s1), 0.24f, 0.24f, ToneY, m_C.Asphalt, core, K(s0), K(s1));
+                        Ribbon(w, Top.Asphalt, s0, s1, U(s0), U(s1), 0.24f, 0.24f, w.X ? ToneY : ToneY + 0.0003f, m_C.Asphalt, core, K(s0), K(s1));
                         if (!m_Snow || K(s0) < 0.55f) continue;
                         // 바퀴 무늬
                         Seed(i * 9 + n, k, side > 0 ? 3 : 4);
@@ -318,7 +318,7 @@ namespace Dollcov.Core.Progress
                     w.At(s0, edge, out float ax, out float az); w.At(s1, edge, out float bx, out float bz);
                     w.At(s0, edge - side * G(s0), out float cx, out float cz); w.At(s1, edge - side * G(s1), out float dx, out float dz);
                     if (TopAt(cx, cz) == Top.Asphalt && TopAt(dx, dz) == Top.Asphalt)
-                        Quad(ax, az, bx, bz, dx, dz, cx, cz, ToneY + 0.0003f, m.Grime, m.Grime, m_C.Asphalt, m_C.Asphalt, 1f);
+                        Quad(ax, az, bx, bz, dx, dz, cx, cz, ToneY + 0.0006f, m.Grime, m.Grime, m_C.Asphalt, m_C.Asphalt, 1f);
                     Seed(id, k, 23);
                     if (C(m.Leaf)) Leaves(x, z, N(5, 14), 0.8f, m, Top.Asphalt);
                     if (C(m.Paper * 0.4f)) Papers(x, z, N(1, 3), 0.5f, Top.Asphalt);
@@ -543,13 +543,13 @@ namespace Dollcov.Core.Progress
                         float U(float s) => w.Mid + side + Wave(i + 700, s * 0.06f) * Math.Min(0.9f, w.Wide * 0.14f) + Wave(id + 720, s * 0.4f) * 0.07f;
                         float K(float s) => Clamp(0.85f + Wave(id + 740, s * 0.11f) * 0.5f);
                         float H(float s) => 0.27f + 0.07f * Wave(id + 760, s * 0.5f);
-                        Ribbon(w, Top.Dirt, s0, s1, U(s0), U(s1), H(s0), H(s1), ToneY, soil, deep, K(s0), K(s1));
+                        Ribbon(w, Top.Dirt, s0, s1, U(s0), U(s1), H(s0), H(s1), w.X ? ToneY : ToneY + 0.0003f, soil, deep, K(s0), K(s1));
                         float mid = (s0 + s1) * 0.5f;
                         w.At(mid, U(mid), out float x, out float z);
                         if (!Mine(x, z) || TopAt(x, z) != Top.Dirt) continue;
                         // 눌린 흙의 밝은 둑
                         float lip = side > 0f ? 0.3f : -0.3f;
-                        Ribbon(w, Top.Dirt, s0, s1, U(s0) + lip, U(s1) + lip, 0.09f, 0.09f, PatchY, soil, soil * 1.22f, K(s0) * 0.8f, K(s1) * 0.8f);
+                        Ribbon(w, Top.Dirt, s0, s1, U(s0) + lip, U(s1) + lip, 0.09f, 0.09f, w.X ? PatchY : PatchY + 0.0003f, soil, soil * 1.22f, K(s0) * 0.8f, K(s1) * 0.8f);
                         if (Wave(id + 780, mid * 0.16f) > 0.1f)
                             for (int q = 0; q < 5; q++)
                             {
@@ -658,9 +658,9 @@ namespace Dollcov.Core.Progress
                 m_Pen.Vert(m_S, x1 - sx, y, z1 - sz, LeanX, LeanY, LeanZ, t, 0.2f); m_Pen.Vert(m_S, x1 + sx, y, z1 + sz, LeanX, LeanY, LeanZ, t, 0.2f); m_Pen.Vert(m_S, x0 + sx, y, z0 + sz, LeanX, LeanY, LeanZ, t, 0.2f);
                 Close4(i, true);
             }
-            Strip(ax, az, bx, bz, 0.13f, 0.0240f, c * 1.06f);
+            Strip(ax, az, bx, bz, 0.13f, 0.0256f, c * 1.06f);
             int n = Math.Max(1, (int)(l / 0.22f));
-            for (int k = 0; k < n; k++) { float t = (k + 0.25f) * l / n; Strip(ax + dx * t, az + dz * t, ax + dx * (t + 0.07f), az + dz * (t + 0.07f), 0.11f, 0.0254f, c * 0.84f); }
+            for (int k = 0; k < n; k++) { float t = (k + 0.25f) * l / n; Strip(ax + dx * t, az + dz * t, ax + dx * (t + 0.07f), az + dz * (t + 0.07f), 0.11f, 0.0268f, c * 0.84f); }
         }
     }
 }

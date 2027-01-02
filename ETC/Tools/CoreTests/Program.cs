@@ -101,6 +101,7 @@ static class Program
         CombatBugTests.Run(Check);
         EnemyLifeTests.Run(Check);
         NewBugTests.Run(Check);
+        FarTests.Run(Check);
         Console.WriteLine($"통과 {s_Pass}, 실패 {s_Fail}");
         return s_Fail == 0 ? 0 : 1;
     }
@@ -1391,6 +1392,7 @@ static class Program
         ImpactTests.Run(Check);
         FacadeTests.Run(Check);
         GroundTests.Run(Check);
+        FarTests.Ground(Check);
         NatureTests.Run(Check);
         // 큰 지도는 격자가 넓어 오래 걸리므로 지도마다 나눠 함께 돌린다
         Parallel.ForEach(MapDatabase.All.ToList(), map =>
