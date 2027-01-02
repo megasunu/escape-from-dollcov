@@ -1409,6 +1409,7 @@ static class Program
         PavingTests.Run(Check);
         EdgeTests.Run(Check);
         ScarTests.Run(Check);
+        CellSealTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);
         HallTests.Run(Check);

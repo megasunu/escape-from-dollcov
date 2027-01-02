@@ -22,7 +22,27 @@ namespace Dollcov.Core.Progress
 
         readonly Part[] m_Parts = new Part[Surfs];
         public Part this[LandSurf s] => m_Parts[(int)s];
-        internal Part Of(LandSurf s) => m_Parts[(int)s] ??= new Part();
+        internal Part Of(LandSurf s)
+        {
+            if (m_Parts[(int)s] != null) return m_Parts[(int)s];
+            var p = m_Spare[(int)s] ?? new Part();
+            m_Spare[(int)s] = null;
+            return m_Parts[(int)s] = p;
+        }
+
+        readonly Part[] m_Spare = new Part[Surfs];
+        /// <summary>비우고 다시 쓴다. 담던 목록은 그대로 두어 새로 만들지 않는다. 넘겨준 겉면을 아직 들고 있는 곳이 없을 때만 부른다.</summary>
+        public LandMesh Clear()
+        {
+            for (int s = 0; s < Surfs; s++)
+            {
+                var p = m_Parts[s];
+                if (p == null) continue;
+                p.V.Clear(); p.N.Clear(); p.C.Clear(); p.Tex.Clear(); p.T.Clear();
+                m_Spare[s] = p; m_Parts[s] = null;
+            }
+            return this;
+        }
         /// <summary>세모의 수.</summary>
         public int Faces { get { int n = 0; foreach (var p in m_Parts) if (p != null) n += p.T.Count / 3; return n; } }
         /// <summary>겉면의 수: 이만큼 따로 그린다.</summary>

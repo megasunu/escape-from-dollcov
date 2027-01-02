@@ -10,6 +10,8 @@ namespace Dollcov.Game
     public partial class RaidWorld
     {
         YardWalls m_YardWalls;
+        /// <summary>담 하나를 담았다가 소품이나 살림의 그물로 옮기는 그릇. 담마다 새로 만들지 않는다.</summary>
+        readonly LandMesh m_WallMesh = new LandMesh();
 
         YardWall YardWallOf(PlanItem i)
         {
@@ -32,8 +34,8 @@ namespace Dollcov.Game
                 m_Kit.Box(f.W(0, 0.69f, 0), new Vector3(4f, 1.38f, 0.28f), f.R, m_Look.Concrete, Surf.Concrete);
                 return;
             }
-            var m = new LandMesh();
-            YardWallForms.Body(YardWallOf(i), m);
+            var wall = YardWallOf(i); var m = m_WallMesh.Clear();
+            if (m_YardWalls != null) m_YardWalls.Body(i, m); else YardWallForms.Body(wall, m);
             Pour(m, f.P, f.R);
         }
 
@@ -42,8 +44,8 @@ namespace Dollcov.Game
         {
             if (i.Kind != PlanProp.GardenWall) return;
             var p = new Vector3(i.X, 0f, i.Z);
-            var m = new LandMesh();
-            YardWallForms.Trim(YardWallOf(i), m);
+            var wall = YardWallOf(i); var m = m_WallMesh.Clear();
+            if (m_YardWalls != null) m_YardWalls.Trim(i, m); else YardWallForms.Trim(wall, m);
             m_Bits.At(p);
             if (m[LandSurf.Plaster] != null) m_Bits.Into(Surf.Plaster, 0f)?.Add(m[LandSurf.Plaster], p, Quaternion.Euler(0, i.Yaw, 0));
         }

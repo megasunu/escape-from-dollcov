@@ -54,6 +54,27 @@ namespace Dollcov.Core.Progress
 
         public YardWall this[PlanItem i] => m_Of.TryGetValue(Key(i), out var w) ? w : new YardWall { Look = YardLook.Brick, Left = YardEnd.Free, Right = YardEnd.Free };
 
+        readonly Dictionary<long, int> m_Faces = new Dictionary<long, int>();
+        LandMesh m_Count;
+
+        /// <summary>담의 몸을 그리고, 잔손질이 쓸 면 수를 적어 둔다. 빈 그물에만 담는다.</summary>
+        public void Body(PlanItem i, LandMesh to)
+        {
+            YardWallForms.Body(this[i], to);
+            m_Faces[Key(i)] = to.Faces;
+        }
+
+        /// <summary>담의 잔손질. 몸을 그린 적이 있으면 다시 그려 세지 않는다.</summary>
+        public void Trim(PlanItem i, LandMesh to)
+        {
+            if (!m_Faces.TryGetValue(Key(i), out int body))
+            {
+                Body(i, (m_Count ??= new LandMesh()).Clear());
+                body = m_Faces[Key(i)];
+            }
+            YardWallForms.Trim(this[i], to, body);
+        }
+
         static int Mix(float x, float z, int k)
         {
             unchecked

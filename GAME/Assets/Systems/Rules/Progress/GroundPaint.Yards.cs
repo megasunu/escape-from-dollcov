@@ -26,13 +26,15 @@ namespace Dollcov.Core.Progress
         struct Stall { public float X, Z; public bool AlongX; public int Id; }
         struct Porch { public PlanBuilding Of; public PlanWall Wall; public PlanDoor Door; public PlanRoad At; public bool AlongX; public float Out; }
 
-        List<Ring> m_Rings;
+        readonly List<Ring> m_Rings = new List<Ring>();
+        bool m_Surveyed;
         readonly List<Stall> m_Stalls = new List<Stall>();
         readonly Dictionary<long, PlanRoad> m_Tracks = new Dictionary<long, PlanRoad>();
         readonly List<PlanBuilding> m_By = new List<PlanBuilding>();
         readonly List<Ring> m_RingsBy = new List<Ring>();
         readonly List<Porch> m_Porches = new List<Porch>();
-        readonly List<PlanRoad> m_Holes = new List<PlanRoad>();
+        /// <summary>배수 홈과 문 앞. By 는 지금 까는 판에 걸린 것만.</summary>
+        readonly List<PlanRoad> m_Holes = new List<PlanRoad>(), m_HolesBy = new List<PlanRoad>();
 
         static int Div(int a, int b) => a >= 0 ? a / b : -((b - 1 - a) / b);
         static bool Works(MapLayout z) => z == MapLayout.Port || z == MapLayout.Factory;
@@ -62,9 +64,11 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>둥근 무늬와 주차 칸과 기중기 길의 자리를 지도 전체에서 한 번 정한다.</summary>
-        void Survey()
+        IEnumerable<int> Survey()
         {
-            m_Rings = new List<Ring>();
+            if (m_Surveyed) yield break;
+            // 도중에 그만둔 것이 있으면 처음부터 다시 한다
+            m_Rings.Clear(); m_Stalls.Clear(); m_Tracks.Clear();
             void Add(int ix, int iz, float s, bool hollow)
             {
                 float h = (RingHalf + 0.5f) * s, x = (ix + 0.5f) * s, z = (iz + 0.5f) * s;
@@ -77,8 +81,11 @@ namespace Dollcov.Core.Progress
                 if (i.Kind == PlanProp.Fountain || i.Kind == PlanProp.Statue || i.Kind == PlanProp.Obelisk || i.Kind == PlanProp.Carousel) { if (m_Plan.OnPaved(i.X, i.Z, 0f) && SizeAt(i.X, i.Z) == 1.5f) Add(Floor(i.X / 1.5f), Floor(i.Z / 1.5f), 1.5f, true); }
                 else if (i.Kind == PlanProp.CraneLeg && m_Plan.OnPaved(i.X, i.Z, 0f) && !m_Plan.Indoors(i.X, i.Z, 0f)) Rail(i.X, i.Z);
             }
+            yield return 4;
             int n = Floor(m_Plan.Half / 18f) + 1;
             for (int a = -n; a <= n; a++)
+            {
+                if ((a & 3) == 0) yield return 4;
                 for (int b = -n; b <= n; b++)
                 {
                     float x = a * 18f + 0.75f, z = b * 18f + 0.75f;
@@ -86,8 +93,11 @@ namespace Dollcov.Core.Progress
                     var zone = Zone(x, z);
                     if (Hash01(a, b, 311) < (zone == MapLayout.Downtown ? 0.42f : zone == MapLayout.Resort ? 0.3f : zone == MapLayout.Hospital ? 0.3f : 0.1f)) Add(a * 12, b * 12, 1.5f, false);
                 }
+            }
             n = Floor(m_Plan.Half / 27f) + 1;
             for (int a = -n; a <= n; a++)
+            {
+                if ((a & 3) == 0) yield return 4;
                 for (int b = -n; b <= n; b++)
                 {
                     float x = a * 27f + 6f, z = b * 27f + 6f;
@@ -109,6 +119,8 @@ namespace Dollcov.Core.Progress
                         break;
                     }
                 }
+            }
+            m_Surveyed = true;
         }
 
         /// <summary>그 자리 판의 크기 (칸의 가운데로 구역을 정하므로 Draw 와 같은 칸으로 본다).</summary>
@@ -134,7 +146,7 @@ namespace Dollcov.Core.Progress
         /// <summary>이 칸 둘레의 건물, 문 앞, 둥근 무늬를 모은다.</summary>
         void Gather(float x0, float z0, float x1, float z1)
         {
-            if (m_Rings == null) Survey();
+            foreach (int _ in Survey()) { }
             m_By.Clear(); m_RingsBy.Clear(); m_Porches.Clear(); m_Holes.Clear();
             const float pad = 9f;
             foreach (var r in m_Rings) if (r.X + r.Half > x0 - pad && r.X - r.Half < x1 + pad && r.Z + r.Half > z0 - pad && r.Z - r.Half < z1 + pad) m_RingsBy.Add(r);
@@ -245,7 +257,7 @@ namespace Dollcov.Core.Progress
         void Stone(float x0, float z0, float x1, float z1, Tint c, bool sure, bool holes = true)
         {
             if (!sure && holes)
-                foreach (var h in m_Holes)
+                foreach (var h in m_HolesBy)
                 {
                     if (x0 >= h.X1 || x1 <= h.X0 || z0 >= h.Z1 || z1 <= h.Z0) continue;
                     float w = x1 - h.X0, e = h.X1 - x0, s = z1 - h.Z0, n = h.Z1 - z0, least = Math.Min(Math.Min(w, e), Math.Min(s, n));
@@ -296,7 +308,8 @@ namespace Dollcov.Core.Progress
             if (k == Pave.Round) return;   // 둥근 무늬는 통째로 그린다
             float x0 = ix * l.SX, z0 = iz * l.SZ, x1 = x0 + l.SX, z1 = z0 + l.SZ, mx = (x0 + x1) * 0.5f, mz = (z0 + z1) * 0.5f;
             // 배수 홈이나 문 앞에 걸친 판은 돌마다 다시 자른다
-            if (sure) foreach (var h in m_Holes) if (x0 < h.X1 && x1 > h.X0 && z0 < h.Z1 && z1 > h.Z0) { sure = false; break; }
+            m_HolesBy.Clear();
+            foreach (var h in m_Holes) if (x0 < h.X1 && x1 > h.X0 && z0 < h.Z1 && z1 > h.Z0) { sure = false; m_HolesBy.Add(h); }
             Hues(k, zone, out var a, out var b, out float vary);
             if (k == Pave.Apron || l.Kind != Laid.Grid)
             {
