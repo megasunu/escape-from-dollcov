@@ -373,14 +373,17 @@ namespace Dollcov.Game
         /// <summary>개발용 (화면 찍기 도구): 출격 지역의 시각을 "21.5" 처럼 바꾼다 (낮밤 확인용).</summary>
         public void TestHour(string hour)
         {
-            if (RaidWorld.Current != null && float.TryParse(hour, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float h))
-                RaidWorld.Current.TestHour(h);
+            if (!float.TryParse(hour, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float h)) return;
+            if (RaidWorld.Current != null) RaidWorld.Current.TestHour(h);
+            else if (m_Walk != null) m_Walk.TestSky(h, null);   // 걷는 은신처에서는 저장을 바꾸지 않고 모습만
         }
 
         /// <summary>개발용 (화면 찍기 도구): 날씨를 "Rain" 처럼 이름으로 바꾼다.</summary>
         public void TestWeather(string name)
         {
-            if (RaidWorld.Current != null && System.Enum.TryParse(name, out Weather w)) RaidWorld.Current.TestWeather(w);
+            if (!System.Enum.TryParse(name, out Weather w)) return;
+            if (RaidWorld.Current != null) RaidWorld.Current.TestWeather(w);
+            else if (m_Walk != null) m_Walk.TestSky(null, w);
         }
 
         /// <summary>개발용 (화면 찍기 도구): 주인공을 지역 좌표 "x,z" 로 옮긴다 (밤 가로등 같은 자리를 찍으려고).</summary>

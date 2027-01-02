@@ -119,9 +119,11 @@ namespace Dollcov.Game
             else PoseFreeArms(s, amount, nade, blade);
             if (m_ShowHands || nade || blade) HideBandage();
             else PoseHeal(dt);
+            PlaceRepose(); // 눕거나 기댄 몸의 자리 (DollVisual.Repose.cs)
             PoseRest(); // 앉기와 시설 만지기 (DollVisual.Rest.cs)
             PoseRestGun(); // 쉬는 적의 총과 이야기 (DollVisual.Idle.cs)
             PoseTalk();
+            PoseRepose();
         }
 
         // ── 다리 ─────────────────────────────

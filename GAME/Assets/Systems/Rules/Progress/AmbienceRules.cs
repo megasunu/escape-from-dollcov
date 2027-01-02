@@ -166,19 +166,22 @@ namespace Dollcov.Core.Progress
         }
 
         /// <summary>은신처의 층마다 다른 소리. 방 안이라 바깥보다 훨씬 작다.</summary>
-        public static AmbienceMix Hideout(Floor floor, bool night)
+        public static AmbienceMix Hideout(Floor floor, bool night, Weather weather = Weather.Clear)
         {
             var m = new AmbienceMix { CoveredEvents = 1f };
             void Bed(string name, float v) => m.Beds.Add(new AmbienceBed(name, v, v));
             if (floor == Floor.Roof)
             {
                 Bed("breeze", 0.34f);
+                if (weather == Weather.Rain) { Bed("rain", 0.3f); return m; }
+                if (weather == Weather.Blizzard) return m;
                 if (night) { Bed("crickets", 0.22f); m.Events.Add(new AmbienceEvent("owl", 1, 20f, 50f, 0.3f)); }
                 else { m.Events.Add(new AmbienceEvent("bird", 3, 7f, 20f, 0.3f)); m.Events.Add(new AmbienceEvent("crow", 2, 30f, 70f, 0.25f)); }
                 return m;
             }
             bool low = floor == Floor.Basement;
             Bed("vent", low ? 0.4f : 0.28f);
+            if (!low && weather == Weather.Rain) Bed("roofrain", 0.22f);
             m.Events.Add(low ? new AmbienceEvent("drip", 2, 4f, 12f, 0.3f) : new AmbienceEvent("door", 1, 50f, 120f, 0.14f));
             if (low) m.Events.Add(new AmbienceEvent("creak", 2, 40f, 90f, 0.14f));
             return m;

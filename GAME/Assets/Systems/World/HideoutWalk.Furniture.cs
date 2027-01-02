@@ -62,11 +62,14 @@ namespace Dollcov.Game
             return new Vector3(dx, 0, dz);
         }
 
-        static void DrawItem(PropKit kit, MeshBatch props, ItemDefinition d, HideoutProps.Frame frame, RoomKind kind)
+        static void DrawItem(PropKit kit, MeshBatch props, ItemDefinition d, HideoutProps.Frame frame, RoomKind kind, bool live)
         {
             kit.At(frame.Origin);
+            // 놓인 가구의 추와 천은 움직이는 그물이 그린다 (들고 있는 동안에는 멈춘 모습)
+            HideoutProps.Live = live && RaidWorld.StirMat != null;
             if (d.Decor != null) HideoutProps.Furniture(kit, props, d, frame);
             else if (d.IsRelic) HideoutProps.Relic(kit, props, d, frame, kind == RoomKind.Display);
+            HideoutProps.Live = false;
         }
 
         /// <summary>방 하나의 가구와 유물을 (다시) 짓는다. 들고 있는 물건은 뺀다.</summary>
@@ -92,7 +95,7 @@ namespace Dollcov.Game
             {
                 if (it.Def == null || it == m_Carry) continue;
                 HideoutLayout.CellCenter(r, it.X, it.Y, it.Width, it.Height, out float x, out float z);
-                DrawItem(kit, props, it.Def, HideoutProps.MakeFrame(new Vector3(x, 0, z), FacingOf(r, x, it.Rotated), it.Width * HideoutLayout.Cell, it.Height * HideoutLayout.Cell), r.Room.Kind);
+                DrawItem(kit, props, it.Def, HideoutProps.MakeFrame(new Vector3(x, 0, z), FacingOf(r, x, it.Rotated), it.Width * HideoutLayout.Cell, it.Height * HideoutLayout.Cell), r.Room.Kind, true);
             }
             props.Bake(root.transform, "가구");
             kit.Bake(new List<Mesh>());
@@ -138,6 +141,7 @@ namespace Dollcov.Game
             m_Near = null;
             m_FitKey = default;
             BuildFurniture(m_CarryFrom);
+            RefreshLife();
             RouseFrom(m_CarryFrom, m_Carry);
 
             // 원점에 문 쪽을 보게 지어 두고, 통째로 옮기고 돌린다
@@ -146,7 +150,7 @@ namespace Dollcov.Game
             var kit = new PropKit(m_Ghost.transform) { SmallCaster = 0.4f };
             var props = new MeshBatch();
             var d = m_Carry.Def;
-            DrawItem(kit, props, d, HideoutProps.MakeFrame(Vector3.zero, Vector3.back, d.Width * HideoutLayout.Cell, d.Height * HideoutLayout.Cell), m_CarryFrom.Room.Kind);
+            DrawItem(kit, props, d, HideoutProps.MakeFrame(Vector3.zero, Vector3.back, d.Width * HideoutLayout.Cell, d.Height * HideoutLayout.Cell), m_CarryFrom.Room.Kind, false);
             props.Bake(m_Ghost.transform, "가구");
             kit.Bake(new List<Mesh>());
             foreach (var c in m_Ghost.GetComponentsInChildren<Collider>()) c.enabled = false;
@@ -264,6 +268,7 @@ namespace Dollcov.Game
         void Settle(RoomPlot room)
         {
             BuildFurniture(room);
+            RefreshLife();
             if (m_RoomTags.TryGetValue(room.Room.Id, out int at))
             {
                 var tag = m_Tags[at];

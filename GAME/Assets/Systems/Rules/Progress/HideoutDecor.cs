@@ -43,8 +43,8 @@ namespace Dollcov.Core.Progress
     {
         /// <summary>네모 하나 (면 2, c 와 d 가 같으면 1). facing 쪽을 본다. group 은 벽 묶음의 번호 (벽이 아니면 -1).</summary>
         void Quad(HideLayer layer, int group, HidePoint a, HidePoint b, HidePoint c, HidePoint d, HidePoint facing, Tint ca, Tint cb, Tint cc, Tint cd, float tex);
-        /// <summary>바닥에 깔린 빛: 가운데와 반너비 벡터 둘, 세기.</summary>
-        void Glow(HidePoint at, HidePoint a, HidePoint b, Tint c, float power);
+        /// <summary>바닥에 깔린 빛: 가운데와 반너비 벡터 둘, 세기. fault 가 0 보다 크면 이따금 끊기는 고장 난 등이다.</summary>
+        void Glow(HidePoint at, HidePoint a, HidePoint b, Tint c, float power, float fault);
     }
 
     /// <summary>벽의 충돌 상자 하나.</summary>
@@ -343,7 +343,11 @@ namespace Dollcov.Core.Progress
             if (panes != null) foreach (var q in panes) s.Panes.Add(new FacadeRect(q.U0 - mid, q.Y0 + 0.1f, q.U1 - mid, q.Y1 + 0.1f));
             if (taken != null) foreach (var q in taken) s.Taken.Add(new FacadeRect(q.U0 - mid, q.Y0 + 0.1f, q.U1 - mid, q.Y1 + 0.1f));
             p.Spans.Add(s);
-            new InnerWallPaint(inner, d.Mood).DrawHideout(p, new Pen(this, g, alongX, mid, line), from + 0.1f, d.Bare, pictures, fit, C(0.66f, 0.76f, 0.84f), C(0.88f, 0.95f, 1f));
+            var paint = new InnerWallPaint(inner, d.Mood) { Loose = Stir != null ? new List<LooseCurtain>() : null };
+            paint.DrawHideout(p, new Pen(this, g, alongX, mid, line), from + 0.1f, d.Bare, pictures, fit, GlassLow, GlassHigh);
+            if (paint.Loose == null) return;
+            var f = new Face(alongX, line + side * T * 0.5f, side);
+            Drapes(g, paint.Loose, (u, y, o) => f.At(mid + u, y - 0.1f, o), f.Way(0f, 0f, 1f));
         }
     }
 }

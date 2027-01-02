@@ -60,6 +60,9 @@ namespace Dollcov.Game
         // ── 가구: 은신처 방 배경(HideoutRoom)과 같은 겉면 질감 그물(PropKit)로 그린다 ──
         // 충돌체는 예전과 같은 자리·크기의 상자 하나(또는 둘)를 cols 에 둔다 (길찾기·부딪힘은 그대로).
 
+        /// <summary>추와 커튼과 깃발을 움직이는 그물(HideoutStir)이 따로 그리는 동안 참.</summary>
+        public static bool Live;
+
         static void KB(PropKit k, Frame f, float x, float y, float z, float w, float h, float d, Color c, Surf s, float tex = 1f, float yaw = 0f, float roll = 0f)
             => k.Box(f.P(x, y + h * 0.5f, z), new Vector3(w, h, d), f.Rot * Quaternion.Euler(0, yaw, roll), c, s, tex);
 
@@ -222,6 +225,7 @@ namespace Dollcov.Game
                 Col(cols, f, 0, 0, 0, 0.45f, 1.8f, 0.32f);
                 k.Cyl(f.P(0, 1.35f, -0.17f), f.Rot * Quaternion.Euler(90f, 0, 0), 0.02f, 0.17f, 0.17f, 16, new Color(0.95f, 0.93f, 0.85f), Surf.Plaster, 0f);
                 KB(k, f, 0, 0.3f, -0.162f, 0.3f, 0.75f, 0.01f, new Color(0.12f, 0.1f, 0.09f), Surf.Plaster, 0f);
+                if (Live) return;
                 KB(k, f, 0, 0.5f, -0.17f, 0.02f, 0.5f, 0.01f, new Color(0.8f, 0.65f, 0.25f), Surf.Metal, 0f);
                 k.Cyl(f.P(0, 0.5f, -0.172f), f.Rot * Quaternion.Euler(90f, 0, 0), 0.01f, 0.05f, 0.05f, 10, new Color(0.85f, 0.7f, 0.3f), Surf.Metal, 0f);
                 return;
@@ -233,9 +237,9 @@ namespace Dollcov.Game
                 KC(k, f, 0, 0, 0, 0.05f, 2.1f, new Color(0.6f, 0.6f, 0.6f), Surf.Metal, 0.3f, 8);
                 KS(k, f, 0, 2.12f, 0, new Vector3(0.08f, 0.08f, 0.08f), new Color(0.85f, 0.7f, 0.3f), Surf.Metal, 2, 0f, 0f);
                 // 천은 살짝 물결치게 세 조각
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 3 && !Live; i++)
                     KB(k, f, 0.04f + 0.115f + i * 0.23f, 1.35f, (i % 2) * 0.03f, 0.235f, 0.7f, 0.02f, i % 2 == 0 ? main : Shade(main, 0.88f), Surf.Plaster, 0.4f, (i - 1) * 8f);
-                KB(k, f, 0.38f, 1.62f, -0.015f, 0.7f, 0.08f, 0.01f, new Color(0.9f, 0.85f, 0.5f), Surf.Plaster, 0.3f);
+                if (!Live) KB(k, f, 0.38f, 1.62f, -0.015f, 0.7f, 0.08f, 0.01f, new Color(0.9f, 0.85f, 0.5f), Surf.Plaster, 0.3f);
                 cols.Solid(f.P(0, 1f, 0), new Vector3(0.3f, 2f, 0.3f));
                 return;
             }
@@ -329,9 +333,9 @@ namespace Dollcov.Game
             if (Has(d, "curtain", "커튼"))
             {
                 k.Cyl(f.P(0, 2.07f, hd - 0.06f), f.Rot * Quaternion.Euler(0, 0, 90f), w + 0.1f, 0.018f, 0.018f, 6, new Color(0.6f, 0.5f, 0.35f), Surf.Wood, 0.3f);
-                for (int i = 0; i < 8; i++)
+                for (int i = 0; i < 8 && !Live; i++)
                     KB(k, f, (i - 3.5f) * w / 8f, 0.1f, hd - 0.1f - (i % 2) * 0.04f, w / 8f + 0.02f, 1.95f, 0.035f, Vary(rng, i % 2 == 0 ? main : Shade(main, 0.85f), 0.04f), Surf.Plaster, 0.35f);
-                KB(k, f, 0, 0.6f, hd - 0.14f, w * 0.3f, 0.04f, 0.04f, new Color(0.75f, 0.62f, 0.3f), Surf.Plaster, 0f);
+                if (!Live) KB(k, f, 0, 0.6f, hd - 0.14f, w * 0.3f, 0.04f, 0.04f, new Color(0.75f, 0.62f, 0.3f), Surf.Plaster, 0f);
                 cols.Solid(f.P(0, 1f, hd - 0.1f), Abs(f.Rot * new Vector3(w, 2f, 0.15f)));
                 return;
             }

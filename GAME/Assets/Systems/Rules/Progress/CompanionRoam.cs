@@ -38,6 +38,9 @@ namespace Dollcov.Core.Progress
         public float Height, Reach;
         /// <summary>앉는 가구가 차지한 네모.</summary>
         public RoamRect Own;
+        /// <summary>누울 수 있는 침대인지, 베개의 가운데와 머리가 향하는 쪽 (길이 1). 몸은 걸터앉은 자리에 그대로 있고 그리는 모습만 눕는다.</summary>
+        public bool Bed;
+        public float PillowX, PillowZ, HeadX, HeadZ;
     }
 
     /// <summary>
@@ -390,6 +393,7 @@ namespace Dollcov.Core.Progress
                 a.AddStop(x, back - r.Inward * 0.6f, x, back, 1f);
             }
             if (grid != null) a.AddSeats(r, grid);
+            a.AddRoomDay(r);
             return a;
         }
 
@@ -411,6 +415,7 @@ namespace Dollcov.Core.Progress
                 a.AddStop(s.X - 1f, z, s.X, s.Z, 1f, s.Type);
                 if (built == null || built(s.Type)) a.AddWorks(s);
             }
+            a.AddHallDay(p);
             return a;
         }
     }
@@ -470,6 +475,7 @@ namespace Dollcov.Core.Progress
             if (dt > 0.1f) dt = 0.1f;
             m_OutWait -= dt;
             m_ActWait -= dt;
+            TickDay(dt, others);
             if (Crossing) { Cross(dt, playerX, playerZ); return; }
             if (m_Phase != Phase.None && Perform(dt, playerX, playerZ, others)) return;
             LookYaw = 0f;

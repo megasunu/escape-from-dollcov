@@ -23,6 +23,8 @@ namespace Dollcov.Core.Appearance
         Pain,
         /// <summary>쓰러짐: 눈을 감는다.</summary>
         Down,
+        /// <summary>잠: 은신처의 밤에 고이 눈을 감는다.</summary>
+        Sleep,
     }
 
     /// <summary>눈 그림 가운데 어느 것을 쓸지.</summary>
@@ -31,7 +33,7 @@ namespace Dollcov.Core.Appearance
     /// <summary>표정을 고를 때 보는 지금 상황.</summary>
     public struct MoodCue
     {
-        public bool Down, Hit, Treating, Reloading, Aiming, Joyful, Smiling, Weary;
+        public bool Down, Hit, Treating, Reloading, Aiming, Joyful, Smiling, Weary, Asleep;
     }
 
     /// <summary>표정 하나의 모양. 저장된 얼굴에 더하는 값만 담는다 (기본값은 아무것도 바꾸지 않는다).</summary>
@@ -54,7 +56,7 @@ namespace Dollcov.Core.Appearance
 
     /// <summary>
     /// 상황에 따라 잠깐 덮어쓰는 표정의 규칙. 저장된 기본 표정(BodyRegions.Expression)은 읽지도 바꾸지도 않는다.
-    /// 앞선 것이 이긴다: 쓰러짐, 맞음, 치료, 재장전, 조준·사격, 선물, 대화, 힘겨움, 기본 표정.
+    /// 앞선 것이 이긴다: 쓰러짐, 맞음, 치료, 재장전, 조준·사격, 잠, 선물, 대화, 힘겨움, 기본 표정.
     /// </summary>
     public static class Expressions
     {
@@ -78,6 +80,7 @@ namespace Dollcov.Core.Appearance
             a[(int)Mood.Treat] = new MoodLook { Open = 0.7f, BrowTilt = -10f, Mouth = "face_grit", LidOnly = 0.35f };
             a[(int)Mood.Pain] = new MoodLook { Eyes = EyeArt.Wince, BrowTilt = 18f, BrowLift = -0.006f, Mouth = "face_grit", LidOnly = 0.9f, Blinks = false };
             a[(int)Mood.Down] = new MoodLook { Eyes = EyeArt.Closed, BrowTilt = -6f, Mouth = "face_slack", LidOnly = 1f, Blinks = false };
+            a[(int)Mood.Sleep] = new MoodLook { Eyes = EyeArt.Closed, LidOnly = 1f, Blinks = false };
             return a;
         }
 
@@ -90,6 +93,7 @@ namespace Dollcov.Core.Appearance
             if (c.Treating) return Mood.Treat;
             if (c.Reloading) return Mood.Reload;
             if (c.Aiming) return Mood.Focus;
+            if (c.Asleep) return Mood.Sleep;
             if (c.Joyful) return Mood.Joy;
             if (c.Smiling) return Mood.Smile;
             if (c.Weary) return Mood.Weary;
