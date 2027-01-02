@@ -1402,6 +1402,7 @@ static class Program
         HouseTests.Run(Check);
         SeeThroughTests.Run(Check);
         HorizonTests.Run(Check);
+        SkyPaintTests.Run(Check);
         TrackTests.Run(Check);
         EnemyOutfitTests.Run(Check);
         WornTests.Run(Check);
