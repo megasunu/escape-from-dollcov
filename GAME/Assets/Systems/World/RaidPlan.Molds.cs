@@ -16,6 +16,8 @@ namespace Dollcov.Game
             public PropKit Kit;
             public Fr F;
             public int V;
+            /// <summary>낮은 물건이 놓인 구역 (StreetShape 가 지도에 맞는 빛깔을 고른다).</summary>
+            public MapLayout Zone;
             /// <summary>참이면 도는 부분만 그린다. 질감은 세계 좌표로 입히므로, 움직이는 그물에는 무늬를 넣지 않아야 미끄러져 보이지 않는다.</summary>
             public bool Moving;
             float Grain(float tex) => Moving ? 0f : tex;
@@ -80,15 +82,15 @@ namespace Dollcov.Game
             var (w, h, d) = PlanItem.SizeOf(i.Kind);
             // 갈래는 자리로 정한다: 같은 자리는 늘 같은 모습이고 다른 난수를 건드리지 않는다
             int v = Mathf.Abs(Mathf.RoundToInt(i.X * 7f) * 31 + Mathf.RoundToInt(i.Z * 7f) * 17) % 4;
-            // 이어 세운 울타리와 허물어진 벽은 한 장소 안에서 빛깔이 섞이지 않게, 가장 가까운 장소로 갈래를 정한다
-            if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge) v = PlaceHash(i) % 4;
+            // 이어 세운 울타리와 모래주머니, 허물어진 벽은 한 장소 안에서 빛깔이 섞이지 않게, 가장 가까운 장소로 갈래를 정한다
+            if (i.Kind == PlanProp.PicketFence || i.Kind == PlanProp.Hedge || i.Kind == PlanProp.Sandbags) v = PlaceHash(i) % 4;
             if (i.Kind == PlanProp.BrokenWall) v += PlaceHash(i) / 4 % 2 * 4;   // 무너진 모양(0~3)은 토막마다, 벽돌인지 돌인지(+4)는 장소마다
             var surf = MoldSurf(i.Kind);
             bool cover = i.Kind == PlanProp.FuelCanopy || i.Kind == PlanProp.Gazebo || i.Kind == PlanProp.BigTop, tall = (h > 1.7f || cover) && Surfaces.Available;
             if (cover && !tall) return true;
             if (!tall)
             {
-                var mold = new Mold { Kit = m_Kit, F = f, V = v };
+                var mold = new Mold { Kit = m_Kit, F = f, V = v, Zone = LayoutAt(f.P) };
                 m_Kit.At(f.P);
                 if (!Furnish(f, i)) Shape(mold, i.Kind);
                 if (Skeletal(i.Kind)) m_Kit.Solid(f.W(0, 0.25f, 0), new Vector3(w, 0.5f, d), f.R, surf);
@@ -243,6 +245,7 @@ namespace Dollcov.Game
 
         static void Shape(Mold m, PlanProp kind)
         {
+            if (StreetShape(m, kind)) return;   // 길가 물건의 새 모습 (RaidStreetProps.cs)
             Color wood = s_Timber, steel = s_Steel, iron = s_Iron;
             Color Pick(params Color[] c) => c[m.V % c.Length];
             var paint = Pick(Rgb(0.62f, 0.24f, 0.2f), Rgb(0.24f, 0.42f, 0.52f), Rgb(0.7f, 0.58f, 0.26f), Rgb(0.32f, 0.46f, 0.34f));
@@ -259,37 +262,6 @@ namespace Dollcov.Game
                     foreach (float x in new[] { -0.2f, 0.2f }) m.B(x, 1.35f, -1.24f, 0.05f, 2.5f, 0.05f, iron);
                     for (int k = 0; k < 7; k++) m.B(0, 0.35f + k * 0.34f, -1.24f, 0.4f, 0.04f, 0.04f, iron);
                     m.C(0.95f, 0.55f, 0.85f, 0.5f, 0.09f, 0.09f, iron, Surf.Metal, 0, 60, 8);
-                    break;
-                }
-                case PlanProp.TrafficLight:
-                    m.C(0, 0.12f, 0, 0.24f, 0.2f, 0.17f, iron, Surf.Metal);
-                    m.C(0, 2.4f, 0, 4.7f, 0.08f, 0.06f, Rgb(0.42f, 0.44f, 0.42f), Surf.Metal, 0, 0, 8);
-                    m.B(0, 4.55f, -1.3f, 0.08f, 0.08f, 2.6f, Rgb(0.42f, 0.44f, 0.42f));
-                    m.B(0, 4.35f, -2.3f, 0.34f, 1f, 0.3f, Rgb(0.13f, 0.14f, 0.14f), Surf.Metal, 0, 0, 0, 0f);
-                    m.B(0, 2.4f, -0.2f, 0.3f, 0.62f, 0.24f, Rgb(0.13f, 0.14f, 0.14f), Surf.Metal, 0, 0, 0, 0f);
-                    for (int k = 0; k < 3; k++)
-                        foreach (float x in new[] { -0.18f, 0.18f })
-                            m.C(x, 4.67f - k * 0.32f, -2.3f, 0.04f, 0.1f, 0.1f, k == 0 ? Rgb(0.45f, 0.1f, 0.08f) : k == 1 ? Rgb(0.5f, 0.38f, 0.1f) : Rgb(0.12f, 0.35f, 0.22f), Surf.Plaster, 0, 90, 9);
-                    break;
-                case PlanProp.RoadSign:
-                {
-                    m.C(0, 1.2f, 0, 2.4f, 0.045f, 0.045f, steel, Surf.Metal, 0, 0, 7);
-                    var col = Pick(Rgb(0.68f, 0.16f, 0.14f), Rgb(0.2f, 0.36f, 0.58f), Rgb(0.75f, 0.6f, 0.18f), Rgb(0.22f, 0.42f, 0.3f));
-                    if (m.V == 0) { m.C(0, 2.2f, -0.05f, 0.03f, 0.36f, 0.36f, col, Surf.Plaster, 90, 0, 14); m.B(0, 2.2f, -0.08f, 0.5f, 0.11f, 0.02f, s_China, Surf.Plaster); }
-                    else if (m.V == 2) { m.B(0, 2.15f, -0.05f, 0.55f, 0.55f, 0.03f, col, Surf.Plaster, 0, 0, 45); m.B(0, 2.18f, -0.08f, 0.08f, 0.3f, 0.02f, Rgb(0.1f, 0.1f, 0.1f), Surf.Plaster); }
-                    else { m.B(0, 2.2f, -0.05f, 0.95f, 0.5f, 0.03f, col, Surf.Plaster); m.B(0, 2.28f, -0.07f, 0.75f, 0.07f, 0.02f, s_China, Surf.Plaster); m.B(-0.1f, 2.1f, -0.07f, 0.5f, 0.07f, 0.02f, s_China, Surf.Plaster); }
-                    break;
-                }
-                case PlanProp.Dumpster:
-                {
-                    var green = Pick(Rgb(0.2f, 0.36f, 0.28f), Rgb(0.24f, 0.34f, 0.44f), Rgb(0.42f, 0.34f, 0.24f));
-                    m.B(0, 0.6f, 0, 2.1f, 0.9f, 1.15f, green);
-                    foreach (float x in new[] { -0.7f, 0f, 0.7f }) foreach (float z in new[] { -0.59f, 0.59f }) m.B(x, 0.6f, z, 0.1f, 0.85f, 0.06f, green * 0.8f);
-                    m.B(0, 1.08f, 0, 2.2f, 0.08f, 1.25f, green * 0.75f);
-                    m.B(-0.53f, 1.19f, 0.05f, 1.02f, 0.06f, 1.15f, Rgb(0.16f, 0.17f, 0.17f), Surf.Metal, m.V % 2 == 0 ? -8 : 0);
-                    if (m.V % 2 == 0) { m.S(0.5f, 1.12f, 0, 0.8f, 0.45f, 0.8f, Rgb(0.12f, 0.12f, 0.14f)); m.S(0.2f, 1.14f, 0.25f, 0.5f, 0.36f, 0.5f, Rgb(0.72f, 0.72f, 0.68f)); }
-                    else m.B(0.53f, 1.19f, 0.05f, 1.02f, 0.06f, 1.15f, Rgb(0.16f, 0.17f, 0.17f));
-                    foreach (float x in new[] { -0.85f, 0.85f }) foreach (float z in new[] { -0.45f, 0.45f }) m.C(x, 0.09f, z, 0.08f, 0.09f, 0.09f, Rubber, Surf.Metal, 0, 90, 8);
                     break;
                 }
                 case PlanProp.Vending:
@@ -312,18 +284,6 @@ namespace Dollcov.Game
                     break;
                 case PlanProp.Bus: ShapeBus(m); break;
                 case PlanProp.Truck: ShapeTruck(m); break;
-                case PlanProp.Mailbox:
-                    m.Legs(0.2f, 0.15f, 0.3f, 0.07f, iron);
-                    m.B(0, 0.7f, 0, 0.58f, 0.85f, 0.48f, Rgb(0.62f, 0.17f, 0.14f));
-                    m.C(0, 1.1f, 0, 0.56f, 0.24f, 0.24f, Rgb(0.62f, 0.17f, 0.14f), Surf.Metal, 0, 90, 12);
-                    m.B(0, 0.98f, -0.25f, 0.4f, 0.05f, 0.03f, Rgb(0.08f, 0.08f, 0.08f)); m.B(0, 0.72f, -0.25f, 0.32f, 0.2f, 0.02f, s_China);
-                    break;
-                case PlanProp.Hydrant:
-                    m.C(0, 0.05f, 0, 0.1f, 0.2f, 0.2f, iron);
-                    m.C(0, 0.38f, 0, 0.6f, 0.13f, 0.13f, Rgb(0.65f, 0.2f, 0.14f));
-                    m.S(0, 0.7f, 0, 0.3f, 0.24f, 0.3f, Rgb(0.65f, 0.2f, 0.14f), Surf.Metal);
-                    m.C(0, 0.46f, 0, 0.42f, 0.07f, 0.07f, Rgb(0.72f, 0.66f, 0.5f), Surf.Metal, 0, 90, 8);
-                    break;
                 case PlanProp.Stall:
                 {
                     var cloth = Pick(Rgb(0.66f, 0.26f, 0.22f), Rgb(0.28f, 0.46f, 0.5f), Rgb(0.42f, 0.5f, 0.28f), Rgb(0.72f, 0.56f, 0.26f));
@@ -338,22 +298,6 @@ namespace Dollcov.Game
                     }
                     break;
                 }
-                case PlanProp.Sandbags:
-                    for (int r = 0; r < 4; r++)
-                        for (int k = 0; k < (r % 2 == 0 ? 5 : 4); k++)
-                            foreach (float z in r < 2 ? new[] { -0.2f, 0.2f } : new[] { 0f })
-                                m.S(-1.04f + k * 0.52f + (r % 2) * 0.26f, 0.14f + r * 0.24f, z, 0.62f, 0.3f, 0.46f, Rgb(0.56f, 0.5f, 0.37f) * (0.88f + (k * 7 + r * 5) % 4 * 0.06f), Surf.Plaster, 0.08f, false, k + r);
-                    break;
-                case PlanProp.BarbedWire:
-                    foreach (float x in new[] { -1.4f, 0f, 1.4f }) { m.B(x, 0.45f, 0, 0.07f, 1.1f, 0.07f, wood * 0.8f, Surf.Wood, 38); m.B(x, 0.45f, 0, 0.07f, 1.1f, 0.07f, wood * 0.8f, Surf.Wood, -38); }
-                    m.B(0, 0.46f, 0, 3f, 0.06f, 0.06f, wood * 0.8f, Surf.Wood);
-                    for (int k = 0; k < 15; k++)
-                        for (int q = 0; q < 6; q++)
-                        {
-                            float a = q * 60f * Mathf.Deg2Rad, r = 0.38f;
-                            m.B(-1.4f + k * 0.2f, 0.46f + Mathf.Sin(a) * r, Mathf.Cos(a) * r, 0.018f, 0.018f, 0.4f, Rgb(0.44f, 0.42f, 0.4f), Surf.Metal, q * -60f + 90f, 14);
-                        }
-                    break;
                 case PlanProp.Billboard:
                 {
                     var bg = Pick(Rgb(0.78f, 0.52f, 0.5f), Rgb(0.36f, 0.52f, 0.62f), Rgb(0.76f, 0.68f, 0.44f), Rgb(0.45f, 0.58f, 0.42f));
@@ -368,25 +312,6 @@ namespace Dollcov.Game
                     m.B(0.9f, 2.9f, -0.12f, 1.7f, 0.5f, 0.02f, bg * 0.6f, Surf.Plaster, 0, 0, 9); // 찢겨 늘어진 종이
                     break;
                 }
-                case PlanProp.PowerBox:
-                    m.B(0, 0.08f, 0, 1.6f, 0.16f, 1.1f, Rgb(0.5f, 0.5f, 0.48f), Surf.Concrete);
-                    m.B(0, 0.92f, 0, 1.45f, 1.55f, 0.92f, Rgb(0.44f, 0.5f, 0.45f));
-                    m.B(0, 1.74f, 0, 1.55f, 0.1f, 1.04f, Rgb(0.36f, 0.42f, 0.38f));
-                    foreach (float z in new[] { -0.47f, 0.47f })
-                    {
-                        m.B(0, 0.92f, z, 0.03f, 1.45f, 0.02f, Rgb(0.2f, 0.24f, 0.22f));
-                        m.B(0.38f, 1.25f, z, 0.3f, 0.3f, 0.02f, Rgb(0.78f, 0.64f, 0.18f), Surf.Plaster, 0, 0, 45);
-                        for (int k = 0; k < 4; k++) m.B(-0.38f, 0.45f + k * 0.09f, z, 0.45f, 0.04f, 0.03f, Rgb(0.2f, 0.24f, 0.22f));
-                    }
-                    break;
-                case PlanProp.Generator:
-                    m.B(0, 0.16f, 0, 2f, 0.14f, 1f, iron);
-                    m.B(-0.35f, 0.72f, 0, 1.15f, 0.95f, 0.9f, Pick(Rgb(0.7f, 0.56f, 0.2f), Rgb(0.36f, 0.45f, 0.36f), Rgb(0.6f, 0.28f, 0.2f)));
-                    for (int k = 0; k < 5; k++) foreach (float z in new[] { -0.46f, 0.46f }) m.B(-0.35f, 0.5f + k * 0.11f, z, 0.8f, 0.05f, 0.03f, Rgb(0.15f, 0.15f, 0.15f));
-                    m.C(0.6f, 0.62f, 0, 0.7f, 0.33f, 0.33f, steel * 0.8f, Surf.Metal, 90, 0, 12);
-                    m.C(-0.7f, 1.22f, 0.2f, 0.5f, 0.06f, 0.06f, s_Rusty);
-                    foreach (float z in new[] { -0.52f, 0.52f }) { m.B(0, 1.15f, z, 2f, 0.05f, 0.05f, iron); foreach (float x in new[] { -0.97f, 0.97f }) m.B(x, 0.65f, z, 0.05f, 1f, 0.05f, iron); }
-                    break;
                 case PlanProp.WaterTower:
                     for (int k = 0; k < 4; k++) m.B((k % 2 * 2 - 1) * 1.55f, 3f, (k / 2 * 2 - 1) * 1.55f, 0.22f, 6.1f, 0.22f, s_Rusty, Surf.Metal, (k / 2 * 2 - 1) * 4f, 0, (k % 2 * 2 - 1) * -4f);
                     foreach (float y in new[] { 1.8f, 4f })
@@ -414,14 +339,6 @@ namespace Dollcov.Game
                     m.C(0, 15.4f, 0, 2f, 0.05f, 0.03f, iron);
                     m.C(0.6f, 11f, -0.3f, 0.2f, 0.7f, 0.25f, s_China, Surf.Metal, 80, 0, 14);
                     m.C(-0.6f, 8.4f, 0.4f, 0.2f, 0.55f, 0.2f, s_China, Surf.Metal, -80, 0, 14);
-                    break;
-                case PlanProp.PalletStack:
-                    for (int lv = 0; lv < 6; lv++)
-                    {
-                        float y = 0.03f + lv * 0.155f, yaw = (lv * 7 + m.V * 5) % 9 - 4;
-                        for (int k = 0; k < 5; k++) m.B(-0.5f + k * 0.25f, y + 0.1f, 0, 0.17f, 0.03f, 1.2f, wood * (1.05f + (k + lv) % 3 * 0.08f), Surf.Wood, 0, yaw);
-                        foreach (float z in new[] { -0.5f, 0f, 0.5f }) m.B(0, y + 0.04f, z, 1.18f, 0.09f, 0.1f, wood * 0.9f, Surf.Wood, 0, yaw);
-                    }
                     break;
                 case PlanProp.PipeStack:
                     for (int r = 0; r < 3; r++) for (int k = 0; k < 4 - r; k++)
@@ -537,35 +454,7 @@ namespace Dollcov.Game
                     m.C(0, 0.12f, 0, 0.24f, 0.4f, 0.34f, Rgb(0.55f, 0.55f, 0.52f), Surf.Concrete); m.C(0, 4f, 0, 7.8f, 0.06f, 0.035f, steel, Surf.Metal, 0, 0, 8); m.S(0, 7.95f, 0, 0.18f, 0.18f, 0.18f, Rgb(0.75f, 0.62f, 0.3f), Surf.Metal);
                     m.B(0.62f, 7.2f, 0, 1.2f, 0.8f, 0.03f, paint, Surf.Plaster, 0, 12, -7); m.B(0.55f, 7.22f, -0.02f, 0.4f, 0.3f, 0.05f, s_China, Surf.Plaster, 0, 12, -7);
                     break;
-                case PlanProp.CableReel:
-                    foreach (float z in new[] { -0.42f, 0.42f }) { m.C(0, 0.7f, z, 0.09f, 0.7f, 0.7f, wood * 1.1f, Surf.Wood, 90, 0, 16); m.C(0, 0.7f, z * 1.08f, 0.05f, 0.14f, 0.14f, iron, Surf.Metal, 90); }
-                    m.C(0, 0.7f, 0, 0.78f, m.V % 2 == 0 ? 0.52f : 0.3f, m.V % 2 == 0 ? 0.52f : 0.3f, m.V % 2 == 0 ? Rgb(0.12f, 0.12f, 0.13f) : wood, Surf.Metal, 90, 0, 14);
-                    break;
 
-                case PlanProp.PicketFence:
-                {
-                    var c = m.V < 2 ? Rgb(0.78f, 0.76f, 0.7f) : Rgb(0.5f, 0.4f, 0.3f);
-                    foreach (float x in new[] { -1.95f, 0f, 1.95f }) m.B(x, 0.58f, 0, 0.12f, 1.16f, 0.12f, c * 0.85f, Surf.Wood);
-                    foreach (float y in new[] { 0.32f, 0.82f }) m.B(0, y, 0.05f, 3.95f, 0.08f, 0.04f, c * 0.92f, Surf.Wood);
-                    for (int k = 0; k < 17; k++)
-                    {
-                        int q = (k * 7 + m.V * 5) % 17;
-                        if (q == 0) continue;           // 빠진 판자
-                        float h = 0.98f + q % 3 * 0.04f;
-                        m.B(-1.84f + k * 0.23f, h * 0.5f + 0.04f, 0.085f, 0.13f, h, 0.025f, c * (0.94f + q % 4 * 0.03f), Surf.Wood, 0, 0, q == 5 ? 9 : 0);
-                    }
-                    break;
-                }
-                case PlanProp.WireFence:
-                {
-                    var c = Rgb(0.46f, 0.48f, 0.48f);
-                    foreach (float x in new[] { -1.95f, 0f, 1.95f }) m.C(x, 0.85f, 0, 1.7f, 0.04f, 0.04f, c, Surf.Metal, 0, 0, 6);
-                    foreach (float y in new[] { 0.1f, 1.62f }) m.B(0, y, 0, 3.9f, 0.05f, 0.05f, c);
-                    for (int k = 0; k < 19; k++) m.B(-1.85f + k * 0.205f, 0.86f, 0.01f, 0.012f, m.V == 0 && k > 11 && k < 15 ? 0.8f : 1.5f, 0.012f, c * 0.85f, Surf.Metal, 0, 0, 0, 0f);
-                    for (int k = 0; k < 6; k++) m.B(0, 0.32f + k * 0.22f, 0.01f, 3.9f, 0.012f, 0.012f, c * 0.85f, Surf.Metal, 0, 0, 0, 0f);
-                    if (m.V == 1) { m.B(0.9f, 1.05f, -0.04f, 0.7f, 0.45f, 0.02f, Rgb(0.76f, 0.62f, 0.2f), Surf.Plaster); m.B(0.9f, 1.05f, -0.055f, 0.5f, 0.08f, 0.02f, Rgb(0.12f, 0.12f, 0.12f), Surf.Plaster); }
-                    break;
-                }
 
                 // ── 집 안 ──
                 case PlanProp.Piano:

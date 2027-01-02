@@ -362,23 +362,10 @@ namespace Dollcov.Game
             var f = new Fr(p, yaw);
             m_Kit.Solid(f.W(0, 0.525f, 0), new Vector3(2.4f, 1.05f, 0.55f), f.R);
             m_Kit.At(p);
-            var con = Vary(new Color(0.62f, 0.61f, 0.58f), 0.06f);
-            var r = f.R * Quaternion.Euler(0, D(-2, 2), 0);
-            // 뉴저지 방호벽: 아래가 넓고 위로 좁아진다
-            m_Kit.Box(f.W(0, 0.14f, 0), new Vector3(2.4f, 0.28f, 0.62f), r, con * 0.92f, Surf.Concrete);
-            m_Kit.Box(f.W(0, 0.45f, 0), new Vector3(2.4f, 0.36f, 0.44f), r, con, Surf.Concrete);
-            m_Kit.Box(f.W(0, 0.83f, 0), new Vector3(2.38f, 0.42f, 0.27f), r, con * 1.04f, Surf.Concrete);
-            // 지게차 구멍
-            m_Kit.Box(f.W(0, 0.06f, 0), new Vector3(2.42f, 0.1f, 0.3f), r, new Color(0.15f, 0.15f, 0.15f), Surf.Concrete, 0.2f);
-            if (LayoutAt(p) != MapLayout.Woods && DC(0.4f))
-            {
-                // 붉은·흰 줄무늬
-                for (int i = 0; i < 4; i++)
-                {
-                    var stripe = i % 2 == 0 ? new Color(0.66f, 0.18f, 0.14f) : new Color(0.82f, 0.8f, 0.76f);
-                    m_Kit.Box(f.W(-0.9f + i * 0.6f, 0.83f, 0), new Vector3(0.6f, 0.36f, 0.29f), r, stripe, Surf.Concrete, 0.6f);
-                }
-            }
+            // 난수는 예전과 같은 차례로 뽑는다 (뒤따르는 것이 밀리지 않게)
+            D(-0.06f, 0.06f);
+            float turn = D(-2, 2);
+            Barrier(Pen(f), LayoutAt(p), turn, LayoutAt(p) != MapLayout.Woods && DC(0.4f));
         }
 
         // ── 길가 시설 ─────────────────────────────
@@ -388,14 +375,7 @@ namespace Dollcov.Game
             var f = new Fr(p, yaw);
             m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.3f, 3f, 0.3f), f.R, Surf.Metal);
             m_Kit.At(p);
-            var pole = LayoutAt(p) == MapLayout.Port ? new Color(0.55f, 0.5f, 0.3f) : new Color(0.34f, 0.38f, 0.37f);
-            m_Kit.Cyl(f.W(0, 0.25f, 0), Quaternion.identity, 0.5f, 0.2f, 0.17f, 8, m_Look.Concrete, Surf.Concrete);
-            m_Kit.Cyl(f.W(0, 3.4f, 0), Quaternion.identity, 6.2f, 0.09f, 0.065f, 8, pole, Surf.Metal, 0.5f);
-            var arm = f.R * Quaternion.Euler(80, 0, 0);
-            m_Kit.Cyl(f.W(0, 6.55f, 0.7f), arm, 1.45f, 0.045f, 0.04f, 6, pole, Surf.Metal, 0.5f);
-            m_Kit.Box(f.W(0, 6.62f, 1.45f), new Vector3(0.34f, 0.14f, 0.7f), f.R, pole * 0.8f, Surf.Metal, 0.4f);
-            var glow = new Color(0.88f, 0.86f, 0.78f);
-            m_Kit.Box(f.W(0, 6.54f, 1.45f), new Vector3(0.26f, 0.04f, 0.56f), f.R, glow, Surf.Metal, 0f);
+            StreetLamp(Pen(f), LayoutAt(p), m_Look.Concrete);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
             m_LampHeads.Add(f.W(0, 6.5f, 1.45f));
         }
@@ -406,16 +386,7 @@ namespace Dollcov.Game
             var f = new Fr(p, yaw);
             m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.5f, 3f, 0.5f), f.R, Surf.Metal);
             m_Kit.At(p);
-            var steel = new Color(0.55f, 0.56f, 0.55f);
-            m_Kit.Box(f.W(0, 0.2f, 0), new Vector3(0.9f, 0.4f, 0.9f), f.R, m_Look.Concrete, Surf.Concrete);
-            m_Kit.Cyl(f.W(0, 5.2f, 0), Quaternion.identity, 9.8f, 0.2f, 0.12f, 8, steel, Surf.Metal, 0.5f);
-            m_Kit.Box(f.W(0, 10.1f, 0), new Vector3(2.2f, 0.12f, 0.6f), f.R, steel * 0.8f, Surf.Metal, 0.4f);
-            for (int i = 0; i < 3; i++)
-            {
-                var hp = f.W(-0.75f + i * 0.75f, 10.35f, 0.1f);
-                m_Kit.Box(hp, new Vector3(0.55f, 0.4f, 0.2f), f.R * Quaternion.Euler(25, 0, 0), new Color(0.3f, 0.31f, 0.32f), Surf.Metal, 0.3f);
-                m_Kit.Box(hp + f.R * new Vector3(0, -0.04f, 0.11f), new Vector3(0.46f, 0.3f, 0.03f), f.R * Quaternion.Euler(25, 0, 0), new Color(0.9f, 0.88f, 0.78f), Surf.Metal, 0f);
-            }
+            MastLight(Pen(f), m_Look.Concrete);
             m_Props.Add(new Vector3(p.x, p.z, 0.7f));
             // 불빛은 하나로 센다 (등마다 켜면 빛 웅덩이가 겹쳐 하얗게 뜬다)
             m_LampHeads.Add(f.W(0, 10.3f, 0.45f));
@@ -429,27 +400,9 @@ namespace Dollcov.Game
             m_Kit.Solid(f.W(0, 1.5f, 0), new Vector3(0.34f, 3f, 0.34f), f.R, Surf.Metal);
             m_Kit.At(p);
             bool wooden = Map.Layout == MapLayout.Woods;
-            var body = wooden ? new Color(0.36f, 0.27f, 0.2f) : new Color(0.64f, 0.63f, 0.6f);
-            m_Kit.Cyl(f.W(0, 4.25f, 0), Quaternion.identity, 8.5f, 0.17f, 0.12f, 8, body, wooden ? Surf.Bark : Surf.Concrete, wooden ? 1f : 0.7f);
-            var steel = new Color(0.3f, 0.31f, 0.32f);
-            m_Kit.Box(f.W(0, 7.7f, 0), new Vector3(2.0f, 0.12f, 0.12f), f.R, steel, Surf.Metal, 0.4f);
-            m_Kit.Box(f.W(0.35f, 7.45f, 0), new Vector3(0.05f, 0.5f, 0.05f), f.R * Quaternion.Euler(0, 0, 40), steel, Surf.Metal, 0.4f);
-            m_Kit.Box(f.W(-0.35f, 7.45f, 0), new Vector3(0.05f, 0.5f, 0.05f), f.R * Quaternion.Euler(0, 0, -40), steel, Surf.Metal, 0.4f);
+            PoleShape(Pen(f), wooden, !wooden && DC(0.3f));
             var pts = new Vector3[3];
-            for (int i = 0; i < 3; i++)
-            {
-                float x = -0.85f + i * 0.85f;
-                m_Kit.Cyl(f.W(x, 7.86f, 0), Quaternion.identity, 0.2f, 0.06f, 0.045f, 6, new Color(0.85f, 0.84f, 0.8f), Surf.Plaster, 0f);
-                pts[i] = f.W(x, 7.95f, 0);
-            }
-            if (!wooden && DC(0.3f))
-            {
-                // 변압기
-                m_Kit.Cyl(f.W(0, 6.3f, -0.42f), Quaternion.identity, 0.85f, 0.27f, 0.27f, 10, new Color(0.5f, 0.52f, 0.52f), Surf.Metal, 0.5f, new Color(0.38f, 0.4f, 0.4f));
-            }
-            // 발판 못
-            for (int i = 0; i < 5; i++)
-                m_Kit.Box(f.W(0, 2.6f + i * 0.9f, 0), new Vector3(0.04f, 0.04f, 0.5f), f.R * Quaternion.Euler(0, i % 2 == 0 ? 0 : 90, 0), steel, Surf.Metal, 0.2f);
+            for (int i = 0; i < 3; i++) pts[i] = f.W(-0.85f + i * 0.85f, 7.95f, 0);
             m_Props.Add(new Vector3(p.x, p.z, 0.4f));
             return pts;
         }
@@ -482,58 +435,11 @@ namespace Dollcov.Game
             float L = D(3f, 4.6f);
             m_Kit.At(p);
             m_Kit.Solid(f.W(0, 0.6f, 0), new Vector3(L, 1.2f, 0.15f), f.R);
-            bool wire = Map.Layout == MapLayout.Factory || Map.Layout == MapLayout.Port;
-            if (wire)
-            {
-                var steel = new Color(0.46f, 0.48f, 0.48f);
-                int posts = Mathf.RoundToInt(L / 2f) + 1;
-                for (int i = 0; i < posts; i++)
-                {
-                    float x = -L * 0.5f + L * i / (posts - 1);
-                    var tilt = i == posts - 1 && DC(0.5f) ? Quaternion.Euler(0, 0, D(-18, 18)) : Quaternion.identity;
-                    m_Kit.Cyl(f.W(x, 0.9f, 0), f.R * tilt, 1.8f, 0.04f, 0.04f, 6, steel, Surf.Metal, 0.4f);
-                }
-                m_Kit.Box(f.W(0, 1.78f, 0), new Vector3(L, 0.05f, 0.05f), f.R, steel, Surf.Metal, 0.4f);
-                float tear = D(-L * 0.3f, L * 0.3f);
-                for (float x = -L * 0.5f + 0.1f; x < L * 0.5f; x += 0.16f)
-                {
-                    float h = Mathf.Abs(x - tear) < 0.5f ? D(0.4f, 1f) : 1.7f;
-                    m_Kit.Box(f.W(x, 0.05f + h * 0.5f, 0.02f), new Vector3(0.012f, h, 0.012f), f.R, steel * 0.85f, Surf.Metal, 0f);
-                }
-                for (float y = 0.3f; y < 1.75f; y += 0.3f)
-                    m_Kit.Box(f.W(0, y, 0.02f), new Vector3(L, 0.012f, 0.012f), f.R, steel * 0.85f, Surf.Metal, 0f);
-            }
-            else
-            {
-                var wood = Map.Layout == MapLayout.Residential && DC(0.4f) ? new Color(0.8f, 0.78f, 0.72f) : Vary(new Color(0.52f, 0.43f, 0.33f), 0.1f);
-                int posts = Mathf.RoundToInt(L / 1.3f) + 1;
-                for (int i = 0; i < posts; i++)
-                {
-                    float x = -L * 0.5f + L * i / (posts - 1);
-                    var tilt = DC(0.25f) ? Quaternion.Euler(D(-8, 8), 0, D(-12, 12)) : Quaternion.identity;
-                    m_Kit.Box(f.W(x, 0.6f, 0), new Vector3(0.12f, 1.25f, 0.12f), f.R * tilt, wood * 0.85f, Surf.Wood, 0.5f);
-                }
-                float brk = D(-L * 0.3f, L * 0.3f);
-                foreach (float y in new[] { 0.35f, 0.9f })
-                {
-                    m_Kit.Box(f.W((-L * 0.5f + brk - 0.3f) * 0.5f, y, 0.08f), new Vector3(brk - 0.3f + L * 0.5f, 0.08f, 0.04f), f.R, wood * 0.9f, Surf.Wood, 0.4f);
-                    if (y > 0.5f && DC(0.5f))
-                        m_Kit.Box(f.W(brk + 0.3f + 0.4f, y - 0.25f, 0.08f), new Vector3(0.9f, 0.08f, 0.04f), f.R * Quaternion.Euler(0, 0, -30), wood * 0.9f, Surf.Wood, 0.4f);
-                    else
-                        m_Kit.Box(f.W((brk + 0.3f + L * 0.5f) * 0.5f, y, 0.08f), new Vector3(L * 0.5f - brk - 0.3f, 0.08f, 0.04f), f.R, wood * 0.9f, Surf.Wood, 0.4f);
-                }
-                for (float x = -L * 0.5f + 0.1f; x < L * 0.5f; x += 0.19f)
-                {
-                    if (Mathf.Abs(x - brk) < 0.35f || DC(0.18f))
-                    {
-                        // 떨어진 판자
-                        if (DC(0.3f)) m_Kit.Box(f.W(x + D(-0.3f, 0.3f), 0.03f, D(0.3f, 0.9f)), new Vector3(0.1f, 0.03f, 1f), f.R * Quaternion.Euler(0, D(-40, 40), 0), wood, Surf.Wood, 0.4f);
-                        continue;
-                    }
-                    float h = D(0.95f, 1.12f);
-                    m_Kit.Box(f.W(x, h * 0.5f, 0.11f), new Vector3(0.11f, h, 0.025f), f.R * Quaternion.Euler(0, 0, D(-3, 3)), Vary(wood, 0.06f), Surf.Wood, 0.35f);
-                }
-            }
+            // 모양은 울타리 물건(PicketFence·WireFence)과 같다
+            var pen = Pen(f);
+            if (Map.Layout == MapLayout.Factory || Map.Layout == MapLayout.Port) { Mesh(pen, L, LayoutAt(p)); return L * 0.5f; }
+            int look = (int)pen.Next(0, 4);
+            Pickets(pen, L, look, look < 2 && Map.Layout == MapLayout.Residential ? Rgb(0.78f, 0.76f, 0.7f) : Rgb(0.5f, 0.42f, 0.33f) * pen.Next(0.9f, 1.1f), pen.Next(-L * 0.25f, L * 0.25f), 0.35f);
             return L * 0.5f;
         }
 
@@ -570,16 +476,11 @@ namespace Dollcov.Game
         {
             if (lying)
             {
-                var r = Quaternion.Euler(0, yaw, 90);
-                var at = p + Vector3.up * 0.29f;
-                m_Kit.Cyl(at, r, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.75f, true);
-                m_Kit.Solid(at, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0), Surf.Metal);
+                DrumShape(Pen(new Fr(p, yaw)), c, true);
+                m_Kit.Solid(p + Vector3.up * 0.29f, new Vector3(0.88f, 0.58f, 0.58f), Quaternion.Euler(0, yaw, 0), Surf.Metal);
                 return;
             }
-            m_Kit.Cyl(p + Vector3.up * 0.44f, Quaternion.identity, 0.88f, 0.29f, 0.29f, 10, c, Surf.Metal, 0.7f, c * 0.7f);
-            foreach (float y in new[] { 0.3f, 0.6f, 0.87f })
-                m_Kit.Cyl(p + Vector3.up * y, Quaternion.identity, 0.03f, 0.305f, 0.305f, 10, c * 0.8f, Surf.Metal, 0.5f);
-            m_Kit.Box(p + new Vector3(0.12f, 0.9f, 0.08f), new Vector3(0.07f, 0.03f, 0.07f), Quaternion.identity, new Color(0.25f, 0.25f, 0.25f), Surf.Metal, 0.2f);
+            DrumShape(Pen(new Fr(p, 0)), c, false);
             m_Kit.Solid(p + Vector3.up * 0.45f, new Vector3(0.58f, 0.9f, 0.58f), Quaternion.identity, Surf.Metal);
         }
 
@@ -602,22 +503,13 @@ namespace Dollcov.Game
 
         void Crate(Vector3 c, float s, Quaternion r, Color wood)
         {
-            m_Kit.Box(c, new Vector3(s, s, s), r, wood, Surf.Wood, 0.8f);
-            var dark = wood * 0.72f;
-            // 테두리 각목
-            foreach (float y in new[] { -s * 0.42f, s * 0.42f })
-            {
-                m_Kit.Box(c + r * new Vector3(0, y, 0), new Vector3(s + 0.03f, 0.1f, s + 0.03f), r, dark, Surf.Wood, 0.6f);
-            }
-            m_Kit.Box(c, new Vector3(s + 0.03f, s * 0.9f, 0.1f), r * Quaternion.Euler(0, 0, 45), dark, Surf.Wood, 0.5f);
-            m_Kit.Box(c, new Vector3(0.1f, s * 0.9f, s + 0.03f), r * Quaternion.Euler(45, 0, 0), dark, Surf.Wood, 0.5f);
+            CrateShape(new StreetPen(m_Kit, c, r), s, wood);
             m_Kit.Solid(c, new Vector3(s, s, s), r, Surf.Wood);
         }
 
         void Pallet(Vector3 p, Quaternion r, Color wood)
         {
-            for (int i = 0; i < 3; i++) m_Kit.Box(p + r * new Vector3(-0.5f + i * 0.5f, 0.05f, 0), new Vector3(0.1f, 0.1f, 1.2f), r, wood * 0.8f, Surf.Wood, 0.5f);
-            for (int i = 0; i < 5; i++) m_Kit.Box(p + r * new Vector3(0, 0.12f, -0.5f + i * 0.25f), new Vector3(1.1f, 0.03f, 0.16f), r, wood, Surf.Wood, 0.5f);
+            PalletShape(new StreetPen(m_Kit, p, r), Vector3.zero, 0f, wood, true);
         }
 
         float BuildCrates(Vector3 p, float yaw)
@@ -663,8 +555,7 @@ namespace Dollcov.Game
                 for (int i = 0; i < n; i++)
                 {
                     var c = b + new Vector3(D(-0.04f, 0.04f), 0.125f + i * 0.24f, D(-0.04f, 0.04f));
-                    m_Kit.Cyl(c, Quaternion.Euler(D(-2, 2), 0, D(-2, 2)), 0.24f, 0.37f, 0.37f, 12, rubber, Surf.Metal, 0.25f, tread);
-                    m_Kit.Cyl(c + Vector3.up * 0.005f, Quaternion.identity, 0.24f, 0.2f, 0.2f, 10, new Color(0.08f, 0.08f, 0.085f), Surf.Metal, 0f);
+                    TireShape(c, Quaternion.Euler(D(-2, 2), 0, D(-2, 2)), i == n - 1, rubber, tread);
                 }
                 if (n * 0.24f > 0.4f) m_Kit.Solid(b + Vector3.up * n * 0.12f, new Vector3(0.74f, n * 0.24f, 0.74f), f.R);
             }
@@ -753,8 +644,8 @@ namespace Dollcov.Game
             for (int i = 0; i < n; i++)
             {
                 var b = f.W(-((n - 1) * 0.36f) + i * 0.72f, 0, 0);
-                m_Kit.Box(b + Vector3.up * 0.45f, new Vector3(0.62f, 0.9f, 0.68f), f.R, c, Surf.Plaster, 0.3f);
-                m_Kit.Box(b + Vector3.up * 0.93f + f.R * new Vector3(0, 0, DC(0.3f) ? -0.12f : 0), new Vector3(0.66f, 0.06f, 0.74f), f.R * Quaternion.Euler(DC(0.3f) ? -25 : 0, 0, 0), c * 0.8f, Surf.Plaster, 0.3f);
+                // 앞(손잡이 반대쪽)이 벽에서 바깥을 보게 돌린다
+                WheelBin(new StreetPen(m_Kit, b, f.R * Quaternion.Euler(0, 180f, 0)), c);
                 m_Kit.Solid(b + Vector3.up * 0.45f, new Vector3(0.62f, 0.9f, 0.68f), f.R);
             }
             return 0.4f + n * 0.36f;
@@ -775,8 +666,7 @@ namespace Dollcov.Game
                 {
                     float h = D(0.6f, 1.1f);
                     var wrap = PickD(new[] { new Color(0.82f, 0.84f, 0.86f), new Color(0.3f, 0.45f, 0.6f), new Color(0.62f, 0.5f, 0.35f) });
-                    m_Kit.Box(b + Vector3.up * (0.14f + h * 0.5f), new Vector3(1.05f, h, 1.15f), r, wrap, Surf.Plaster, 0.35f);
-                    m_Kit.Box(b + Vector3.up * (0.14f + h * 0.5f), new Vector3(1.08f, h + 0.02f, 0.06f), r, new Color(0.2f, 0.2f, 0.22f), Surf.Metal, 0.2f);
+                    WrappedLoad(new StreetPen(m_Kit, b, r), h, wrap);
                     m_Kit.Solid(b + Vector3.up * (0.07f + h * 0.5f), new Vector3(1.1f, h + 0.14f, 1.2f), r);
                 }
                 else
@@ -784,7 +674,12 @@ namespace Dollcov.Game
                     // 자루
                     var sack = new Color(0.68f, 0.6f, 0.45f);
                     for (int k = 0; k < 4; k++)
-                        m_Kit.Blob(b + r * new Vector3(k % 2 == 0 ? -0.27f : 0.27f, 0.3f + (k / 2) * 0.24f, k / 2 == 0 ? 0f : D(-0.1f, 0.1f)), new Vector3(0.5f, 0.28f, 0.9f), r, Vary(sack, 0.06f), Surf.Plaster, 0.6f, DI(1, 99999), 0.1f, false, sack * 0.7f);
+                    {
+                        float off = k / 2 == 0 ? 0f : D(-0.1f, 0.1f);
+                        var tone = Vary(sack, 0.06f);
+                        DI(1, 99999);   // 뽑기 차례를 지킨다
+                        new StreetPen(m_Kit, b, r).Sack(new Vector3(k % 2 == 0 ? -0.27f : 0.27f, 0.28f + (k / 2) * 0.25f, off), new Vector3(0.95f, 0.3f, 0.52f), Quaternion.Euler(0, 90, 0), tone, Surf.Plaster, 0.6f);
+                    }
                     m_Kit.Solid(b + Vector3.up * 0.4f, new Vector3(1.1f, 0.8f, 1.2f), r);
                 }
             }

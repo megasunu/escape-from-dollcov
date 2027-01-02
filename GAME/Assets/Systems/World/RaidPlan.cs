@@ -506,6 +506,7 @@ namespace Dollcov.Game
                 : i.Kind == PlanProp.Planter || i.Kind == PlanProp.Fountain ? Surf.Concrete : Surf.Metal;
             m_Kit.Solid(f.W(0, h * 0.5f, 0), new Vector3(w, h, d), f.R, surf);
             m_Kit.At(p);
+            if (StreetItem(i, f)) { Placed(p, Mathf.Max(w, d) * 0.5f); return; }
             switch (i.Kind)
             {
                 case PlanProp.Grave:
@@ -528,16 +529,6 @@ namespace Dollcov.Game
                         m_Kit.Cyl(f.W(x, 0.95f, 0), f.R * Quaternion.Euler(D(-35, 35), 0, D(-30, 30)), 0.7f, 0.08f, 0.04f, 6, bark, Surf.Bark);
                     break;
                 }
-                case PlanProp.Tent:
-                {
-                    var cloth = PickD(new[] { new Color(0.42f, 0.45f, 0.3f), new Color(0.6f, 0.42f, 0.24f), new Color(0.33f, 0.43f, 0.48f) });
-                    float lean = Mathf.Atan2(1.25f, 1.6f) * Mathf.Rad2Deg, len = Mathf.Sqrt(1.25f * 1.25f + 1.6f * 1.6f);
-                    foreach (float x in new[] { -1f, 1f }) m_Kit.Box(f.W(x * 0.63f, 0.82f, 0), new Vector3(0.05f, len, 3.4f), f.R * Quaternion.Euler(0, 0, x * lean), cloth * (x < 0 ? 0.9f : 1f), Surf.Plaster, 0.5f);
-                    m_Kit.Box(f.W(0, 0.04f, 0), new Vector3(2.4f, 0.05f, 3.3f), f.R, cloth * 0.6f, Surf.Plaster, 0.4f);
-                    m_Kit.Box(f.W(0.1f, 0.14f, 0), new Vector3(0.8f, 0.16f, 2f), f.R, new Color(0.5f, 0.3f, 0.27f), Surf.Plaster, 0.4f);
-                    foreach (float z in new[] { -1.68f, 1.68f }) m_Kit.Box(f.W(0, 0.84f, z), new Vector3(0.07f, 1.68f, 0.07f), f.R, s_Timber, Surf.Wood);
-                    break;
-                }
                 case PlanProp.Campfire:
                     for (int k = 0; k < 8; k++)
                     {
@@ -551,11 +542,6 @@ namespace Dollcov.Game
                 case PlanProp.Bollard:
                     m_Kit.Cyl(f.W(0, 0.28f, 0), f.R, 0.56f, 0.2f, 0.16f, 10, new Color(0.22f, 0.22f, 0.24f), Surf.Metal, 0.5f);
                     m_Kit.Cyl(f.W(0, 0.6f, 0), f.R, 0.16f, 0.25f, 0.25f, 10, new Color(0.55f, 0.36f, 0.22f), Surf.Metal, 0.5f);
-                    break;
-                case PlanProp.GardenWall:
-                    m_Kit.Box(f.W(0, 0.62f, 0), new Vector3(w, 1.24f, 0.22f), f.R, new Color(0.62f, 0.42f, 0.34f), Surf.Brick);
-                    m_Kit.Box(f.W(0, 0.12f, 0), new Vector3(w, 0.24f, 0.28f), f.R, new Color(0.5f, 0.48f, 0.45f), Surf.Concrete);
-                    m_Kit.Box(f.W(0, 1.3f, 0), new Vector3(w, 0.12f, d), f.R, new Color(0.74f, 0.71f, 0.66f), Surf.Concrete);
                     break;
                 case PlanProp.Hedge:
                 {
