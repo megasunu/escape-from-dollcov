@@ -345,7 +345,7 @@ namespace Dollcov.Game
                 float s = Mathf.Min((body.width - 8) / (it.Def.Width * Cell), (body.height - 8) / (it.Def.Height * Cell), 1.35f);
                 var ir = new Rect(0, 0, it.Def.Width * Cell * s, it.Def.Height * Cell * s);
                 ir.center = body.center;
-                DrawItem(it, ir, false);
+                DrawItem(it, ir, false, 1f, false);
                 if (r.Contains(mouse))
                 {
                     m_Hover = it;
@@ -437,7 +437,7 @@ namespace Dollcov.Game
                     int w = m_DragRot ? m_Drag.Def.Height : m_Drag.Def.Width;
                     int h = m_DragRot ? m_Drag.Def.Width : m_Drag.Def.Height;
                     var r = new Rect(mouse.x - m_Grab.x * Cell, mouse.y - m_Grab.y * Cell, w * Cell, h * Cell);
-                    DrawItem(m_Drag, r, true, 0.75f);
+                    DrawItem(m_Drag, r, true, 0.75f, m_DragRot);
                 }
             }
 
@@ -483,36 +483,66 @@ namespace Dollcov.Game
 
         static readonly GUIContent s_Tmp = new GUIContent();
 
-        public static void DrawItem(ItemInstance it, Rect r, bool showDetails = true, float alpha = 1f)
+        /// <param name="rotated">돌려 그릴지. 정하지 않으면 물건이 놓인 그대로 (끄는 중이거나 장비 칸이면 다를 수 있다)</param>
+        public static void DrawItem(ItemInstance it, Rect r, bool showDetails = true, float alpha = 1f, bool? rotated = null)
         {
-            if (r.height < 2) return;
+            if (r.height < 2 || Event.current.type != EventType.Repaint) return;
             var def = it.Def;
             var baseC = Mats.Hex(def.Color);
-            var bg = Color.Lerp(baseC, new Color(0.08f, 0.08f, 0.1f), 0.55f);
+            // 그림에 빛깔이 있으므로 바탕은 물건 색을 옅게만 섞어 어둡게 둔다
+            var bg = Color.Lerp(baseC, new Color(0.095f, 0.102f, 0.122f), 0.74f);
             bg.a = 0.95f * alpha;
             var inner = new Rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
             UiStyle.Fill(inner, bg);
             var rc = UiStyle.TierColor(def.Tier);
             UiStyle.Fill(new Rect(inner.x, inner.y, inner.width, 3), new Color(rc.r, rc.g, rc.b, alpha));
             UiStyle.Frame(inner, new Color(rc.r, rc.g, rc.b, 0.45f * alpha));
-            // 위쪽 이름 띠: 칸 너비에 맞게 글자를 줄이거나 자르고, 그림은 그 아래에만 그려 겹치지 않게 한다
+
+            // 이름은 왼쪽 위, 아래 글(개수·내구도)은 오른쪽 아래. 글자의 너비를 먼저 재어 그림이 비켜 앉게 한다
             bool named = inner.height >= 16;
             string bottom = BottomText(it);
             bool showBottom = bottom != null && showDetails && inner.height >= 30;
             bool big = inner.height >= 60 && inner.width >= 60;
-            float nameH = named ? 15f : 0f;
-            // 큰 칸은 아래 글자 자리를 비우고, 작은 칸은 그림을 조금 줄여 아래 글자가 그림 구석에 얹히게 한다
-            float bottomH = showBottom ? (big ? 13f : 4f) : 2f;
-            var iconArea = new Rect(inner.x + 3, inner.y + 3 + nameH, inner.width - 6, inner.height - 4 - nameH - bottomH);
-            var tint = Color.Lerp(baseC, Color.white, 0.45f);
-            tint.a = 0.92f * alpha;
-            if (iconArea.height > 4 && iconArea.width > 4) ItemIcons.Draw(it, iconArea, tint);
-
-            if (!named) return;
-            UiStyle.FitName(def.ShortName ?? def.Name, inner.width - 5 - (it.Insured ? 8 : 0), out string nm, out int size);
             var ns = UiStyle.ItemName;
             int keep = ns.fontSize;
-            ns.fontSize = size;
+            string nm = null;
+            float nameW = 0f, bottomW = 0f;
+            if (named)
+            {
+                UiStyle.FitName(def.ShortName ?? def.Name, inner.width - 5 - (it.Insured ? 8 : 0), out nm, out int size);
+                ns.fontSize = size;
+                s_Tmp.text = nm;
+                nameW = ns.CalcSize(s_Tmp).x;
+            }
+            if (showBottom)
+            {
+                s_Tmp.text = bottom;
+                bottomW = UiStyle.ItemCount.CalcSize(s_Tmp).x;
+            }
+
+            var tex = ItemIcons.Get(it, out bool painted);
+            bool rot = rotated ?? it.Rotated;
+            // 큰 칸은 이름과 아래 글 사이, 작은 칸은 이름 아래 전부. 작은 칸에 아래 글이 있으면 그림을 왼쪽으로 붙인다
+            float nameH = named ? 14f : 0f;
+            var under = new Rect(inner.x + 2, inner.y + 3 + nameH, inner.width - 4, inner.height - 4 - nameH - (showBottom && big ? 13f : 0f));
+            var at = ItemIcons.Fit(tex, rot, under, showBottom && !big ? 0.12f : 0.5f);
+            bool beside = false;
+            if (named && inner.height < 60 && inner.width >= 60)
+            {
+                // 옆으로 긴 한 줄 칸: 이름 오른쪽에 그리면 높이를 다 쓸 수 있다. 더 크게 보이는 쪽을 고르고, 아래 글은 이름 밑으로 옮긴다
+                float x = Mathf.Max(nameW, bottomW) + 7f;
+                var free = new Rect(inner.x + x, inner.y + 4, inner.width - x - 2 - (it.Insured ? 9 : 0), inner.height - 5);
+                if (free.width > 12f)
+                {
+                    var wide = ItemIcons.Fit(tex, rot, free);
+                    if (wide.width > at.width) { at = wide; beside = true; }
+                }
+            }
+            var tint = painted ? Color.white : Color.Lerp(baseC, Color.white, 0.45f);
+            tint.a = (painted ? 1f : 0.92f) * alpha;
+            ItemIcons.Draw(tex, rot, at, tint);
+
+            if (!named) return;
             var nr = new Rect(inner.x + 3, inner.y + 3, inner.width - 4, 14);
             var oldC = ns.normal.textColor;
             ns.normal.textColor = new Color(0, 0, 0, 0.7f * alpha);
@@ -525,11 +555,9 @@ namespace Dollcov.Game
             if (showBottom)
             {
                 var st = UiStyle.ItemCount;
-                s_Tmp.text = bottom;
-                float tw = st.CalcSize(s_Tmp).x;
-                var br = new Rect(inner.xMax - tw - 4, inner.yMax - 14, tw + 3, 13);
-                // 작은 칸에서는 그림 위에 얹히므로 어두운 바탕을 깐다
-                if (!big) UiStyle.Fill(br, new Color(0, 0, 0, 0.6f * alpha));
+                var br = new Rect(beside ? inner.x + 2 : inner.xMax - bottomW - 4, inner.yMax - 14, bottomW + 3, 13);
+                // 작은 칸에서는 그림 구석에 얹히므로 어두운 바탕을 깐다
+                if (!big && !beside) UiStyle.Fill(br, new Color(0, 0, 0, 0.62f * alpha));
                 var oc = st.normal.textColor;
                 st.normal.textColor = new Color(oc.r, oc.g, oc.b, alpha);
                 GUI.Label(new Rect(br.x, br.y, br.width - 1, br.height), bottom, st);
