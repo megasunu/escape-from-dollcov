@@ -30,6 +30,8 @@ namespace Dollcov.Core.Progress
         public readonly List<int> T = new List<int>();
         /// <summary>바닥의 번짐: 자리(x, z), 반지름, 세기.</summary>
         public readonly List<Vector4> Pools = new List<Vector4>();
+        /// <summary>불이 남은 간판: 자리와 깜박임의 씨앗(w). 지직거리는 소리(<see cref="SmallSounds"/>)가 쓴다.</summary>
+        public readonly List<Vector4> Neon = new List<Vector4>();
         public int Faces => T.Count / 3;
         /// <summary>켜진 전구, 등잔, 진지의 등불, 간판의 글자.</summary>
         public int Bulbs, Lanterns, Camps, Letters;
@@ -105,12 +107,14 @@ namespace Dollcov.Core.Progress
             int n = k.Text.Length, one = LivingRules.Pick(mid3.X, mid3.Z, 71, n), two = n > 2 && LivingRules.Pick(mid3.X, mid3.Z, 73, 2) == 0 ? (one + 1 + LivingRules.Pick(mid3.X, mid3.Z, 79, n - 1)) % n : -1;
             var tone = s_Neon[LivingRules.Pick(mid3.X, mid3.Z, 83, s_Neon.Length)];
             float high = k.H - 0.16f, step = high * 1.06f, tall = high * 0.92f, wide = tall * 0.88f;
+            bool noted = false;
             foreach (int i in new[] { one, two })
             {
                 if (i < 0 || k.Text[i] == ' ') continue;
                 Letters++;
                 // 글자의 자리는 FacadeShapes 의 간판과 같다
                 float u = k.U + (k.H - 0.1f) * 0.5f + (i - (n - 1) * 0.5f) * step, seed = 1f + LivingRules.Pick(mid3.X, mid3.Z, 89 + i, 100) * 0.061f;
+                if (!noted) { noted = true; var n3 = At(u, k.Y, 0.125f); Neon.Add(new Vector4(n3.X, n3.Y, n3.Z, seed)); }
                 foreach (var s in FacadeText.Of(k.Text[i]))
                 {
                     float u0 = u + (s.X0 - 0.5f) * wide, y0 = k.Y + (s.Y0 - 0.5f) * tall, u1 = u + (s.X1 - 0.5f) * wide, y1 = k.Y + (s.Y1 - 0.5f) * tall;

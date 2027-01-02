@@ -56,6 +56,7 @@ namespace Dollcov.Game
             var shader = Shader.Find("Dollcov/Glow");
             if (shader == null) return;
             var g = World.NightLights();
+            World.NoteNeon(g.Neon);
             if (g.Faces == 0) return;
             int n = g.V.Count;
             var v = new List<Vector3>(n); var c = new List<Color32>(n); var uv = new List<Vector2>(n); var fault = new List<Vector2>(n); var sway = new List<Vector4>(n);

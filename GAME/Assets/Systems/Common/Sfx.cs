@@ -387,11 +387,13 @@ namespace Dollcov.Game
             }
             if (extra != null) sum += extra.Amp;
             // 환경음 몫
-            return sum + LoopLevel;
+            return sum + LoopLevel + SmallLevel;
         }
 
         /// <summary>지금 울리는 바탕 소리들이 차지하는 크기의 어림 (<see cref="SfxAmbience"/> 가 적는다).</summary>
         internal static float LoopLevel;
+        /// <summary>가까이에서 되풀이하는 작은 소리들의 몫 (<see cref="SmallSoundView"/> 가 적는다).</summary>
+        internal static float SmallLevel;
 
         static float TargetGain(Voice extra)
         {

@@ -114,11 +114,13 @@ namespace Dollcov.Core.Progress
             return k < 10 ? 1f + k * 0.61f : 0f;
         }
 
+        /// <summary>고장 난 등이 툭툭 끊기는 동안인지 (나머지 때에는 멀쩡히 켜져 있다).</summary>
+        public static bool Failing(float t, float seed) => seed > 0f && Math.Sin(t * 0.61 + seed * 5.1) >= 0.35;
+
         /// <summary>등의 밝기에 곱하는 값 (0.12 나 1). 셰이더(Dollcov/Glow)의 같은 이름 함수와 셈이 같다: 한동안 멀쩡하다가 몇 번 툭툭 끊긴다.</summary>
         public static float Flicker(float t, float seed)
         {
-            if (seed <= 0f) return 1f;
-            if (Math.Sin(t * 0.61 + seed * 5.1) < 0.35) return 1f;
+            if (!Failing(t, seed)) return 1f;
             return Math.Sin(t * 19.0 + seed * 3.0) * Math.Sin(t * 7.3 + seed) > 0.22 ? 0.12f : 1f;
         }
 
