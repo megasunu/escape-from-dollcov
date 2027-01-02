@@ -24,7 +24,7 @@ namespace Dollcov.Game
                 M = m_ShellMesh, R = new System.Random(Mathf.RoundToInt(b.X0 * 23 + b.Z0 * 41) ^ 7919), W = w, D = d, Roof = look.Roof.Color, Trim = look.Roof.Edge, Kind = b.Look, Taken = m_RoofVents, Snow = Snowy,
                 Damp = layout == MapLayout.Woods || layout == MapLayout.Marsh, Leaves = layout == MapLayout.Woods || layout == MapLayout.Marsh ? s_WoodLeaves : s_TownLeaves,
             };
-            if (look.Roof.Metal) old.Flat(); else old.Tiled();
+            if (look.Roof.Metal) { old.Plan = look.Roof.Top; LayTop(old.Plan, b, w, d); old.Flat(); } else old.Tiled();
             LiveFlue(roof, b, old.Flue);
         }
 
@@ -39,6 +39,8 @@ namespace Dollcov.Game
             public PlanLook Kind;
             public List<Vector3> Taken;
             public bool Snow, Damp;
+            /// <summary>평지붕의 갈래와 이미 놓인 것.</summary>
+            public RoofTop Plan;
             public Color[] Leaves;
             /// <summary>굴뚝이나 연통의 끝 (연기가 나는 자리). 없으면 비어 있다.</summary>
             public Vector3? Flue;
@@ -146,6 +148,8 @@ namespace Dollcov.Game
                     for (int k = N(1.3f, 11); k > 0; k--) if (Find(0.3f, 0.03f, Luck(0.7f) ? 0.1f : 0.5f, out float a, out float f, out float up, false)) Fallen(On(a, f, up, 0.02f), m_T, m_U, m_N, 0.9f, 0.3f, R.Next(6, 12));
                 }
                 Keepsake();
+                // 나중에 새로 인 빛깔 다른 줄
+                if (!Snow) for (int k = Mathf.Min(2, N(0.35f, 2)); k > 0; k--) if (Find(1.6f, 0.15f, 0.7f, out float a, out float f, out float up, false)) Slate(On(a, f, up, 0.0105f), 3f, 0.34f, 0f, Roof * (Luck(0.5f) ? 0.82f : 1.16f), 0.9f);
             }
 
             /// <summary>추녀마루 네 줄과 용마루의 마디, 끝 장식.</summary>
@@ -431,12 +435,7 @@ namespace Dollcov.Game
             /// <summary>채광창과 난간, 이미 놓인 설비, 난간 화단, 나들문을 비켜 반지름 rx, rz 인 것을 놓을 만한지.</summary>
             bool Open(float x, float z, float rx, float rz)
             {
-                if (Mathf.Abs(x) + rx > W * 0.5f - 0.4f || Mathf.Abs(z) + rz > D * 0.5f - 0.4f) return false;
-                if (Mathf.Abs(z) - rz < D * 0.3f + 0.2f)
-                {
-                    int n = Mathf.Max(1, Mathf.FloorToInt(W / 7f));
-                    for (int i = 0; i < n; i++) if (Mathf.Abs(x - (-W * 0.5f + W * (i + 0.5f) / n)) < rx + 0.95f) return false;
-                }
+                if (!Plan.Free(x, z, rx, rz)) return false;
                 foreach (var q in Taken) if (Mathf.Abs(q.x - x) < rx + 0.95f + q.y && Mathf.Abs(q.z - z) < rz + 0.95f + q.y) return false;
                 if (!Works(Kind) && W > 26f && D > 22f && x + rx > W * 0.5f - 5.2f && z + rz > D * 0.5f - 4f) return false;
                 return !((Kind == PlanLook.Hotel || Kind == PlanLook.Glass || Kind == PlanLook.Shop) && z - rz < -D * 0.5f + 1.1f);
@@ -462,16 +461,17 @@ namespace Dollcov.Game
             {
                 float size = W * D / 100f;
                 int N(float per, int most) => Mathf.Min(most, Mathf.RoundToInt(size * per + Rnd(0f, 0.9f)));
-                Felt(N(2.2f, 26));
+                Felt(Plan.Masonry ? N(1.3f, 16) : N(2.2f, 26));
                 if (Kind != PlanLook.Glasshouse)
                 {
                     Runs();
-                    for (int k = Mathf.Clamp(Mathf.RoundToInt(size * 1.5f), 2, 20); k > 0; k--) Fixture();
-                    if (Luck(0.5f) && Spot(0.9f, 0.9f, out var p)) Forgotten(p);
+                    for (int k = Mathf.Clamp(Mathf.RoundToInt(size * (Plan.Masonry ? 1f : 1.5f)), Plan.Masonry ? 1 : 2, Plan.Masonry ? 15 : 20); k > 0; k--) Fixture();
+                    // 작은 콘크리트 지붕에는 살림이 이미 놓였으므로 인형까지 얹지 않는다
+                    if (Luck(0.5f) && (size > 1.5f || !Plan.Masonry) && Spot(0.9f, 0.9f, out var p)) Forgotten(p);
                 }
                 else if (!Snow) for (int k = N(1.2f, 9); k > 0; k--) if (Spot(0.3f, 0.3f, out var p)) Fallen(p + Vector3.up * 0.01f, Vector3.right, Vector3.forward, Vector3.up, 0.9f, 0.7f, 9);
                 if (!Snow) return;
-                for (int k = N(1.3f, 12); k > 0; k--)
+                for (int k = N(0.5f, 5); k > 0; k--)
                 {
                     float x = Rnd(-0.5f, 0.5f) * (W - 3.4f), z = Rnd(-0.5f, 0.5f) * (D - 3f);
                     if (Kind != PlanLook.Glasshouse) Bare(new Vector3(x, Top + Lift(0.018f), z), Vector3.right, Vector3.forward, Vector3.up, Rnd(0.6f, 1.5f), Rnd(0.4f, 1f));
@@ -485,15 +485,17 @@ namespace Dollcov.Game
                 float hx = W * 0.5f - 0.32f, hz = D * 0.5f - 0.32f;
                 // 눈에 덮이는 지붕에서는 얇은 자국이 보이지 않는다
                 if (Snow) return;
-                for (float z = -hz + 1.1f; z < hz; z += 2.2f)
+                // 콘크리트 지붕의 이음은 갈래마다 다르게 RoofTop 이 긋는다
+                if (!Plan.Masonry) for (float z = -hz + 1.1f; z < hz; z += 2.2f)
                 {
                     float y = Top + 0.0135f;
                     M.Quad(new Vector3(-hx, y, z - 0.03f), new Vector3(hx, y, z - 0.03f), new Vector3(hx, y, z + 0.03f), new Vector3(-hx, y, z + 0.03f), Vector3.up, Roof * 0.74f, 0.6f);
                 }
                 for (; n > 0; n--)
                 {
-                    float x = Rnd(-hx + 0.7f, hx - 0.7f), z = Rnd(-hz + 0.7f, hz - 0.7f), y = Top + Lift(0.018f), yaw = Rnd(-4f, 4f);
+                    float x = Rnd(-hx + 0.7f, hx - 0.7f), z = Rnd(-hz + 0.7f, hz - 0.7f), y = Top + Lift(0.033f), yaw = Rnd(-4f, 4f);
                     int kind = R.Next(10);
+                    if (Mathf.Abs(x - Plan.PadX) < Plan.Pad + 0.6f && Mathf.Abs(z) < Plan.Pad + 0.6f) continue;
                     if (kind < 4) M.Patch(new Vector3(x, y, z), Rnd(0.5f, 1.5f), Rnd(0.35f, 0.9f), Rnd(0f, 180f), 10, 0.22f, Roof * (Luck(0.6f) ? Rnd(0.68f, 0.84f) : Rnd(1.05f, 1.1f)), 0.9f, R.Next(9999));
                     else if (kind < 8)
                     {
@@ -514,12 +516,12 @@ namespace Dollcov.Game
                 {
                     bool north = Luck(0.6f); float s = Rnd(0.25f, 0.7f), x = north ? Rnd(-hx + 0.4f, hx - 0.4f) : (Luck(0.5f) ? 1f : -1f) * (hx - 0.28f), z = north ? -hz + 0.28f : Rnd(-hz + 0.4f, hz - 0.4f);
                     var c = Any(s_RoofMoss);
-                    M.Patch(new Vector3(x, Top + Lift(0.045f), z), north ? s * 1.4f : 0.3f, north ? 0.3f : s * 1.4f, 0f, 9, 0.28f, Color.Lerp(Roof, c, 0.7f), 0.9f, R.Next(9999));
-                    M.Patch(new Vector3(x, Top + Lift(0.07f), z), north ? s * 0.8f : 0.18f, north ? 0.18f : s * 0.8f, 0f, 8, 0.28f, Var(c, 0.12f), 0.8f, R.Next(9999));
+                    M.Patch(new Vector3(x, Top + Lift(0.066f), z), north ? s * 1.4f : 0.3f, north ? 0.3f : s * 1.4f, 0f, 9, 0.28f, Color.Lerp(Roof, c, 0.7f), 0.9f, R.Next(9999));
+                    M.Patch(new Vector3(x, Top + Lift(0.09f), z), north ? s * 0.8f : 0.18f, north ? 0.18f : s * 0.8f, 0f, 8, 0.28f, Var(c, 0.12f), 0.8f, R.Next(9999));
                 }
                 foreach (float x in new[] { -1f, 1f }) foreach (float z in new[] { -1f, 1f }) if (Luck(0.7f)) Fallen(new Vector3(x * (hx - 0.5f), Top + 0.1f, z * (hz - 0.4f)), Vector3.right, Vector3.forward, Vector3.up, 0.45f, 0.35f, R.Next(8, 15));
                 // 물이 빠지는 구멍
-                for (int k = R.Next(1, 4); k > 0; k--) { float x = Rnd(-hx + 1f, hx - 1f); var p = new Vector3(x, Top + 0.016f, hz - 0.3f); M.Patch(p + Vector3.up * 0.04f, 0.5f, 0.28f, 0f, 9, 0.2f, Roof * 0.55f, 0.8f, k); Box(p + Vector3.up * 0.05f, 0.24f, 0.02f, 0.24f, s_DarkIron); for (int i = -1; i < 2; i++) Box(p + new Vector3(i * 0.07f, 0.065f, 0f), 0.025f, 0.015f, 0.2f, s_PipeGray); }
+                for (int k = R.Next(1, 4); k > 0; k--) { float x = Rnd(-hx + 1f, hx - 1f); var p = new Vector3(x, Top + 0.028f, hz - 0.3f); M.Patch(p + Vector3.up * 0.04f, 0.5f, 0.28f, 0f, 9, 0.2f, Roof * 0.55f, 0.8f, k); Box(p + Vector3.up * 0.05f, 0.24f, 0.02f, 0.24f, s_DarkIron); for (int i = -1; i < 2; i++) Box(p + new Vector3(i * 0.07f, 0.065f, 0f), 0.025f, 0.015f, 0.2f, s_PipeGray); }
             }
 
             /// <summary>지붕을 가로지르는 관과 전선 받침.</summary>
