@@ -1412,6 +1412,7 @@ static class Program
         CellSealTests.Run(Check);
         InnerWallTests.Run(Check);
         InnerLightTests.Run(Check);
+        RoofTopTests.Run(Check);
         HallTests.Run(Check);
         FarTests.Ground(Check);
         LandmarkTests.Maps(Check);
